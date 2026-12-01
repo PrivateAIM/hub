@@ -6,6 +6,7 @@
  */
 
 import type { NodeComponent } from '@privateaim/core-kit';
+import { BadRequestError } from '@privateaim/errors';
 import { describe, expect, it } from 'vitest';
 import { mergeNodeComponent } from '../../../../../src/core/services/node-status/merge';
 
@@ -110,5 +111,43 @@ describe('mergeNodeComponent', () => {
         const result = mergeNodeComponent(makeStored(), { name: 'hub-adapter', status: 'ok' }, reportedAt);
 
         expect(result.reportedAt).toBe(reportedAt);
+    });
+
+    it('rejects a total below the stored successful count', () => {
+        expect(() => mergeNodeComponent(
+            makeStored({ checksTotal: 10, checksSuccessful: 8 }),
+            {
+                name: 'hub-adapter', 
+                status: 'ok', 
+                checksTotal: 5, 
+            },
+            reportedAt,
+        )).toThrow(BadRequestError);
+    });
+
+    it('rejects a successful count above the stored total', () => {
+        expect(() => mergeNodeComponent(
+            makeStored({ checksTotal: 10, checksSuccessful: 8 }),
+            {
+                name: 'hub-adapter', 
+                status: 'ok', 
+                checksSuccessful: 11, 
+            },
+            reportedAt,
+        )).toThrow(BadRequestError);
+    });
+
+    it('accepts a partial update that keeps the pair valid', () => {
+        const result = mergeNodeComponent(
+            makeStored({ checksTotal: 10, checksSuccessful: 8 }),
+            {
+                name: 'hub-adapter', 
+                status: 'ok', 
+                checksTotal: 12, 
+            },
+            reportedAt,
+        );
+
+        expect(result).toMatchObject({ checksTotal: 12, checksSuccessful: 8 });
     });
 });

@@ -198,6 +198,10 @@ describe('node status reporting', () => {
     });
 
     it('lists the components of a node', async () => {
+        const report = await request('PUT', `/nodes/${node.id}/components/storage/status`, nodeToken, { status: 'ok' });
+
+        expect(report.status).toBe(200);
+
         const response = await request(
             'GET',
             `/node-components?filter[nodeId]=${node.id}&filter[name]=storage`,
