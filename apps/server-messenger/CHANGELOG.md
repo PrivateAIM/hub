@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.21.0](https://github.com/PrivateAIM/hub/compare/v0.20.0...v0.21.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* a logged-in identity without one of the bucket permissions no longer reads buckets or files it does not own.
+
+### Features
+
+* bump authup to 1.0.0-beta.77 and adopt new upstream features ([#2063](https://github.com/PrivateAIM/hub/issues/2063)) ([39985d0](https://github.com/PrivateAIM/hub/commit/39985d0c00bbff785bb4467eccbd36934b7fc22e))
+* enforce storage read access and drop the cookie and download proxy ([#2019](https://github.com/PrivateAIM/hub/issues/2019)) ([ab16e77](https://github.com/PrivateAIM/hub/commit/ab16e778ae48ec69730ec3d2f3406ae391c85ea2))
+
+
+### Bug Fixes
+
+* **deps:** bump the minorandpatch group with 2 updates ([#2047](https://github.com/PrivateAIM/hub/issues/2047)) ([1a0b6ca](https://github.com/PrivateAIM/hub/commit/1a0b6ca4b8a7f8c73417f56c89f359bccbe09ed2))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.20.0 to ^0.20.1
+    * @privateaim/kit bumped from ^0.20.0 to ^0.20.1
+    * @privateaim/messenger-kit bumped from ^0.20.0 to ^0.20.1
+    * @privateaim/server-db-kit bumped from ^0.20.0 to ^0.20.1
+    * @privateaim/server-http-kit bumped from ^0.20.0 to ^0.21.0
+    * @privateaim/server-kit bumped from ^0.20.0 to ^0.21.0
+    * @privateaim/server-realtime-kit bumped from ^0.20.0 to ^0.20.1
+    * @privateaim/server-telemetry-kit bumped from ^0.20.0 to ^0.20.1
+    * @privateaim/telemetry-kit bumped from ^0.20.0 to ^0.20.1
+  * devDependencies
+    * @privateaim/messenger-http-kit bumped from ^0.20.0 to ^0.20.1
+    * @privateaim/server-test-kit bumped from ^0.20.0 to ^0.20.1
+
 ## [0.20.0](https://github.com/PrivateAIM/hub/compare/v0.19.2...v0.20.0) (2026-11-19)
 
 
