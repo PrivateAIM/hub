@@ -7,8 +7,6 @@
 
 <script lang="ts">
 import {
-    FEvents,
-    FLogs,
     FMasterImageCommand,
     FMasterImageStatusSummary,
     FMasterImages,
@@ -17,17 +15,13 @@ import {
     FSearch,
     FTitle,
     MASTER_IMAGE_SEARCH_FIELDS,
-    MASTER_IMAGE_SYNCHRONIZER_LOG_COMPONENT,
     MasterImageStatusFilter,
     buildMasterImageStatusFilters,
     resolveTextColorClass,
 } from '@privateaim/client-vue';
 import type { ListLoadFn, ListMeta } from '@privateaim/client-vue';
 import type { MasterImage } from '@privateaim/core-kit';
-import { DomainType } from '@privateaim/core-kit';
 import { PermissionName, humanFileSize } from '@privateaim/kit';
-import { LogFlag } from '@privateaim/telemetry-kit';
-import type { Event, Log } from '@privateaim/telemetry-kit';
 import type { QueryBuildInput } from '@rapiq/core';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
@@ -44,14 +38,11 @@ import {
     watch,
 } from 'vue';
 import { definePageMeta } from '#imports';
-import { useRefreshKey } from '../../../../composables/refresh-key';
 import { useToast } from '../../../../composables/toast';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 
 export default defineComponent({
     components: {
-        FEvents,
-        FLogs,
         FMasterImageCommand,
         FMasterImageStatusSummary,
         FMasterImages,
@@ -154,30 +145,8 @@ export default defineComponent({
             });
         }, { flush: 'post' });
 
-        const syncEventQuery: QueryBuildInput<Event, 3> = {
-            filters: {
-                refType: DomainType.MASTER_IMAGE,
-                scope: 'synchronizer',
-            },
-            sorts: { createdAt: 'DESC' },
-            pagination: { limit: 10 },
-        };
-
-        const syncLogQuery: QueryBuildInput<Log, 3> = {
-            filters: { labels: { [LogFlag.COMPONENT]: MASTER_IMAGE_SYNCHRONIZER_LOG_COMPONENT } },
-            pagination: { limit: 20 },
-        };
-
-        // A sync runs in the worker for seconds to minutes, so its events
-        // and logs are re-read a few times after it was started.
-        const syncPanels = useRefreshKey();
-
-        const handleExecuted = (command: string) => {
+        const handleExecuted = () => {
             summary.value?.reload();
-
-            if (command === 'sync') {
-                syncPanels.refreshLater([5_000, 30_000, 90_000]);
-            }
         };
 
         const handleFailed = (e: Error) => {
@@ -192,8 +161,6 @@ export default defineComponent({
             MASTER_IMAGE_SEARCH_FIELDS,
             NuxtLink,
             bindSearch,
-            refreshSyncPanels: syncPanels.refresh,
-            syncPanelsKey: syncPanels.key,
             columns,
             formatSize,
             handleExecuted,
@@ -201,8 +168,6 @@ export default defineComponent({
             query,
             resolveTextColorClass,
             status,
-            syncEventQuery,
-            syncLogQuery,
             tabs,
         };
     },
@@ -255,114 +220,83 @@ export default defineComponent({
             v-model="status"
         />
 
-        <div class="flex flex-col gap-4 lg:flex-row">
-            <div class="min-w-0 lg:basis-2/3">
-                <FMasterImages
-                    ref="list"
-                    :query="query"
-                >
-                    <template #header="props">
-                        <FTitle />
-                        <FSearch
-                            :fields="MASTER_IMAGE_SEARCH_FIELDS"
-                            :load="bindSearch(props.load)"
-                            :meta="props.meta"
-                        />
-                    </template>
-                    <template #footer="props">
-                        <FPagination
-                            :load="props.load"
-                            :meta="props.meta"
-                        />
-                    </template>
-                    <template #body="props">
-                        <VCTable
-                            :data="props.data"
-                            :columns="columns"
-                            :busy="props.busy"
-                        >
-                            <template #cell-buildStatus="{ row }">
-                                <FProcessStatus :value="row.buildStatus">
-                                    <template #default="{ value, iconName, iconClass, classSuffix }">
-                                        <span class="whitespace-nowrap">
-                                            <VCIcon
-                                                :name="iconName"
-                                                :class="[iconClass, resolveTextColorClass(classSuffix)]"
-                                            /> <span class="ms-1">{{ value }}</span>
-                                        </span>
-                                    </template>
-                                </FProcessStatus>
-                            </template>
-                            <template #cell-virtualPath="{ row }">
-                                <NuxtLink
-                                    :to="'/admin/services/master-images/' + row.id"
-                                    class="font-mono text-sm"
-                                >
-                                    {{ row.virtualPath }}
-                                </NuxtLink>
-                            </template>
-                            <template #cell-buildSize="{ row }">
-                                <span class="tabular-nums">{{ formatSize(row.buildSize) }}</span>
-                            </template>
-                            <template #cell-updatedAt="{ row }">
-                                <VCTimeago :datetime="row.updatedAt" />
-                            </template>
-                            <template #cell-options="{ row }">
-                                <div class="flex items-center justify-end gap-1">
-                                    <FMasterImageCommand
-                                        :command="'build'"
-                                        :entity="row"
-                                        :with-icon="true"
-                                        :with-text="false"
-                                        @executed="handleExecuted"
-                                        @failed="handleFailed"
-                                    />
-                                    <VCButton
-                                        :as="NuxtLink"
-                                        size="xs"
-                                        color="primary"
-                                        variant="outline"
-                                        :to="'/admin/services/master-images/' + row.id"
-                                    >
-                                        <VCIcon name="fa6-solid:bars" />
-                                    </VCButton>
-                                </div>
-                            </template>
-                            <VCTableLoading />
-                            <VCTableEmpty />
-                        </VCTable>
-                    </template>
-                </FMasterImages>
-            </div>
-            <div class="flex min-w-0 flex-col gap-3 lg:basis-1/3">
-                <div class="flex items-center">
-                    <h6 class="mb-0">
-                        <VCIcon name="fa6-solid:rotate" /> Synchronization
-                    </h6>
-                    <VCButton
-                        class="ms-auto"
-                        size="xs"
-                        variant="outline"
-                        @click.prevent="refreshSyncPanels"
+        <div class="min-w-0">
+            <FMasterImages
+                ref="list"
+                :query="query"
+            >
+                <template #header="props">
+                    <FTitle />
+                    <FSearch
+                        :fields="MASTER_IMAGE_SEARCH_FIELDS"
+                        :load="bindSearch(props.load)"
+                        :meta="props.meta"
+                    />
+                </template>
+                <template #footer="props">
+                    <FPagination
+                        :load="props.load"
+                        :meta="props.meta"
+                    />
+                </template>
+                <template #body="props">
+                    <VCTable
+                        :data="props.data"
+                        :columns="columns"
+                        :busy="props.busy"
                     >
-                        <VCIcon name="fa6-solid:arrows-rotate" /> <span class="ms-1">Refresh</span>
-                    </VCButton>
-                </div>
-                <div>
-                    <h6>Events</h6>
-                    <FEvents
-                        :key="'events-' + syncPanelsKey"
-                        :query="syncEventQuery"
-                    />
-                </div>
-                <div>
-                    <h6><VCIcon name="fa6-solid:terminal" /> Logs</h6>
-                    <FLogs
-                        :key="'logs-' + syncPanelsKey"
-                        :query="syncLogQuery"
-                    />
-                </div>
-            </div>
+                        <template #cell-buildStatus="{ row }">
+                            <FProcessStatus :value="row.buildStatus">
+                                <template #default="{ value, iconName, iconClass, classSuffix }">
+                                    <span class="whitespace-nowrap">
+                                        <VCIcon
+                                            :name="iconName"
+                                            :class="[iconClass, resolveTextColorClass(classSuffix)]"
+                                        /> <span class="ms-1">{{ value }}</span>
+                                    </span>
+                                </template>
+                            </FProcessStatus>
+                        </template>
+                        <template #cell-virtualPath="{ row }">
+                            <NuxtLink
+                                :to="'/admin/services/master-images/' + row.id"
+                                class="font-mono text-sm"
+                            >
+                                {{ row.virtualPath }}
+                            </NuxtLink>
+                        </template>
+                        <template #cell-buildSize="{ row }">
+                            <span class="tabular-nums">{{ formatSize(row.buildSize) }}</span>
+                        </template>
+                        <template #cell-updatedAt="{ row }">
+                            <VCTimeago :datetime="row.updatedAt" />
+                        </template>
+                        <template #cell-options="{ row }">
+                            <div class="flex items-center justify-end gap-1">
+                                <FMasterImageCommand
+                                    :command="'build'"
+                                    :entity="row"
+                                    :with-icon="true"
+                                    :with-text="false"
+                                    @executed="handleExecuted"
+                                    @failed="handleFailed"
+                                />
+                                <VCButton
+                                    :as="NuxtLink"
+                                    size="xs"
+                                    color="primary"
+                                    variant="outline"
+                                    :to="'/admin/services/master-images/' + row.id"
+                                >
+                                    <VCIcon name="fa6-solid:bars" />
+                                </VCButton>
+                            </div>
+                        </template>
+                        <VCTableLoading />
+                        <VCTableEmpty />
+                    </VCTable>
+                </template>
+            </FMasterImages>
         </div>
     </div>
 </template>
