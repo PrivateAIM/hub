@@ -16,10 +16,7 @@ export class NodeComponentsReportValidator extends TypedContainer<NodeComponents
     protected override initialize() {
         super.initialize();
 
-        this.mount('deployment', { optional: true }, createValidator(z.object({
-            name: z.string().min(1).max(64),
-            version: z.string().min(1).max(64),
-        })));
+        this.mount('version', { optional: true }, createValidator(z.string().min(1).max(64)));
 
         this.mount('components', createValidator(
             z.array(z.object({ name: z.unknown() }))

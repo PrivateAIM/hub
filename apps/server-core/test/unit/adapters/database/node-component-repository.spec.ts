@@ -228,7 +228,7 @@ describe('node component repository', () => {
     function setVersion(version: string) {
         return (node: Node): boolean => {
             node.online = true;
-            node.deploymentVersion = version;
+            node.version = version;
 
             return true;
         };
@@ -251,7 +251,7 @@ describe('node component repository', () => {
 
         expect(stored?.name).toBe('renamed');
         expect(stored?.online).toBe(true);
-        expect(stored?.deploymentVersion).toBe('1.2.3');
+        expect(stored?.version).toBe('1.2.3');
 
         await repository.upsertForNode(node.id, { name: 'b', report: { name: 'b', status: 'ok' } }, new Date().toISOString(), {
             touch: (locked) => {
@@ -277,7 +277,7 @@ describe('node component repository', () => {
         expect(called).toBe(false);
     });
 
-    it.skipIf(!lockable)('should pair the deployment version and the component set of one snapshot', async () => {
+    it.skipIf(!lockable)('should pair the node version and the component set of one snapshot', async () => {
         for (let i = 0; i < 10; i++) {
             const node = await createNode({ online: false });
             const reportedAt = new Date().toISOString();
@@ -295,7 +295,7 @@ describe('node component repository', () => {
             ]);
 
             const stored = await nodeRepository.findOneById(node.id);
-            const expected = stored?.deploymentVersion === '1' ? ['one'] : ['two-a', 'two-b'];
+            const expected = stored?.version === '1' ? ['one'] : ['two-a', 'two-b'];
 
             expect(stored?.online).toBe(true);
             expect(await names(node.id)).toEqual(expected);

@@ -25,7 +25,7 @@ export type Node = {
 
     online: boolean;
 
-    deploymentVersion: string | null;
+    version: string | null;
 
     // ------------------------------------------------------------------
 

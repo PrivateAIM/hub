@@ -107,12 +107,12 @@ export class NodeEntity implements Node {
 
     @Index()
     @Column({
-        name: 'deployment_version',
+        name: 'version',
         type: 'varchar',
         length: 64,
         nullable: true,
     })
-    deploymentVersion: string | null;
+    version: string | null;
 
     @Index()
     @Column({ name: 'realm_id', type: 'uuid' })

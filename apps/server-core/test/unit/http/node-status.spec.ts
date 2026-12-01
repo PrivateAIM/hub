@@ -97,7 +97,7 @@ describe('node status reporting', () => {
 
     it('accepts a full report from the node client', async () => {
         const response = await request('PUT', `/nodes/${node.id}/status`, nodeToken, {
-            deployment: { name: 'flame-node', version: '1.1.0' },
+            version: '1.1.0',
             components: [{
                 name: 'hub-adapter', 
                 status: 'ok', 
@@ -121,7 +121,7 @@ describe('node status reporting', () => {
         const { data } = await suite.client.node.getOne(node.id);
 
         expect(data.online).toBe(true);
-        expect(data.deploymentVersion).toBe('1.1.0');
+        expect(data.version).toBe('1.1.0');
     });
 
     it('accepts a single component report from the node client', async () => {
