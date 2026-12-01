@@ -118,7 +118,7 @@ See [health endpoints](https://hub.docs.privateaim.net/guide/deployment/configur
 ## Configuration
 
 `ConfigInjectionKey` is typed `BaseServerConfig`: `env`, `port`, `realm`, `clientId`, `clientSecret` and the optional `publicURL`,
-`authupURL`, `redisConnectionString`, `rabbitMqConnectionString`, `cookiePrefix`, `trustProxy` and `shutdownDelay`. Each service
+`authupURL`, `redisConnectionString`, `rabbitMqConnectionString`, `trustProxy` and `shutdownDelay`. Each service
 registers it from its own `ConfigModule`; server-kit reads no environment variables for it.
 
 `canonicalizeTrustProxy(raw)` turns a string-form `TRUST_PROXY` into routup's `trustProxy` shape: an integer is a hop count, a

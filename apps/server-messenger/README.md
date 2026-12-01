@@ -79,7 +79,6 @@ A legacy Socket.IO relay (direct `send` plus presence) still runs beside the bro
 | `CLIENT_SECRET` | `start123` | Secret of that client |
 | `REDIS_CONNECTION_STRING` | none (**required**) | Redis for cross-instance wakeups and the Socket.IO adapter |
 | `RABBITMQ_CONNECTION_STRING` | none | RabbitMQ to ship the service's logs to server-telemetry |
-| `COOKIE_PREFIX` | none | Prefix of the `access_token` cookie read when a request has no `Authorization` header; must match client-ui's prefix |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs and CIDRs |
 | `SHUTDOWN_DELAY` | `0` | Seconds to keep serving after a stop signal while `/readyz` answers 503 (0 to 3600) |
 

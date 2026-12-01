@@ -83,7 +83,8 @@ bucket; anyone else gets 403 before a file is stored. Server-core additionally c
 A login reading buckets or bucket files (list, get, both `/stream` routes) needs a capability token
 covering the record (below), **or** `bucket_update` or `bucket_delete` with realm
 access to the **bucket's** realm, **or** to be the bucket's creator. A file is judged by its bucket's
-realm and creator, never by the uploader's realm. A record out of reach answers 404 and lists omit it. A
+realm and creator, never by the uploader's realm. A record out of a login's reach answers 404 and lists omit it;
+a capability token that does not cover the requested record answers 403. A
 login without either permission sees only the buckets it created. Sparse fieldsets always
 include `id`.
 

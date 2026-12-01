@@ -72,7 +72,6 @@ docker run \
 | `STORAGE_PATH` | `<cwd>/writable/storage` | Directory for files when `MINIO_CONNECTION_STRING` is unset |
 | `REDIS_CONNECTION_STRING` | none | Redis for realtime entity events |
 | `RABBITMQ_CONNECTION_STRING` | none | RabbitMQ for bucket commands and telemetry |
-| `COOKIE_PREFIX` | none | Prefix of the `access_token` cookie read when a request has no `Authorization` header (stream downloads); must match client-ui's prefix |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs and CIDRs |
 | `SHUTDOWN_DELAY` | `0` | Seconds to keep serving after a stop signal while `/readyz` answers 503 (0 to 3600) |
 

@@ -77,7 +77,6 @@ Environment variables, read once at startup (a `.env` file in the working direct
 | `MASTER_IMAGES_BRANCH` | `master` | Branch the master images are synchronized from |
 | `SKIP_PROJECT_APPROVAL` | `false` | Approve projects without an administrator |
 | `SKIP_ANALYSIS_APPROVAL` | `false` | Approve analyses without an administrator |
-| `COOKIE_PREFIX` | none | Prefix of the `access_token` cookie read when a request has no `Authorization` header; must match client-ui's prefix |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs and CIDRs |
 | `SHUTDOWN_DELAY` | `0` | Seconds to keep serving after a stop signal while `/readyz` answers 503 (0 to 3600) |
 

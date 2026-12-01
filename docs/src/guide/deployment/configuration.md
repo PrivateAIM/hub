@@ -445,7 +445,8 @@ against the analysis's realm, not the caller's:
 analysis buckets (with a `refId`) included, answers 403 unless the caller created
 the bucket or holds `bucket_update` with access to the bucket's realm. A
 capability token needs `write` on the bucket. Buckets created before the creator
-was recorded have no owner, so only `bucket_update` holders can upload into them.
+was recorded have no owner, so only `bucket_update` holders and capability
+tokens with `write` on the bucket can upload into them.
 Server-core still checks each upload when it registers it.
 
 Analysis buckets created before `refType`/`refId` existed carry no ref.
@@ -904,7 +905,8 @@ reading buckets or bucket files (list, get and both `/stream` routes) is let
 through only with a capability token covering the record, `bucket_update` or
 `bucket_delete` with access to the **bucket's** realm (a
 file is judged by its bucket's realm, not the uploader's), or by owning the
-bucket. A record out of reach answers 404 and lists omit it. The
+bucket. A record out of a login's reach answers 404 and lists omit it; a
+capability token that does not cover the requested record answers 403. The
 services no longer read the access token from a cookie, so downloads from the UI
 use short-lived capability tokens (the UI's `/api/download` proxy is gone;
 `STORAGE_URL` stays for server rendering). Sparse fieldsets on storage always
