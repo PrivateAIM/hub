@@ -1,13 +1,13 @@
 /*
  * Plan 028 (node status reporting): nodes report per-component status.
  * Adds the `node_components` table (one row per node and component name,
- * cascading with the node) and `nodes.deployment_version` with its index.
+ * cascading with the node) and `nodes.version` with its index.
  */
 
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddNodeComponentsAndNodeDeploymentVersion1788900000000 implements MigrationInterface {
-    name = 'AddNodeComponentsAndNodeDeploymentVersion1788900000000';
+export class AddNodeComponentsAndNodeVersion1788900000000 implements MigrationInterface {
+    name = 'AddNodeComponentsAndNodeVersion1788900000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`
@@ -46,10 +46,10 @@ export class AddNodeComponentsAndNodeDeploymentVersion1788900000000 implements M
         `);
         await queryRunner.query(`
             ALTER TABLE "nodes"
-            ADD "deployment_version" character varying(64)
+            ADD "version" character varying(64)
         `);
         await queryRunner.query(`
-            CREATE INDEX "IDX_58b8d88c325a2b4d8db1ca6f38" ON "nodes" ("deployment_version")
+            CREATE INDEX "IDX_c6e04def33ee823aedd0cfde96" ON "nodes" ("version")
         `);
         await queryRunner.query(`
             ALTER TABLE "node_components"
@@ -62,10 +62,10 @@ export class AddNodeComponentsAndNodeDeploymentVersion1788900000000 implements M
             ALTER TABLE "node_components" DROP CONSTRAINT "FK_d814896ecace58245c611572869"
         `);
         await queryRunner.query(`
-            DROP INDEX "public"."IDX_58b8d88c325a2b4d8db1ca6f38"
+            DROP INDEX "public"."IDX_c6e04def33ee823aedd0cfde96"
         `);
         await queryRunner.query(`
-            ALTER TABLE "nodes" DROP COLUMN "deployment_version"
+            ALTER TABLE "nodes" DROP COLUMN "version"
         `);
         await queryRunner.query(`
             DROP INDEX "public"."IDX_fae433536ef216a40efd7ab20b"

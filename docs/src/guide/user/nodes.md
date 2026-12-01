@@ -52,7 +52,7 @@ it — those nodes are simply left unassigned and can be reconnected.
 
 ## Online Status and Components
 
-A node reports the version of its deployment and the health of each of its components
+A node reports its version and the health of each of its components
 (`ok`, `error` or `disabled`, with version, uptime and, for probed components, latency and
 check counts). The Hub keeps the latest report only.
 

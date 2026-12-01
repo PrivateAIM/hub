@@ -22,11 +22,11 @@ export const NODE_OFFLINE_THRESHOLD_MS = 5 * 60 * 1000;
 
 /**
  * The node half of a report, applied to the locked node row in the same
- * transaction as the component writes, so the stored deploymentVersion and
+ * transaction as the component writes, so the stored version and
  * component set always come from the same report. Saves (returns true) only
- * when `online` or `deploymentVersion` changes: at most once per report.
+ * when `online` or `version` changes: at most once per report.
  */
-function touchNode(node: Node, deploymentVersion?: string): boolean {
+function touchNode(node: Node, version?: string): boolean {
     let changed = false;
 
     if (!node.online) {
@@ -34,8 +34,8 @@ function touchNode(node: Node, deploymentVersion?: string): boolean {
         changed = true;
     }
 
-    if (deploymentVersion !== undefined && node.deploymentVersion !== deploymentVersion) {
-        node.deploymentVersion = deploymentVersion;
+    if (version !== undefined && node.version !== version) {
+        node.version = version;
         changed = true;
     }
 
@@ -64,7 +64,7 @@ export class NodeStatusService implements INodeStatusService {
             report.components.map((component) => ({ name: component.name, report: component })),
             new Date().toISOString(),
             {
-                touch: (locked) => touchNode(locked, report.deployment?.version),
+                touch: (locked) => touchNode(locked, report.version),
                 ctx: { data: actor.metadata },
             },
         );

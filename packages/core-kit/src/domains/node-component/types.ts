@@ -37,6 +37,7 @@ export type NodeComponentReport = {
 };
 
 export type NodeComponentsReport = {
-    deployment?: { name: string; version: string };
+    /** The node's deployed version (e.g. its chart version). */
+    version?: string;
     components: NodeComponentReport[];
 };

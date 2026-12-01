@@ -25,8 +25,8 @@ describe('NodeComponentsReportValidator', () => {
         await expect(validator.run({ components: [component] })).resolves.toEqual({ components: [component] });
     });
 
-    it('accepts a deployment', async () => {
-        const input = { deployment: { name: 'flame', version: '1.0.0' }, components: [component] };
+    it('accepts a node version', async () => {
+        const input = { version: '1.0.0', components: [component] };
 
         await expect(validator.run(input)).resolves.toEqual(input);
     });
@@ -88,7 +88,7 @@ describe('NodeComponentsReportValidator', () => {
         { components: [{ ...component, latency: -1 }] },
         { components: [{ ...component, uptime: 1.5 }] },
         { components: [{ ...component, message: 'x'.repeat(1025) }] },
-        { deployment: { name: 'x' }, components: [component] },
+        { version: '', components: [component] },
         { components: [{ ...component, uptime: 2147483648 }] },
         { components: [{ ...component, checksTotal: 2147483648 }] },
         {

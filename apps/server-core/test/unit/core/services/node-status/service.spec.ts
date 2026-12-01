@@ -55,7 +55,7 @@ async function setup(overrides: Partial<Node> = {}, startedAt: Date = new Date(0
         clientId,
         realmId,
         online: false,
-        deploymentVersion: null,
+        version: null,
         ...overrides,
     }));
 
@@ -71,7 +71,7 @@ async function setup(overrides: Partial<Node> = {}, startedAt: Date = new Date(0
 }
 
 const snapshot = {
-    deployment: { name: 'flame', version: '1.2.3' },
+    version: '1.2.3',
     components: [{ name: 'storage', status: 'ok' }, { name: 'broker', status: 'ok' }],
 };
 
@@ -93,7 +93,7 @@ describe('NodeStatusService', () => {
         const stored = await nodeRepository.findOneById(node.id);
 
         expect(stored?.online).toBe(true);
-        expect(stored?.deploymentVersion).toBe('1.2.3');
+        expect(stored?.version).toBe('1.2.3');
         expect(nodeRepository.saves).toBe(1);
     });
 
@@ -111,17 +111,17 @@ describe('NodeStatusService', () => {
         expect(nodeRepository.saves).toBe(1);
     });
 
-    it('keeps deploymentVersion when the snapshot has no deployment', async () => {
+    it('keeps the node version when the snapshot has none', async () => {
         const {
             service, 
             node, 
             actor, 
             nodeRepository, 
-        } = await setup({ deploymentVersion: '0.9.0' });
+        } = await setup({ version: '0.9.0' });
 
         await service.reportStatus(node.id, { components: [{ name: 'storage', status: 'ok' }] }, actor);
 
-        expect((await nodeRepository.findOneById(node.id))?.deploymentVersion).toBe('0.9.0');
+        expect((await nodeRepository.findOneById(node.id))?.version).toBe('0.9.0');
     });
 
     it('rejects every caller but the bound client', async () => {
@@ -279,7 +279,7 @@ describe('NodeStatusService', () => {
         expect(stored?.name).toBe('renamed');
         expect(stored?.hidden).toBe(true);
         expect(stored?.online).toBe(true);
-        expect(stored?.deploymentVersion).toBe('1.2.3');
+        expect(stored?.version).toBe('1.2.3');
     });
 
     it('answers 404 and re-creates nothing for a node deleted before the lock', async () => {
@@ -302,7 +302,7 @@ describe('NodeStatusService', () => {
         expect(nodeRepository.saves).toBe(0);
     });
 
-    it('pairs deploymentVersion and the component set from the same report', async () => {
+    it('pairs version and the component set from the same report', async () => {
         const {
             service,
             node,
@@ -312,11 +312,11 @@ describe('NodeStatusService', () => {
         } = await setup();
 
         const first = {
-            deployment: { name: 'flame', version: '1' },
+            version: '1',
             components: [{ name: 'storage', status: 'ok' }],
         };
         const second = {
-            deployment: { name: 'flame', version: '2' },
+            version: '2',
             components: [{ name: 'broker', status: 'ok' }, { name: 'po', status: 'ok' }],
         };
 
@@ -330,7 +330,7 @@ describe('NodeStatusService', () => {
 
         await service.reportStatus(node.id, first, actor);
 
-        expect((await nodeRepository.findOneById(node.id))?.deploymentVersion).toBe('2');
+        expect((await nodeRepository.findOneById(node.id))?.version).toBe('2');
         expect(nodeComponentRepository.getAll().map((row) => row.name).sort()).toEqual(['broker', 'po']);
     });
 
@@ -344,11 +344,11 @@ describe('NodeStatusService', () => {
         } = await setup();
 
         const first = {
-            deployment: { name: 'flame', version: '1' },
+            version: '1',
             components: [{ name: 'storage', status: 'ok' }],
         };
         const second = {
-            deployment: { name: 'flame', version: '2' },
+            version: '2',
             components: [{ name: 'broker', status: 'ok' }],
         };
 
@@ -369,7 +369,7 @@ describe('NodeStatusService', () => {
         await service.reportStatus(node.id, first, actor);
         await pending;
 
-        expect((await nodeRepository.findOneById(node.id))?.deploymentVersion).toBe('2');
+        expect((await nodeRepository.findOneById(node.id))?.version).toBe('2');
         expect(nodeComponentRepository.getAll().map((row) => row.name)).toEqual(['broker']);
         // one save per report: online + version 1, then version 2
         expect(nodeRepository.saves).toBe(2);
