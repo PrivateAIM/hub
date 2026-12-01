@@ -494,7 +494,7 @@ describe('findManyScoped', () => {
 });
 
 describe('compileReadReach', () => {
-    const names = ['bucket_read', 'bucket_update'];
+    const names = ['bucket_update', 'bucket_delete'];
 
     it('lowers the reach without pre-gating', async () => {
         const actor = createActor({ id: 'r1', name: 'r1' });

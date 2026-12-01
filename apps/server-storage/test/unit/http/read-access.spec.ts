@@ -18,8 +18,8 @@ import { createTestSuite } from '../../utils/index.ts';
 import { createTestBucket } from '../../utils/domains/index.ts';
 
 /**
- * Identity (login) reads of storage: one of `bucket_read` / `bucket_update` /
- * `bucket_delete` reaching the bucket's realm, or ownership of the bucket.
+ * Identity (login) reads of storage: one of `bucket_update` / `bucket_delete`
+ * reaching the bucket's realm, or ownership of the bucket.
  * Anything else lists nothing and answers 404 on a record.
  */
 describe('identity read access to buckets and bucket files', () => {
@@ -118,7 +118,6 @@ describe('identity read access to buckets and bucket files', () => {
     });
 
     describe.each([
-        PermissionName.BUCKET_READ,
         PermissionName.BUCKET_UPDATE,
         PermissionName.BUCKET_DELETE,
     ])('with %s', (permissionName) => {

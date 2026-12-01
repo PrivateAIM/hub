@@ -897,12 +897,12 @@ entries, and a server-storage of an earlier release refuses a token carrying one
 | Mint succeeds, storage answers 401 | server-storage is not upgraded, or cannot reach Authup's `/jwks` (a `/jwks` outage answers 502) |
 | File pages and downloads fail in the UI | Any of the above; check the mint response first |
 
-### Reading storage requires `bucket_read`, a capability or ownership
+### Reading storage requires a capability, a bucket permission or ownership
 
 **Breaking for API clients and users that browse storage directly.** A login
 reading buckets or bucket files (list, get and both `/stream` routes) is let
-through only with a capability token covering the record, one of `bucket_read`,
-`bucket_update` or `bucket_delete` with access to the **bucket's** realm (a
+through only with a capability token covering the record, `bucket_update` or
+`bucket_delete` with access to the **bucket's** realm (a
 file is judged by its bucket's realm, not the uploader's), or by owning the
 bucket. A record out of reach answers 404 and lists omit it. The
 services no longer read the access token from a cookie, so downloads from the UI
@@ -912,15 +912,12 @@ include `id`.
 
 **Before upgrading:**
 
-1. **Add `bucket_read` to your Authup provisioning first.** The built-in `admin`
-   role (`*`) only picks up permissions that exist when provisioning runs.
-2. Grant `bucket_read` to roles that browse storage directly (analysis files
-   in the UI go through capability tokens and need nothing).
-3. Make sure hub's service clients (`system`, the worker's `CLIENT_ID`) hold
-   `bucket_read`: the rate limiter exempts only a client with unbounded reach on
-   **every** hub permission, so without it they are throttled.
-4. Roll out in this order, synced with the node storage service release:
-   Authup provisioning, server-storage, server-core, client-ui.
+1. Upgrade every node's storage service to 1.3.0 or later: earlier releases
+   read and upload with the node's own token, which storage now refuses.
+2. No new permission is needed. Analysis files in the UI go through capability
+   tokens; roles that browse storage directly need `bucket_update` or
+   `bucket_delete` in the bucket's realm, or must own the bucket.
+3. Roll out server-storage, then server-core, then client-ui.
 
 ## Database Variables
 
