@@ -6,20 +6,13 @@
  */
 
 import type {
-    ITokenCache,
     ITokenVerifier,
     TokenVerificationData,
     TokenVerifyOptions,
 } from '@authup/server-adapter-kit';
-import {
-    MemoryTokenCache,
-    RedisTokenCache,
-    TokenVerifier,
-} from '@authup/server-adapter-kit';
-import { HubError } from '@privateaim/errors';
-import { assertIntrospectableToken } from '@privateaim/server-kit';
-import { VouchlyErrorCode, isVouchlyError } from 'vouchly';
-import type { AuthTokenVerifierCreateContext } from './types.ts';
+import { MemoryTokenCache, TokenVerifier } from '@authup/server-adapter-kit';
+import { assertIntrospectableToken, createAuthupClientTokenCreator } from '@privateaim/server-kit';
+import type { AuthTokenVerifierClientContext, AuthTokenVerifierCreateContext } from './types.ts';
 import { UnconfiguredTokenVerifier } from './unconfigured-token-verifier.ts';
 
 /**
@@ -31,10 +24,11 @@ import { UnconfiguredTokenVerifier } from './unconfigured-token-verifier.ts';
  * verifier every service builds, so every credential source — header, query
  * capability, socket handshake — is covered from one place.
  *
- * Every hub service passes a `creator`, so the verifier runs in REMOTE mode
- * (introspection), and always passes a result cache: Redis when the service
- * has one, else process memory. Entries live until the token's `exp` and are
- * namespaced per introspecting client (`buildAuthupTokenCacheNamespace`):
+ * The verifier introspects as the given client (REMOTE mode, client
+ * credentials) and always has a result cache: the given one (see
+ * `createAuthupTokenCache`), else process memory. Entries live until the
+ * token's `exp` and are namespaced per introspecting client
+ * (`buildCacheNamespace`):
  * authup answers `active: false` to a caller that may not introspect a token,
  * so a result is only valid for the client that asked. Services sharing one
  * Redis, one Authup URL and one client still share entries.
@@ -43,54 +37,22 @@ export class IntrospectableTokenVerifier extends TokenVerifier {
     override async verify(token: string, options?: TokenVerifyOptions): Promise<TokenVerificationData> {
         assertIntrospectableToken(token);
 
-        try {
-            return await super.verify(token, options);
-        } catch (e) {
-            throw toUpstreamError(e);
-        }
+        // authup answers a failed introspection request (unreachable, 5xx,
+        // 429, a refused service credential or token mint) with an
+        // UpstreamError (502), a timeout with an UpstreamTimeoutError (504).
+        return super.verify(token, options);
     }
 }
 
 /**
- * vouchly reports every failed introspection request (authup unreachable,
- * a 5xx or 429 answer, hub's own service credential refused, a failed token
- * mint) as `introspection_failed`, which authup's adapter maps onto
- * `invalid_token` — a 401 that makes every authup client hook drop its
- * session, although the caller's token was never judged. Such a failure is
- * answered 502 instead; a token authup did judge (inactive, expired,
- * malformed) keeps its 401.
+ * The result-cache namespace of a verifier introspecting as `client`:
+ * authup's default (`authup:remote:<baseURL>`) plus the client and its realm,
+ * so verifiers of different clients never share entries. Services sharing a
+ * Redis share entries only through an identical string, so it must stay
+ * byte-stable.
  */
-function toUpstreamError(input: unknown): unknown {
-    if (
-        Error.isError(input) &&
-        isVouchlyError(input.cause) &&
-        input.cause.code === VouchlyErrorCode.INTROSPECTION_FAILED
-    ) {
-        return new HubError({
-            code: 'upstream_error',
-            status: 502,
-            message: input.message,
-            cause: input,
-        });
-    }
-
-    return input;
-}
-
-/**
- * The result-cache namespace of a verifier introspecting as `ctx.clientId`
- * (in `ctx.realm`): authup's default (`authup:remote:<baseURL>`) plus the
- * client, so verifiers of different clients never share entries. Without a
- * client id, `undefined` keeps authup's default.
- */
-export function buildAuthupTokenCacheNamespace(
-    ctx: Pick<AuthTokenVerifierCreateContext, 'baseURL' | 'clientId' | 'realm'>,
-): string | undefined {
-    if (!ctx.clientId) {
-        return undefined;
-    }
-
-    return `authup:remote:${ctx.baseURL}:client:${ctx.realm ?? ''}:${ctx.clientId}`;
+function buildCacheNamespace(baseURL: string, client: AuthTokenVerifierClientContext): string {
+    return `authup:remote:${baseURL}:client:${client.realm}:${client.id}`;
 }
 
 export function createAuthupTokenVerifier(ctx: AuthTokenVerifierCreateContext): ITokenVerifier {
@@ -98,20 +60,17 @@ export function createAuthupTokenVerifier(ctx: AuthTokenVerifierCreateContext): 
         return new UnconfiguredTokenVerifier();
     }
 
-    let cache : ITokenCache;
-
-    if (ctx.cache) {
-        cache = ctx.cache;
-    } else if (ctx.redisClient) {
-        cache = new RedisTokenCache(ctx.redisClient);
-    } else {
-        cache = new MemoryTokenCache();
-    }
-
     return new IntrospectableTokenVerifier({
         baseURL: ctx.baseURL,
-        creator: ctx.creator,
-        cache,
-        cacheNamespace: buildAuthupTokenCacheNamespace(ctx),
+        // The creator and the namespace come from the one `client`, so the
+        // namespace always names the client that introspects.
+        creator: createAuthupClientTokenCreator({
+            baseURL: ctx.baseURL,
+            clientId: ctx.client.id,
+            clientSecret: ctx.client.secret,
+            realm: ctx.client.realm,
+        }),
+        cache: ctx.cache ?? new MemoryTokenCache(),
+        cacheNamespace: buildCacheNamespace(ctx.baseURL, ctx.client),
     });
 }

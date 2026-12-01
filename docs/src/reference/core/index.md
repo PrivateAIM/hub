@@ -5,22 +5,25 @@ The Core API is the main REST service of FLAME Hub. It manages analyses, project
 ## Running
 
 ```bash
-# Development (from repo root)
-npm run server-api
-
-# CLI
+# From the repo root: build every workspace, then start the HTTP and Socket.IO server
+npm run build
 npm run cli --workspace=apps/server-core -- start
 
+# Database migrations: run | revert | status | generate
+npm run cli --workspace=apps/server-core -- migration run
+
 # Docker
-docker run -e ... privateaim/hub core cli start
+docker run -e ... ghcr.io/privateaim/hub core cli start
 ```
+
+`start` creates the database when it does not exist and applies pending migrations before it serves.
 
 ## Dependencies
 
 - **Database** — MySQL, PostgreSQL, or SQLite
 - **Authup** — OAuth2 identity provider
-- **Redis** — pub/sub and caching
-- **RabbitMQ** — AMQP message bus (for worker communication)
+- **Redis** (optional) — realtime events and the read cache
+- **RabbitMQ** (optional) — AMQP message bus; without it nothing is built or distributed, because no worker receives the commands
 - **Harbor** (optional) — Docker registry for analysis images
 
 ## Environment Variables
@@ -29,14 +32,16 @@ docker run -e ... privateaim/hub core cli start
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `HARBOR_URL` | — | Harbor registry URL |
-| `TELEMETRY_URL` | — | Telemetry service URL |
-| `VAULT_CONNECTION_STRING` | `start123@http://127.0.0.1:8090/v1/` | Vault connection for secrets |
+| `PUBLIC_URL` | `http://127.0.0.1:<PORT>/` | Public URL of this service |
+| `HARBOR_URL` | — | Harbor connection string with credentials in the URL; at startup it creates or updates the registry named `default` |
+| `TELEMETRY_URL` | — | server-telemetry URL, for the analysis log endpoints |
 | `MASTER_IMAGES_OWNER` | `PrivateAim` | GitHub owner for master images |
 | `MASTER_IMAGES_REPOSITORY` | `master-images` | GitHub repository name |
 | `MASTER_IMAGES_BRANCH` | `master` | GitHub branch |
 | `SKIP_PROJECT_APPROVAL` | `false` | Skip project approval workflow |
 | `SKIP_ANALYSIS_APPROVAL` | `false` | Skip analysis approval workflow |
+
+`REDIS_CONNECTION_STRING=true` means `redis://127.0.0.1` and `RABBITMQ_CONNECTION_STRING=true` means `amqp://root:start123@127.0.0.1`.
 
 ### Inherited
 
@@ -52,10 +57,27 @@ See [Shared Configuration](/reference/#shared-configuration) and [Database Confi
 | `GET/POST/DELETE` | `/registries` | Registry CRUD |
 | `GET/DELETE` | `/master-images` | Master image read + delete (`POST /master-images/command` runs sync/build) |
 | `GET/POST` | `/nodes/:id/client/credentials` | Read / update the node's OAuth2 client credentials (secret, name, display name) — usable by the node's own client or a `NODE_UPDATE` manager |
+| `PUT` | `/nodes/:id/status` | A node's adapter reports a snapshot of the node version and its components (see [Node status reporting](#node-status-reporting)) |
+| `PUT` | `/nodes/:id/components/:name/status` | A node component reports itself |
+| `GET` | `/node-components` | List reported node components (filter by `nodeId`, `name`, `version`, `status`) |
 | `GET` | `/nodes/:id/registry/credentials` | Read the node's own registry project (Harbor robot) credentials — accessible to the node's own client without any management permission |
 | `GET/POST` | `/analyses/:id/client/credentials` | Read / rotate the analysis's OAuth2 client credentials |
 | `POST` | `/analyses/:id/storage/token` | Mint a storage capability token for buckets and files of the analysis (see below) |
 | `GET` | `/docs` | Swagger/OpenAPI documentation |
+| `GET`/`HEAD` | `/livez`, `/readyz` | Anonymous liveness and readiness probes (see [Health endpoints](/guide/deployment/configuration#health-endpoints)) |
+
+## Node Status Reporting
+
+A node reports its health to the Hub, which keeps the **latest** state only. Two routes write it, both only for the node's own client (any other caller gets `403`, an unknown node `404`, an invalid body or component name `400`; the body is validated before authorization):
+
+- `PUT /nodes/:id/status` is the adapter's snapshot. It **replaces** the node's component set. Body: optional `version` (the node's deployed version, at most 64 characters) and a non-empty, unique-by-name `components[]`. Each component carries `name` (`^[a-z0-9]+(?:[-_][a-z0-9]+)*$`, at most 64 characters), `status` (`ok`, `error` or `disabled`) and optionally `version`, `message` (at most 1024 characters), `latency` (ms), `uptime` (s), `checksTotal` and `checksSuccessful` (probe counts of the last 24 hours). A snapshot carries at most 64 components; `uptime`, `checksTotal` and `checksSuccessful` are non-negative integers up to 2147483647, and `checksSuccessful` must not exceed `checksTotal`.
+- `PUT /nodes/:id/components/:name/status` is a component reporting itself. It **upserts** one row. Body: the snapshot component fields without `name`, which comes from the path (an invalid name answers `400`).
+
+An omitted or `null` field keeps the stored value, except `message`, which is replaced together with `status`. The Hub stamps `reportedAt` on receipt; the body carries no timestamps. The last write wins.
+
+A report sets the node's `online` flag; a snapshot that carries a `version` also sets the node's `version`. A node is online while any of its components reported within the last 5 minutes. A scheduled job clears `online` on nodes that went silent, every minute. It changes nothing during the first 5 minutes after the Hub starts, so Hub downtime does not mark nodes offline.
+
+`GET /node-components` is readable with the same permission as nodes. `include=node` is allowed; `node.registry` and `node.registryProject` additionally need the registry and registry-project read permissions. Any other include path is refused with `403`.
 
 ## Response Shapes
 
@@ -89,12 +111,12 @@ browser then reaches only the buckets and files of one analysis, for only the re
 POST /analyses/:id/storage/token
 Authorization: Bearer <access token>
 
-{ "cap": ["bucket:<bucketId>:read,write", "bucket-file:<fileId>:read"], "lifetime": 60 }
+{ "cap": ["bucket:<bucketId>:read,write", "bucketFile:<fileId>:read"], "lifetime": 60 }
 ```
 
 | Field | Description |
 |-------|-------------|
-| `cap` | 1 to 32 entries `type:id:actions` (actions comma-separated). Types `bucket` (`read`, `write`, `delete`) and `bucket-file` (`read`, `delete`). `id` is the **storage** bucket or file id. |
+| `cap` | 1 to 32 entries `type:id:actions` (actions comma-separated). Types `bucket` (`read`, `write`, `delete`) and `bucketFile` (`read`, `delete`). `id` is the **storage** bucket or file id. |
 | `lifetime` | Optional, seconds, 1 to 3600 (default 3600). |
 
 The answer is flat (no `{ data, meta }` envelope): `{ "token": "...", "expiresAt": "<ISO date>" }`.
@@ -128,6 +150,19 @@ The Core API follows the [hexagonal architecture](/getting-started/architecture)
 - **AMQP task consumers** for registry and analysis metadata processing
 - **TypeORM subscribers** publishing domain events on entity changes
 
+### Read Cache
+
+The lookup of the node or analysis bound to a calling client, made whenever a node or analysis
+client reads analyses, their nodes, buckets and files, registry projects or credentials, is cached
+for up to 60 seconds (`QueryCache` from
+[`@privateaim/server-db-kit`](/reference/shared/server-db-kit#read-cache)). A write to a node or
+analysis through its entity (`save`, `remove`) drops the affected entries when its transaction
+commits. Raw SQL drops nothing and a criteria `update` or `delete` does not reach every entry, so
+such a write can be answered stale until the entry expires. The entries live in Redis when
+`REDIS_CONNECTION_STRING` is set (key prefix `hub-core`), else in process memory; see
+[Read cache (Redis)](/guide/deployment/configuration#read-cache-redis) for the Redis requirements
+and for running several replicas.
+
 ## Stuck Builds and Distributions
 
 A build or distribution that stays `starting`/`started` while its analysis has not been
@@ -136,7 +171,7 @@ and once at start — server-core re-runs the build/distribution check for such 
 AMQP is configured**. Without AMQP the reconciler is not scheduled: no external worker can
 consume its checks from the local memory bus. If the
 image is not there, the check result marks the process `failed`, so it can be started again.
-Ordinary status and heartbeat saves no longer query Authup for an unchanged, non-null analysis
+Ordinary status and heartbeat saves do not query Authup for an unchanged, non-null analysis
 client binding. Creating an analysis or saving it with a missing/changed binding still provisions
 or checks its client. Deleting a client remotely is not repaired by an unrelated status save.
 The public analysis update API does not accept `clientId`, so recovery requires administrative

@@ -1,9 +1,9 @@
 {
     "name": "@privateaim/kit",
     "type": "module",
-    "version": "0.19.2",
+    "version": "0.20.0",
     "license": "Apache-2.0",
-    "description": "",
+    "description": "Shared building blocks of FLAME Hub: message sealing, capabilities, permission names, validators and utilities.",
     "module": "./dist/index.mjs",
     "types": "./dist/index.d.mts",
     "files": [
@@ -29,20 +29,20 @@
         "test": "cross-env NODE_ENV=test vitest run --config test/vitest.config.ts"
     },
     "devDependencies": {
-        "@authup/core-kit": "^1.0.0-beta.74",
-        "@authup/kit": "^1.0.0-beta.74",
+        "@authup/core-kit": "^1.0.0-beta.77",
+        "@authup/kit": "^1.0.0-beta.77",
         "cross-env": "^10.1.0",
         "unplugin-swc": "^2.0.0",
-        "vitest": "^5.0.5"
+        "vitest": "^5.1.1"
     },
     "peerDependencies": {
-        "@authup/core-kit": "^1.0.0-beta.74",
-        "@authup/kit": "^1.0.0-beta.74"
+        "@authup/core-kit": "^1.0.0-beta.77",
+        "@authup/kit": "^1.0.0-beta.77"
     },
     "dependencies": {
-        "nanoid": "^6.0.1",
+        "nanoid": "^6.0.2",
         "pathtrace": "^2.2.3",
-        "validup": "^2.0.1"
+        "validup": "^2.0.2"
     },
     "gitHead": "5d3b6f4ce1edf2383bdfbf66e913a08c8a3a2e40",
     "publishConfig": {

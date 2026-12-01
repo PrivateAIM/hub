@@ -15,8 +15,10 @@ import {
     VCListItem,
     VCListLoading,
 } from '@vuecs/list';
+import { VCEmptyState } from '@vuecs/elements';
 import { VCIcon } from '@vuecs/icon';
 import type { FiltersBuildInput, QueryBuildInput, SortsBuildInput } from '@rapiq/core';
+import { isCondition } from '@rapiq/core';
 import type { Ref, VNodeArrayChildren, VNodeChild } from 'vue';
 import {
     Fragment,
@@ -33,7 +35,7 @@ import { boolableToObject } from '../../utils';
 import { injectCoreHTTPClient } from '../http-client';
 import { createEntitySocket } from '../entity-socket';
 import type { EntitySocketContext } from '../entity-socket';
-import { isQuerySortedDescByDate } from '../query';
+import { combineFilters, isQuerySortedDescByDate, matchesQueryFilters } from '../query';
 import { EntityListSlotName } from './constants';
 import type {
     List,
@@ -62,6 +64,14 @@ const merger = createMerger({
     priority: 'left',
 });
 
+function omitFilters<T extends { filters?: unknown }>(input: T) : Omit<T, 'filters'> {
+    const output = { ...input };
+
+    delete output.filters;
+
+    return output;
+}
+
 export function createListRaw<
     TYPE extends keyof DomainTypeMap,
     RECORD extends DomainTypeMap[TYPE],
@@ -72,6 +82,12 @@ export function createListRaw<
     const busy = ref(false);
     const total = ref(0);
     const meta = ref({ pagination: { limit: 10 } }) as Ref<ListMeta<RECORD>>;
+
+    // Whether the last completed load was called with filters of its own (a
+    // search, e.g. FSearch's `or(contains(…))`), as opposed to only the page's
+    // scoping query. Read before `queryFilters` runs, which adds scoping
+    // filters to the same bag. Picks the empty state's `noResults` variant.
+    const searched = ref(false);
 
     const realmId = computed<string | undefined>(
         () => {
@@ -113,14 +129,25 @@ export function createListRaw<
     // Whether a load ran to completion. The initial server-side load records its
     // result for the client, and an adopted snapshot suppresses the client's own
     // load — so recording anything a *failed* load left behind would strand the
-    // list on it with no retry.
+    // list on it with no retry. Realtime inserts also wait for it: before a
+    // completed load, `meta` carries no filters to check a record against.
     let loaded = false;
 
     let query : QueryBuildInput<Entity<RECORD>> | undefined;
 
     let queued : ListMeta<RECORD> | null = null;
 
+    // Set by the loadAll continuation right before it calls load(): every
+    // page of one loadAll run keeps the first page's combined filters, so a
+    // scope change mid-run cannot append another scope's rows, and the
+    // filters are not combined into themselves (one `and()` deeper per page).
+    let continuation : { filters: ListMeta<RECORD>['filters'] } | undefined;
+
     async function load(input: ListMeta<RECORD> = {}) {
+        const pinned = continuation;
+
+        continuation = undefined;
+
         if (typeof domainAPI?.getMany !== 'function') {
             return;
         }
@@ -147,6 +174,10 @@ export function createListRaw<
         let drained = false;
 
         try {
+            const searching = pinned ?
+                searched.value :
+                !!input.filters && (isCondition(input.filters) || Object.keys(input.filters).length > 0);
+
             if (context.queryFilters) {
                 const filters = (input.filters || {}) as FiltersBuildInput<Entity<RECORD>>;
 
@@ -173,16 +204,37 @@ export function createListRaw<
                 }
             }
 
+            // `filters` stay out of this merge (they combine below). smob
+            // merges a nested object INTO the first argument's own object,
+            // `inPlace: false` notwithstanding, so merging the caller's input
+            // wrote the page's filters into the caller's filters object: a
+            // caller re-sending that object (a remembered search) then
+            // carried the previous page filter on every later load.
             const nextQuery : ListMeta<RECORD> = merger(
-                input || {},
+                omitFilters(input || {}),
                 {
                     pagination: {
                         limit: meta.value.pagination?.limit,
                         offset: meta.value.pagination?.offset,
                     },
                 },
-                query || {},
+                omitFilters(query || {}),
             );
+
+            // Not part of the merge above: an object merge of a search
+            // expression with the page's field bag drops the bag.
+            const filters = pinned ?
+                pinned.filters :
+                combineFilters(query?.filters, input.filters);
+
+            if (filters) {
+                // `ListMeta.filters` cannot name rapiq's `ICondition` (as
+                // `QueryBuildInput.filters` does): it breaks vue-tsc's
+                // declaration emit for the list components (TS4023).
+                nextQuery.filters = filters as ListMeta<RECORD>['filters'];
+            } else {
+                delete nextQuery.filters;
+            }
 
             const response = await domainAPI.getMany(
                 nextQuery as QueryBuildInput<Entity<RECORD>>,
@@ -197,6 +249,7 @@ export function createListRaw<
             }
 
             total.value = response.meta.total;
+            searched.value = searching;
 
             meta.value.total = response.meta.total;
             meta.value.pagination = {
@@ -228,8 +281,14 @@ export function createListRaw<
             if (
                 total.value > data.value.length
             ) {
+                continuation = { filters: meta.value.filters };
+
+                // Query keys only: `meta` also carries list state (`total`,
+                // `busy`), which rapiq rejects ("The key total is unknown").
                 await load({
-                    ...meta.value,
+                    fields: meta.value.fields,
+                    relations: meta.value.relations,
+                    sorts: meta.value.sorts,
                     pagination: {
                         ...meta.value.pagination,
                         offset: (meta.value.pagination?.offset ?? 0) + (meta.value.pagination?.limit ?? 0),
@@ -541,7 +600,20 @@ export function createListRaw<
                 !busy.value &&
                 total.value === 0
             ) {
-                const noMoreVNode = renderChrome(EntityListSlotName.NO_MORE, noMoreOpt, 'vc-list-no-more', false);
+                // String content is an empty-state title. A search that
+                // matched nothing gets the generic `noResults` copy instead:
+                // "No analyses yet" would misreport a narrowed result. The
+                // `noResults` variant defaults a Reset button the list has no
+                // handler for, hence the empty `actionLabel`.
+                let noMoreVNode: VNodeChild | null;
+
+                if (!slots[EntityListSlotName.NO_MORE] && typeof noMoreOpt?.content === 'string') {
+                    noMoreVNode = searched.value ?
+                        h(VCEmptyState, { variant: 'noResults', actionLabel: '' }) :
+                        h(VCEmptyState, { variant: 'empty', title: noMoreOpt.content });
+                } else {
+                    noMoreVNode = renderChrome(EntityListSlotName.NO_MORE, noMoreOpt, 'vc-list-no-more', false);
+                }
 
                 if (noMoreVNode) {
                     children.push(noMoreVNode);
@@ -653,6 +725,10 @@ export function createListRaw<
                 // every hydrated list until the user pages or searches.
                 query = snapshot.query;
 
+                // The snapshot is a completed load: it unlocks realtime
+                // inserts, which wait for one (see the socket handler).
+                loaded = true;
+
                 // Fires exactly once on both paths, so a hydrated list and a
                 // loaded one agree on this published hook.
                 if (context.onLoaded) {
@@ -663,7 +739,9 @@ export function createListRaw<
             }
         }
 
-        Promise.try(() => load())
+        // Started synchronously: an explicit load() issued later in the same
+        // tick (e.g. a parent's onMounted) must run after this default one.
+        load()
             .catch((e) => console.log(e));
     }
 
@@ -679,6 +757,16 @@ export function createListRaw<
         };
 
         socketContext.onCreated = (entity) => {
+            // The namespace carries every record of its type in the realm, so
+            // a record outside this list's filters (e.g. another project's
+            // analysis) must not be inserted. `meta` holds the filters the
+            // last load sent, search input included, but only once a load
+            // completed: before that (no load yet, the first one in flight
+            // or failed) the list cannot tell, and the load fetches it anyway.
+            if (!loaded || !matchesQueryFilters(entity, meta.value?.filters)) {
+                return;
+            }
+
             const limit = meta.value?.pagination?.limit;
 
             if (typeof limit !== 'number') {

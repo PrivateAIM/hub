@@ -13,23 +13,30 @@ import {
     AUTHUP_CLIENT_MODULE_NAME,
     AuthupClientInjectionKey,
     EnvironmentName,
+    Health,
+    HealthInjectionKey,
     LoggerInjectionKey,
     RedisClientInjectionKey,
     RedisPublishClientInjectionKey,
     RedisSubscribeClientInjectionKey,
-    createAuthupClientTokenCreator,
+    createDatabaseHealthCheck,
+    createHealthLogObserver,
 } from '@privateaim/server-kit';
 import {
+    createAuthupTokenCache,
     createAuthupTokenVerifier,
     mountErrorMiddleware,
+    mountHealthRoutes,
     mountMiddlewares,
 } from '@privateaim/server-http-kit';
+import type { AuthupTokenCacheCreateResult } from '@privateaim/server-http-kit';
 import {
     createServer as createSocketServer,
     mountAuthorizationMiddleware,
     mountLoggingMiddleware,
 } from '@privateaim/server-realtime-kit';
 import { ConfigInjectionKey } from '../config/constants.ts';
+import { DatabaseInjectionKey } from '../database/constants.ts';
 import { registerControllers } from '../../../adapters/socket/register.ts';
 import { createControllers } from './controller.ts';
 import type { HTTPServer } from './types.ts';
@@ -55,11 +62,26 @@ export class HTTPModule implements IModule {
 
     private instance: HTTPServer | undefined;
 
+    private health: Health | undefined;
+
+    private tokenCache: AuthupTokenCacheCreateResult | undefined;
+
     async setup(container: IContainer): Promise<void> {
         const config = container.resolve(ConfigInjectionKey);
         const logger = container.resolve(LoggerInjectionKey);
 
-        const app = new App();
+        // Every hop by default; TRUST_PROXY narrows whose X-Forwarded-For
+        // entries name the client (audit IP, rate-limit key).
+        const app = new App({ options: { trustProxy: config.trustProxy ?? true } });
+
+        // Ahead of every middleware: probes are neither authenticated, rate
+        // limited nor counted. Readiness waits on the database (1 s bound).
+        this.health = new Health({
+            readiness: [createDatabaseHealthCheck(container.resolve(DatabaseInjectionKey.DataSource))],
+            onReadinessChange: createHealthLogObserver(logger),
+        });
+        container.register(HealthInjectionKey, { useValue: this.health });
+        mountHealthRoutes(app, this.health);
 
         const isTestEnvironment = config.env === EnvironmentName.TEST;
 
@@ -70,11 +92,19 @@ export class HTTPModule implements IModule {
         const authupResult = container.tryResolve(AuthupClientInjectionKey);
         const redisResult = container.tryResolve(RedisClientInjectionKey);
 
+        // One bounded Redis client for every token verifier of this service.
+        const tokenCache = createAuthupTokenCache({
+            redis: redisResult.success ? redisResult.data : undefined,
+            onError: (error) => logger.warn(`Token cache: ${error.message}`),
+        });
+
+        this.tokenCache = tokenCache;
+
         mountMiddlewares(app, {
             basic: true,
             cors: true,
             prometheus: !isTestEnvironment,
-            rateLimit: !isTestEnvironment,
+            rateLimit: isTestEnvironment ? false : { trustProxy: config.trustProxy },
             authorization: {
                 authupClient: authupResult.success ?
                     authupResult.data :
@@ -84,15 +114,12 @@ export class HTTPModule implements IModule {
                     undefined,
                 tokenVerifier: createAuthupTokenVerifier({
                     baseURL: config.authupURL,
-                    creator: createAuthupClientTokenCreator({
-                        baseURL: config.authupURL,
-                        clientId: config.clientId,
-                        clientSecret: config.clientSecret,
+                    client: {
+                        id: config.clientId,
+                        secret: config.clientSecret,
                         realm: config.realm,
-                    }),
-                    clientId: config.clientId,
-                    realm: config.realm,
-                    redisClient: redisResult.success ? redisResult.data : undefined,
+                    },
+                    cache: tokenCache.cache,
                 }),
             },
             swagger: false,
@@ -138,15 +165,12 @@ export class HTTPModule implements IModule {
                 baseURL: config.authupURL,
                 tokenVerifier: createAuthupTokenVerifier({
                     baseURL: config.authupURL,
-                    creator: createAuthupClientTokenCreator({
-                        baseURL: config.authupURL,
-                        clientId: config.clientId,
-                        clientSecret: config.clientSecret,
+                    client: {
+                        id: config.clientId,
+                        secret: config.clientSecret,
                         realm: config.realm,
-                    }),
-                    clientId: config.clientId,
-                    realm: config.realm,
-                    redisClient: redisPublishResult.success ? redisPublishResult.data : undefined,
+                    },
+                    cache: tokenCache.cache,
                 }),
                 logger,
             });
@@ -158,12 +182,21 @@ export class HTTPModule implements IModule {
             container.register(HTTPInjectionKey.SocketServer, { useValue: socketServer });
         } catch (e) {
             await server.close().catch(() => undefined);
+            this.disposeTokenCache();
 
             throw e;
         }
     }
 
+    async onReady(): Promise<void> {
+        // Every module finished its setup: both probes may pass from now on.
+        this.health?.markStarted();
+    }
+
     async teardown(container: IContainer): Promise<void> {
+        container.unregister(HealthInjectionKey);
+        this.health = undefined;
+
         const socketResult = container.tryResolve(HTTPInjectionKey.SocketServer);
 
         if (socketResult.success) {
@@ -171,12 +204,23 @@ export class HTTPModule implements IModule {
         }
 
         if (!this.instance) {
+            this.disposeTokenCache();
+
             return;
         }
 
         container.unregister(HTTPInjectionKey.Server);
 
-        await this.instance.close();
-        this.instance = undefined;
+        try {
+            await this.instance.close();
+        } finally {
+            this.instance = undefined;
+            this.disposeTokenCache();
+        }
+    }
+
+    private disposeTokenCache(): void {
+        this.tokenCache?.dispose();
+        this.tokenCache = undefined;
     }
 }

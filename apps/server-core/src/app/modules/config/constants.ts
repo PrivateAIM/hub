@@ -22,7 +22,6 @@ export enum EnvironmentInputKey {
 
     RABBITMQ_CONNECTION_STRING = 'RABBITMQ_CONNECTION_STRING',
     REDIS_CONNECTION_STRING = 'REDIS_CONNECTION_STRING',
-    VAULT_CONNECTION_STRING = 'VAULT_CONNECTION_STRING',
     HARBOR_URL = 'HARBOR_URL',
 
     AUTHUP_URL = 'AUTHUP_URL',
@@ -30,6 +29,8 @@ export enum EnvironmentInputKey {
 
     PUBLIC_URL = 'PUBLIC_URL',
 
+    TRUST_PROXY = 'TRUST_PROXY',
+    SHUTDOWN_DELAY = 'SHUTDOWN_DELAY',
 
     MASTER_IMAGES_OWNER = 'MASTER_IMAGES_OWNER',
     MASTER_IMAGES_REPOSITORY = 'MASTER_IMAGES_REPOSITORY',
@@ -50,8 +51,6 @@ export const ConfigDefaults = {
     REDIS: 'redis://127.0.0.1',
 
     RABBITMQ: 'amqp://root:start123@127.0.0.1',
-
-    VAULT: 'start123@http://127.0.0.1:8090/v1/',
 
     MASTER_IMAGES_OWNER: 'PrivateAim',
     MASTER_IMAGES_REPOSITORY: 'master-images',

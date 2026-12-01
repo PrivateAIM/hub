@@ -37,4 +37,6 @@ export enum EnvironmentInputKey {
 
     AUTHUP_URL = 'AUTHUP_URL',
 
+    TRUST_PROXY = 'TRUST_PROXY',
+    SHUTDOWN_DELAY = 'SHUTDOWN_DELAY',
 }

@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { hasUnboundedReach, reachesRecord } from '@authup/access';
 import { Client } from '@authup/core-http-kit';
+import { AuthorizationCatalogCache } from '@authup/server-kit/core';
 import { PermissionName } from '@privateaim/kit';
 import type { ActorContext } from '@privateaim/server-kit';
 import {
@@ -93,7 +94,11 @@ describe('record reach against a real Authup', () => {
         const data = await verifier.verify(token);
 
         return {
-            permissionEvaluator: await createAuthupPermissionEvaluator(catalogClient, resolveAuthupPolicySubject(data)),
+            // A cache per actor: the suite provisions policies between actors.
+            permissionEvaluator: await createAuthupPermissionEvaluator(
+                new AuthorizationCatalogCache({ read: () => catalogClient.authorization.get() }),
+                resolveAuthupPolicySubject(data),
+            ),
             realm: { id: data.realm_id, name: data.realm_name },
         };
     }
@@ -104,12 +109,12 @@ describe('record reach against a real Authup', () => {
         catalogClient.setAuthorizationHeader({ type: 'Bearer', token: adminToken });
         verifier = createAuthupTokenVerifier({
             baseURL,
-            creator: createAuthupUserTokenCreator({
-                baseURL,
-                name: 'admin',
-                password: 'start123',
+            // The built-in `system` client, as the services introspect.
+            client: {
+                id: 'system',
+                secret: 'start123',
                 realm: 'master',
-            }),
+            },
         });
 
         const { data: realm } = await request<{ data: { id: string } }>('POST', 'realms', { name: `other-${randomUUID().slice(0, 6)}` });

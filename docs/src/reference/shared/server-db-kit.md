@@ -13,9 +13,18 @@ npm install @privateaim/server-db-kit
 ### Data Source Setup
 
 ```typescript
-import { createDataSourceOptions } from '@privateaim/server-db-kit';
+import { DataSourceOptionsBuilder } from '@privateaim/server-db-kit';
+import { DataSource } from 'typeorm';
 
-const options = createDataSourceOptions({
+const builder = new DataSourceOptionsBuilder();
+builder.setEntities([NodeEntity, ProjectEntity]);
+builder.setMigrationDirectory('src/adapters/database/migrations');
+
+// DB_TYPE, DB_HOST, DB_PORT, ... (typeorm-extension's env reader)
+const dataSource = new DataSource(builder.buildWithEnv());
+
+// or from explicit options
+const options = builder.buildWith({
     type: 'postgres',
     host: 'localhost',
     port: 5432,
@@ -23,9 +32,15 @@ const options = createDataSourceOptions({
 });
 ```
 
+`buildWithEnv()` throws when no options can be read from the environment. Only `mysql`, `postgres` and
+`better-sqlite3` are accepted. For MySQL and PostgreSQL the builder adds the migrations under
+`<migration directory>/<type>/`.
+
 Every option set the builder produces for MySQL or PostgreSQL is pinned to UTC
 with typeorm-extension's `pinTimezone(options, 'UTC')` (session timezone, reader
 and `Date` writer); a setting contradicting the pin throws an `OptionsError`.
+TypeORM's own query result cache is always off (`cache: false`, whatever
+`DB_CACHE` says): use the read cache below instead.
 
 ### Database Locks
 
@@ -42,11 +57,57 @@ replicas run it one at a time. It throws a `DatabaseLockError` after 60 s
 runs unlocked and no query runner is created. Keep lock names stable across
 releases: a renamed lock is a different mutex.
 
+### Read Cache
+
+```typescript
+import { QueryCache } from '@privateaim/server-db-kit';
+import { defineQuery } from '@rapiq/core';
+
+const queryCache = new QueryCache({ dataSource, registry, ttl: 60_000, cache: taggedCache });
+
+// after every dataSource.initialize(), which rebuilds the subscribers array
+const subscriber = queryCache.createSubscriber({ resolveSchemaName, onError });
+if (subscriber) dataSource.subscribers.push(subscriber);
+
+const node = await queryCache.rememberQuery({
+    key: `node/clientBinding?${JSON.stringify([clientId, realmId])}`,
+    query: defineQuery({ filters: { clientId, realmId } }),
+    schema: 'node',
+    caseSensitive: ['clientId'],
+}, () => repository.findOne({ where: { clientId, realmId } }), { manager: repository.manager });
+```
+
+A tag-invalidated read cache over [`@rapiq/cache`](https://www.npmjs.com/package/@rapiq/cache).
+A stored value carries the tags its query depends on (collection, scoped column value, record),
+and the `CacheInvalidationSubscriber` from `createSubscriber()` bumps the tags of every written
+row after its transaction committed. The reader and the subscriber share the schema registry and
+one scoped value spelling (`QUERY_CACHE_SCOPED_VALUE_NORMALIZER`, canonical lower-case uuids).
+
+- Without a `cache` every read goes to the database and `createSubscriber()` returns `undefined`.
+- A read whose manager (or, on `better-sqlite3`, the shared connection) has an open transaction
+  bypasses the cache.
+- A failed invalidation makes the process read past the cache for one `ttl`.
+- A hit is a plain copy of the stored value, never an entity instance.
+- Raw SQL fires no subscriber, and a criteria `update` / `delete` bumps the collection tag only:
+  such writes reach a cached value only through its ttl or a collection tag it carries.
+
 ### Entity Subscribers
 
 ```typescript
-import { EntitySubscriber } from '@privateaim/server-db-kit';
+import { BaseSubscriber } from '@privateaim/server-db-kit';
+
+const subscriber = new BaseSubscriber<NodeEntity>({
+    refType: 'node',
+    destinations: (data) => [{ channel: 'nodes' }, { channel: ['nodes', data.id] }],
+    publisher,
+});
+
+dataSource.subscribers.push(subscriber);
 ```
+
+`BaseSubscriber` publishes a `created` event after insert, `updated` (with `dataPrevious`) after update and `deleted`
+before remove through an `IEntityEventPublisher`. Without a publisher it does nothing; `setPublisher()` attaches one
+later. Columns declared `select: false` are removed from the event payload.
 
 ## API
 
@@ -54,9 +115,10 @@ import { EntitySubscriber } from '@privateaim/server-db-kit';
 
 | Module | Description |
 |--------|-------------|
-| `data-source` | Data source options builder and TypeORM configuration (pinned to UTC) |
+| `data-source` | `DataSourceOptionsBuilder`: normalized TypeORM data source options (pinned to UTC) |
 | `lock` | `withDataSourceLock` — named advisory lock around boot passes |
-| `subscriber` | Base subscriber class for entity lifecycle events |
+| `query-cache` | `QueryCache` (`IQueryCache`) — tag-invalidated read cache and its invalidation subscriber; `QUERY_CACHE_SCOPED_VALUE_NORMALIZER` |
+| `subscriber` | `BaseSubscriber`: entity subscriber publishing domain events |
 | `transformer` | TypeORM value transformers: `dateToISOStringTransformer`, `bigintNumberTransformer`, `serializedTextTransformer` |
 
 ## Dependencies
@@ -64,5 +126,7 @@ import { EntitySubscriber } from '@privateaim/server-db-kit';
 - `@authup/kit` — Serialization helpers
 - `@privateaim/kit` — Core utilities
 - `@privateaim/server-kit` — Server foundation
+- `@rapiq/cache` — Tag-invalidated result cache
+- `@rapiq/core` — Schema registry and query representation
 - `typeorm` — ORM
 - `typeorm-extension` — TypeORM helpers

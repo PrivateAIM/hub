@@ -5,8 +5,10 @@ The Core API (`server-core`) exposes REST endpoints for managing all domain enti
 ## Base URL
 
 ```
-http://localhost:4000
+http://localhost:3000
 ```
+
+Every service listens on `PORT`, default `3000`; give each service its own port when they run on one host.
 
 ## Authentication
 
@@ -229,7 +231,9 @@ Every failure answers with the same flat object — never the `{ data, meta }` e
 - `issues` is **always present**, as an array — empty when the failure carries no structured detail.
 - An authorization denial answers **403** with one of `permission_denied`,
   `permission_evaluation_failed` or `permission_not_found` (the last two are Authup's evaluator
-  codes, passed through verbatim). Before this was fixed, an evaluator denial answered 400 or 500.
+  codes, passed through verbatim).
+- A request Hub makes to another service (Authup, telemetry, Harbor, …) that runs out of time
+  answers **504** with `upstream_timeout`.
 
 ### Reading `issues`
 
@@ -286,6 +290,22 @@ The **Shape** column tells you which envelope from [Response Shapes](#response-s
 | `POST` | `/nodes` | Create node | record, `meta: {}` |
 | `POST` | `/nodes/:id` | Update node | record, `meta: {}` |
 | `DELETE` | `/nodes/:id` | Delete node | record, `meta: {}` |
+| `PUT` | `/nodes/:id/status` | Adapter snapshot; replaces the node's components | collection, `meta: { total }` |
+| `PUT` | `/nodes/:id/components/:name/status` | One component reports itself (upsert) | record, `meta: {}` |
+| `GET` | `/node-components` | List node components | collection + `schema` |
+
+Both `PUT` routes are restricted to the node's own client (`403` otherwise, `404` for an unknown
+node, `400` for an invalid body or name; the body is validated first). Units: `latency` in
+milliseconds, `uptime` in seconds, `checksTotal` / `checksSuccessful` count the last 24 hours.
+`status` is `ok`, `error` or `disabled`; `message` holds at most 1024 characters.
+`uptime`, `checksTotal` and `checksSuccessful` are non-negative integers up to 2147483647, with
+`checksSuccessful` ≤ `checksTotal`; a snapshot carries at most 64 components. An omitted or
+`null` field keeps the stored value, except `message`, which is replaced together with `status`.
+The component route takes the same fields as a snapshot entry, with `name` from the path. The Hub stamps
+`reportedAt`; bodies carry no timestamps. `GET /node-components` filters on `nodeId`, `name`,
+`version` and `status`, sorts on `name`, `version`, `updatedAt` and `createdAt`, and allows
+`include=node` (`node.registry` and `node.registryProject` need the matching read permissions).
+Any other include path is refused with `403`.
 
 ### Registries
 
@@ -299,7 +319,7 @@ The **Shape** column tells you which envelope from [Response Shapes](#response-s
 
 ## Storage Service
 
-Base URL: `http://localhost:4001`
+Base URL: `http://localhost:<PORT>`
 
 ### Buckets
 
@@ -335,7 +355,7 @@ create, update, delete and clear need a login. Entry format, access rules and er
 
 ## Telemetry Service
 
-Base URL: `http://localhost:4002`
+Base URL: `http://localhost:<PORT>`
 
 | Method | Endpoint | Description | Shape |
 |--------|----------|-------------|-------|
@@ -349,8 +369,11 @@ Base URL: `http://localhost:4002`
 
 ## Swagger Documentation
 
-Each service generates OpenAPI documentation at runtime. When a service is running in development mode, visit:
+The OpenAPI document of server-core, server-storage and server-telemetry is generated at build time by each
+service's `build:swagger` script (`trapi generate`, written to `writable/swagger.json`). At runtime the service
+serves it as Swagger UI under `/docs` (`mountSwaggerMiddleware` from `@privateaim/server-http-kit`), in every
+environment except `test`:
 
-- Core API: `http://localhost:4000/docs`
-- Storage: `http://localhost:4001/docs`
-- Telemetry: `http://localhost:4002/docs`
+- Core API: `http://localhost:<PORT>/docs`
+- Storage: `http://localhost:<PORT>/docs`
+- Telemetry: `http://localhost:<PORT>/docs`

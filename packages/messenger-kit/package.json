@@ -1,9 +1,9 @@
 {
     "name": "@privateaim/messenger-kit",
     "type": "module",
-    "version": "0.18.0",
+    "version": "0.20.0",
     "license": "Apache-2.0",
-    "description": "",
+    "description": "Contract types for the FLAME Hub messenger: durable messages, wakeup events and socket events.",
     "module": "./dist/index.mjs",
     "types": "./dist/index.d.mts",
     "files": [
@@ -30,18 +30,18 @@
         "test:coverage": "cross-env NODE_ENV=test vitest run --config test/vitest.config.ts --coverage"
     },
     "dependencies": {
-        "@validup/zod": "^2.0.2",
-        "validup": "^2.0.1",
-        "zod": "^4.5.1"
+        "@validup/zod": "^2.0.3",
+        "validup": "^2.0.2",
+        "zod": "^4.6.7"
     },
     "devDependencies": {
-        "@privateaim/core-kit": "^0.19.2",
-        "@privateaim/kit": "^0.19.2",
-        "vitest": "^5.0.5"
+        "@privateaim/core-kit": "^0.20.0",
+        "@privateaim/kit": "^0.20.0",
+        "vitest": "^5.1.1"
     },
     "peerDependencies": {
-        "@privateaim/core-kit": "^0.19.2",
-        "@privateaim/kit": "^0.19.2"
+        "@privateaim/core-kit": "^0.20.0",
+        "@privateaim/kit": "^0.20.0"
     },
     "publishConfig": {
         "access": "public"

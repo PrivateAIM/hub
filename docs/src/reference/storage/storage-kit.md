@@ -32,6 +32,21 @@ const { data: created } = await client.bucket.create({ name: 'analysis-bucket' }
 const stream = await client.bucketFile.stream(fileId);
 ```
 
+### Timeouts
+
+`timeout` (milliseconds) bounds each request, including reading its response body; none is set
+by default. `bucket.stream`, `bucketFile.stream` and `bucket.upload` pass `timeout: 0`, so a long
+transfer is never cut off. A client from `withAuthorization()` keeps the parent's timeout.
+
+Every API method takes one optional `APIRequestOptions` object (`{ signal?, timeout? }`) as its
+last parameter: `signal` aborts the call, `timeout` overrides the client's for this call (and
+replaces the `timeout: 0` of `stream` and `upload`). Semantics as in
+[`@privateaim/core-http-kit`](/reference/core/core-http-kit#cancellation-per-call-timeouts).
+
+```typescript
+const stream = await client.bucketFile.stream(fileId, { signal: controller.signal });
+```
+
 ### Response Shapes
 
 Every single-record method (`getOne`, `create`, `update`, `delete`, `clear`) resolves to the
@@ -70,12 +85,12 @@ import { Bucket, BucketFile } from '@privateaim/storage-kit';
 |--------|-------------|
 | `http` | `APIClient` with bucket and bucket-file API methods |
 | `IStorageClient` / `ClientOptions` | The client contract and its construction options |
-| `pickEntityAPI` | Resolve a sub-API by `DomainType` string, with a compile-time record-type check |
+| `pickEntityAPI` | Runtime lookup of a sub-API by `DomainType` string; returns `undefined` for a type without an entity API. The record type parameter is asserted by the caller, not checked |
 | `./testing` (subpath) | `FakeClient`, `createFakeClient`, `fakeResponse`, `matchRoute` |
 | `domains` | `Bucket`, `BucketFile` types and validators |
-| `StorageCapabilityType` / `StorageCapabilityAction` / `assertStorageCapabilityEntry` | Capability vocabulary: types `bucket`, `bucket-file`; actions `read`, `write`, `delete`; `capabilityCoversBucket` / `capabilityCoversBucketFile` decide coverage (a bucket entry covers its files) |
+| `StorageCapabilityType` / `StorageCapabilityAction` / `assertStorageCapabilityEntry` | Capability vocabulary: types `bucket`, `bucketFile` (the storage `DomainType` values); actions `read`, `write`, `delete`; `capabilityCoversBucket` / `capabilityCoversBucketFile` decide coverage (a bucket entry covers its files) |
 | `StorageCapabilityTokenProvider` / `IStorageCapabilityTokenProvider` | Caches a minted token per cap set (re-mints within 60 s of expiry, shares concurrent mints, never caches a failure) |
-| `IStorageClient.withAuthorization(resolve)` | A scoped client that sends `Authorization: Bearer <await resolve({ method })>` on each request |
+| `IStorageClient.withAuthorization(resolve)` | A scoped client that sends `Authorization: Bearer <await resolve({ method })>` on each request. It copies the parent's base URL, timeout, headers and transport, but none of its hooks |
 
 ## Contract
 
@@ -118,11 +133,18 @@ const { data: bucket } = await client.bucket.getOne('abc');
 - The query string is ignored and `'*'` is a catch-all that always loses to a specific pattern.
 - A handler returns the response **body**; return `fakeResponse(status, body)` for a non-2xx.
 - Unmatched requests fall back to `{ data: [], meta: { total: 0 } }`.
+- A recorded request's `options` holds the `signal` and `timeout` it was sent with (client
+  defaults included), each key only when set. A client from `withAuthorization()` records
+  empty `options`.
 - Keep the default path-free `baseURL` — a `baseURL` carrying a path shifts every
   pathname, and patterns silently stop matching.
 
 ## Dependencies
 
-- `@privateaim/kit` — Core utilities
-- `hapic` — HTTP client base
-- `rapiq` — Query parameter building
+- `@privateaim/kit` — Core utilities (peer)
+- `@authup/core-kit` — Authup types (peer)
+- `@authup/core-http-kit` — Path-segment encoding of ids (peer)
+- `hapic` — HTTP client base (peer)
+- `@rapiq/core`, `@rapiq/codec-url` — Query parameter building (peer)
+- `@privateaim/errors` — Shared error types
+- `validup`, `@validup/zod`, `zod` — Validation

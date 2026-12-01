@@ -9,9 +9,11 @@ import type { RegistryAPICommand } from '@privateaim/core-kit';
 import { ServiceID } from '@privateaim/core-kit';
 import {
     DBody,
+    DConsumes,
     DContext,
     DController,
     DPost,
+    DStatus,
     DTags,
 } from '@routup/decorators';
 
@@ -39,6 +41,8 @@ export class ServiceController {
     }
 
     @DPost('/:id/hook', [ForceLoggedInMiddleware])
+    @DConsumes('application/json')
+    @DStatus(202)
     async handleHarborHook(
         @DContext() event: IAppEvent,
         @DBody() data: Record<string, any>,
@@ -51,12 +55,12 @@ export class ServiceController {
 
         await this.registryDispatcher.dispatch('HOOK_PROCESS', data, {});
 
-        event.response.status = 202;
-
         return null;
     }
 
     @DPost('/:id/command', [ForceLoggedInMiddleware])
+    @DConsumes('application/json')
+    @DStatus(202)
     async execHarborTask(
         @DContext() event: IAppEvent,
         @DBody() data: {
@@ -74,8 +78,6 @@ export class ServiceController {
         const actor = buildActorContext(event);
 
         await this.registryService.executeCommand(data.command, data, actor);
-
-        event.response.status = 202;
 
         return null;
     }

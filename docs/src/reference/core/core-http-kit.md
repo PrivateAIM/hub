@@ -59,8 +59,8 @@ fill `meta.schema`, see below.
 
 Some endpoints deliberately stay flat and are typed accordingly — credential payloads
 (`node.getClientCredentials`, `node.setClientCredentials`, `node.getRegistryCredentials`,
-the analysis client credentials), all stream methods, the URL builders, and the bulk log deletes
-(`Promise<void>`). See [Response Shapes](/guide/development/api#response-shapes) for the full list.
+`analysis.createStorageToken`), all stream methods, the path builders, the bulk log deletes
+and `service.runCommand` / `service.runRegistryCommand` (both `Promise<void>`). See [Response Shapes](/guide/development/api#response-shapes) for the full list.
 
 ### Query Capability Discovery
 
@@ -123,20 +123,66 @@ Use `getManyAll` to follow the pagination until every record is retrieved:
 ```typescript
 import { getManyAll } from '@privateaim/core-http-kit';
 
-const analysisNodes = await getManyAll((page) => client.analysisNode.getMany({
-    filter: { analysisId: analysisId },
-    page,
+const analysisNodes = await getManyAll((pagination) => client.analysisNode.getMany({
+    filters: { analysisId },
+    pagination,
 }));
 ```
 
-### With Authentication
+### Timeouts
+
+`timeout` (milliseconds) bounds each request, including reading its response body. The client
+sets none by default; Hub's services set one per kind of peer (`HTTPClientTimeout` in
+[`@privateaim/server-kit`](/reference/shared/server-kit#outbound-http-timeouts)). A timed-out
+request rejects with a hapic client error whose `code` is `ETIMEDOUT`
+(`isClientErrorDueTimeout()`).
 
 ```typescript
-const client = new Client({
-    baseURL: 'http://localhost:4000',
-    token: 'Bearer <your-token>',
-});
+const client = new Client({ baseURL: 'http://localhost:4000', timeout: 30_000 });
 ```
+
+The stream methods (`analysis.streamFiles`, `analysis.downloadResult`) pass `timeout: 0`: the
+deadline would keep running while the caller reads the stream.
+
+### Cancellation & Per-Call Timeouts
+
+Every method of every sub-API takes one optional `APIRequestOptions` object as its **last**
+parameter: `signal` aborts the call, `timeout` (milliseconds) bounds it and overrides the
+client's own `timeout` for this call. Absent, the client defaults apply. On the stream methods a
+per-call `timeout` replaces their `timeout: 0`.
+
+```typescript
+import { isClientErrorDueTimeout } from 'hapic';
+
+const controller = new AbortController();
+
+try {
+    const { data } = await client.project.getMany(
+        { pagination: { limit: 10 } },
+        { signal: controller.signal, timeout: 2_000 },
+    );
+} catch (e) {
+    if (isClientErrorDueTimeout(e)) {
+        // the call ran past 2 seconds
+    }
+}
+```
+
+An aborted call rejects with a hapic client error whose `code` is `ECONNABORTED`, a timed-out
+one with `ETIMEDOUT`. Methods with an optional argument before the options take `undefined` in
+its place (`getOne(id, undefined, { signal })`).
+
+### With Authentication
+
+The client is a hapic client, so the token is set as an authorization header after construction:
+
+```typescript
+const client = new Client({ baseURL: 'http://localhost:4000' });
+
+client.setAuthorizationHeader({ type: 'Bearer', token: accessToken });
+```
+
+`client.unsetAuthorizationHeader()` removes it again.
 
 ## API
 
@@ -149,9 +195,10 @@ const client = new Client({
 | `EntityRecordResponse` / `EntityRecordMeta` | The `{ data, meta }` record envelope and its meta type |
 | `EntityCollectionResponse` | The `{ data, meta }` collection envelope |
 | `IEntityAPI` / `IEntityAPISlim` | Generic port interfaces the entity sub-APIs build on |
+| `APIRequestOptions` | The per-call `{ signal?, timeout? }` every API method takes last |
 | `ICoreClient` / `ClientOptions` | The client contract and its construction options |
 | `I<X>API` | One contract per sub-API (`IAnalysisAPI`, `INodeAPI`, …) |
-| `pickEntityAPI` | Resolve a sub-API by `DomainType` string, with a compile-time record-type check |
+| `pickEntityAPI` | Runtime lookup of a sub-API by `DomainType` string; returns `undefined` for a type without an entity API. The record type parameter is asserted by the caller, not checked, and every returned verb is optional |
 | `./testing` (subpath) | `FakeClient`, `createFakeClient`, `fakeResponse`, `matchRoute` |
 | `getManyAll` | Helper that fetches a resource collection exhaustively across all pages |
 
@@ -159,18 +206,22 @@ const client = new Client({
 
 `client.analysis.createStorageToken(id, { cap, lifetime? })` mints a [storage capability token](/reference/core/#storage-capability-tokens) and returns the flat `{ token, expiresAt }`.
 
-The client exposes a property per domain entity, each with `getMany`, `getOne`, `create`, `update`, `delete` methods:
+The client exposes a property per domain entity. These carry `getMany`, `getOne`, `create`, `update` and `delete`:
 
 - `client.analysis`
-- `client.analysisBucket`
 - `client.analysisBucketFile`
+- `client.analysisNode`
 - `client.project`
 - `client.projectNode`
 - `client.node`
 - `client.registry`
 - `client.registryProject`
-- `client.masterImage`
-- `client.masterImageGroup`
+
+`client.analysisBucket` has no `update`. `client.masterImage` and `client.masterImageGroup` have neither `create` nor `update` (master images arrive through `masterImage.runCommand('sync' | 'build')`), and `client.analysisNodeEvent` is read-only.
+
+`client.node.reportStatus(id, report)` sends the adapter snapshot (`PUT /nodes/:id/status`, replaces the component set) and resolves to the stored components as a collection. `client.node.reportComponentStatus(id, name, report)` upserts one component (`PUT /nodes/:id/components/:name/status`) and resolves to the record. Both are accepted only from the node's own client. `client.nodeComponent.getMany(query?)` lists reported components (read-only, no `getOne`).
+
+`client.service.runCommand(id, command, data?)` and `client.service.runRegistryCommand(command, data)` resolve to `void`.
 
 ## Migration
 
@@ -202,6 +253,24 @@ Two changes are needed per upgrade:
 
 `getMany` call sites need **no** change — collections were already enveloped.
 
+### hapic error guards
+
+The kit no longer re-exports hapic's `isClientError` / `isClientErrorWithStatusCode` (nor does
+[`@privateaim/messenger-http-kit`](/reference/messenger/messenger-http-kit)). Import them from
+`hapic`, which every consumer of the client already depends on:
+
+```typescript
+- import { isClientErrorWithStatusCode } from '@privateaim/core-http-kit';
++ import { isClientErrorWithStatusCode } from 'hapic';
+```
+
+### Analysis download URLs
+
+`analysis.getResultDownloadURL` and `analysis.getFileDownloadURL` are removed: they dropped the
+last base-URL path segment when the base URL had no trailing slash, and a bare URL carries no
+credentials. Read the archive through `analysis.downloadResult` / `analysis.streamFiles`, or join
+`getResultDownloadPath` / `getFilesDownloadPath` onto the base URL yourself.
+
 ## Contract
 
 `Client` implements `ICoreClient`, and each sub-API implements its own
@@ -218,15 +287,16 @@ function doWork(client: ICoreClient) { /* … */ }
 | Sub-API | Contract |
 |---|---|
 | `analysis` | `IAnalysisAPI` |
-| `analysisBucket` | `IAnalysisBucketAPI` |
+| `analysisBucket` | `IAnalysisBucketAPI` (no `update`) |
 | `analysisBucketFile` | `IAnalysisBucketFileAPI` |
 | `analysisLog` | `IAnalysisLogAPI` (standalone — query-keyed `delete`, returns telemetry `Log`) |
 | `analysisNode` | `IAnalysisNodeAPI` |
 | `analysisNodeEvent` | `IAnalysisNodeEventAPI` (read-only) |
 | `analysisNodeLog` | `IAnalysisNodeLogAPI` (standalone) |
-| `masterImage` | `IMasterImageAPI` (no `create`) |
-| `masterImageGroup` | `IMasterImageGroupAPI` (no `create`) |
-| `node` | `INodeAPI` |
+| `masterImage` | `IMasterImageAPI` (no `create`, no `update`) |
+| `masterImageGroup` | `IMasterImageGroupAPI` (no `create`, no `update`) |
+| `node` | `INodeAPI` (adds `reportStatus`, `reportComponentStatus`) |
+| `nodeComponent` | `INodeComponentAPI` (`getMany` only) |
 | `project` | `IProjectAPI` |
 | `projectNode` | `IProjectNodeAPI` |
 | `registry` | `IRegistryAPI` |
@@ -256,6 +326,9 @@ const { data: project } = await client.project.getOne('abc');
 expect(client.requests[0]).toMatchObject({ method: 'GET', params: { id: 'abc' } });
 ```
 
+A recorded request's `options` holds the `signal` and `timeout` it was sent with (client
+defaults included, so a stream method shows `timeout: 0`), each key only when set.
+
 - Handler keys are `'<METHOD> /<path>'`; a `:name` segment captures into `req.params`.
 - The query string is ignored and `'*'` is a catch-all that always loses to a specific pattern.
 - A handler returns the response **body**; return `fakeResponse(status, body)` for a non-2xx.
@@ -265,6 +338,10 @@ expect(client.requests[0]).toMatchObject({ method: 'GET', params: { id: 'abc' } 
 
 ## Dependencies
 
-- `@privateaim/core-kit` — Domain types
-- `hapic` — HTTP client base
-- `rapiq` — Query parameter building
+All dependencies are peer dependencies:
+
+- `@privateaim/core-kit`, `@privateaim/kit`, `@privateaim/telemetry-kit` — Domain types
+- `@authup/core-kit`, `@authup/kit` — Authup types
+- `@authup/core-http-kit` — `encodePathSegment`, which refuses an empty, `.` or `..` id and percent-encodes every other one into a single path segment
+- `hapic` — HTTP client base; every sub-API extends hapic's `BaseAPI`
+- `@rapiq/core`, `@rapiq/codec-url` — Query parameter building

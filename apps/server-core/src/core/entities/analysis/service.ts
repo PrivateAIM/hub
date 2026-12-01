@@ -23,8 +23,12 @@ import {
 import { isPropertySet } from '@authup/kit';
 import { BadRequestError, EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
 import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
-import { AbstractEntityService, appendQueryConditions } from '@privateaim/server-kit';
-import { evaluateRecord, evaluateRecordUpdate } from '@authup/access';
+import { AbstractEntityService } from '@privateaim/server-kit';
+import {
+    appendQueryConditions,
+    evaluateRecord,
+    evaluateRecordUpdate,
+} from '@authup/access';
 import type { IProjectRepository } from '../project/types.ts';
 import type { IProjectNodeRepository } from '../project-node/types.ts';
 import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from '../analysis-node/types.ts';
@@ -103,9 +107,9 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Analysis>> {
         const decoded = decodeQuery(query, { schema: analysisSchema });
-        const condition = await this.reach.resolve(actor, REACH_TARGET);
+        const reach = await this.reach.resolve(actor, REACH_TARGET);
 
-        return this.repository.findMany(condition ? appendQueryConditions(decoded, condition) : decoded);
+        return this.reach.findMany(this.repository, decoded, reach);
     }
 
     /**
@@ -114,10 +118,13 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
      */
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Analysis> {
         const decoded = decodeQuery(query, { schema: analysisSchema, parameters: ['fields', 'relations'] });
-        const condition = await this.reach.resolve(actor, REACH_TARGET);
+        const reach = await this.reach.resolve(actor, REACH_TARGET);
 
-        const scoped = condition ? appendQueryConditions(decoded, condition) : decoded;
-        const { data: [entity] } = await this.repository.findMany(appendQueryConditions(scoped, eq('id', id)));
+        const { data: [entity] } = await this.reach.findMany(
+            this.repository,
+            appendQueryConditions(decoded, eq('id', id)),
+            reach,
+        );
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'analysis' });

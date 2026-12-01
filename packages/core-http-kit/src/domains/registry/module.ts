@@ -8,37 +8,51 @@
 import type { EntityQueryInput } from '../../utils';
 import { buildQueryString, nullifyEmptyObjectProperties } from '../../utils';
 import type { Registry } from '@privateaim/core-kit';
-import { BaseAPI } from '../base';
-import type { EntityCollectionResponse, EntityRecordResponse } from '../types';
+import { BaseAPI } from 'hapic';
+import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
+import { buildRequestConfig } from '../utils';
+import { encodePathSegment } from '@authup/core-http-kit';
 import type { IRegistryAPI, RegistryCreatePayload, RegistryUpdatePayload } from './types';
 
 export class RegistryAPI extends BaseAPI implements IRegistryAPI {
-    async getMany(options?: EntityQueryInput<Registry>): Promise<EntityCollectionResponse<Registry>> {
-        const response = await this.client.get(`registries${buildQueryString(options)}`);
+    async getMany(record?: EntityQueryInput<Registry>, options?: APIRequestOptions): Promise<EntityCollectionResponse<Registry>> {
+        const response = await this.client.get(`registries${buildQueryString(record)}`, buildRequestConfig(options));
 
         return response.data;
     }
 
-    async getOne(id: Registry['id'], options?: EntityQueryInput<Registry>): Promise<EntityRecordResponse<Registry>> {
-        const response = await this.client.get(`registries/${id}${buildQueryString(options)}`);
+    async getOne(
+        id: Registry['id'],
+        record?: EntityQueryInput<Registry>,
+        options?: APIRequestOptions,
+    ): Promise<EntityRecordResponse<Registry>> {
+        const response = await this.client.get(`registries/${encodePathSegment(id)}${buildQueryString(record)}`, buildRequestConfig(options));
 
         return response.data;
     }
 
-    async create(data: RegistryCreatePayload): Promise<EntityRecordResponse<Registry>> {
-        const response = await this.client.post('registries', nullifyEmptyObjectProperties(data));
+    async create(data: RegistryCreatePayload, options?: APIRequestOptions): Promise<EntityRecordResponse<Registry>> {
+        const response = await this.client.post('registries', nullifyEmptyObjectProperties(data), buildRequestConfig(options));
 
         return response.data;
     }
 
-    async update(id: Registry['id'], data: RegistryUpdatePayload): Promise<EntityRecordResponse<Registry>> {
-        const response = await this.client.post(`registries/${id}`, nullifyEmptyObjectProperties(data));
+    async update(
+        id: Registry['id'],
+        data: RegistryUpdatePayload,
+        options?: APIRequestOptions,
+    ): Promise<EntityRecordResponse<Registry>> {
+        const response = await this.client.post(
+            `registries/${encodePathSegment(id)}`,
+            nullifyEmptyObjectProperties(data),
+            buildRequestConfig(options),
+        );
 
         return response.data;
     }
 
-    async delete(id: Registry['id']): Promise<EntityRecordResponse<Registry>> {
-        const response = await this.client.delete(`registries/${id}`);
+    async delete(id: Registry['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<Registry>> {
+        const response = await this.client.delete(`registries/${encodePathSegment(id)}`, buildRequestConfig(options));
 
         return response.data;
     }

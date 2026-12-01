@@ -7,28 +7,54 @@
 
 import type { ITokenCache, ITokenVerifier } from '@authup/server-adapter-kit';
 import type { Client as RedisClient } from 'redis-extension';
-import type { Client as AuthupClient, TokenCreator } from '@authup/core-http-kit';
+import type { Client as AuthupClient } from '@authup/core-http-kit';
+
+export type AuthTokenVerifierClientContext = {
+    id: string,
+    secret: string,
+    /**
+     * The realm the client belongs to.
+     */
+    realm: string,
+};
 
 export type AuthTokenVerifierCreateContext = {
     /**
      * The Authup URL. Without it the verifier refuses every token.
      */
     baseURL?: string,
-    creator: TokenCreator,
     /**
-     * The Authup client `creator` mints its introspection token for (and its
-     * realm). Set, it gives that client its own result-cache namespace, so a
-     * service introspecting with a different client never serves another
-     * client's cached result. Every hub service passes its own.
+     * The Authup client the verifier introspects as. It mints the
+     * introspection token (client credentials) and names the result-cache
+     * namespace, so a verifier never serves a result cached for another
+     * client.
      */
-    clientId?: string,
-    realm?: string,
+    client: AuthTokenVerifierClientContext,
     /**
-     * The result cache. Defaults to Redis when `redisClient` is set, else
-     * process memory.
+     * The result cache. Build it with `createAuthupTokenCache`, which runs a
+     * Redis cache on a dedicated bounded client. Default: process memory.
      */
     cache?: ITokenCache,
-    redisClient?: RedisClient,
+};
+
+export type AuthupTokenCacheCreateInput = {
+    /**
+     * The service's Redis client. The cache runs on a duplicate of it; the
+     * client itself is left as it is.
+     */
+    redis?: RedisClient,
+    /**
+     * Called with each error of the dedicated client.
+     */
+    onError?: (error: Error) => void,
+};
+
+export type AuthupTokenCacheCreateResult = {
+    cache: ITokenCache,
+    /**
+     * Disconnects the dedicated Redis client. Call it on teardown.
+     */
+    dispose: () => void,
 };
 
 export type AuthCapabilityTokenVerifierCreateContext = {
@@ -41,6 +67,12 @@ export type AuthCapabilityTokenVerifierCreateContext = {
      * The `aud` a capability token must name to be accepted here.
      */
     audience: string,
+    /**
+     * Resolves the id of the one client whose exchanges are accepted
+     * (`act.sub`): the service that judges each request before minting.
+     * Any other client able to exchange for `audience` is refused (401).
+     */
+    trustedClientId: () => Promise<string>,
     cache?: ITokenCache,
 };
 

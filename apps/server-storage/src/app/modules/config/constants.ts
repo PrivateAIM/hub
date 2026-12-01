@@ -28,6 +28,7 @@ export enum EnvironmentInputKey {
 
     CLIENT_ID = 'CLIENT_ID',
     CLIENT_SECRET = 'CLIENT_SECRET',
+    CAPABILITY_CLIENT_ID = 'CAPABILITY_CLIENT_ID',
 
     REALM = 'REALM',
 
@@ -40,4 +41,6 @@ export enum EnvironmentInputKey {
 
     PUBLIC_URL = 'PUBLIC_URL',
 
+    TRUST_PROXY = 'TRUST_PROXY',
+    SHUTDOWN_DELAY = 'SHUTDOWN_DELAY',
 }

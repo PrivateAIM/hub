@@ -1,8 +1,8 @@
 {
     "name": "@privateaim/client-vue-theme",
     "type": "module",
-    "version": "0.19.2",
-    "description": "PrivateAIM theme for vuecs components, built on top of @vuecs/theme-tailwind.",
+    "version": "0.20.0",
+    "description": "Tailwind CSS v4 theme for FLAME Hub clients: design tokens, light and dark chrome, cards and a vuecs theme.",
     "license": "Apache-2.0",
     "exports": {
         "./package.json": "./package.json",
@@ -47,15 +47,15 @@
     },
     "homepage": "https://github.com/PrivateAim/hub#readme",
     "dependencies": {
-        "@authup/client-web-kit-theme": "^1.0.0-beta.74",
+        "@authup/client-web-kit-theme": "^1.0.0-beta.77",
         "@vuecs/design": "^1.2.2",
-        "@vuecs/theme-tailwind": "^6.5.1"
+        "@vuecs/theme-tailwind": "^6.7.0"
     },
     "peerDependencies": {
-        "@vuecs/core": "^3.6.0",
+        "@vuecs/core": "^3.6.1",
         "@vuecs/design": "^1.2.2",
-        "@vuecs/theme-tailwind": "^6.5.1",
-        "tailwindcss": "^4.3.3"
+        "@vuecs/theme-tailwind": "^6.7.0",
+        "tailwindcss": "^4.3.5"
     },
     "publishConfig": {
         "access": "public"

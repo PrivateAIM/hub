@@ -45,6 +45,8 @@ export enum EnvironmentInputKey {
 
     PUBLIC_URL = 'PUBLIC_URL',
 
+    TRUST_PROXY = 'TRUST_PROXY',
+    SHUTDOWN_DELAY = 'SHUTDOWN_DELAY',
 
     EVENT_RETENTION_DAYS = 'EVENT_RETENTION_DAYS',
 }

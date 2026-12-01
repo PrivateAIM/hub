@@ -59,7 +59,7 @@ export default defineComponent({
                 emit('executed', AnalysisCommand.STORAGE_CHECK);
                 emit('updated', response);
             } catch (e) {
-                if (Error.isError(e)) {
+                if (e instanceof Error) {
                     emit('failed', e);
                 }
             }
@@ -72,7 +72,7 @@ export default defineComponent({
         };
 
         const retry = () => {
-            Promise.try(() => execute())
+            Promise.resolve().then(() => execute())
                 .then(() => refresh());
         };
 
@@ -107,13 +107,19 @@ export default defineComponent({
                 color="warning"
                 variant="soft"
                 size="sm"
+                align="center"
                 class="mb-3"
             >
                 <template v-if="canRetry">
-                    <p>
-                        The {{ type }} bucket does not exist.
-                    </p>
-
+                    The {{ type }} bucket does not exist.
+                </template>
+                <template v-else>
+                    No {{ type }} files are available to you.
+                </template>
+                <template
+                    v-if="canRetry"
+                    #actions
+                >
                     <VCButton
                         size="xs"
                         color="neutral"
@@ -122,9 +128,6 @@ export default defineComponent({
                         <VCIcon name="fa6-solid:rotate-right" /> Retry
                     </VCButton>
                 </template>
-                <p v-else>
-                    No {{ type }} files are available to you.
-                </p>
             </VCAlert>
         </template>
     </FAnalysisBucket>

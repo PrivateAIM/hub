@@ -23,6 +23,7 @@ export class ConfigValidator extends TypedContainer<Config> {
         this.mount('realm', { optional: true }, createValidator(zod.string().min(1)));
         this.mount('clientId', { optional: true }, createValidator(zod.string().min(1)));
         this.mount('clientSecret', { optional: true }, createValidator(zod.string().min(1)));
+        this.mount('capabilityClientId', { optional: true }, createValidator(zod.string().min(1)));
 
         this.mount('publicURL', { optional: true }, createValidator(zod.url()));
 
@@ -30,6 +31,12 @@ export class ConfigValidator extends TypedContainer<Config> {
         this.mount('redisConnectionString', { optional: true }, createValidator(zod.string().min(1)));
         this.mount('rabbitMqConnectionString', { optional: true }, createValidator(zod.string().min(1)));
 
+        this.mount('trustProxy', { optional: true }, createValidator(zod.union([
+            zod.boolean(),
+            zod.number().int().nonnegative(),
+            zod.array(zod.string().min(1)),
+        ])));
+        this.mount('shutdownDelay', { optional: true }, createValidator(zod.number().int().nonnegative().max(3600)));
 
         this.mount('minioConnectionString', { optional: true }, createValidator(zod.string().min(1)));
     }

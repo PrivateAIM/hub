@@ -106,6 +106,15 @@ export class NodeEntity implements Node {
     robotId: Client['id'] | null;
 
     @Index()
+    @Column({
+        name: 'version',
+        type: 'varchar',
+        length: 64,
+        nullable: true,
+    })
+    version: string | null;
+
+    @Index()
     @Column({ name: 'realm_id', type: 'uuid' })
     realmId: Realm['id'];
 

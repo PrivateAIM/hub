@@ -1,7 +1,7 @@
 {
     "name": "@privateaim/server-telemetry-kit",
     "type": "module",
-    "version": "0.19.2",
+    "version": "0.20.0",
     "module": "./dist/index.mjs",
     "types": "./dist/index.d.mts",
     "files": [
@@ -20,22 +20,22 @@
         "url": "https://tada5hi.net"
     },
     "license": "Apache-2.0",
-    "description": "This package contains server side db helpers & utilities.",
+    "description": "Send FLAME Hub logs and audit events to server-telemetry: Winston transport, entity event handler and dispatchers.",
     "dependencies": {
-        "hubwire": "^0.2.2",
+        "hubwire": "^0.2.3",
         "smob": "^1.6.2",
         "winston-transport": "^4.9.0"
     },
     "devDependencies": {
-        "@privateaim/kit": "^0.19.2",
-        "@privateaim/server-kit": "^0.19.2",
-        "@privateaim/telemetry-kit": "^0.19.2",
-        "vitest": "^5.0.5"
+        "@privateaim/kit": "^0.20.0",
+        "@privateaim/server-kit": "^0.20.0",
+        "@privateaim/telemetry-kit": "^0.20.0",
+        "vitest": "^5.1.1"
     },
     "peerDependencies": {
-        "@privateaim/kit": "^0.19.2",
-        "@privateaim/server-kit": "^0.19.2",
-        "@privateaim/telemetry-kit": "^0.19.2"
+        "@privateaim/kit": "^0.20.0",
+        "@privateaim/server-kit": "^0.20.0",
+        "@privateaim/telemetry-kit": "^0.20.0"
     },
     "scripts": {
         "build:js": "rimraf ./dist && tsdown",

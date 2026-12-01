@@ -14,12 +14,14 @@ import type {
 } from '@privateaim/core-http-kit';
 import {
     DBody,
+    DConsumes,
     DContext,
     DController,
     DDelete,
     DGet,
     DPath,
     DPost,
+    DStatus,
     DTags,
 } from '@routup/decorators';
 import { useRequestQuery } from '@routup/basic/query';
@@ -54,14 +56,14 @@ export class RegistryProjectController {
     }
 
     @DPost('', [ForceLoggedInMiddleware])
+    @DConsumes('application/json')
+    @DStatus(201)
     async add(
         @DBody() data: RegistryProjectCreatePayload,
         @DContext() event: IAppEvent,
     ): Promise<EntityRecordResponse<RegistryProject>> {
         const actor = buildActorContext(event);
         const entity = await this.service.create(data, actor);
-
-        event.response.status = 201;
 
         return { data: entity, meta: {} };
     }
@@ -82,6 +84,8 @@ export class RegistryProjectController {
     }
 
     @DPost('/:id', [ForceLoggedInMiddleware])
+    @DConsumes('application/json')
+    @DStatus(202)
     async edit(
         @DPath('id') id: string,
         @DBody() data: RegistryProjectUpdatePayload,
@@ -90,20 +94,17 @@ export class RegistryProjectController {
         const actor = buildActorContext(event);
         const entity = await this.service.update(id, data, actor);
 
-        event.response.status = 202;
-
         return { data: entity, meta: {} };
     }
 
     @DDelete('/:id', [ForceLoggedInMiddleware])
+    @DStatus(202)
     async drop(
         @DPath('id') id: string,
         @DContext() event: IAppEvent,
     ): Promise<EntityRecordResponse<RegistryProject>> {
         const actor = buildActorContext(event);
         const entity = await this.service.delete(id, actor);
-
-        event.response.status = 202;
 
         return { data: entity, meta: {} };
     }
