@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.21.0](https://github.com/PrivateAIM/hub/compare/v0.20.0...v0.21.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* a logged-in identity without one of the bucket permissions no longer reads buckets or files it does not own.
+
+### Features
+
+* bump authup to 1.0.0-beta.77 and adopt new upstream features ([#2063](https://github.com/PrivateAIM/hub/issues/2063)) ([39985d0](https://github.com/PrivateAIM/hub/commit/39985d0c00bbff785bb4467eccbd36934b7fc22e))
+* enforce storage read access and drop the cookie and download proxy ([#2019](https://github.com/PrivateAIM/hub/issues/2019)) ([ab16e77](https://github.com/PrivateAIM/hub/commit/ab16e778ae48ec69730ec3d2f3406ae391c85ea2))
+* node status reporting with adapter snapshots and component self-reports ([#2072](https://github.com/PrivateAIM/hub/issues/2072)) ([e3914ea](https://github.com/PrivateAIM/hub/commit/e3914ea09d3eafe0c37c2179e68e8c63bb5dbc3e))
+* redesign the master-image admin page with search, status filters and failure details ([#2069](https://github.com/PrivateAIM/hub/issues/2069)) ([ff51110](https://github.com/PrivateAIM/hub/commit/ff511100dcf6dd53aec2b59e6cee65d2b7ec6566))
+
+
+### Bug Fixes
+
+* **server-http-kit:** rate-limit capability requests by their subject ([#2044](https://github.com/PrivateAIM/hub/issues/2044)) ([cbb7f73](https://github.com/PrivateAIM/hub/commit/cbb7f733413d230b125fe34ecbeeacad85b1e8a3))
+
 ## [0.20.0](https://github.com/PrivateAIM/hub/compare/v0.19.2...v0.20.0) (2026-11-19)
 
 
