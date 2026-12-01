@@ -26,12 +26,12 @@ import type {
 } from '@privateaim/server-kit';
 import {
     buildCheckFields,
+    prefixConditionFields,
     readCheckAttributes,
     readPath,
     trimReadProjection,
     widenReadProjection,
 } from '@privateaim/server-kit';
-import { prefixConditionFields } from '../../query/index.ts';
 import type { AnalysisParticipationWhere } from '../../entities/analysis-node/types.ts';
 import { analysisSchema } from '../../entities/analysis/schema.ts';
 import { ANALYSIS_READ_PERMISSIONS } from './constants.ts';

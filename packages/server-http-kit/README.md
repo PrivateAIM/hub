@@ -67,7 +67,6 @@ mountMiddlewares(app, {
     rateLimit: { trustProxy: config.trustProxy },
     authorization: {
         authupClient,
-        cookiePrefix: config.cookiePrefix,
         tokenVerifier: createAuthupTokenVerifier({
             baseURL: config.authupURL,
             client: { id: config.clientId, secret: config.clientSecret, realm: config.realm },
@@ -120,8 +119,8 @@ const authorization = {
 };
 ```
 
-- **Credential precedence:** the `Authorization` header, then (only with `capability`) the query capability token (`?dt=`), then
-  the `<cookiePrefix>access_token` cookie. Exactly one credential is verified per request.
+- **Credential precedence:** the `Authorization` header, then (only with `capability`) the query capability token (`?dt=`).
+  Exactly one credential is verified per request; a cookie is never read.
 - **Access tokens** are introspected as the given `client` (client credentials). Results are cached until the token's `exp`, in
   the given `cache` or in process memory, namespaced per introspecting client. `createAuthupTokenCache({ redis })` builds
   the Redis cache on a duplicate of `redis` with authup's `REDIS_TOKEN_CACHE_CLIENT_OPTIONS` (one retry, no offline queue,

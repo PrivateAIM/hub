@@ -35,7 +35,6 @@ export function readConfigFromEnv(): Partial<Config> {
         telemetryURL: read(EnvironmentInputKey.TELEMETRY_URL),
         publicURL: read(EnvironmentInputKey.PUBLIC_URL, `http://127.0.0.1:${port}/`),
 
-        cookiePrefix: read(EnvironmentInputKey.COOKIE_PREFIX),
         trustProxy: readTrustProxy(EnvironmentInputKey.TRUST_PROXY),
         shutdownDelay: readInt(EnvironmentInputKey.SHUTDOWN_DELAY),
 

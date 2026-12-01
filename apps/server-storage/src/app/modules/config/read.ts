@@ -30,7 +30,6 @@ export function readConfigFromEnv(): Partial<Config> {
 
         authupURL: read(EnvironmentInputKey.AUTHUP_URL),
 
-        cookiePrefix: read(EnvironmentInputKey.COOKIE_PREFIX),
         trustProxy: readTrustProxy(EnvironmentInputKey.TRUST_PROXY),
         shutdownDelay: readInt(EnvironmentInputKey.SHUTDOWN_DELAY),
     };

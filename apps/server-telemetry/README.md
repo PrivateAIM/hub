@@ -73,7 +73,6 @@ docker run \
 | `EVENT_RETENTION_DAYS` | `7` | Days a bus-ingested event is kept before the daily sweep drops it; `0` keeps events forever |
 | `REDIS_CONNECTION_STRING` | none | Redis for realtime entity events |
 | `RABBITMQ_CONNECTION_STRING` | none | RabbitMQ to ingest logs and events from the other services |
-| `COOKIE_PREFIX` | none | Prefix of the `access_token` cookie read when a request has no `Authorization` header; must match client-ui's prefix |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs and CIDRs |
 | `SHUTDOWN_DELAY` | `0` | Seconds to keep serving after a stop signal while `/readyz` answers 503 (0 to 3600) |
 

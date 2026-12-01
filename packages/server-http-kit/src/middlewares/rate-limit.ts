@@ -15,6 +15,7 @@ import { getRequestIP } from 'routup';
 import { useRequestCapability, useRequestEnv, useRequestIdentity } from '../request';
 import type { MiddlewareRateLimitOptions, RateLimitPrincipal } from './types';
 
+// The exemption needs unbounded reach on every PermissionName: grant each new name to service clients (e.g. `system`) or they lose it.
 const PERMISSION_NAMES = Object.values(PermissionName);
 
 const WINDOW_MS = 60 * 1000;

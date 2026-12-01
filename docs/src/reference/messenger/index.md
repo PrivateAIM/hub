@@ -94,7 +94,6 @@ data: {"recipient":{"type":"client","id":"<subject id>"}}
 | `REALM` | `master` | Authup realm |
 | `CLIENT_ID` | `system` | Authup client ID |
 | `CLIENT_SECRET` | `start123` | Authup client secret |
-| `COOKIE_PREFIX` | — | Prefix of the `access_token` cookie read when a request has no `Authorization` header; must match client-ui's prefix |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs / CIDRs ([details](/guide/deployment/configuration#client-addresses-and-rate-limiting)) |
 | `SHUTDOWN_DELAY` | `0` | Seconds to keep serving after a stop signal while `/readyz` answers 503 |
 

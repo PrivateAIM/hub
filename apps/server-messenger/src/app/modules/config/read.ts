@@ -29,7 +29,6 @@ export function readConfigFromEnv(): Partial<Config> {
         redisConnectionString: orFail(read(EnvironmentInputKey.REDIS_CONNECTION_STRING)),
         authupURL: read(EnvironmentInputKey.AUTHUP_URL, ConfigDefaults.AUTHUP_URL),
 
-        cookiePrefix: read(EnvironmentInputKey.COOKIE_PREFIX),
         trustProxy: readTrustProxy(EnvironmentInputKey.TRUST_PROXY),
         shutdownDelay: readInt(EnvironmentInputKey.SHUTDOWN_DELAY),
     };

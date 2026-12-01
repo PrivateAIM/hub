@@ -7,6 +7,7 @@
 
 export * from './describe.ts';
 export * from './filters.ts';
+export * from './prefix.ts';
 export * from './projection.ts';
 export * from './scope.ts';
 export * from './types.ts';

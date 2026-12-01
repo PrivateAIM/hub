@@ -62,7 +62,7 @@ Nuxt runtime variables, read when the server starts. Each one falls back to the 
 | `NUXT_PUBLIC_STORAGE_URL` | none | Storage service URL |
 | `NUXT_PUBLIC_TELEMETRY_URL` | none | Telemetry service URL |
 | `NUXT_PUBLIC_COOKIE_DOMAIN` | host-only | `Domain` attribute of the session cookies; leave empty ([session cookies](https://hub.docs.privateaim.net/reference/frontend/#session-cookies)) |
-| `NUXT_PUBLIC_AUTHUP_COOKIE_PREFIX` | none | Prefix of every session cookie name; set it with a widened cookie domain, and set the same value as `COOKIE_PREFIX` on every backend service |
+| `NUXT_PUBLIC_AUTHUP_COOKIE_PREFIX` | none | Prefix of every session cookie name; set it with a widened cookie domain. The backend services never read a cookie |
 | `NUXT_CORE_URL` | `CORE_URL` at build time | Address the server render calls the core API on (e.g. an in-cluster service) |
 | `NUXT_STORAGE_URL` | `STORAGE_URL` at build time | Address the server render and the download proxy call storage on |
 | `NUXT_TELEMETRY_URL` | `TELEMETRY_URL` at build time | Address the server render calls telemetry on |
@@ -80,7 +80,7 @@ The header's account icon links to `<NUXT_PUBLIC_ACCOUNT_URL>/?ref=<ui-origin>&r
 ## Notes
 
 - **Set the server-side addresses together.** The server render uses `NUXT_STORAGE_URL` and `NUXT_TELEMETRY_URL` only when a server-side core URL (`NUXT_CORE_URL` or `CORE_URL` at build time) is set, and otherwise the public ones; with a server-side core URL but no server-side storage URL, the render has no storage address.
-- **Downloads go through the UI server.** `/api/download/<type>/<id>` proxies a bucket or file stream from storage (`NUXT_STORAGE_URL`) with `Cache-Control: no-store`. The download stays on the UI's origin, so the host-only `access_token` cookie reaches storage without widening the cookie domain.
+- **Downloads go straight to storage** with a short-lived capability token minted by server-core (`?dt=` on the stream route); no session cookie is involved.
 - **Never put `swr` or `isr` route rules on authenticated routes.** The server render writes per-user data into the page payload.
 
 ## Contributing

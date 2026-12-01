@@ -6,7 +6,8 @@
  */
 
 import { BuiltInPolicyType, reachesRecordOneOf, scopeReadQuery as scopeAuthupReadQuery } from '@authup/access';
-import type { IQuery } from '@rapiq/core';
+import type { ICondition, IQuery } from '@rapiq/core';
+import { inArray } from '@rapiq/core';
 import type { ActorContext } from '../actor/index.ts';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from '../types.ts';
 import { 
@@ -15,7 +16,7 @@ import {
     trimReadProjection, 
     widenReadProjection, 
 } from './projection.ts';
-import type { ReadScope, ScopeReadQueryOptions } from './types.ts';
+import type { CompileReadReachOptions, ReadScope, ScopeReadQueryOptions } from './types.ts';
 
 /**
  * The gate every read runs: authup's `scopeReadQuery` pre-gates the read
@@ -127,4 +128,35 @@ function readRealm(row: object, attributeName: string): string | null | undefine
     }
 
     return value === null ? null : undefined;
+}
+
+/**
+ * The compile step of {@link scopeReadQuery}, without its pre-gate: the
+ * caller's reach for `names` as a condition, `undefined` when it reaches
+ * every row. For callers that combine the reach with another condition (an
+ * owner, a relation path) before appending it.
+ *
+ * A `post` verdict cannot be expressed as a condition and matches nothing
+ * here (fail closed, never the actor's realm): a caller that must honour a
+ * grant policy that does not lower runs {@link scopeReadQuery} and
+ * {@link findManyScoped} instead.
+ */
+export async function compileReadReach(
+    actor: ActorContext,
+    options: CompileReadReachOptions,
+): Promise<ICondition | undefined> {
+    // Forward the realm column only when set, as in scopeReadQuery.
+    const compiled = await actor.permissionEvaluator.compile({
+        name: options.names,
+        ...(options.realmAttributeName ? { realmAttributeName: options.realmAttributeName } : {}),
+    });
+
+    switch (compiled.verdict) {
+        case 'allow':
+            return undefined;
+        case 'conditional':
+            return compiled.condition;
+        default:
+            return inArray('id', []);
+    }
 }

@@ -30,7 +30,6 @@ export class ConfigValidator extends TypedContainer<Config> {
         this.mount('telemetryURL', { optional: true }, createValidator(zod.url()));
         this.mount('harborURL', { optional: true }, createValidator(zod.url()));
 
-        this.mount('cookiePrefix', { optional: true }, createValidator(zod.string()));
         this.mount('trustProxy', { optional: true }, createValidator(zod.union([
             zod.boolean(),
             zod.number().int().nonnegative(),

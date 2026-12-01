@@ -41,7 +41,6 @@ All backend services read a common set of environment variables. The worker read
 | `RABBITMQ_CONNECTION_STRING` | — | RabbitMQ (AMQP) connection string |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs and CIDRs ([details](/guide/deployment/configuration#client-addresses-and-rate-limiting)); the worker ignores it |
 | `SHUTDOWN_DELAY` | `0` | Seconds core, storage, telemetry and messenger keep serving after a stop signal while `/readyz` answers 503 (the worker ignores it) |
-| `COOKIE_PREFIX` | — | Namespace prefixed onto the `access_token` cookie the authup middleware falls back to when a request carries no `Authorization` header (e.g. a bucket/file stream download). Must match the `COOKIE_PREFIX` client-ui was deployed with — see [Frontend Variables](/guide/deployment/configuration#frontend-variables-client-ui). |
 
 ## Database Configuration
 

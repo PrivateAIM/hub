@@ -39,10 +39,10 @@ The runtime config is validated against a schema when the server starts. The fou
 | `NUXT_PUBLIC_COOKIE_DOMAIN` | — (host-only) | `Domain` attribute for the session cookies. Leave empty unless a sibling host must read them — see [Session cookies](#session-cookies) |
 | `NUXT_PUBLIC_AUTHUP_COOKIE_PREFIX` | — (none) | Namespace prefixed onto every session cookie name. Set alongside a widened `NUXT_PUBLIC_COOKIE_DOMAIN` — see [Session cookies](#session-cookies) |
 | `NUXT_CORE_URL` | `CORE_URL` at build time | Address the server render calls the core API on (e.g. an in-cluster service) |
-| `NUXT_STORAGE_URL` | `STORAGE_URL` at build time | Address the server render and the download proxy call storage on |
+| `NUXT_STORAGE_URL` | `STORAGE_URL` at build time | Address the server render calls storage on |
 | `NUXT_TELEMETRY_URL` | `TELEMETRY_URL` at build time | Address the server render calls telemetry on |
 
-The server render uses `NUXT_STORAGE_URL` and `NUXT_TELEMETRY_URL` only when a server-side core URL (`NUXT_CORE_URL`, or `CORE_URL` at build time) is set; an unset server-side address falls back to its public one. The download proxy uses `NUXT_STORAGE_URL`, or `NUXT_PUBLIC_STORAGE_URL` when it is unset.
+The server render uses `NUXT_STORAGE_URL` and `NUXT_TELEMETRY_URL` only when a server-side core URL (`NUXT_CORE_URL`, or `CORE_URL` at build time) is set; an unset server-side address falls back to its public one.
 
 ## Authentication
 
@@ -119,15 +119,10 @@ three layouts. Set it only when a *sibling* host genuinely has to read the cooki
 itself, and never to a value that covers Authup's host. The Helm chart refuses that
 combination at render time (`flameHub.validateCookieDomain`).
 
-It buys the Hub nothing by default: the services read the bearer token from the
-`Authorization` header, and their cookie fallback only ever sees same-origin requests
-under a shared hostname. The one case it does matter is a **stream/download**
-endpoint reached by a top-level browser navigation (`GET /buckets/:id/stream`,
-`GET /bucket-files/:id/stream`), which cannot carry an `Authorization` header. The UI
-sends such downloads through its own server route `/api/download/<type>/<id>`, which
-proxies the stream from storage (`NUXT_STORAGE_URL`) with `Cache-Control: no-store`. The
-download stays on the UI's origin, so the host-only `access_token` cookie reaches
-storage without widening the cookie domain.
+It buys the Hub nothing by default: the backend services read only the bearer token from
+the `Authorization` header, never a cookie (a short-lived stream capability token may use `?dt=`
+on the two storage stream routes).
+Downloads use short-lived capability tokens minted by server-core.
 
 When `NUXT_PUBLIC_COOKIE_DOMAIN` genuinely must be widened, also set
 `NUXT_PUBLIC_AUTHUP_COOKIE_PREFIX` (Authup `client-web-nuxt` >= `1.0.0-beta.64`,
@@ -139,12 +134,7 @@ going live with a widened domain: switching it later requires everyone to sign o
 clear cookies) first, since the un-prefixed names are neither read nor swept once the
 prefix is in place.
 
-Setting a prefix on the UI alone breaks the very stream/download fallback it was set
-for: `server-core`, `server-storage`, `server-telemetry` and `server-messenger` each
-look for the bare `access_token` cookie name unless told otherwise. Set the matching
-`COOKIE_PREFIX` env var on **every** backend service too — see
-[Deployment Configuration](/guide/deployment/configuration#common-variables) —
-to the exact same string, verbatim (neither side inserts a separator automatically).
+The backend services never read the cookie, so they need no matching setting.
 
 ::: warning Changing `NUXT_PUBLIC_COOKIE_DOMAIN` from a value to empty
 The switch does not clear what browsers already hold. The previously written

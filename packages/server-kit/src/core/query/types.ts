@@ -80,3 +80,5 @@ export type ReadProjection = {
      */
     trimmed: string[],
 };
+
+export type CompileReadReachOptions = Pick<ScopeReadQueryOptions, 'names' | 'realmAttributeName'>;
