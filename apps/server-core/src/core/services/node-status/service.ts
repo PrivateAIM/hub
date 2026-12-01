@@ -11,6 +11,7 @@ import {
     NodeComponentsReportValidator,
 } from '@privateaim/core-kit';
 import { EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
+import { isObject } from '@privateaim/kit';
 import type { ActorContext } from '@privateaim/server-kit';
 import type { INodeComponentRepository } from '../../entities/node-component/types.ts';
 import type { INodeRepository } from '../../entities/node/types.ts';
@@ -76,9 +77,7 @@ export class NodeStatusService implements INodeStatusService {
         actor: ActorContext,
     ): Promise<NodeComponent> {
         // The name comes from the path and is validated with the body.
-        const input = typeof data === 'object' && data !== null && !Array.isArray(data) ?
-            { ...data, name } :
-            { name };
+        const input = isObject(data) ? { ...data, name } : { name };
         const report = await new NodeComponentReportValidator().run(input);
         const node = await this.getWritableNode(nodeId, actor);
 
