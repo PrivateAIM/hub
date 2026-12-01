@@ -21,7 +21,7 @@ export class AddNodeComponentsAndNodeDeploymentVersion1788900000000 implements M
                 \`uptime\` int NULL,
                 \`checks_total\` int NULL,
                 \`checks_successful\` int NULL,
-                \`reported_at\` datetime(6) NOT NULL,
+                \`reported_at\` varchar(28) NOT NULL,
                 \`node_id\` varchar(255) NOT NULL,
                 \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
                 \`updated_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),

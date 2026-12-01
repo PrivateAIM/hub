@@ -71,12 +71,11 @@ export class NodeComponentEntity implements NodeComponent {
     })
     checksSuccessful: number | null;
 
-    // Not filterable: a transformer-backed column (see query-surface).
+    // An ISO 8601 string (UTC, fixed width), so it compares in time order.
     @Column({
         name: 'reported_at',
-        type: Date,
-        precision: 6,
-        transformer: dateToISOStringTransformer,
+        type: 'varchar',
+        length: 28,
     })
     reportedAt: string;
 

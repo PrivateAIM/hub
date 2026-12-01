@@ -141,8 +141,8 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
 
     async findStaleOnlineNodeIds(before: string): Promise<string[]> {
         // "newest reportedAt < before" is "no component reported since", which
-        // also covers a node without components. Bound as a Date: MySQL
-        // truncates an ISO string's trailing `Z` when casting it to a datetime.
+        // also covers a node without components. reportedAt is a fixed-width
+        // ISO string, so the string comparison is a time comparison.
         const rows = await this.dataSource.getRepository(NodeEntity)
             .createQueryBuilder('node')
             .select('node.id', 'id')
@@ -157,7 +157,7 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
 
                 return `NOT EXISTS ${fresh}`;
             })
-            .setParameter('before', new Date(before))
+            .setParameter('before', new Date(before).toISOString())
             .getRawMany<{ id: string }>();
 
         return rows.map((row) => row.id);
