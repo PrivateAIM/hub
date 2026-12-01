@@ -11,14 +11,6 @@
  */
 export const MASTER_IMAGE_SEARCH_FIELDS = ['name', 'virtualPath'];
 
-/**
- * The `component` log label the worker's master-image synchronizer writes
- * with. Mirrors `ComponentName.MASTER_IMAGE_SYNCHRONIZER` in
- * `@privateaim/server-core-worker-kit`, a server package the client does not
- * depend on.
- */
-export const MASTER_IMAGE_SYNCHRONIZER_LOG_COMPONENT = 'masterImageSynchronizer';
-
 export enum MasterImageStatusFilter {
     ALL = 'all',
     BUILT = 'built',
