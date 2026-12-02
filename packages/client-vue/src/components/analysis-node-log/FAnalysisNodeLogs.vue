@@ -12,13 +12,14 @@ import {
     computed,
     defineComponent,
     ref,
+    useTemplateRef,
 } from 'vue';
 import { useScrollPreserver } from '../../composables';
 import { injectCoreHTTPClient } from '../../core';
-import { FLog, FLogsRefresh } from '../log';
+import { FLogTable } from '../log';
 
 export default defineComponent({
-    components: { FLog, FLogsRefresh },
+    components: { FLogTable },
     props: {
         analysisId: { type: String },
         nodeId: { type: String },
@@ -48,7 +49,8 @@ export default defineComponent({
         const total = ref(0);
         const data : Ref<Log[]> = ref([]);
 
-        const { preserve } = useScrollPreserver('logContainer');
+        const table = useTemplateRef<{ container: HTMLElement | null }>('logTable');
+        const { preserve } = useScrollPreserver(() => table.value?.container);
 
         const collect = async (target: Log[], offset = 0) : Promise<void> => {
             const response = await httpClient.analysisNodeLog.getMany({
@@ -134,39 +136,28 @@ export default defineComponent({
 <template>
     <div class="flex flex-col gap-1">
         <slot name="default">
-            <div class="flex flex-row items-center">
-                <slot
-                    name="header"
-                    v-bind="{ busy, data, meta, load, reload }"
-                />
-                <div class="ms-auto">
-                    <FLogsRefresh
-                        v-if="!denied"
-                        :busy="busy"
-                        @refresh="reload"
-                    />
-                </div>
-            </div>
+            <slot
+                name="header"
+                v-bind="{ busy, data, meta, load, reload }"
+            />
             <slot
                 name="body"
                 v-bind="{ busy, data, meta, load, reload }"
             >
-                <div
-                    ref="logContainer"
-                    class="log-container"
+                <FLogTable
+                    ref="logTable"
+                    :data="data"
+                    :busy="busy"
+                    :auto-refresh="!denied"
+                    @refresh="reload"
                 >
-                    <div class="log-body">
-                        <template
-                            v-for="(item, key) in data"
-                            :key="key"
-                        >
-                            <FLog
-                                :entity="item"
-                                :index="key"
-                            />
-                        </template>
-                    </div>
-                </div>
+                    <template
+                        v-if="denied"
+                        #empty
+                    >
+                        You are not allowed to read these logs.
+                    </template>
+                </FLogTable>
             </slot>
         </slot>
     </div>

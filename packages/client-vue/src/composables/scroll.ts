@@ -16,7 +16,8 @@ const TOP_THRESHOLD = 4;
 
 /**
  * Preserve a sensible scroll position across a content update of a scrollable
- * element (referenced by the given template ref key):
+ * element: a template ref key of the calling component, or a function that
+ * returns the element (e.g. one a child component exposes):
  * - at the bottom -> keep following the most recent entries (stay at the bottom)
  * - at the top    -> stay at the top
  * - in between     -> keep the currently viewed entry in place
@@ -24,11 +25,14 @@ const TOP_THRESHOLD = 4;
  * `update` performs the content mutation; the scroll position is restored on
  * the next tick once the DOM has been patched.
  */
-export function useScrollPreserver(refKey: string) {
-    const element = useTemplateRef<HTMLElement>(refKey);
+export function useScrollPreserver(target: string | (() => HTMLElement | null | undefined)) {
+    const templateRef = typeof target === 'string' ? useTemplateRef<HTMLElement>(target) : null;
+    const resolve = () : HTMLElement | null | undefined => (
+        typeof target === 'string' ? templateRef?.value : target()
+    );
 
     const preserve = async (update: () => void | Promise<void>) : Promise<void> => {
-        const el = element.value;
+        const el = resolve();
 
         let atBottom = false;
         let atTop = false;
@@ -43,18 +47,18 @@ export function useScrollPreserver(refKey: string) {
         await update();
         await nextTick();
 
-        const target = element.value;
+        const patched = resolve();
 
-        if (!target) {
+        if (!patched) {
             return;
         }
 
         if (atBottom) {
-            target.scrollTop = target.scrollHeight;
+            patched.scrollTop = patched.scrollHeight;
         } else if (atTop) {
-            target.scrollTop = 0;
+            patched.scrollTop = 0;
         } else {
-            target.scrollTop = scrollTop;
+            patched.scrollTop = scrollTop;
         }
     };
 

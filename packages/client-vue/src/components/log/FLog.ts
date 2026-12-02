@@ -1,22 +1,31 @@
 /*
- * Copyright (c) 2022-2024.
+ * Copyright (c) 2022-2026.
  * Author Peter Placzek (tada5hi)
  * For the full copyright and license information,
  * view the LICENSE file that was distributed with this source code.
  */
-import { VCTimeago } from '@vuecs/timeago';
+import type { Log } from '@privateaim/telemetry-kit';
 import {
     computed,
-    defineComponent, 
-    h, 
+    defineComponent,
+    h,
     toRef,
 } from 'vue';
-import type {
-    PropType,
-} from 'vue';
-import type { Log } from '@privateaim/telemetry-kit';
-import { LogLevel, LogLevelColor } from '@privateaim/telemetry-kit';
+import type { PropType, VNode } from 'vue';
+import { LogColumn } from './constants';
+import {
+    buildLogGridTemplate,
+    formatLogTime,
+    splitLogMessage,
+} from './helpers';
 
+/**
+ * One log entry as a row of fixed columns (number, time, level, service,
+ * message), so every message starts at the same column. A multi-line
+ * message shows its first line as the summary and the rest as
+ * preformatted output below it. Clicking the row (or its number) emits
+ * `open`, for a view of the whole entry.
+ */
 export default defineComponent({
     props: {
         index: {
@@ -27,75 +36,81 @@ export default defineComponent({
             type: Object as PropType<Log>,
             required: true,
         },
+        columns: {
+            type: Array as PropType<LogColumn[]>,
+            default: () => Object.values(LogColumn),
+        },
     },
-    setup(props) {
+    emits: ['open'],
+    setup(props, { emit }) {
         const entity = toRef(props, 'entity');
         const index = toRef(props, 'index');
 
-        const isError = computed(() => ([
-            LogLevel.ERROR,
-            LogLevel.CRITICAL,
-            LogLevel.EMERGENCE,
-            LogLevel.ALERT,
-            LogLevel.WARNING,
-        ] as `${LogLevel}`[]).includes(entity.value.level));
+        const message = computed(() => splitLogMessage(entity.value.message));
+        const time = computed(() => formatLogTime(entity.value.time));
+        const template = computed(() => buildLogGridTemplate(props.columns));
 
-        // Multi-line output (e.g. a dependency solver's tree) keeps its layout.
-        const isMultiline = computed(() => entity.value.message.includes('\n'));
+        const open = () => emit('open', entity.value);
 
-        const isoDate = computed(() => new Date(entity.value.time).toISOString());
+        // A click that ends a text selection is a copy, not an open.
+        const handleRowClick = () => {
+            const selection = typeof window !== 'undefined' ? window.getSelection() : null;
 
-        const color = computed(() => {
-            switch (entity.value.level) {
-                case LogLevel.EMERGENCE: {
-                    return LogLevelColor.EMERGENCE;
-                }
-                case LogLevel.ALERT: {
-                    return LogLevelColor.ALERT;
-                }
-                case LogLevel.CRITICAL: {
-                    return LogLevelColor.CRITICAL;
-                }
-                case LogLevel.ERROR: {
-                    return LogLevelColor.ERROR;
-                }
-                case LogLevel.WARNING: {
-                    return LogLevelColor.WARNING;
-                }
-                case LogLevel.NOTICE: {
-                    return LogLevelColor.NOTICE;
-                }
-                case LogLevel.INFORMATIONAL: {
-                    return LogLevelColor.INFORMATIONAL;
-                }
-                case LogLevel.DEBUG: {
-                    return LogLevelColor.DEBUG;
-                }
-                default: {
-                    return null;
-                }
+            if (selection && selection.toString().length > 0) {
+                return;
             }
-        });
 
-        return () => h(
-            'div',
-            { class: `line log-line line-${index.value + 1}` },
-            [
-                h('div', { class: 'flex flex-row' }, [
-                    h('div', { class: 'line-number' }, [index.value + 1]),
-                    h('div', { class: 'line-content flex flex-row' }, [
-                        h('div', { class: 'line-component', style: `color: ${color.value}` }, [
-                            `${entity.value.level}`,
-                        ]),
-                        h('div', { class: ['line-message', { error: isError.value, multiline: isMultiline.value }] }, [
-                            entity.value.message,
-                        ]),
-                        h('div', { class: 'line-date ms-auto' }, [
-                            h(VCTimeago, { datetime: isoDate.value }),
-                        ]),
-                    ]),
-                ]),
-            ],
-        );
+            open();
+        };
+
+        return () => {
+            const cells: VNode[] = [
+                h('button', {
+                    type: 'button',
+                    class: 'log-row-number',
+                    'aria-label': `Show log entry ${index.value + 1}`,
+                    onClick: (event: Event) => {
+                        event.stopPropagation();
+                        open();
+                    },
+                }, [index.value + 1]),
+            ];
+
+            if (props.columns.includes(LogColumn.TIME)) {
+                cells.push(h('time', {
+                    class: 'log-row-time',
+                    datetime: entity.value.time,
+                    title: entity.value.time,
+                }, [time.value]));
+            }
+
+            if (props.columns.includes(LogColumn.LEVEL)) {
+                cells.push(h('span', { class: 'log-row-level' }, [
+                    h('span', { class: 'log-level-badge' }, [entity.value.level]),
+                ]));
+            }
+
+            if (props.columns.includes(LogColumn.SERVICE)) {
+                cells.push(h('span', { class: 'log-row-service', title: entity.value.service }, [entity.value.service]));
+            }
+
+            cells.push(h('div', { class: 'log-row-message' }, [
+                h('span', { class: 'log-row-summary' }, [message.value.summary]),
+                message.value.output ?
+                    h('pre', { class: 'log-row-output' }, [message.value.output]) :
+                    null,
+            ]));
+
+            return h(
+                'div',
+                {
+                    class: ['log-row', `log-level-${entity.value.level}`],
+                    style: { gridTemplateColumns: template.value },
+                    'data-level': entity.value.level,
+                    onClick: handleRowClick,
+                },
+                cells,
+            );
+        };
     },
 });

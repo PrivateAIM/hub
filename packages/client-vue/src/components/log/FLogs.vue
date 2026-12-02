@@ -1,5 +1,5 @@
 <!--
-  - Copyright (c) 2025.
+  - Copyright (c) 2025-2026.
   - Author Peter Placzek (tada5hi)
   - For the full copyright and license information,
   - view the LICENSE file that was distributed with this source code.
@@ -14,14 +14,26 @@ import type { PropType } from 'vue';
 import {
     defineComponent,
     ref,
+    useTemplateRef,
 } from 'vue';
+import { useScrollPreserver } from '../../composables';
 import type { ListMeta } from '../../core';
 import { injectTelemetryHTTPClient } from '../../core';
-import FLog from './FLog';
+import FLogTable from './FLogTable.vue';
 
+/**
+ * The telemetry logs a query selects (e.g. every entry labelled with one
+ * master image), in the shared log view with auto-refresh.
+ */
 export default defineComponent({
-    components: { FLog },
-    props: { query: { type: Object as PropType<QueryBuildInput<Log, 3>> } },
+    components: { FLogTable },
+    props: {
+        query: { type: Object as PropType<QueryBuildInput<Log, 3>> },
+        autoRefresh: {
+            type: Boolean,
+            default: true,
+        },
+    },
     setup(props) {
         const httpClient = injectTelemetryHTTPClient();
 
@@ -34,21 +46,37 @@ export default defineComponent({
         const busy = ref(false);
         const data = ref<Log[]>([]);
 
+        const table = useTemplateRef<{ container: HTMLElement | null }>('logTable');
+        const { preserve } = useScrollPreserver(() => table.value?.container);
+
+        // The entries on screen stay until the next answer replaces them, so
+        // an auto-refresh does not flicker. Only a refresh keeps the scroll
+        // position: an empty panel counts as "at the bottom", and newest-first
+        // entries must open at the top.
         const resolve = async (query?: QueryBuildInput<Log, 3>) => {
             busy.value = true;
 
-            const response = await httpClient.log.getMany(query);
+            try {
+                const response = await httpClient.log.getMany(query);
 
-            data.value = response.data;
-            meta.value = {
-                ...meta.value,
-                pagination: {
-                    ...meta.value.pagination,
-                    ...response.meta,
-                },
-            };
+                if (data.value.length === 0) {
+                    data.value = response.data;
+                } else {
+                    await preserve(() => {
+                        data.value = response.data;
+                    });
+                }
 
-            busy.value = false;
+                meta.value = {
+                    ...meta.value,
+                    pagination: {
+                        ...meta.value.pagination,
+                        ...response.meta,
+                    },
+                };
+            } finally {
+                busy.value = false;
+            }
         };
 
         const load = (input: ListMeta<Log>) => resolve({
@@ -63,6 +91,8 @@ export default defineComponent({
             },
         });
 
+        const reload = () => resolve(props.query);
+
         // Upstream: authup/authup#3924 (client only until a late server-render refresh is safe)
         // The server render does not await this fetch, so its result never
         // reached the HTML; a 401 on it refreshed the session after the
@@ -74,41 +104,35 @@ export default defineComponent({
         return {
             busy,
             data,
-            meta,
             load,
+            meta,
+            reload,
         };
     },
 });
 </script>
 <template>
-    <div class="flex flex-col gap-1">
+    <div class="flex flex-col gap-2">
         <slot name="default">
             <slot
                 name="header"
-                v-bind="{ busy, data, meta, load }"
+                v-bind="{ busy, data, meta, load, reload }"
             />
             <slot
                 name="body"
-                v-bind="{ busy, data, meta, load }"
+                v-bind="{ busy, data, meta, load, reload }"
             >
-                <div class="log-container">
-                    <div class="log-body">
-                        <template
-                            v-for="(item, index) in data"
-                            :key="index"
-                        >
-                            <FLog
-                                :entity="item"
-                                :index="index"
-                            />
-                        </template>
-                    </div>
-                </div>
-                <div class="flex flex-col gap-1" />
+                <FLogTable
+                    ref="logTable"
+                    :data="data"
+                    :busy="busy"
+                    :auto-refresh="autoRefresh"
+                    @refresh="reload"
+                />
             </slot>
             <slot
                 name="footer"
-                v-bind="{ busy, data, meta, load }"
+                v-bind="{ busy, data, meta, load, reload }"
             />
         </slot>
     </div>
