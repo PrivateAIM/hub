@@ -113,13 +113,21 @@
 }
 
 /*
- * Every log message shares one monospace face at the line's size, so a
- * multi-line message reads like the lines around it; the gap keeps a long
- * message off the date column.
+ * A log line's level label and message share one monospace face at the
+ * line's size and one baseline, so a multi-line message reads like the
+ * lines around it; the gap keeps a long message off the date column.
  */
+.log-line .line-content {
+    align-items: baseline;
+}
+
+.log-line .line-component,
+.log-line .line-message {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 .log-line .line-message {
     margin-right: 0.75rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 /*
