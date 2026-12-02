@@ -20,6 +20,15 @@ export const ConfigDefaults = {
     CLIENT_SECRET: 'start123',
 
     RABBITMQ: 'amqp://root:start123@127.0.0.1',
+
+    /**
+     * Seconds a docker image build or push may take in total (1 hour).
+     */
+    DOCKER_OPERATION_TIMEOUT: 3600,
+    /**
+     * Seconds the start waits for the docker daemon to answer a ping.
+     */
+    DOCKER_DAEMON_WAIT_TIMEOUT: 30,
 } as const;
 
 export enum EnvironmentInputKey {
@@ -36,4 +45,7 @@ export enum EnvironmentInputKey {
     CORE_URL = 'CORE_URL',
     AUTHUP_URL = 'AUTHUP_URL',
     STORAGE_URL = 'STORAGE_URL',
+
+    DOCKER_OPERATION_TIMEOUT = 'DOCKER_OPERATION_TIMEOUT',
+    DOCKER_DAEMON_WAIT_TIMEOUT = 'DOCKER_DAEMON_WAIT_TIMEOUT',
 }

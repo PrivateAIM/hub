@@ -25,5 +25,8 @@ export function readConfigFromEnv(): Partial<Config> {
         coreURL: orFail(read(EnvironmentInputKey.CORE_URL)),
         authupURL: orFail(read(EnvironmentInputKey.AUTHUP_URL)),
         storageURL: orFail(read(EnvironmentInputKey.STORAGE_URL)),
+
+        dockerOperationTimeout: readInt(EnvironmentInputKey.DOCKER_OPERATION_TIMEOUT, ConfigDefaults.DOCKER_OPERATION_TIMEOUT),
+        dockerDaemonWaitTimeout: readInt(EnvironmentInputKey.DOCKER_DAEMON_WAIT_TIMEOUT, ConfigDefaults.DOCKER_DAEMON_WAIT_TIMEOUT),
     };
 }

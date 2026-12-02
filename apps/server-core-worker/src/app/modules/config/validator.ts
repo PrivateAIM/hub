@@ -29,5 +29,9 @@ export class ConfigValidator extends TypedContainer<Config> {
         this.mount('coreURL', createValidator(zod.url()));
         this.mount('authupURL', createValidator(zod.url()));
         this.mount('storageURL', createValidator(zod.url()));
+
+        // docken caps a timeout at 2 ** 31 - 1 ms (~24.8 days); a week stays well below it.
+        this.mount('dockerOperationTimeout', { optional: true }, createValidator(zod.number().int().positive().max(7 * 24 * 3600)));
+        this.mount('dockerDaemonWaitTimeout', { optional: true }, createValidator(zod.number().int().positive().max(3600)));
     }
 }

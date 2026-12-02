@@ -13,4 +13,14 @@ export type Config = BaseServerConfig & {
 
     coreURL: string,
     storageURL: string,
+
+    /**
+     * Seconds a docker image build or push may take in total
+     * before the worker stops waiting and reports it as failed.
+     */
+    dockerOperationTimeout: number,
+    /**
+     * Seconds the start waits for the docker daemon to become reachable.
+     */
+    dockerDaemonWaitTimeout: number,
 };

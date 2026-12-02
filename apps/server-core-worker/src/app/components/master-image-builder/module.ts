@@ -18,9 +18,13 @@ import { MasterImageBuilderExecuteHandler } from './handlers';
 
 export class MasterImageBuilderComponent extends Component<MasterImageBuilderEventMap> {
     constructor(ctx: {
-        coreClient: CoreClient; 
-        docker: DockerClient; 
-        logger?: Logger 
+        coreClient: CoreClient;
+        docker: DockerClient;
+        logger?: Logger;
+        /**
+         * Milliseconds a docker image build or push may take in total.
+         */
+        dockerOperationTimeout?: number;
     }) {
         super();
 
@@ -28,6 +32,7 @@ export class MasterImageBuilderComponent extends Component<MasterImageBuilderEve
             coreClient: ctx.coreClient,
             docker: ctx.docker,
             logger: ctx.logger,
+            dockerOperationTimeout: ctx.dockerOperationTimeout,
         }));
     }
 

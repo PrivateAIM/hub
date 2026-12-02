@@ -23,7 +23,7 @@ import type { ICoreClient as CoreClient } from '@privateaim/core-http-kit';
 import { getManyAll } from '@privateaim/core-http-kit';
 import type { IStorageClient as StorageClient } from '@privateaim/storage-kit';
 import type { Client as DockerClient, ModemStreamWaitOptions, Progress } from 'docken';
-import { waitForStream } from 'docken';
+import { buildImage } from 'docken';
 import type { Container } from 'dockerode';
 import stream from 'node:stream';
 import { createGzip } from 'node:zlib';
@@ -34,7 +34,14 @@ import {
 import { AnalysisContainerPath } from '../../constants';
 import { BuilderError } from '../../error';
 import { createBuildContext, generateDockerFileContent } from '../../helpers';
-import { formatBuildFailure, isRetryableFailure, startHeartbeat } from '../../../helpers.ts';
+import { DOCKER_OPERATION_TIMEOUT_MS } from '../../../constants.ts';
+import {
+    formatBuildFailure,
+    formatDockerOperationAbort,
+    isDockerOperationAborted,
+    isRetryableFailure,
+    startHeartbeat,
+} from '../../../helpers.ts';
 
 export class AnalysisBuilderExecuteHandler implements ComponentHandler<AnalysisBuilderEventMap, AnalysisBuilderCommand.EXECUTE> {
     protected coreClient: CoreClient;
@@ -45,16 +52,23 @@ export class AnalysisBuilderExecuteHandler implements ComponentHandler<AnalysisB
 
     protected logger: Logger | undefined;
 
+    protected dockerOperationTimeout: number;
+
     constructor(ctx: {
         coreClient: CoreClient;
         storageClient: StorageClient;
         docker: DockerClient;
         logger?: Logger;
+        /**
+         * Milliseconds the image build may take in total.
+         */
+        dockerOperationTimeout?: number;
     }) {
         this.coreClient = ctx.coreClient;
         this.storageClient = ctx.storageClient;
         this.docker = ctx.docker;
         this.logger = ctx.logger;
+        this.dockerOperationTimeout = ctx.dockerOperationTimeout ?? DOCKER_OPERATION_TIMEOUT_MS;
     }
 
     async handle(
@@ -143,7 +157,9 @@ export class AnalysisBuilderExecuteHandler implements ComponentHandler<AnalysisB
             });
         } catch (e) {
             this.logger?.error({
-                message: formatBuildFailure(e),
+                message: isDockerOperationAborted(e) ?
+                    formatDockerOperationAbort('Building image', this.dockerOperationTimeout) :
+                    formatBuildFailure(e),
                 command: AnalysisBuilderCommand.EXECUTE,
                 analysisId: analysis.id,
                 [LogFlag.REF_ID]: analysis.id,
@@ -236,13 +252,13 @@ export class AnalysisBuilderExecuteHandler implements ComponentHandler<AnalysisB
 
         const context = await createBuildContext(content);
 
-        const buildStream = await this.docker
-            .buildImage(context.pipe(createGzip()), {
-                t: this.buildImageTag(analysis),
-                platform: 'linux/amd64',
-            });
-
-        return waitForStream(this.docker, buildStream, {
+        // the deadline covers the build request as well as its stream; packing
+        // and committing the container afterwards stay outside it.
+        return buildImage(this.docker, {
+            context: context.pipe(createGzip()),
+            t: this.buildImageTag(analysis),
+            platform: 'linux/amd64',
+        }, {
             onFinished: () => {
                 this.logger?.info({
                     message: 'Built image',
@@ -251,6 +267,7 @@ export class AnalysisBuilderExecuteHandler implements ComponentHandler<AnalysisB
                     [LogFlag.REF_ID]: analysis.id,
                 });
             },
+            timeout: this.dockerOperationTimeout,
             ...options,
         });
     }

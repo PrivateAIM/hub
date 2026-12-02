@@ -27,7 +27,9 @@ socket codes, `ENOENT` only on `connect`) before the last attempt (`metadata.del
 every attempt is the last) — so the AMQP driver retries it; everything else
 emits `*_FAILED`. A permanent error misread as transient costs only the backoff. The
 distributor keeps the local analysis image while a retry is pending (it re-tags from it) and
-removes it otherwise. Errors inside a docker build/push stream are permanent.
+removes it otherwise. Errors inside a docker build/push stream are permanent, and so is a
+`DOCKER_OPERATION_TIMEOUT` abort (`isDockerOperationAborted`, checked before the socket codes):
+retrying a hung build would loop.
 
 **Entry point:** `src/index.ts` with `dotenv/config` and server-kit's `startApplication` (no citty CLI).
 
@@ -55,6 +57,6 @@ apps/server-core-worker/src/
 | ConfigModule | `config` | none | `ConfigInjectionKey` (typed env) |
 | CoreClientModule | `coreClient` | `config`, `authupHook`? | `CoreClientInjectionKey` |
 | StorageClientModule | `storageClient` | `config`, `authupHook`? | `StorageClientInjectionKey` |
-| DockerModule | `docker` | none | `DockerInjectionKey` (dockerode client) |
-| ComponentsModule | `components` | `coreClient`, `storageClient`, `docker`, `messageBus` | nothing (starts 4 worker components, stops them on teardown) |
+| DockerModule | `docker` | `config` (awaits `waitForDaemon`, fails setup on timeout) | `DockerInjectionKey` (dockerode client) |
+| ComponentsModule | `components` | `config`, `coreClient`, `storageClient`, `docker`, `messageBus` | nothing (starts 4 worker components, stops them on teardown) |
 | HTTPModule | `http` | `config` | `Server` (health-check only) |

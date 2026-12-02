@@ -29,5 +29,8 @@ export async function normalizeConfig(input: Partial<Config>): Promise<Config> {
         coreURL: validated.coreURL,
         authupURL: validated.authupURL,
         storageURL: validated.storageURL,
+
+        dockerOperationTimeout: validated.dockerOperationTimeout ?? ConfigDefaults.DOCKER_OPERATION_TIMEOUT,
+        dockerDaemonWaitTimeout: validated.dockerDaemonWaitTimeout ?? ConfigDefaults.DOCKER_DAEMON_WAIT_TIMEOUT,
     };
 }
