@@ -44,7 +44,7 @@
         "@routup/prometheus": "^4.2.0",
         "@routup/rate-limit": "^4.1.0",
         "@routup/swagger-ui": "^5.2.0",
-        "hapic": "^3.1.0",
+        "hapic": "^3.4.0",
         "locter": "^4.3.0",
         "validup": "^2.0.2"
     },

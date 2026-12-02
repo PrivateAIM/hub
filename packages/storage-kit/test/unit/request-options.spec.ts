@@ -5,7 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { TransportRequest } from 'hapic';
 import {
     ErrorCode,
     MemoryTransport,
@@ -16,7 +15,6 @@ import { describe, expect, it } from 'vitest';
 import type { APIRequestOptions, IStorageClient } from '../../src';
 import { APIClient } from '../../src';
 import { createFakeClient } from '../../src/testing';
-import { SlowBodyTransport } from './fakes/slow-body-transport';
 
 type ArgsBuilder = (options: APIRequestOptions) => unknown[];
 
@@ -43,37 +41,38 @@ const METHODS : Record<string, MethodTable> = {
 };
 
 /**
- * Methods that send no request: hapic's api configuration surface and the
- * path/url builders.
+ * Methods that are not api calls: hapic's api base class (its configuration
+ * surface and the protected `call` / `createError` helpers the api methods
+ * send through) and the path/url builders.
  */
 const IGNORED = new Set([
     'setClient',
     'setOptions',
     'setOption',
     'withBaseURL',
+    'call',
+    'createError',
     'resolveURL',
     'getStreamPath',
     'getStreamURL',
 ]);
 
+/**
+ * Never answers: only the request signal (a caller abort or a timeout) ends
+ * the call, which `MemoryTransport` honours.
+ */
 function createStalledTransport() : MemoryTransport {
+    return new MemoryTransport({ fetch: () => new Promise(() => {}) });
+}
+
+/**
+ * Answers after `delay` ms. `MemoryTransport` honours the request signal,
+ * so hapic's timeout or a caller abort rejects the pending answer.
+ */
+function createSlowTransport(delay: number, body: unknown = { data: [], meta: { total: 0 } }) : MemoryTransport {
     return new MemoryTransport({
-        fetch: (request: TransportRequest) => new Promise((resolve, reject) => {
-            const { signal } = request;
-
-            if (!signal) {
-                resolve({ status: 200, body: {} });
-
-                return;
-            }
-
-            if (signal.aborted) {
-                reject(signal.reason);
-
-                return;
-            }
-
-            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        fetch: () => new Promise((resolve) => {
+            setTimeout(() => resolve({ status: 200, body }), delay);
         }),
     });
 }
@@ -227,7 +226,7 @@ describe('per-call request options', () => {
         const client = new APIClient({
             baseURL: 'http://storage.test/',
             timeout: 5,
-            transport: new SlowBodyTransport(30),
+            transport: createSlowTransport(30),
         });
 
         const { meta } = await client.bucket.getMany(undefined, { timeout: 1000 });

@@ -5,10 +5,13 @@
  *  view the LICENSE file that was distributed with this source code.
  */
 
+import { FakeDockerStream } from './fake-docker-stream';
+
 export type FakeDockerImageCall = {
     name: string,
-    operation: 'distribution' | 'inspect' | 'tag' | 'push' | 'remove',
-    authconfig?: unknown
+    operation: 'build' | 'distribution' | 'inspect' | 'tag' | 'push' | 'remove',
+    authconfig?: unknown,
+    platform?: string
 };
 
 export type FakeDockerClientOptions = {
@@ -19,13 +22,19 @@ export type FakeDockerClientOptions = {
     /** Resolved by `.inspect()` when no `inspectError` is set. */
     inspectInfo?: Record<string, any>,
     /** Rejects `.push()` — used to fake an unreachable registry. */
-    pushError?: unknown
+    pushError?: unknown,
+    /**
+     * `.push()` and `buildImage()` return a stream that never finishes —
+     * used to fake a hung build or push that only a deadline ends.
+     */
+    hang?: boolean
 };
 
 /**
  * The slice of the `docken` client the worker components use:
  * `getImage(name)` returning `{ distribution({ authconfig }), inspect(), tag(), push(), remove() }`,
- * plus the `modem` docken's `waitForStream` follows (a push stream that finishes at once).
+ * `buildImage(context, { t, platform })`, plus the `modem` docken's `waitForStream`
+ * follows (a build/push stream that finishes at once, unless `hang` is set).
  *
  * Records every lookup so a spec can assert WHICH image URL was probed — that
  * URL is assembled from registry host + registry project + analysis id, and is
@@ -33,6 +42,8 @@ export type FakeDockerClientOptions = {
  */
 export class FakeDockerClient {
     public readonly calls : FakeDockerImageCall[] = [];
+
+    public readonly streams : FakeDockerStream[] = [];
 
     protected options : FakeDockerClientOptions;
 
@@ -74,7 +85,7 @@ export class FakeDockerClient {
                     throw this.options.pushError;
                 }
 
-                return {};
+                return this.createStream();
             },
             remove: async () => {
                 this.calls.push({ name, operation: 'remove' });
@@ -82,11 +93,38 @@ export class FakeDockerClient {
         };
     }
 
+    async buildImage(context: unknown, options: { t: string, platform?: string }) {
+        this.calls.push({
+            name: options.t,
+            operation: 'build',
+            platform: options.platform,
+        });
+
+        // consume the build context, as the daemon would
+        if (context && typeof context === 'object' && 'resume' in context && typeof context.resume === 'function') {
+            context.resume();
+        }
+
+        return this.createStream();
+    }
+
     readonly modem = {
-        followProgress: (_stream: unknown, onFinished: (error: unknown, output: unknown[]) => void) => {
+        followProgress: (stream: unknown, onFinished: (error: unknown, output: unknown[]) => void) => {
+            if (stream instanceof FakeDockerStream && stream.hang) {
+                return;
+            }
+
             onFinished(null, []);
         },
     };
+
+    protected createStream() : FakeDockerStream {
+        const stream = new FakeDockerStream(!!this.options.hang);
+
+        this.streams.push(stream);
+
+        return stream;
+    }
 
     removed() : string[] {
         return this.calls

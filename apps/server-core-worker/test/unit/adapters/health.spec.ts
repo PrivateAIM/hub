@@ -69,6 +69,8 @@ describe('worker health endpoints', () => {
                     rabbitMqConnectionString: 'amqp://127.0.0.1',
                     coreURL: 'http://127.0.0.1:3000/',
                     storageURL: 'http://127.0.0.1:3001/',
+                    dockerOperationTimeout: 3600,
+                    dockerDaemonWaitTimeout: 30,
                 }),
                 new LoggerModule(),
                 new HTTPModule(),

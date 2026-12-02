@@ -17,9 +17,13 @@ import { AnalysisDistributorCheckHandler, AnalysisDistributorExecuteHandler } fr
 
 export class AnalysisDistributorComponent extends Component<AnalysisDistributorEventMap> {
     constructor(ctx: {
-        coreClient: CoreClient; 
-        docker: DockerClient; 
-        logger?: Logger 
+        coreClient: CoreClient;
+        docker: DockerClient;
+        logger?: Logger;
+        /**
+         * Milliseconds a docker image build or push may take in total.
+         */
+        dockerOperationTimeout?: number;
     }) {
         super();
 
@@ -32,6 +36,7 @@ export class AnalysisDistributorComponent extends Component<AnalysisDistributorE
             coreClient: ctx.coreClient,
             docker: ctx.docker,
             logger: ctx.logger,
+            dockerOperationTimeout: ctx.dockerOperationTimeout,
         }));
     }
 

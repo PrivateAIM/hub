@@ -35,9 +35,19 @@ export const registryProjectSchema = defineSchema<RegistryProject>({
         // endpoint only; never served through a relation fieldset.
         validate: createRootOnlyFieldsGate(['accountSecret' satisfies keyof RegistryProject]),
     },
-    filters: { allowed: ['id', 'name', 'registryId', 'externalName', 'type'], indexed: true },
+    // Filters and sorts never traverse into the registry (`relations: []`),
+    // so a filter-only `registry.*` path cannot bypass the include gate.
+    filters: {
+        allowed: ['id', 'name', 'registryId', 'externalName', 'type'],
+        indexed: true,
+        relations: [],
+    },
     relations: { allowed: ['registry'] },
-    sorts: { allowed: ['id', 'updatedAt', 'createdAt'], indexed: true },
+    sorts: {
+        allowed: ['id', 'updatedAt', 'createdAt'],
+        indexed: true,
+        relations: [],
+    },
     pagination: { maxLimit: 50 },
     schemaMapping,
 });

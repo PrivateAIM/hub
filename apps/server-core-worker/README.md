@@ -73,12 +73,16 @@ docker run \
 | `REALM` | `master` | Authup realm of the worker client |
 | `CLIENT_ID` | `system` | Authup client the worker authenticates as against core and storage |
 | `CLIENT_SECRET` | `start123` | Secret of that client |
+| `DOCKER_OPERATION_TIMEOUT` | `3600` | Seconds a Docker image build or push may take in total |
+| `DOCKER_DAEMON_WAIT_TIMEOUT` | `30` | Seconds the start waits for the Docker daemon to answer |
 
 ## Notes
 
 - **A missing URL stops the start.** `AUTHUP_URL`, `CORE_URL` and `STORAGE_URL` are read as required; each must be a valid URL.
 - **`SHUTDOWN_DELAY` does not apply.** The worker ignores it and starts its teardown on the first stop signal.
-- **A hung step blocks its queue.** With one worker, a check waits behind a hung build in the same queue; recovery needs a worker restart, a second replica or RabbitMQ's `consumer_timeout`.
+- **A Docker daemon that does not answer stops the start.** The worker pings it once per second for up to `DOCKER_DAEMON_WAIT_TIMEOUT` seconds before it consumes any command.
+- **A build or push ends at `DOCKER_OPERATION_TIMEOUT`.** The deadline is total, not reset by progress. The worker then stops waiting, reports the command as failed and does not retry it; the Docker daemon may still be running the operation.
+- **A hung step outside a build or push blocks its queue.** With one worker, a check waits behind it in the same queue; recovery needs a worker restart, a second replica or RabbitMQ's `consumer_timeout`.
 - **Roll out the worker before server-core.** server-core may send commands that only the new worker understands.
 
 ## Contributing

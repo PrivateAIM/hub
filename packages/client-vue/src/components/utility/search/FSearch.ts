@@ -10,8 +10,14 @@ import { useDebounceFn } from '@vueuse/core';
 import { VCFormInput } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType, SlotsType } from 'vue';
-import { defineComponent, h } from 'vue';
-import { hasNormalizedSlot, normalizeSlot } from '../../../core';
+import {
+    defineComponent,
+    h,
+    inject,
+    onBeforeUnmount,
+    ref,
+} from 'vue';
+import { ListSearchInjectionKey, hasNormalizedSlot, normalizeSlot } from '../../../core';
 import type { ListLoadFn, ListMeta } from '../../../core';
 
 const DEBOUNCE_MS = 300;
@@ -57,14 +63,14 @@ export const FSearch = defineComponent({
         icon: Record<string, any>
     }>,
     setup(props, { slots }) {
-        const buildFilters = (text: string) => {
-            if (text.length === 0) {
+        const buildFilters = (term: string) => {
+            if (term.length === 0) {
                 // An empty expression would filter everything out; `{}` is how
                 // the list clears the previous search instead.
                 return {};
             }
 
-            const [first, ...rest] = props.fields.map((field) => contains(field, text));
+            const [first, ...rest] = props.fields.map((field) => contains(field, term));
 
             if (!first) {
                 // No fields configured — nothing to match against.
@@ -76,18 +82,46 @@ export const FSearch = defineComponent({
             return rest.length === 0 ? first : or(first, ...rest);
         };
 
-        const handle = useDebounceFn((text: string) => {
+        // Controlled, so the list's empty-state Reset can clear what is shown.
+        const text = ref('');
+
+        const handle = useDebounceFn((value: string) => {
+            // Superseded while debouncing (e.g. cleared by a Reset): a stale
+            // term must not re-apply the search the user just dropped.
+            if (value !== text.value) {
+                return Promise.resolve();
+            }
+
             if (!props.load || props.meta?.busy || props.busy) {
                 return Promise.resolve();
             }
 
             return props.load({
-                filters: buildFilters(text) as any,
+                filters: buildFilters(value) as any,
                 // A narrowed result set almost never has the page the user was
                 // on, so reset to the first.
                 pagination: { offset: 0 },
             });
         }, DEBOUNCE_MS);
+
+        // Optional: an FSearch outside a list's slots has no list to reset.
+        const listSearch = inject(ListSearchInjectionKey, undefined);
+
+        if (listSearch) {
+            const unregister = listSearch.register(async () => {
+                text.value = '';
+
+                if (!props.load) {
+                    return false;
+                }
+
+                await props.load({ filters: {}, pagination: { offset: 0 } });
+
+                return true;
+            });
+
+            onBeforeUnmount(unregister);
+        }
 
         return () => {
             const icon = props.icon ?? true;
@@ -106,8 +140,12 @@ export const FSearch = defineComponent({
 
             const inputProps : Record<string, any> = {
                 type: 'text',
-                modelValue: '',
-                'onUpdate:modelValue': (text: string) => handle(text),
+                modelValue: text.value,
+                'onUpdate:modelValue': (value: string) => {
+                    text.value = value;
+
+                    return handle(value);
+                },
                 placeholder: '...',
             };
 

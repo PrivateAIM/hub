@@ -34,7 +34,13 @@ import {
     cleanupDockerImages,
 } from '../../../../../adapters/docker/index.ts';
 import { BuilderError } from '../../../analysis-builder/error';
-import { isRetryableFailure, startHeartbeat } from '../../../helpers.ts';
+import { DOCKER_OPERATION_TIMEOUT_MS } from '../../../constants.ts';
+import {
+    formatDockerOperationAbort,
+    isDockerOperationAborted,
+    isRetryableFailure,
+    startHeartbeat,
+} from '../../../helpers.ts';
 
 export class AnalysisDistributorExecuteHandler implements ComponentHandler<AnalysisDistributorEventMap, AnalysisDistributorCommand.EXECUTE> {
     protected coreClient: CoreClient;
@@ -43,14 +49,21 @@ export class AnalysisDistributorExecuteHandler implements ComponentHandler<Analy
 
     protected logger: Logger | undefined;
 
+    protected dockerOperationTimeout: number;
+
     constructor(ctx: {
-        coreClient: CoreClient; 
-        docker: DockerClient; 
-        logger?: Logger 
+        coreClient: CoreClient;
+        docker: DockerClient;
+        logger?: Logger;
+        /**
+         * Milliseconds pushing all images of an analysis may take in total.
+         */
+        dockerOperationTimeout?: number;
     }) {
         this.coreClient = ctx.coreClient;
         this.docker = ctx.docker;
         this.logger = ctx.logger;
+        this.dockerOperationTimeout = ctx.dockerOperationTimeout ?? DOCKER_OPERATION_TIMEOUT_MS;
     }
 
     async handle(
@@ -215,7 +228,9 @@ export class AnalysisDistributorExecuteHandler implements ComponentHandler<Analy
             );
         } catch (e) {
             this.logger?.error({
-                message: 'Pushing images failed',
+                message: isDockerOperationAborted(e) ?
+                    formatDockerOperationAbort('Pushing images', this.dockerOperationTimeout) :
+                    'Pushing images failed',
                 command: AnalysisDistributorCommand.EXECUTE,
                 analysisId: analysis.id,
                 [LogFlag.REF_ID]: analysis.id,
@@ -309,10 +324,17 @@ export class AnalysisDistributorExecuteHandler implements ComponentHandler<Analy
             return Math.floor(current / tags.length);
         };
 
+        // one deadline for all pushes together, not one per tag
+        const deadline = AbortSignal.timeout(this.dockerOperationTimeout);
+        const signal = options.stream.signal ?
+            AbortSignal.any([options.stream.signal, deadline]) :
+            deadline;
+
         try {
             for (const [i, tag] of tags.entries()) {
                 // onPushingTotal: progress across all layers of the image, not per layer
                 await pushImage(this.docker, tag, options.push, {
+                    signal,
                     onPushingTotal: async (process) => {
                         if (!options.stream.onPushing) {
                             return;

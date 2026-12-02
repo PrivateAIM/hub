@@ -40,9 +40,17 @@ const METHODS : Record<string, Record<string, ArgsBuilder>> = {
 };
 
 /**
- * hapic's api configuration surface sends no request.
+ * hapic's api base class: its configuration surface and the protected
+ * `call` / `createError` helpers the api methods send through.
  */
-const IGNORED = new Set(['setClient', 'setOptions', 'setOption', 'withBaseURL']);
+const IGNORED = new Set([
+    'setClient',
+    'setOptions',
+    'setOption',
+    'withBaseURL',
+    'call',
+    'createError',
+]);
 
 function createStalledTransport() : MemoryTransport {
     return new MemoryTransport({

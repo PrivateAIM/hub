@@ -23,6 +23,10 @@ export class AnalysisBuilderComponent extends Component<AnalysisBuilderEventMap>
         storageClient: StorageClient;
         docker: DockerClient;
         logger?: Logger;
+        /**
+         * Milliseconds a docker image build or push may take in total.
+         */
+        dockerOperationTimeout?: number;
     }) {
         super();
 
@@ -36,6 +40,7 @@ export class AnalysisBuilderComponent extends Component<AnalysisBuilderEventMap>
             storageClient: ctx.storageClient,
             docker: ctx.docker,
             logger: ctx.logger,
+            dockerOperationTimeout: ctx.dockerOperationTimeout,
         }));
     }
 

@@ -26,6 +26,13 @@ export const ANALYSIS_PROCESS_HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000;
 export const ANALYSIS_PROCESS_HEARTBEAT_MAX_SILENCE_MS = 2 * 60 * 60 * 1000;
 
 /**
+ * Total time a docker image build or push may take (1 hour) when no
+ * `DOCKER_OPERATION_TIMEOUT` is configured. A deadline, not an inactivity
+ * timer: progress does not extend it.
+ */
+export const DOCKER_OPERATION_TIMEOUT_MS = 60 * 60 * 1000;
+
+/**
  * Node socket error codes of a request that never reached its target
  * (refused, reset — "socket hang up" —, timed out, DNS not (yet) resolvable).
  */

@@ -8,7 +8,7 @@
 import { PermissionError } from '@authup/access';
 import { randomUUID } from 'node:crypto';
 import type { Analysis, AnalysisNodeEvent } from '@privateaim/core-kit';
-import { EntityNotFoundError } from '@privateaim/errors';
+import { EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
 import {
     beforeEach,
     describe,
@@ -104,6 +104,17 @@ describe('AnalysisNodeEventService', () => {
 
         it('should refuse an actor without any analysis read permission', async () => {
             await expect(service.getMany({}, createDenyAllActor())).rejects.toThrow(PermissionError);
+        });
+
+        it.each([
+            { include: 'node.registry' },
+            { include: 'node.registryProject' },
+            { fields: 'node.registry.name' },
+            { fields: 'node.registryProject.registry.host' },
+        ])('should refuse registry data behind the node (%o)', async (query) => {
+            await expect(service.getMany(query, allowAll())).rejects.toThrow(PermissionDeniedError);
+            await expect(service.getOne('ane-1', allowAll(), query)).rejects.toThrow(PermissionDeniedError);
+            expect(repository.findManyCalls).toHaveLength(0);
         });
     });
 

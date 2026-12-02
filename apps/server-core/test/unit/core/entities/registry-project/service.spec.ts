@@ -208,6 +208,23 @@ describe('RegistryProjectService', () => {
             await expect(service.getMany({ include: 'registry' }, actor)).rejects.toThrow(PermissionError);
         });
 
+        it('should not filter or sort through the registry without an include', async () => {
+            const actor = createAllowAllActor('realm-1');
+
+            actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
+                const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
+
+                if (method === 'preEvaluateOneOf' && names.includes(PermissionName.REGISTRY_READ)) {
+                    throw PermissionError.deniedAll(names);
+                }
+            });
+
+            await service.getMany({ filter: { 'registry.name': 'test-registry' }, sort: '-registry.createdAt' }, actor);
+
+            expect(repository.findManyCalls.at(-1)?.filters.value).toEqual([]);
+            expect(repository.findManyCalls.at(-1)?.sorts.value).toEqual([]);
+        });
+
         describe('by compile verdict', () => {
             beforeEach(() => {
                 repository.seed([

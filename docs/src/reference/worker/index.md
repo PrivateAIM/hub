@@ -35,6 +35,8 @@ Unlike other services, the worker has no CLI interface. It starts directly via `
 | `CORE_URL` | — | Core API base URL (**required**) |
 | `STORAGE_URL` | — | Storage service base URL (**required**) |
 | `RABBITMQ_CONNECTION_STRING` | `amqp://root:start123@127.0.0.1` | RabbitMQ connection |
+| `DOCKER_OPERATION_TIMEOUT` | `3600` | Seconds a Docker image build or push may take in total (1 to 604800) |
+| `DOCKER_DAEMON_WAIT_TIMEOUT` | `30` | Seconds the start waits for the Docker daemon to answer (1 to 3600) |
 
 A missing `AUTHUP_URL`, `CORE_URL` or `STORAGE_URL` stops the start; each must be a valid URL. The worker does not read `SHUTDOWN_DELAY` or `TRUST_PROXY`.
 
@@ -63,6 +65,18 @@ A handler failure that can go away on its own (connection errors, a 5xx/429 from
 an HTTP API, an unreachable docker daemon) is thrown back to the message bus,
 which retries the command with backoff. Every other failure, and a retryable one
 on the last delivery attempt, is reported as the matching `*_FAILED` event.
+
+Every image build (analysis and master image) and the pushes of one analysis
+distribution are bounded by `DOCKER_OPERATION_TIMEOUT`. It is a total deadline,
+not an inactivity timer: progress does not extend it. When it elapses, the worker
+stops waiting for the Docker stream and reports the command as failed without a
+retry. The Docker daemon may still finish or keep running the operation.
+Generating the build context, packing and committing the analysis container are
+not covered by it.
+
+At start, the worker pings the Docker daemon (once per second) until it answers,
+for at most `DOCKER_DAEMON_WAIT_TIMEOUT` seconds. If it does not answer in time,
+the start fails and no command is consumed.
 
 ## Health Check
 

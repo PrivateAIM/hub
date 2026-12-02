@@ -18,7 +18,7 @@ import {
     evaluateRecordUpdate,
     reachesRecord,
 } from '@authup/access';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, refuseRelationPathsBelow } from '../../query/index.ts';
 import type { IProjectRepository } from '../project/types.ts';
 import { projectNodeSchema } from './schema.ts';
 import type { IProjectNodeRepository, IProjectNodeService } from './types.ts';
@@ -47,7 +47,11 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
     }
 
     async getMany(query: Record<string, any>): Promise<EntityRepositoryFindManyResult<ProjectNode>> {
-        return this.repository.findMany(decodeQuery(query, { schema: projectNodeSchema }));
+        const decoded = decodeQuery(query, { schema: projectNodeSchema });
+
+        refuseRelationPathsBelow(decoded, 'node');
+
+        return this.repository.findMany(decoded);
     }
 
     /**
@@ -55,9 +59,17 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
      * selection has to go through `findMany` with an `id` condition appended.
      */
     async getOne(id: string, query?: Record<string, any>): Promise<ProjectNode> {
-        const entity = query ?
-            await this.repository.findMany(appendQueryConditions(decodeQuery(query, { schema: projectNodeSchema, parameters: ['fields', 'relations'] }), eq('id', id))).then((r) => r.data[0]) :
-            await this.repository.findOneById(id);
+        let entity: ProjectNode | null | undefined;
+
+        if (query) {
+            const decoded = decodeQuery(query, { schema: projectNodeSchema, parameters: ['fields', 'relations'] });
+
+            refuseRelationPathsBelow(decoded, 'node');
+
+            entity = await this.repository.findMany(appendQueryConditions(decoded, eq('id', id))).then((r) => r.data[0]);
+        } else {
+            entity = await this.repository.findOneById(id);
+        }
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'project-node' });

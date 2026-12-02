@@ -34,6 +34,7 @@ import { LogChannel, LogFlag } from '@privateaim/telemetry-kit';
 import { CoreClientInjectionKey } from '../core-client/constants.ts';
 import { StorageClientInjectionKey } from '../storage-client/constants.ts';
 import { DockerInjectionKey } from '../docker/constants.ts';
+import { ConfigInjectionKey } from '../config/constants.ts';
 import {
     AnalysisBuilderComponent,
     AnalysisDistributorComponent,
@@ -44,7 +45,7 @@ import {
 export class ComponentsModule implements IModule {
     readonly name = 'components';
 
-    readonly dependencies: string[] = ['coreClient', 'storageClient', 'docker', MESSAGE_BUS_MODULE_NAME];
+    readonly dependencies: string[] = ['config', 'coreClient', 'storageClient', 'docker', MESSAGE_BUS_MODULE_NAME];
 
     protected components: IComponent<any>[] = [];
 
@@ -52,6 +53,8 @@ export class ComponentsModule implements IModule {
         const coreClient = container.resolve(CoreClientInjectionKey);
         const storageClient = container.resolve(StorageClientInjectionKey);
         const docker = container.resolve(DockerInjectionKey);
+        const config = container.resolve(ConfigInjectionKey);
+        const dockerOperationTimeout = config.dockerOperationTimeout * 1000;
 
         const messageBus = container.resolve(MessageBusInjectionKey);
         // only over AMQP: server-telemetry consumes the log lines, nothing in-process does
@@ -141,6 +144,7 @@ export class ComponentsModule implements IModule {
                     storageClient,
                     docker,
                     logger: analysisBuilderLogger,
+                    dockerOperationTimeout,
                 }),
                 {
                     publish: AnalysisBuilderEventMessageBusRouting,
@@ -154,6 +158,7 @@ export class ComponentsModule implements IModule {
                     coreClient,
                     docker,
                     logger: analysisDistributorLogger,
+                    dockerOperationTimeout,
                 }),
                 {
                     publish: AnalysisDistributorEventMessageBusRouting,
@@ -167,6 +172,7 @@ export class ComponentsModule implements IModule {
                     coreClient,
                     docker,
                     logger: masterImageBuilderLogger,
+                    dockerOperationTimeout,
                 }),
                 {
                     publish: MasterImageBuilderEventMessageBusRouting,

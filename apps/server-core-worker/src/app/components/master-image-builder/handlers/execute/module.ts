@@ -24,7 +24,13 @@ import type { ICoreClient as CoreClient } from '@privateaim/core-http-kit';
 import path from 'node:path';
 import { MASTER_IMAGES_DIRECTORY_PATH } from '../../../../../constants';
 import { buildDockerImageURL } from '../../../../../adapters/docker/index.ts';
-import { formatBuildFailure, isRetryableFailure } from '../../../helpers.ts';
+import { DOCKER_OPERATION_TIMEOUT_MS } from '../../../constants.ts';
+import {
+    formatBuildFailure,
+    formatDockerOperationAbort,
+    isDockerOperationAborted,
+    isRetryableFailure,
+} from '../../../helpers.ts';
 
 export class MasterImageBuilderExecuteHandler implements ComponentHandler<
     MasterImageBuilderEventMap,
@@ -36,14 +42,21 @@ export class MasterImageBuilderExecuteHandler implements ComponentHandler<
 
     protected logger: Logger | undefined;
 
+    protected dockerOperationTimeout: number;
+
     constructor(ctx: {
-        coreClient: CoreClient; 
-        docker: DockerClient; 
-        logger?: Logger 
+        coreClient: CoreClient;
+        docker: DockerClient;
+        logger?: Logger;
+        /**
+         * Milliseconds the image build may take in total.
+         */
+        dockerOperationTimeout?: number;
     }) {
         this.coreClient = ctx.coreClient;
         this.docker = ctx.docker;
         this.logger = ctx.logger;
+        this.dockerOperationTimeout = ctx.dockerOperationTimeout ?? DOCKER_OPERATION_TIMEOUT_MS;
     }
 
     async handle(
@@ -109,7 +122,9 @@ export class MasterImageBuilderExecuteHandler implements ComponentHandler<
             });
         } catch (e) {
             this.logger?.error({
-                message: formatBuildFailure(e),
+                message: isDockerOperationAborted(e) ?
+                    formatDockerOperationAbort('Building image', this.dockerOperationTimeout) :
+                    formatBuildFailure(e),
                 command: MasterImageBuilderCommand.EXECUTE,
                 masterImageId: masterImage.id,
                 [LogFlag.REF_ID]: masterImage.id,
@@ -157,6 +172,7 @@ export class MasterImageBuilderExecuteHandler implements ComponentHandler<
                     [LogFlag.REF_ID]: masterImage.id,
                 });
             },
+            timeout: this.dockerOperationTimeout,
             ...options,
         });
     }

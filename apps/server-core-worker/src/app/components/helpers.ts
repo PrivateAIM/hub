@@ -7,6 +7,7 @@
 
 import type { Logger } from '@privateaim/server-kit';
 import type { ComponentMetadata, MessageDelivery } from 'hubwire';
+import type { ModemStreamError } from 'docken';
 import { isModemStreamError } from 'docken';
 import { isClientError } from 'hapic';
 import { LOG_MESSAGE_MAX_LENGTH } from '@privateaim/telemetry-kit';
@@ -64,6 +65,12 @@ export function startHeartbeat(
  * permanent; their text is the only signal and is not parsed.
  */
 export function isTransientError(error: unknown): boolean {
+    // The deadline elapsed: a redelivery would wait on the same operation for
+    // another full deadline, while the daemon may still be running the first.
+    if (isDockerOperationAborted(error)) {
+        return false;
+    }
+
     if (isClientError(error)) {
         if (!error.response) {
             return true;
@@ -90,6 +97,24 @@ export function isTransientError(error: unknown): boolean {
     }
 
     return false;
+}
+
+/**
+ * Whether a docker image build or push was cancelled by its deadline
+ * (`DOCKER_OPERATION_TIMEOUT`): docken destroyed the stream and stopped
+ * waiting. That does not prove the daemon stopped the operation.
+ */
+export function isDockerOperationAborted(error: unknown): error is ModemStreamError {
+    return isModemStreamError(error) && error.aborted === true;
+}
+
+/**
+ * The telemetry message for an operation `isDockerOperationAborted` holds for.
+ */
+export function formatDockerOperationAbort(operation: string, timeoutMs: number): string {
+    return `${operation} did not finish within the docker operation deadline of ${Math.ceil(timeoutMs / 1000)} seconds ` +
+        '(DOCKER_OPERATION_TIMEOUT): the worker stopped waiting and reports it as failed, ' +
+        'the docker daemon may still be running it.';
 }
 
 /**

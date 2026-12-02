@@ -117,6 +117,105 @@ describe('NodeService', () => {
             await expect(service.getMany({}, createDenyAllActor())).rejects.toThrow(PermissionError);
             expect(repository.findManyCalls).toHaveLength(0);
         });
+
+        describe('registry traversal without an include', () => {
+            function denyingRegistryReads() {
+                const actor = createAllowAllActor('realm-1');
+
+                actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
+                    const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
+
+                    if (
+                        method === 'preEvaluateOneOf' &&
+                        (names.includes(PermissionName.REGISTRY_READ) || names.includes(PermissionName.REGISTRY_PROJECT_READ))
+                    ) {
+                        throw PermissionError.deniedAll(names);
+                    }
+                });
+
+                return actor;
+            }
+
+            beforeEach(() => {
+                repository.seed([
+                    createTestNode({
+                        id: 'n-1',
+                        name: 'a',
+                        registry: { name: 'secret-registry' },
+                        registryProject: { name: 'secret-project' },
+                    } as Partial<Node>),
+                    createTestNode({
+                        id: 'n-2',
+                        name: 'b',
+                        registry: { name: 'other-registry' },
+                        registryProject: { name: 'other-project' },
+                    } as Partial<Node>),
+                ]);
+            });
+
+            // Membership must not reveal a registry (project) name to a caller
+            // that cannot read registries: the filter never reaches the query.
+            it.each([
+                { 'registry.name': 'secret-registry' },
+                { 'registryProject.name': 'secret-project' },
+                { 'registryProject.registry.name': 'secret-registry' },
+            ])('should not filter through %o', async (filter) => {
+                const result = await service.getMany({ filter }, denyingRegistryReads());
+
+                expect(result.data.map((n) => n.id).sort()).toEqual(['n-1', 'n-2']);
+                expect(repository.findManyCalls.at(-1)?.filters.value).toEqual([]);
+            });
+
+            it('should not sort through a registry project', async () => {
+                await service.getMany({ sort: '-registryProject.name' }, denyingRegistryReads());
+
+                expect(repository.findManyCalls.at(-1)?.sorts.value).toEqual([]);
+            });
+
+            it('should still filter and sort by its own columns', async () => {
+                const result = await service.getMany({ filter: { name: 'a' }, sort: '-name' }, denyingRegistryReads());
+
+                expect(result.data.map((n) => n.id)).toEqual(['n-1']);
+            });
+        });
+
+        // A dotted field is joined and selected without an include.
+        it.each([
+            ['registry.name', PermissionName.REGISTRY_READ],
+            ['registryProject.accountName', PermissionName.REGISTRY_PROJECT_READ],
+            ['registryProject.registry.host', PermissionName.REGISTRY_READ],
+        ])('should require the related read permission for fields=%s', async (field, permissionName) => {
+            const actor = createAllowAllActor('realm-1');
+
+            actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
+                const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
+
+                if (method === 'preEvaluateOneOf' && names.includes(permissionName)) {
+                    throw PermissionError.deniedAll(names);
+                }
+            });
+
+            await expect(service.getMany({ fields: field }, actor)).rejects.toThrow(PermissionError);
+            await expect(service.getOne('n-1', actor, { fields: field })).rejects.toThrow(PermissionError);
+            expect(repository.findManyCalls).toHaveLength(0);
+
+            await expect(service.getMany({ fields: field }, createAllowAllActor('realm-1'))).resolves.toBeDefined();
+        });
+
+        it('should require the registry read permission for include=registryProject.registry', async () => {
+            const actor = createAllowAllActor('realm-1');
+
+            actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
+                const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
+
+                if (method === 'preEvaluateOneOf' && names.includes(PermissionName.REGISTRY_READ)) {
+                    throw PermissionError.deniedAll(names);
+                }
+            });
+
+            await expect(service.getMany({ include: 'registryProject' }, actor)).resolves.toBeDefined();
+            await expect(service.getMany({ include: 'registryProject.registry' }, actor)).rejects.toThrow(PermissionError);
+        });
     });
 
     describe('getOne', () => {

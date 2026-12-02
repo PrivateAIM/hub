@@ -29,8 +29,8 @@ describe('core/list empty state', () => {
         expect(wrapper.text()).not.toContain('No analyses yet');
         expect(wrapper.text()).toContain('No results');
         expect(variant()).toBe('noResults');
-        // `noResults` defaults a Reset action the list cannot honor.
-        expect(wrapper.find('button').exists()).toBeFalsy();
+        // Its Reset drops the search (list-search-reset.spec.ts).
+        expect(wrapper.find('button').exists()).toBeTruthy();
 
         await wrapper.vm.load({ filters: {} });
         await flushPromises();

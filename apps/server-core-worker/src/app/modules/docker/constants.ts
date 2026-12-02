@@ -9,3 +9,8 @@ import { TypedToken } from 'eldin';
 import type { Client } from 'docken';
 
 export const DockerInjectionKey: TypedToken<Client> = new TypedToken<Client>('Docker');
+
+/**
+ * Milliseconds between two pings while the start waits for the docker daemon.
+ */
+export const DOCKER_DAEMON_PING_INTERVAL_MS = 1000;

@@ -160,12 +160,17 @@ NODE_DELETE]`, `[REGISTRY_READ, REGISTRY_MANAGE]`, `[EVENT_READ, EVENT_DELETE]`,
 registry-project and event compile, the global catalogs do not (#1940). Operator steps:
 [deployment configuration](../../docs/src/guide/deployment/configuration.md#reading-nodes-master-images-registries-registry-projects-and-events-requires-read).
 
-- **Includes are capability-gated** (`preEvaluateRelationReads`, server-core
+- **Relation reads are capability-gated** (`preEvaluateRelationReads`, server-core
   `core/query/relations.ts`): `/nodes?include=registry|registryProject` and
-  `/registry-projects?include=registry` need the related read one-of. Open: joined
-  `registryProject` rows are not narrowed by reach; analysis/project family includes
-  (`node`, `masterImage`) are ungated; the registry-project socket room broadcasts every
-  realm.
+  `/registry-projects?include=registry` need the related read one-of. Since rapiq 2.5 a
+  filter, sort or dotted field (`fields=registry.name`) enters a relation without an
+  include, so the gate reads include, field, filter and sort paths (#2075). rapiq has no
+  fields relation list, so the gate is the only guard for fields; node/registry-project
+  additionally keep `filters.relations`/`sorts.relations` at `[]`. The node junctions
+  (project-node, analysis-node, analysis-node-event) check no registry grant and refuse
+  every path below `node` (`refuseRelationPathsBelow`). Open: joined `registryProject`
+  rows are not narrowed by reach; analysis/project family includes (`node`,
+  `masterImage`) are ungated; the registry-project socket room broadcasts every realm.
 - **Socket subscribe gates match the HTTP read one-of** for node and master-image(-group).
 - **`REGISTRY_MANAGE` is in the registry-project read one-of**: it already governs the
   secret, `/nodes/:id/registry/credentials` and the registry admin UI.

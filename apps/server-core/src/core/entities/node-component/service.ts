@@ -13,7 +13,7 @@ import {
     findManyScoped,
     scopeReadQuery,
 } from '@privateaim/server-kit';
-import { decodeQuery, preEvaluateRelationReads } from '../../query/index.ts';
+import { collectRelationPaths, decodeQuery, preEvaluateRelationReads } from '../../query/index.ts';
 import { NODE_READ_PERMISSIONS } from '../node/service.ts';
 import { REGISTRY_READ_PERMISSIONS } from '../registry/service.ts';
 import { REGISTRY_PROJECT_READ_PERMISSIONS } from '../registry-project/service.ts';
@@ -25,7 +25,8 @@ import type {
 } from './types.ts';
 
 /**
- * Every relation path an `include` may join, each guarded by its own read grant,
+ * Every relation path a query may enter (includes, fields, filters, sorts),
+ * each guarded by its own read grant,
  * nested paths included (`node.registry` reaches the registry through the node).
  * A path not listed here is refused, so a relation the node schema adds later
  * stays closed until it is mapped.
@@ -51,9 +52,9 @@ export class NodeComponentService extends AbstractEntityService implements INode
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<NodeComponent>> {
         const decoded = decodeQuery(query, { schema: nodeComponentSchema });
 
-        for (const relation of decoded.relations.value) {
-            if (!Object.hasOwn(RELATION_READ_PERMISSIONS, relation.name)) {
-                throw new PermissionDeniedError(`The relation ${relation.name} can not be included.`);
+        for (const path of collectRelationPaths(decoded)) {
+            if (!Object.hasOwn(RELATION_READ_PERMISSIONS, path)) {
+                throw new PermissionDeniedError(`The relation ${path} can not be read.`);
             }
         }
 

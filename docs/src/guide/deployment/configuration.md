@@ -211,7 +211,8 @@ When `RABBITMQ_CONNECTION_STRING` is set, commands to the worker, storage and te
   for 15 minutes, every 5 minutes, and marks it `failed` if the image is not
   there. Running workers send a heartbeat every 5 minutes, so a long build is not
   affected (a step that sends no progress for 2 hours is treated as hung and
-  stops the heartbeat). A hung step only makes the process stale: with a single
+  stops the heartbeat). A Docker build or push that outlasts `DOCKER_OPERATION_TIMEOUT`
+  (default 1 hour) is reported as failed by the worker itself. Any other hung step only makes the process stale: with a single
   worker replica the re-check queues behind the hung run, so it is recovered
   only by restarting the worker, running a second worker replica, or RabbitMQ's
   `consumer_timeout` ending the hung delivery. **Upgrade the workers before server-core.** An old
@@ -1055,8 +1056,10 @@ and not shared between replicas.
 |----------|----------|-------------|
 | `CORE_URL` | Yes | server-core base URL |
 | `STORAGE_URL` | Yes | server-storage base URL |
+| `DOCKER_OPERATION_TIMEOUT` | No | Seconds a Docker image build or push may take in total before the worker reports it as failed, without a retry (default `3600`). The Docker daemon may still be running the operation |
+| `DOCKER_DAEMON_WAIT_TIMEOUT` | No | Seconds the start waits for the Docker daemon to answer before it fails (default `30`) |
 
-A missing `AUTHUP_URL`, `CORE_URL` or `STORAGE_URL` stops the worker's start.
+A missing `AUTHUP_URL`, `CORE_URL` or `STORAGE_URL` stops the worker's start, and so does a Docker daemon that is not reachable within `DOCKER_DAEMON_WAIT_TIMEOUT`.
 
 ## Frontend Variables (client-ui)
 

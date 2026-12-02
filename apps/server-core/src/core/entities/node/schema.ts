@@ -36,9 +36,22 @@ export const nodeSchema = defineSchema<Node>({
         default: ['id', 'name', 'clientId', 'externalName', 'hidden', 'type', 'online', 'publicKey', 'robotId', 'realmId', 'registryId', 'registryProjectId', 'version', 'createdAt', 'updatedAt'],
         allowed: ['id', 'name', 'clientId', 'externalName', 'hidden', 'type', 'online', 'publicKey', 'robotId', 'realmId', 'registryId', 'registryProjectId', 'version', 'createdAt', 'updatedAt'],
     },
-    filters: { allowed: ['id', 'name', 'online', 'hidden', 'clientId', 'realmId', 'robotId', 'version'], indexed: true },
+    // Registry data is behind its own read grants, so filters and sorts never
+    // traverse into it (`relations: []`): a filter- or sort-only path would
+    // reveal registry fields through node membership and order without any
+    // include. The policy applies per hop, so it also closes `node.registry*`
+    // paths from the node-component and node junction schemas.
+    filters: {
+        allowed: ['id', 'name', 'online', 'hidden', 'clientId', 'realmId', 'robotId', 'version'],
+        indexed: true,
+        relations: [],
+    },
     relations: { allowed: ['registryProject', 'registry'] },
-    sorts: { allowed: ['name', 'version', 'updatedAt', 'createdAt'], indexed: true },
+    sorts: {
+        allowed: ['name', 'version', 'updatedAt', 'createdAt'],
+        indexed: true,
+        relations: [],
+    },
     pagination: { maxLimit: 50 },
     schemaMapping,
 });
