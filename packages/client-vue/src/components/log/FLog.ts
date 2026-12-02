@@ -40,6 +40,9 @@ export default defineComponent({
             LogLevel.WARNING,
         ] as `${LogLevel}`[]).includes(entity.value.level));
 
+        // Multi-line output (e.g. a dependency solver's tree) keeps its layout.
+        const isMultiline = computed(() => entity.value.message.includes('\n'));
+
         const isoDate = computed(() => new Date(entity.value.time).toISOString());
 
         const color = computed(() => {
@@ -84,7 +87,7 @@ export default defineComponent({
                         h('div', { class: 'line-component', style: `color: ${color.value}` }, [
                             `${entity.value.level}`,
                         ]),
-                        h('div', { class: ['line-message', { error: isError.value }] }, [
+                        h('div', { class: ['line-message', { error: isError.value, multiline: isMultiline.value }] }, [
                             entity.value.message,
                         ]),
                         h('div', { class: 'line-date ms-auto' }, [
