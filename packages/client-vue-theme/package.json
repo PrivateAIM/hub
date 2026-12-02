@@ -48,13 +48,13 @@
     "homepage": "https://github.com/PrivateAim/hub#readme",
     "dependencies": {
         "@authup/client-web-kit-theme": "^1.0.0-beta.77",
-        "@vuecs/design": "^1.2.2",
-        "@vuecs/theme-tailwind": "^6.7.0"
+        "@vuecs/design": "^1.3.0",
+        "@vuecs/theme-tailwind": "^6.10.0"
     },
     "peerDependencies": {
-        "@vuecs/core": "^3.6.1",
-        "@vuecs/design": "^1.2.2",
-        "@vuecs/theme-tailwind": "^6.7.0",
+        "@vuecs/core": "^3.7.1",
+        "@vuecs/design": "^1.3.0",
+        "@vuecs/theme-tailwind": "^6.10.0",
         "tailwindcss": "^4.3.5"
     },
     "publishConfig": {

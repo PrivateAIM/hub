@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { IClient } from '@authup/core-http-kit';
+import type { AuthorizationMiddlewareRegistrationOptions, Socket, SocketData } from '@privateaim/server-realtime-kit';
 import type {
     CTSEvents,
     STCEvents,
@@ -14,7 +14,6 @@ import type {
 import { createAuthupTokenVerifier } from '@privateaim/server-http-kit';
 import type { AuthupTokenCacheCreateResult } from '@privateaim/server-http-kit';
 import type { BaseServerConfig, Logger } from '@privateaim/server-kit';
-import type { Socket, SocketData } from '@privateaim/server-realtime-kit';
 import {
     createServer,
     mountAuthorizationMiddleware,
@@ -30,7 +29,7 @@ import { registerSocketControllers } from './register.ts';
 
 type SocketServerContext = {
     config: BaseServerConfig;
-    authupClient?: IClient;
+    authupClient?: AuthorizationMiddlewareRegistrationOptions['authupClient'];
     logger?: Logger;
     redisPublishClient?: RedisClient;
     redisSubscribeClient?: RedisClient;
