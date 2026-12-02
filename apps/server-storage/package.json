@@ -38,8 +38,8 @@
         "@rapiq/adapter-typeorm": "^2.5.1",
         "@rapiq/codec-url": "^2.5.1",
         "@rapiq/core": "^2.5.1",
-        "@routup/basic": "^3.1.0",
-        "@routup/decorators": "^5.4.0",
+        "@routup/basic": "^3.2.0",
+        "@routup/decorators": "^5.5.0",
         "@validup/zod": "^2.0.3",
         "busboy": "^1.6.0",
         "citty": "^0.2.2",
@@ -72,7 +72,7 @@
         "better-sqlite3": "^13.2.0",
         "testcontainers": "^12.2.2",
         "ts-node": "^10.9.2",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "scripts": {
         "cli": "node dist/cli/index.mjs",

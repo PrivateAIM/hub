@@ -38,12 +38,12 @@
         "@privateaim/server-kit": "^0.21.1",
         "@privateaim/telemetry-kit": "^0.21.0",
         "@rapiq/core": "^2.5.1",
-        "@routup/basic": "^3.1.0",
-        "@routup/cors": "^2.1.0",
-        "@routup/decorators": "^5.4.0",
-        "@routup/prometheus": "^4.2.0",
-        "@routup/rate-limit": "^4.1.0",
-        "@routup/swagger-ui": "^5.2.0",
+        "@routup/basic": "^3.2.0",
+        "@routup/cors": "^2.2.0",
+        "@routup/decorators": "^5.5.0",
+        "@routup/prometheus": "^4.3.0",
+        "@routup/rate-limit": "^4.2.0",
+        "@routup/swagger-ui": "^5.3.0",
         "hapic": "^3.4.0",
         "locter": "^4.3.0",
         "validup": "^2.0.2"
@@ -53,7 +53,7 @@
         "redis-extension": "^3.0.0",
         "routup": "^6.5.0",
         "typeorm-extension": "^4.6.0",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "peerDependencies": {
         "redis-extension": "^3.0.0",
