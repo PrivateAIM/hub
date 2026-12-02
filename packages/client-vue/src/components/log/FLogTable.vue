@@ -6,6 +6,7 @@
   -->
 <script lang="ts">
 import type { Log } from '@privateaim/telemetry-kit';
+import { LogLevel } from '@privateaim/telemetry-kit';
 import { VCIcon } from '@vuecs/icon';
 import {
     VCDropdownMenu,
@@ -22,17 +23,21 @@ import {
     onMounted,
     ref,
 } from 'vue';
-import { LogColumn, LogLevelGroup } from './constants';
+import { LogColumn } from './constants';
 import FLog from './FLog';
 import FLogDetails from './FLogDetails.vue';
 import FLogsRefresh from './FLogsRefresh.vue';
-import { buildLogGridTemplate, matchesLogSearch, resolveLogLevelGroup } from './helpers';
+import { buildLogGridTemplate, matchesLogSearch } from './helpers';
 
-const LEVEL_GROUP_LABELS: Record<LogLevelGroup, string> = {
-    [LogLevelGroup.ERROR]: 'Errors',
-    [LogLevelGroup.WARNING]: 'Warnings',
-    [LogLevelGroup.INFO]: 'Info',
-    [LogLevelGroup.DEBUG]: 'Debug',
+const LEVEL_LABELS: Record<LogLevel, string> = {
+    [LogLevel.EMERGENCE]: 'Emergency',
+    [LogLevel.ALERT]: 'Alert',
+    [LogLevel.CRITICAL]: 'Critical',
+    [LogLevel.ERROR]: 'Error',
+    [LogLevel.WARNING]: 'Warning',
+    [LogLevel.NOTICE]: 'Notice',
+    [LogLevel.INFORMATIONAL]: 'Info',
+    [LogLevel.DEBUG]: 'Debug',
 };
 
 const COLUMN_LABELS: Record<LogColumn, string> = {
@@ -112,37 +117,37 @@ export default defineComponent({
     setup(props, { expose }) {
         const container = ref<HTMLElement | null>(null);
 
-        const level = ref<LogLevelGroup | null>(null);
+        const level = ref<`${LogLevel}` | null>(null);
         const search = ref('');
 
         const entries = computed(() => props.data.map((entity, index) => ({
             entity,
             index,
-            group: resolveLogLevelGroup(entity.level),
         })));
 
         const levels = computed(() => {
-            const counts = new Map<LogLevelGroup, number>();
+            const counts = new Map<string, number>();
 
             for (const entry of entries.value) {
-                counts.set(entry.group, (counts.get(entry.group) || 0) + 1);
+                counts.set(entry.entity.level, (counts.get(entry.entity.level) || 0) + 1);
             }
 
-            return Object.values(LogLevelGroup)
-                .filter((group) => counts.has(group))
-                .map((group) => ({
-                    group,
-                    label: LEVEL_GROUP_LABELS[group],
-                    count: counts.get(group) || 0,
+            // One button per level that occurs, most severe first.
+            return Object.values(LogLevel)
+                .filter((value) => counts.has(value))
+                .map((value) => ({
+                    value,
+                    label: LEVEL_LABELS[value],
+                    count: counts.get(value) || 0,
                 }));
         });
 
         const visible = computed(() => entries.value.filter((entry) => (
-            (level.value === null || entry.group === level.value) &&
+            (level.value === null || entry.entity.level === level.value) &&
             matchesLogSearch(entry.entity, search.value)
         )));
 
-        const selectLevel = (value: LogLevelGroup | null) => {
+        const selectLevel = (value: `${LogLevel}` | null) => {
             level.value = value;
         };
 
@@ -224,11 +229,11 @@ export default defineComponent({
                 </button>
                 <button
                     v-for="item in levels"
-                    :key="item.group"
+                    :key="item.value"
                     type="button"
-                    :class="'log-level-' + item.group"
-                    :aria-pressed="level === item.group"
-                    @click="selectLevel(item.group)"
+                    :class="'log-level-' + item.value"
+                    :aria-pressed="level === item.value"
+                    @click="selectLevel(item.value)"
                 >
                     {{ item.label }} <span class="log-filter-count">{{ item.count }}</span>
                 </button>

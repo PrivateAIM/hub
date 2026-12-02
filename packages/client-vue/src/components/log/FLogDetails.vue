@@ -14,7 +14,7 @@ import {
 } from '@vuecs/overlays';
 import type { PropType } from 'vue';
 import { computed, defineComponent } from 'vue';
-import { formatLogTime, resolveLogLevelGroup } from './helpers';
+import { formatLogTime } from './helpers';
 
 /**
  * One log entry in full: its fields, the whole message and every label,
@@ -42,7 +42,6 @@ export default defineComponent({
         const open = computed(() => props.entity !== null);
 
         const time = computed(() => (props.entity ? formatLogTime(props.entity.time) : ''));
-        const group = computed(() => (props.entity ? resolveLogLevelGroup(props.entity.level) : null));
 
         const labels = computed(() => Object.entries(props.entity?.labels || {})
             .sort(([a], [b]) => a.localeCompare(b))
@@ -55,7 +54,6 @@ export default defineComponent({
         };
 
         return {
-            group,
             handleOpenChange,
             labels,
             open,
@@ -85,7 +83,7 @@ export default defineComponent({
                             <span class="log-details-muted">{{ entity.time }}</span>
                         </dd>
                         <dt>Level</dt>
-                        <dd :class="'log-level-' + group">
+                        <dd :class="'log-level-' + entity.level">
                             <span class="log-level-badge">{{ entity.level }}</span>
                         </dd>
                         <dt>Service</dt>

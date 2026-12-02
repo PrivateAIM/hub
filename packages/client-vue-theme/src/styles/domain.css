@@ -228,21 +228,28 @@
     line-height: 1.125rem;
 }
 
+/* `emerg`, `alert`, `crit` and `error` share the error colour; `warn` its own. */
+.log-level-emerg .log-level-badge,
+.log-level-alert .log-level-badge,
+.log-level-crit .log-level-badge,
 .log-level-error .log-level-badge {
     background: color-mix(in srgb, var(--vc-color-error-500) 14%, transparent);
     color: var(--vc-color-error-600);
 }
 
-.log-level-warning .log-level-badge {
+.log-level-warn .log-level-badge {
     background: color-mix(in srgb, var(--vc-color-warning-400) 22%, transparent);
     color: var(--vc-color-warning-600);
 }
 
+.dark .log-level-emerg .log-level-badge,
+.dark .log-level-alert .log-level-badge,
+.dark .log-level-crit .log-level-badge,
 .dark .log-level-error .log-level-badge {
     color: var(--vc-color-error-400);
 }
 
-.dark .log-level-warning .log-level-badge {
+.dark .log-level-warn .log-level-badge {
     color: var(--vc-color-warning-400);
 }
 

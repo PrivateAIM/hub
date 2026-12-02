@@ -47,10 +47,11 @@ describe('FLog', () => {
         expect(wrapper.find('.log-row-output').text()).toBe('│ └─ python >=3.8\n│    ├─ python [3.10.10]');
     });
 
-    it('should fold the syslog error levels into one group', () => {
+    it('should mark the row with its own syslog level', () => {
         const { wrapper } = mountClientVueComponent(FLog, { entity: createLog('down', LogLevel.CRITICAL) });
 
-        expect(wrapper.attributes('data-level')).toBe('error');
+        expect(wrapper.attributes('data-level')).toBe('crit');
+        expect(wrapper.classes()).toContain('log-level-crit');
     });
 });
 
@@ -88,6 +89,7 @@ describe('FLogs', () => {
         createLog('Reporting the image build as failed', LogLevel.ERROR, 'server-core'),
         createLog('Building image failed'),
         createLog('Building image', LogLevel.INFORMATIONAL),
+        createLog('Worker unreachable', LogLevel.CRITICAL),
     ];
 
     async function mountLogs() {
@@ -98,31 +100,31 @@ describe('FLogs', () => {
         return wrapper;
     }
 
-    it('should offer a filter per level group that occurs, with counts', async () => {
+    it('should offer a filter per level that occurs, most severe first, with counts', async () => {
         const wrapper = await mountLogs();
 
         const labels = wrapper.findAll('.log-filter button').map((button) => button.text().replace(/\s+/g, ' '));
 
-        expect(labels).toEqual(['All 3', 'Errors 2', 'Info 1']);
+        expect(labels).toEqual(['All 4', 'Critical 1', 'Error 2', 'Info 1']);
     });
 
     it('should narrow the entries to one level and keep their numbers', async () => {
         const wrapper = await mountLogs();
 
-        await wrapper.findAll('.log-filter button')[2].trigger('click');
+        await wrapper.findAll('.log-filter button')[3].trigger('click');
 
         const rows = wrapper.findAll('.log-row:not(.log-row-head)');
 
         expect(rows).toHaveLength(1);
         expect(rows[0].find('.log-row-number').text()).toBe('3');
-        expect(wrapper.findAll('.log-filter button')[2].attributes('aria-pressed')).toBe('true');
+        expect(wrapper.findAll('.log-filter button')[3].attributes('aria-pressed')).toBe('true');
     });
 
     it('should search messages and services, and say when nothing matches', async () => {
         const wrapper = await mountLogs();
 
         await wrapper.find('.log-search').setValue('server-core');
-        expect(wrapper.findAll('.log-row:not(.log-row-head)')).toHaveLength(3);
+        expect(wrapper.findAll('.log-row:not(.log-row-head)')).toHaveLength(4);
 
         await wrapper.find('.log-search').setValue('reporting');
         expect(wrapper.findAll('.log-row:not(.log-row-head)')).toHaveLength(1);

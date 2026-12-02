@@ -6,8 +6,7 @@
  */
 
 import type { Log } from '@privateaim/telemetry-kit';
-import { LogLevel } from '@privateaim/telemetry-kit';
-import { LogColumn, LogLevelGroup } from './constants';
+import { LogColumn } from './constants';
 
 const COLUMN_WIDTHS: Record<LogColumn, string> = {
     [LogColumn.TIME]: '16ch',
@@ -31,22 +30,6 @@ export function buildLogGridTemplate(columns: LogColumn[]): string {
     tracks.push('minmax(0, 1fr)');
 
     return tracks.join(' ');
-}
-
-export function resolveLogLevelGroup(level: Log['level']): LogLevelGroup {
-    switch (level) {
-        case LogLevel.EMERGENCE:
-        case LogLevel.ALERT:
-        case LogLevel.CRITICAL:
-        case LogLevel.ERROR:
-            return LogLevelGroup.ERROR;
-        case LogLevel.WARNING:
-            return LogLevelGroup.WARNING;
-        case LogLevel.DEBUG:
-            return LogLevelGroup.DEBUG;
-        default:
-            return LogLevelGroup.INFO;
-    }
 }
 
 /**

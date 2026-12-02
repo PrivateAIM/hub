@@ -6,17 +6,6 @@
  */
 
 /**
- * The coarse level a log view filters and colors by: the eight syslog
- * levels fold into four.
- */
-export enum LogLevelGroup {
-    ERROR = 'error',
-    WARNING = 'warning',
-    INFO = 'info',
-    DEBUG = 'debug',
-}
-
-/**
  * The columns a viewer can hide; the line number and the message always
  * show.
  */

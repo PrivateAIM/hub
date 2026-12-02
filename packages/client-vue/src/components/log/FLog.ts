@@ -16,7 +16,6 @@ import { LogColumn } from './constants';
 import {
     buildLogGridTemplate,
     formatLogTime,
-    resolveLogLevelGroup,
     splitLogMessage,
 } from './helpers';
 
@@ -47,7 +46,6 @@ export default defineComponent({
         const entity = toRef(props, 'entity');
         const index = toRef(props, 'index');
 
-        const group = computed(() => resolveLogLevelGroup(entity.value.level));
         const message = computed(() => splitLogMessage(entity.value.message));
         const time = computed(() => formatLogTime(entity.value.time));
         const template = computed(() => buildLogGridTemplate(props.columns));
@@ -106,9 +104,9 @@ export default defineComponent({
             return h(
                 'div',
                 {
-                    class: ['log-row', `log-level-${group.value}`],
+                    class: ['log-row', `log-level-${entity.value.level}`],
                     style: { gridTemplateColumns: template.value },
-                    'data-level': group.value,
+                    'data-level': entity.value.level,
                     onClick: handleRowClick,
                 },
                 cells,
