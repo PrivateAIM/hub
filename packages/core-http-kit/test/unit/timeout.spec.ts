@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { Client } from '../../src';
 
 /**
- * Answers after `delay` ms. `MemoryTransport` honours the request signal,
+ * Answers only after `delay` ms (headers included). `MemoryTransport` honours the request signal,
  * so hapic's timeout or a caller abort rejects the pending answer.
  */
 function createSlowTransport(delay: number, body: unknown = { data: [], meta: { total: 0 } }) : MemoryTransport {
@@ -18,6 +18,33 @@ function createSlowTransport(delay: number, body: unknown = { data: [], meta: { 
         fetch: () => new Promise((resolve) => {
             setTimeout(() => resolve({ status: 200, body }), delay);
         }),
+    });
+}
+
+/**
+ * Answers at once, but delivers the JSON body only after `delay` ms.
+ * `MemoryTransport` errors the body with the signal's reason when the
+ * request aborts, which is how hapic's timeout reaches a body being read.
+ */
+function createSlowBodyTransport(delay: number) : MemoryTransport {
+    return new MemoryTransport({
+        fetch: () => {
+            const payload = new TextEncoder().encode(JSON.stringify({ data: [], meta: { total: 0 } }));
+            const stream = new ReadableStream<Uint8Array>({
+                start(controller) {
+                    setTimeout(() => {
+                        try {
+                            controller.enqueue(payload);
+                            controller.close();
+                        } catch {
+                            // errored by the abort already
+                        }
+                    }, delay);
+                },
+            });
+
+            return new Response(stream, { status: 200, headers: { 'content-type': 'application/json' } });
+        },
     });
 }
 
@@ -31,6 +58,17 @@ function createClient(delay: number, body?: unknown) : Client {
 
 describe('client timeout', () => {
     it('should cut off a call whose body outlasts the timeout', async () => {
+        const client = new Client({
+            baseURL: 'http://core.test/',
+            timeout: 5,
+            transport: createSlowBodyTransport(200),
+        });
+        const error = await client.project.getMany().catch((e: unknown) => e);
+
+        expect(isClientErrorDueTimeout(error)).toBe(true);
+    });
+
+    it('should cut off a call whose answer outlasts the timeout', async () => {
         const error = await createClient(200).project.getMany().catch((e: unknown) => e);
 
         expect(isClientErrorDueTimeout(error)).toBe(true);
