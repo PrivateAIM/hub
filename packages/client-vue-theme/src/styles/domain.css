@@ -126,6 +126,12 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+/* `emergency`, the longest level, sets the column every message starts at. */
+.log-line .line-component {
+    width: 9ch;
+    margin-right: 0.5rem;
+}
+
 .log-line .line-message {
     margin-right: 0.75rem;
 }
