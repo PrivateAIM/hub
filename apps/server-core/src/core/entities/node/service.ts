@@ -43,11 +43,15 @@ export const NODE_READ_PERMISSIONS = [
     PermissionName.NODE_DELETE,
 ];
 
-/** Relations an `include` can join, each guarded by its own read grant. */
-const RELATION_READ_PERMISSIONS = {
+/**
+ * Relation paths a query can enter, each guarded by its own read grant,
+ * nested paths included (`registryProject.registry` reaches the registry).
+ */
+const RELATION_READ_PERMISSIONS: Record<string, string[]> = {
     registry: REGISTRY_READ_PERMISSIONS,
     registryProject: REGISTRY_PROJECT_READ_PERMISSIONS,
-} satisfies Partial<Record<keyof Node, string[]>>;
+    'registryProject.registry': REGISTRY_READ_PERMISSIONS,
+};
 
 type NodeServiceContext = {
     repository: INodeRepository;

@@ -76,9 +76,26 @@ describe('read permission on global catalogs', () => {
         ['/registry-projects?include=registry', [PermissionName.REGISTRY_PROJECT_READ], PermissionName.REGISTRY_READ],
         ['/node-components?include=node.registry', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ],
         ['/node-components?include=node.registryProject', [PermissionName.NODE_READ], PermissionName.REGISTRY_PROJECT_READ],
+        [
+            '/nodes?include=registryProject.registry',
+            [PermissionName.NODE_READ, PermissionName.REGISTRY_PROJECT_READ],
+            PermissionName.REGISTRY_READ,
+        ],
     ])('GET %s requires the related read permission', async (path, basePermissions, relatedPermission) => {
         expect(await status(path, await createRestrictedAccessToken(basePermissions))).toBe(403);
         expect(await status(path, await createRestrictedAccessToken([...basePermissions, relatedPermission]))).toBe(200);
+    });
+
+    // Filters and sorts never traverse into registry data (the schemas set
+    // `filters.relations` / `sorts.relations` to []), so a filter- or sort-only
+    // path is dropped rather than refused, and the base read grant suffices.
+    it.each([
+        ['/nodes?filter[registry.name]=x', PermissionName.NODE_READ],
+        ['/nodes?filter[registryProject.name]=x&sort=-registryProject.createdAt', PermissionName.NODE_READ],
+        ['/registry-projects?filter[registry.name]=x', PermissionName.REGISTRY_PROJECT_READ],
+        ['/node-components?filter[node.registry.name]=x', PermissionName.NODE_READ],
+    ])('GET %s does not traverse into the registry', async (path, permissionName) => {
+        expect(await status(path, await createRestrictedAccessToken([permissionName]))).toBe(200);
     });
 
     // A relation the node-component read does not map is refused for every grant.

@@ -162,7 +162,10 @@ registry-project and event compile, the global catalogs do not (#1940). Operator
 
 - **Includes are capability-gated** (`preEvaluateRelationReads`, server-core
   `core/query/relations.ts`): `/nodes?include=registry|registryProject` and
-  `/registry-projects?include=registry` need the related read one-of. Open: joined
+  `/registry-projects?include=registry` need the related read one-of. Since rapiq 2.5 a
+  filter or sort traverses a relation without an include, so the gate reads filter and
+  sort paths too, and node/registry-project keep `filters.relations`/`sorts.relations`
+  at `[]` so no filter or sort reaches registry data (#2075). Open: joined
   `registryProject` rows are not narrowed by reach; analysis/project family includes
   (`node`, `masterImage`) are ungated; the registry-project socket room broadcasts every
   realm.

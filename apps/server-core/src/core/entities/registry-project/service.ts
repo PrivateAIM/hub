@@ -62,7 +62,7 @@ export const REGISTRY_PROJECT_READ_PERMISSIONS = [
     PermissionName.REGISTRY_MANAGE,
 ];
 
-/** Relations an `include` can join, each guarded by its own read grant. */
+/** Relation paths a query can enter (includes, filters, sorts), each guarded by its own read grant. */
 const RELATION_READ_PERMISSIONS = { registry: REGISTRY_READ_PERMISSIONS } satisfies Partial<Record<keyof RegistryProject, string[]>>;
 
 export class RegistryProjectService extends AbstractEntityService implements IRegistryProjectService {
