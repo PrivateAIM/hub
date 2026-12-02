@@ -126,10 +126,12 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* `emergency`, the longest level, sets the column every message starts at. */
+/*
+ * `warning`, the longest common level, sets the column every message starts
+ * at; the rare `critical` / `emergency` widen their own line only.
+ */
 .log-line .line-component {
-    width: 9ch;
-    margin-right: 0.5rem;
+    min-width: 7ch;
 }
 
 .log-line .line-message {
