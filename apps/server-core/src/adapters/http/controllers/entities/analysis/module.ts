@@ -32,6 +32,7 @@ import {
 } from '@routup/decorators';
 import { useRequestQuery } from '@routup/basic/query';
 import type { IAppEvent } from 'routup';
+import { withResponseServerTiming } from 'routup';
 import { ForceLoggedInMiddleware, buildActorContext, useRequestToken } from '@privateaim/server-http-kit';
 import { RECORD_QUERY_PARAMETERS, describeQuerySchema } from '@privateaim/server-kit';
 import type { IAnalysisService } from '../../../../../core/index.ts';
@@ -61,7 +62,13 @@ export class AnalysisController {
     ): Promise<EntityCollectionResponse<Analysis>> {
         const actor = buildActorContext(event);
         const query = useRequestQuery(event);
-        const { data, meta } = await this.service.getMany(query, actor);
+        // Fixed metric names only: the duration covers reach resolution and
+        // the scoped read, never entity or identity data.
+        const { data, meta } = await withResponseServerTiming(
+            event,
+            'analysisReadMany',
+            () => this.service.getMany(query, actor),
+        );
 
         return { data, meta: { ...meta, schema: describeQuerySchema(analysisSchema) } };
     }
@@ -73,7 +80,11 @@ export class AnalysisController {
     ): Promise<EntityRecordResponse<Analysis>> {
         const actor = buildActorContext(event);
         const query = useRequestQuery(event);
-        const entity = await this.service.getOne(id, actor, Object.keys(query).length > 0 ? query : undefined);
+        const entity = await withResponseServerTiming(
+            event,
+            'analysisRead',
+            () => this.service.getOne(id, actor, Object.keys(query).length > 0 ? query : undefined),
+        );
 
         return { data: entity, meta: { schema: describeQuerySchema(analysisSchema, RECORD_QUERY_PARAMETERS) } };
     }
