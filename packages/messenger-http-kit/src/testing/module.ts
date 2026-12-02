@@ -56,26 +56,6 @@ function normalizeBody(input: unknown) : unknown {
 }
 
 /**
- * Tie a response body to the request's signal, as `fetch` does: an abort (a
- * caller signal or hapic's `timeout`) cancels the source and errors the body
- * with the signal's reason. Without it an in-memory stream would outlive
- * every deadline and a test could not tell `timeout: 0` from no option.
- */
-function bindResponseSignal(response: Response, signal?: AbortSignal | null) : Response {
-    if (!signal || !response.body) {
-        return response;
-    }
-
-    const body = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>(), { signal });
-
-    return new Response(body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-    });
-}
-
-/**
  * The `signal` and `timeout` a request is sent with; a key is set only when
  * the request carries it.
  */
@@ -160,8 +140,10 @@ export class FakeClient extends Client {
                     await match.handler(request) :
                     await fb(request);
 
+                // `MemoryTransport` ties a `Response` body to the request
+                // signal, as `fetch` does.
                 if (data instanceof Response) {
-                    return bindResponseSignal(data, req.signal);
+                    return data;
                 }
 
                 // MemoryResponseInit — a bare `{ data, meta }` would carry no

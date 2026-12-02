@@ -5,7 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { TransportRequest } from 'hapic';
 import {
     ErrorCode,
     MemoryTransport,
@@ -27,26 +26,12 @@ const CASES : Case[] = [
     ['pull', (client, o) => client.message.pull(undefined, o)],
 ];
 
+/**
+ * Never answers: only the request signal (a caller abort or a timeout) ends
+ * the call, which `MemoryTransport` honours.
+ */
 function createStalledTransport() : MemoryTransport {
-    return new MemoryTransport({
-        fetch: (request: TransportRequest) => new Promise((resolve, reject) => {
-            const { signal } = request;
-
-            if (!signal) {
-                resolve({ status: 200, body: {} });
-
-                return;
-            }
-
-            if (signal.aborted) {
-                reject(signal.reason);
-
-                return;
-            }
-
-            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-        }),
-    });
+    return new MemoryTransport({ fetch: () => new Promise(() => {}) });
 }
 
 function createClient(transport: MemoryTransport) : Client {

@@ -5,10 +5,11 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { OAuth2TokenGrant, OAuth2TokenTypeIdentifier } from '@authup/specs';
+import { OAuth2Client, TokenTypeIdentifier } from '@hapic/oauth2';
+import type { TokenGrantResponse } from '@hapic/oauth2';
 import { ErrorCode, HubError } from '@privateaim/errors';
 import { isObject } from '@privateaim/kit';
-import { Client, isClientErrorDueTimeout, isHttpResponseError } from 'hapic';
+import { isClientErrorDueTimeout, isHttpResponseError } from 'hapic';
 import { HTTPClientTimeout } from '../constants';
 import type {
     AuthupTokenExchangeBody,
@@ -29,31 +30,25 @@ export async function exchangeAuthupToken(
     ctx: AuthupTokenExchangeContext,
     input: AuthupTokenExchangeInput,
 ): Promise<AuthupTokenExchangeResult> {
-    const form = new URLSearchParams({
-        grant_type: OAuth2TokenGrant.TOKEN_EXCHANGE,
-        subject_token: input.subjectToken,
-        subject_token_type: OAuth2TokenTypeIdentifier.ACCESS_TOKEN,
-        audience: input.audience,
-        cap: input.cap.join(' '),
-        client_id: ctx.clientId,
-        client_secret: ctx.clientSecret,
-        realm_id: ctx.realm,
-    });
-
-    if (typeof input.expiresIn === 'number') {
-        form.set('expires_in', String(input.expiresIn));
-    }
-
     // hapic bounds dispatch and body read alike and keeps a sub-path of the
-    // base URL (`https://host/auth` + `token`).
-    const client = new Client({ baseURL: ctx.baseURL, timeout: HTTPClientTimeout.AUTHUP });
+    // base URL (`https://host/auth` + `/token`).
+    const client = new OAuth2Client({ request: { baseURL: ctx.baseURL, timeout: HTTPClientTimeout.AUTHUP } });
 
-    let data: unknown;
+    let data: TokenGrantResponse;
 
     try {
-        const response = await client.post('token', form);
-
-        data = response.data;
+        // OAuth2 token-request parameters — spec-frozen, snake_case forever.
+        // `cap` and `expires_in` are Authup extension parameters.
+        data = await client.token.createWithTokenExchange({
+            subject_token: input.subjectToken,
+            subject_token_type: TokenTypeIdentifier.ACCESS_TOKEN,
+            audience: input.audience,
+            cap: input.cap,
+            expires_in: input.expiresIn,
+            client_id: ctx.clientId,
+            client_secret: ctx.clientSecret,
+            realm_id: ctx.realm,
+        });
     } catch (e) {
         if (isClientErrorDueTimeout(e)) {
             throw new HubError({
@@ -83,9 +78,7 @@ export async function exchangeAuthupToken(
         });
     }
 
-    const body: AuthupTokenExchangeBody = isObject(data) ? data : {};
-
-    if (!body.access_token) {
+    if (!data.access_token) {
         throw new HubError({
             code: 'upstream_error',
             status: 502,
@@ -94,7 +87,7 @@ export async function exchangeAuthupToken(
     }
 
     return {
-        token: body.access_token,
-        expiresIn: body.expires_in ?? 0,
+        token: data.access_token,
+        expiresIn: data.expires_in ?? 0,
     };
 }
