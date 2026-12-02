@@ -6,7 +6,6 @@
   -->
 <script lang="ts">
 import {
-    FEvents,
     FLogs,
     FMasterImageCommand,
     FProcessStatus,
@@ -17,10 +16,9 @@ import {
 import type { MasterImage } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import { PermissionName, ProcessStatus, humanFileSize } from '@privateaim/kit';
-import type { Event, Log } from '@privateaim/telemetry-kit';
+import type { Log } from '@privateaim/telemetry-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
 import type { QueryBuildInput } from '@rapiq/core';
-import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import type { NavigationItem } from '@vuecs/navigation';
 import { VCTimeago } from '@vuecs/timeago';
@@ -36,17 +34,16 @@ import { useRefreshKey } from '../../../../composables/refresh-key';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 
 /**
- * One master image: what it is, why its last build failed, and the build
- * logs recorded against its id (full width: solver output is wide).
+ * One master image: what it is and the build logs recorded against its id
+ * (full width: solver output is wide; the first error entry says why a
+ * build failed).
  */
 export default defineComponent({
     components: {
-        FEvents,
         FLogs,
         FMasterImageCommand,
         FProcessStatus,
         FProgressBar,
-        VCButton,
         VCIcon,
         VCTimeago,
     },
@@ -122,20 +119,6 @@ export default defineComponent({
             return entity.value.buildProgress || 0;
         });
 
-        const isFailed = computed(() => entity.value.buildStatus === ProcessStatus.FAILED);
-
-
-        // `executionFailed` is the builder's failure event key; its `data.error`
-        // holds the reason (server-core's master-image builder aggregator).
-        const lastFailureQuery: QueryBuildInput<Event, 3> = {
-            filters: {
-                refType: DomainType.MASTER_IMAGE,
-                refId: id,
-                name: 'executionFailed',
-            },
-            sorts: { createdAt: 'DESC' },
-            pagination: { limit: 1 },
-        };
 
         const logQuery: QueryBuildInput<Log, 3> = {
             filters: {
@@ -159,9 +142,6 @@ export default defineComponent({
             handleFailed,
             handleUpdated: manager.updated,
             panelsKey: panels.key,
-            refreshPanels: panels.refresh,
-            isFailed,
-            lastFailureQuery,
             logQuery,
             progress,
             resolveTextColorClass,
@@ -207,42 +187,6 @@ export default defineComponent({
                 variant="pills"
             />
         </div>
-
-        <div class="flex justify-end">
-            <VCButton
-                size="xs"
-                variant="outline"
-                @click.prevent="refreshPanels"
-            >
-                <VCIcon name="fa6-solid:arrows-rotate" /> <span class="ms-1">Refresh logs</span>
-            </VCButton>
-        </div>
-
-        <FEvents
-            v-if="isFailed"
-            :key="'failure-' + panelsKey"
-            :query="lastFailureQuery"
-        >
-            <template #body="{ data }">
-                <div
-                    v-if="data.length > 0"
-                    class="rounded-md border border-error-600 px-3 py-2"
-                >
-                    <div class="font-bold text-error-600">
-                        Last build failed <VCTimeago :datetime="data[0].createdAt" />
-                    </div>
-                    <div
-                        v-if="data[0].data && data[0].data.error"
-                        class="mt-1 whitespace-pre-wrap break-words font-mono text-sm"
-                    >
-                        {{ data[0].data.error }}
-                    </div>
-                    <div class="mt-1 text-sm text-fg-muted">
-                        The logs below hold the build output.
-                    </div>
-                </div>
-            </template>
-        </FEvents>
 
         <div class="card-grey card">
             <div class="card-body flex flex-col gap-2">
@@ -292,8 +236,10 @@ export default defineComponent({
                 </dl>
             </div>
         </div>
-        <div>
-            <h6><VCIcon name="fa6-solid:terminal" /> Logs</h6>
+        <div class="flex flex-col gap-3">
+            <h6 class="mb-0">
+                <VCIcon name="fa6-solid:terminal" /> Logs
+            </h6>
             <FLogs
                 :key="'logs-' + panelsKey"
                 :query="logQuery"

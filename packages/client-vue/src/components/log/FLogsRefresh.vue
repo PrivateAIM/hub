@@ -46,6 +46,9 @@ export default defineComponent({
             active.value = !active.value;
         };
 
+        // The countdown renders nothing: it only drives the next refresh, and
+        // the buttons show the state (a spinning refresh icon while a refresh
+        // runs, play/pause and their titles otherwise).
         // The countdown is only mounted while `active` and not `busy`. When the
         // parent reloads it sets `busy`, which unmounts the countdown; once the
         // reload finishes the countdown re-mounts and counts down again — so the
@@ -70,38 +73,20 @@ export default defineComponent({
 </script>
 <template>
     <div class="flex flex-row items-center gap-2">
-        <small class="log-refresh-status text-fg-muted">
-            <template v-if="busy">
-                <VCIcon
-                    name="fa6-solid:spinner"
-                    class="animate-spin pe-1"
-                />refreshing
-            </template>
-            <template v-else-if="active">
-                <VCCountdown
-                    :time="intervalMs"
-                    @end="handleEnd"
-                >
-                    <template #default="countdown">
-                        <VCIcon
-                            name="fa6-solid:clock"
-                            class="pe-1"
-                        />refresh in {{ countdown.totalSeconds }}s
-                    </template>
-                </VCCountdown>
-            </template>
-            <template v-else>
-                <VCIcon
-                    name="fa6-solid:pause"
-                    class="pe-1"
-                />paused
-            </template>
-        </small>
+        <VCCountdown
+            v-if="active && !busy"
+            :time="intervalMs"
+            @end="handleEnd"
+        >
+            <template #default />
+        </VCCountdown>
         <VCButton
             size="xs"
             :color="active ? 'neutral' : 'primary'"
             :variant="active ? 'soft' : 'solid'"
-            :title="active ? 'Pause auto-refresh' : 'Resume auto-refresh'"
+            :title="active ? `Auto-refresh every ${interval}s: pause` : 'Auto-refresh paused: resume'"
+            :aria-label="active ? 'Pause auto-refresh' : 'Resume auto-refresh'"
+            :aria-pressed="!active"
             @click.prevent="toggle"
         >
             <VCIcon :name="active ? 'fa6-solid:pause' : 'fa6-solid:play'" />
@@ -110,10 +95,14 @@ export default defineComponent({
             size="xs"
             color="primary"
             :disabled="busy"
-            title="Refresh now"
+            :title="busy ? 'Refreshing' : 'Refresh now'"
+            aria-label="Refresh now"
             @click.prevent="refresh"
         >
-            <VCIcon name="fa6-solid:arrows-rotate" />
+            <VCIcon
+                name="fa6-solid:arrows-rotate"
+                :class="{ 'animate-spin': busy }"
+            />
         </VCButton>
     </div>
 </template>
