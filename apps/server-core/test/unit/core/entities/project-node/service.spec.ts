@@ -114,6 +114,24 @@ describe('ProjectNodeService', () => {
 
             expect(result.data).toHaveLength(2);
         });
+
+        // Project-node reads check no grant, so nothing behind the node is reachable.
+        it.each([
+            { include: 'node.registry' },
+            { include: 'node.registryProject' },
+            { fields: 'node.registry.name' },
+            { fields: 'node.registryProject.registry.host' },
+        ])('should refuse registry data behind the node (%o)', async (query) => {
+            await expect(service.getMany(query)).rejects.toThrow(PermissionDeniedError);
+            await expect(service.getOne('pn-1', query)).rejects.toThrow(PermissionDeniedError);
+            expect(repository.findManyCalls).toHaveLength(0);
+        });
+
+        it('should still include the node itself', async () => {
+            repository.seed(createTestProjectNode({ id: 'pn-1' }));
+
+            await expect(service.getMany({ include: 'node', fields: 'node.name' })).resolves.toBeDefined();
+        });
     });
 
     describe('getOne', () => {

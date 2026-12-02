@@ -76,6 +76,10 @@ describe('read permission on global catalogs', () => {
         ['/registry-projects?include=registry', [PermissionName.REGISTRY_PROJECT_READ], PermissionName.REGISTRY_READ],
         ['/node-components?include=node.registry', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ],
         ['/node-components?include=node.registryProject', [PermissionName.NODE_READ], PermissionName.REGISTRY_PROJECT_READ],
+        // A dotted field is joined and selected without an include.
+        ['/nodes?fields=registry.name', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ],
+        ['/nodes?fields=registryProject.accountName', [PermissionName.NODE_READ], PermissionName.REGISTRY_PROJECT_READ],
+        ['/node-components?fields=node.registry.name', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ],
         [
             '/nodes?include=registryProject.registry',
             [PermissionName.NODE_READ, PermissionName.REGISTRY_PROJECT_READ],
@@ -107,6 +111,26 @@ describe('read permission on global catalogs', () => {
         ]);
 
         expect(await status('/node-components?include=node.registryProject.registry', token)).toBe(403);
+    });
+
+    // The node junctions check no registry grant, so nothing behind the node is reachable.
+    it.each([
+        '/project-nodes?include=node.registry',
+        '/project-nodes?fields=node.registry.name',
+        '/analysis-nodes?include=node.registryProject',
+        '/analysis-nodes?fields=node.registry.name',
+        '/analysis-node-events?include=node.registry',
+        '/analysis-node-events?fields=node.registryProject.name',
+    ])('GET %s refuses registry data behind the node', async (path) => {
+        const token = await createRestrictedAccessToken([
+            PermissionName.ANALYSIS_READ,
+            PermissionName.NODE_READ,
+            PermissionName.REGISTRY_READ,
+            PermissionName.REGISTRY_PROJECT_READ,
+        ]);
+
+        expect(await status(path, token)).toBe(403);
+        expect(await status(path.replace(/node\.registry(Project)?/, 'node'), token)).toBe(200);
     });
 
     it.each([

@@ -131,6 +131,23 @@ describe('AnalysisNodeService', () => {
     });
 
     describe('getMany', () => {
+        it.each([
+            { include: 'node.registry' },
+            { include: 'node.registryProject' },
+            { fields: 'node.registry.name' },
+            { fields: 'node.registryProject.registry.host' },
+        ])('should refuse registry data behind the node (%o)', async (query) => {
+            const actor = createAllowAllActor();
+
+            await expect(service.getMany(query, actor)).rejects.toThrow(PermissionDeniedError);
+            await expect(service.getOne('an-1', actor, query)).rejects.toThrow(PermissionDeniedError);
+            expect(repository.findManyCalls).toHaveLength(0);
+        });
+
+        it('should still include the node itself', async () => {
+            await expect(service.getMany({ include: 'node', fields: 'node.name' }, createAllowAllActor())).resolves.toBeDefined();
+        });
+
         it('should return every row of a reachable analysis, other nodes\' rows included', async () => {
             repository.seed([
                 createTestAnalysisNode({

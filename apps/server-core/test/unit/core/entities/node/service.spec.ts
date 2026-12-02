@@ -179,6 +179,29 @@ describe('NodeService', () => {
             });
         });
 
+        // A dotted field is joined and selected without an include.
+        it.each([
+            ['registry.name', PermissionName.REGISTRY_READ],
+            ['registryProject.accountName', PermissionName.REGISTRY_PROJECT_READ],
+            ['registryProject.registry.host', PermissionName.REGISTRY_READ],
+        ])('should require the related read permission for fields=%s', async (field, permissionName) => {
+            const actor = createAllowAllActor('realm-1');
+
+            actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
+                const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
+
+                if (method === 'preEvaluateOneOf' && names.includes(permissionName)) {
+                    throw PermissionError.deniedAll(names);
+                }
+            });
+
+            await expect(service.getMany({ fields: field }, actor)).rejects.toThrow(PermissionError);
+            await expect(service.getOne('n-1', actor, { fields: field })).rejects.toThrow(PermissionError);
+            expect(repository.findManyCalls).toHaveLength(0);
+
+            await expect(service.getMany({ fields: field }, createAllowAllActor('realm-1'))).resolves.toBeDefined();
+        });
+
         it('should require the registry read permission for include=registryProject.registry', async () => {
             const actor = createAllowAllActor('realm-1');
 
