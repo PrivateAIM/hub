@@ -63,6 +63,7 @@
 }
 
 .log-body .line-number {
+    flex-shrink: 0;
     width: 48px;
     overflow: hidden;
     color: rgba(140, 149, 159, 0.75);
@@ -86,6 +87,7 @@
 }
 
 .line-component {
+    flex-shrink: 0;
     margin-right: 0.25rem;
 }
 
@@ -106,7 +108,25 @@
 }
 
 .log-body .line-date {
+    flex-shrink: 0;
     min-width: 120px;
+}
+
+/*
+ * Multi-line output (a dependency solver's tree, a stack trace) keeps its
+ * line breaks and column alignment; a line wider than the panel scrolls
+ * inside its own message instead of wrapping back to column 0.
+ */
+.line-message.multiline {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    white-space: pre;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8em;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
 
 .line-message.error {
