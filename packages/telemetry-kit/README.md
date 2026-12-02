@@ -65,7 +65,7 @@ A `Log` is one line in VictoriaLogs: `time`, `message`, `level`, `service`, `cha
 
 | Export | Purpose |
 |---|---|
-| `LogLevel` | Syslog levels: `emerg`, `alert`, `crit`, `error`, `warn`, `notice`, `info`, `debug` (`LogLevelColor` maps each to a colour) |
+| `LogLevel` | Syslog levels: `emerg`, `alert`, `crit`, `error`, `warn`, `notice`, `info`, `debug` |
 | `LogChannel` | `http`, `websocket`, `background`, `system` |
 | `LogFlag` | The queryable label keys: `channel`, `component`, `service`, `level`, `refType`, `refId` |
 | `LogValidator` | Validates a `LogInput` (`message` 3 to 4096 characters, `service` 3 to 64, `time` an ISO date time) |
