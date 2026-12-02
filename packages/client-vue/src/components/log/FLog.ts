@@ -79,7 +79,7 @@ export default defineComponent({
 
         return () => h(
             'div',
-            { class: `line line-${index.value + 1}` },
+            { class: `line log-line line-${index.value + 1}` },
             [
                 h('div', { class: 'flex flex-row' }, [
                     h('div', { class: 'line-number' }, [index.value + 1]),

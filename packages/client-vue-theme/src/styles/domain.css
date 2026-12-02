@@ -113,6 +113,16 @@
 }
 
 /*
+ * Every log message shares one monospace face at the line's size, so a
+ * multi-line message reads like the lines around it; the gap keeps a long
+ * message off the date column.
+ */
+.log-line .line-message {
+    margin-right: 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/*
  * Multi-line output (a dependency solver's tree, a stack trace) keeps its
  * line breaks and column alignment; a line wider than the panel scrolls
  * inside its own message instead of wrapping back to column 0.
@@ -123,8 +133,6 @@
     overflow-x: auto;
     padding-bottom: 2px;
     white-space: pre;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.8em;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
