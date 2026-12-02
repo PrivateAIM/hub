@@ -26,6 +26,7 @@ import {
     h,
     isRef,
     onServerPrefetch,
+    provide,
     ref,
     unref,
     useId,
@@ -36,7 +37,7 @@ import { injectCoreHTTPClient } from '../http-client';
 import { createEntitySocket } from '../entity-socket';
 import type { EntitySocketContext } from '../entity-socket';
 import { combineFilters, isQuerySortedDescByDate, matchesQueryFilters } from '../query';
-import { EntityListSlotName } from './constants';
+import { EntityListSlotName, ListSearchInjectionKey } from './constants';
 import type {
     List,
     ListCreateContext,
@@ -49,6 +50,7 @@ import type {
     ListMeta,
     ListNoMoreOptions,
     ListRenderOptions,
+    ListSearchResetFn,
     ListSlotProps,
 } from './types';
 import {
@@ -308,6 +310,33 @@ export function createListRaw<
         if (context.onLoaded) {
             context.onLoaded(meta.value);
         }
+    }
+
+    // Search inputs rendered in this list's slots (FSearch) register here, so
+    // the empty state's Reset clears the visible text and its pending
+    // debounced request, and reloads through the input's own `load` (a page
+    // may wrap it to remember the search). Scoping filters are untouched: they
+    // come from `query` / `queryFilters`, which every load re-applies.
+    const searchResets = new Set<ListSearchResetFn>();
+
+    provide(ListSearchInjectionKey, {
+        register(reset) {
+            searchResets.add(reset);
+
+            return () => {
+                searchResets.delete(reset);
+            };
+        },
+    });
+
+    async function resetSearch() {
+        const reloaded = await Promise.all([...searchResets].map((reset) => reset()));
+
+        if (reloaded.includes(true)) {
+            return;
+        }
+
+        await load({ filters: {}, pagination: { offset: 0 } });
     }
 
     const handlers = new ListHandlers<RECORD>(data, {
@@ -602,15 +631,27 @@ export function createListRaw<
             ) {
                 // String content is an empty-state title. A search that
                 // matched nothing gets the generic `noResults` copy instead:
-                // "No analyses yet" would misreport a narrowed result. The
-                // `noResults` variant defaults a Reset button the list has no
-                // handler for, hence the empty `actionLabel`.
+                // "No analyses yet" would misreport a narrowed result; its
+                // Reset drops the search only. `role="status"` keeps the
+                // announcement VCListEmpty made before this replaced it
+                // (VCEmptyState itself sets no live-region role).
                 let noMoreVNode: VNodeChild | null;
 
                 if (!slots[EntityListSlotName.NO_MORE] && typeof noMoreOpt?.content === 'string') {
                     noMoreVNode = searched.value ?
-                        h(VCEmptyState, { variant: 'noResults', actionLabel: '' }) :
-                        h(VCEmptyState, { variant: 'empty', title: noMoreOpt.content });
+                        h(VCEmptyState, {
+                            variant: 'noResults',
+                            role: 'status',
+                            onAction: () => {
+                                resetSearch()
+                                    .catch((e) => console.log(e));
+                            },
+                        }) :
+                        h(VCEmptyState, {
+                            variant: 'empty',
+                            role: 'status',
+                            title: noMoreOpt.content,
+                        });
                 } else {
                     noMoreVNode = renderChrome(EntityListSlotName.NO_MORE, noMoreOpt, 'vc-list-no-more', false);
                 }

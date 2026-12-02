@@ -63,6 +63,18 @@ export type ListHydrationSnapshot<T extends Record<string, any>> = {
 
 export type ListLoadFn<M = any> = (meta?: M) => Promise<void>;
 
+/**
+ * Clears a search input and reloads the list without its search. Resolves
+ * `true` when it reloaded the list, `false` when it only cleared its text
+ * (no `load` bound), so the list reloads itself.
+ */
+export type ListSearchResetFn = () => Promise<boolean>;
+
+export type ListSearchContext = {
+    /** Register a reset handler; returns its unregister function. */
+    register(reset: ListSearchResetFn) : () => void
+};
+
 export type ListSlotProps<T, M = any> = {
     data: T[];
     busy: boolean;

@@ -6,6 +6,8 @@
  */
 
 import { SlotName } from '@authup/client-web-kit';
+import type { InjectionKey } from 'vue';
+import type { ListSearchContext } from './types';
 
 export enum EntityListSlotName {
     DEFAULT = SlotName.DEFAULT,
@@ -18,3 +20,10 @@ export enum EntityListSlotName {
     NO_MORE = SlotName.NO_MORE,
     LOADING = SlotName.LOADING,
 }
+
+/**
+ * Provided by every list to its subtree, so a search input rendered in the
+ * list's slots (FSearch) can own the empty state's reset: it clears its own
+ * text and reloads through the same `load` it searches with.
+ */
+export const ListSearchInjectionKey : InjectionKey<ListSearchContext> = Symbol.for('FListSearch');

@@ -210,12 +210,11 @@ export default defineComponent({
                             color: 'info',
                             variant: 'soft',
                             size: 'sm',
+                            align: 'center',
                             class: 'mb-3',
-                        }, () => [
-                            'Connect the database entity to the registry.',
-                        ]),
-                        h('div', { class: 'text-center' }, [
-                            h(VCButton, {
+                        }, {
+                            default: () => 'Connect the database entity to the registry.',
+                            actions: () => h(VCButton, {
                                 color: 'primary',
                                 size: 'xs',
                                 disabled: busy.value,
@@ -228,19 +227,18 @@ export default defineComponent({
                                 h(VCIcon, { name: 'fa6-solid:plug', class: 'pe-1' }),
                                 'Connect',
                             ]),
-                        ]),
+                        }),
                     ]),
                     h('div', { class: 'flex-1 basis-0 px-2' }, [
                         h(VCAlert, {
                             color: 'warning',
                             variant: 'soft',
                             size: 'sm',
+                            align: 'center',
                             class: 'mb-3',
-                        }, () => [
-                            'Disconnect the database entity of the registry.',
-                        ]),
-                        h('div', { class: 'text-center' }, [
-                            h(VCButton, {
+                        }, {
+                            default: () => 'Disconnect the database entity of the registry.',
+                            actions: () => h(VCButton, {
                                 color: 'error',
                                 size: 'xs',
                                 disabled: busy.value,
@@ -253,7 +251,7 @@ export default defineComponent({
                                 h(VCIcon, { name: 'fa6-solid:power-off', class: 'pe-1' }),
                                 'Disconnect',
                             ]),
-                        ]),
+                        }),
                     ]),
                 ]),
             ]);
