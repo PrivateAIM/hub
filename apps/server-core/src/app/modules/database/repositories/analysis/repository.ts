@@ -26,6 +26,7 @@ import type {
     AnalysisClientBinding,
     IAnalysisRepository,
 } from '../../../../../core/index.ts';
+import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
 import { applyQuery } from '../query.ts';
 
 export class AnalysisRepositoryAdapter implements IAnalysisRepository {
@@ -151,7 +152,7 @@ export class AnalysisRepositoryAdapter implements IAnalysisRepository {
     }
 
     async removeMany(entities: Analysis[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as AnalysisEntity[], ctx);
+        await this.repository.remove(entities as AnalysisEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
     }
 
     async validateJoinColumns(data: Partial<Analysis>): Promise<void> {

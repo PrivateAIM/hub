@@ -17,6 +17,7 @@ import type {
 import type {
     IRegistryProjectRepository,
 } from '../../../../../core/index.ts';
+import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
 import { applyQuery } from '../query.ts';
 
 export class RegistryProjectRepositoryAdapter implements IRegistryProjectRepository {
@@ -84,7 +85,7 @@ export class RegistryProjectRepositoryAdapter implements IRegistryProjectReposit
     }
 
     async removeMany(entities: RegistryProject[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as RegistryProjectEntity[], ctx);
+        await this.repository.remove(entities as RegistryProjectEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
     }
 
     async validateJoinColumns(data: Partial<RegistryProject>): Promise<void> {

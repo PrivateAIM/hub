@@ -20,6 +20,8 @@ import type { IStorageAdapter } from '../../../../../core/storage/types.ts';
 import { BucketEntity, BucketFileEntity } from '../../../../../adapters/database/index.ts';
 import { toBucketName } from '../../../../../core/utils/bucket-name.ts';
 
+const CLEAR_BATCH_SIZE = 100;
+
 /**
  * Empties a bucket — every stored object and every bucket-file row — while
  * keeping the bucket itself, so it can be filled again (e.g. an analysis'
@@ -104,8 +106,11 @@ export class BucketClearHandler implements ComponentHandler<
 
             // rows before objects: an object without a row is a harmless leftover,
             // a row without its object is a broken file. remove() (not a raw delete)
-            // runs in one transaction and publishes a domain event per file.
-            await fileRepository.remove(files);
+            // publishes a domain event per file. One transaction, so core's
+            // fileIds-scoped mirror delete never misses an earlier attempt's rows;
+            // chunked inside it, because remove() starts every row's publish at
+            // once and thousands exhaust the broker's channels (#2100).
+            await fileRepository.remove(files, { chunk: CLEAR_BATCH_SIZE });
 
             if (bucketExists) {
                 try {

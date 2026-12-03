@@ -11,6 +11,7 @@ export * from './authup-token.ts';
 export * from './capability-token.ts';
 export * from './column-naming.ts';
 export * from './database/index.ts';
+export * from './fake-entity-event-publisher.ts';
 export * from './fake-entity-repository.ts';
 export * from './query-indexes.ts';
 export * from './testcontainers/index.ts';
