@@ -8,6 +8,7 @@
 import { faker } from '@faker-js/faker';
 import { DomainEventName } from '@privateaim/kit';
 import { BucketCommand, BucketEvent } from '@privateaim/server-storage-kit';
+import { FakeEntityEventPublisher } from '@privateaim/server-test-kit';
 import { Container } from 'eldin';
 import type { DataSource } from 'typeorm';
 import {
@@ -23,14 +24,13 @@ import { BucketClearHandler } from '../../../src/app/components/bucket/handlers/
 import { DatabaseInjectionKey } from '../../../src/app/modules/database/index.ts';
 import { toBucketName } from '../../../src/core/utils/bucket-name.ts';
 import { createTestDatabaseModule } from '../../app/database.ts';
-import { ConcurrencyRecordingPublisher } from './fakes/concurrency-recording-publisher.ts';
 import { FailingRemoveSubscriber } from './fakes/failing-remove-subscriber.ts';
 import { FakeStorageAdapter } from '../core/entities/bucket/fake-storage.ts';
 
 describe('components/bucket/clear', () => {
     const module = createTestDatabaseModule();
     const container = new Container();
-    const publisher = new ConcurrencyRecordingPublisher();
+    const publisher = new FakeEntityEventPublisher();
 
     let dataSource: DataSource;
 
@@ -79,8 +79,7 @@ describe('components/bucket/clear', () => {
             await storage.putObject(bucketName, file.hash, Buffer.from('x'));
         }
 
-        publisher.published = [];
-        publisher.maxInFlight = 0;
+        publisher.clear();
 
         return {
             bucket, 

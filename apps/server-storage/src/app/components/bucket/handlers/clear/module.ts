@@ -108,13 +108,9 @@ export class BucketClearHandler implements ComponentHandler<
             // a row without its object is a broken file. remove() (not a raw delete)
             // publishes a domain event per file. One transaction, so core's
             // fileIds-scoped mirror delete never misses an earlier attempt's rows;
-            // removed in batches inside it, because remove() starts every row's
-            // publish at once and thousands exhaust the broker's channels (#2100).
-            await dataSource.transaction(async (manager) => {
-                for (let i = 0; i < files.length; i += CLEAR_BATCH_SIZE) {
-                    await manager.remove(files.slice(i, i + CLEAR_BATCH_SIZE));
-                }
-            });
+            // chunked inside it, because remove() starts every row's publish at
+            // once and thousands exhaust the broker's channels (#2100).
+            await fileRepository.remove(files, { chunk: CLEAR_BATCH_SIZE });
 
             if (bucketExists) {
                 try {

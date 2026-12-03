@@ -8,11 +8,11 @@
 import type { EntityEventPublishOptions, IEntityEventPublisher } from '@privateaim/server-kit';
 
 /**
- * Records how many publishes are in flight at once. Each publish stays open
- * for a macrotask, so publishes started together overlap, as they do on a
- * broker that opens one channel per message.
+ * Records every entity event and how many publishes are in flight at once.
+ * Each publish stays open for a macrotask, so publishes started together
+ * overlap, as they do on a broker that opens one channel per message.
  */
-export class ConcurrencyRecordingPublisher implements IEntityEventPublisher {
+export class FakeEntityEventPublisher implements IEntityEventPublisher {
     inFlight = 0;
 
     maxInFlight = 0;
@@ -24,7 +24,7 @@ export class ConcurrencyRecordingPublisher implements IEntityEventPublisher {
         this.maxInFlight = Math.max(this.maxInFlight, this.inFlight);
 
         await new Promise((resolve) => {
-            setTimeout(resolve, 0); 
+            setTimeout(resolve, 0);
         });
 
         this.published.push(ctx);
@@ -33,5 +33,10 @@ export class ConcurrencyRecordingPublisher implements IEntityEventPublisher {
 
     async safePublish(ctx: EntityEventPublishOptions): Promise<void> {
         await this.publish(ctx);
+    }
+
+    clear(): void {
+        this.published = [];
+        this.maxInFlight = 0;
     }
 }
