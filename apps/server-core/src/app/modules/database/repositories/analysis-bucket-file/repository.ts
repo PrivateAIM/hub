@@ -21,6 +21,7 @@ import type {
 import type {
     IAnalysisBucketFileRepository,
 } from '../../../../../core/index.ts';
+import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
 import { applyQuery } from '../query.ts';
 
 export class AnalysisBucketFileRepositoryAdapter implements IAnalysisBucketFileRepository {
@@ -102,7 +103,7 @@ export class AnalysisBucketFileRepositoryAdapter implements IAnalysisBucketFileR
     }
 
     async removeMany(entities: AnalysisBucketFile[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as AnalysisBucketFileEntity[], ctx);
+        await this.repository.remove(entities as AnalysisBucketFileEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
     }
 
     async validateJoinColumns(data: Partial<AnalysisBucketFile>): Promise<void> {

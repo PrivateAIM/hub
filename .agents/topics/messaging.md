@@ -8,6 +8,8 @@ Retries, ordering, status locking, the reconciler and bucket reply correlation a
 
 TypeORM subscribers in `adapters/database/subscribers/` publish domain events via the entity event system; events flow through Redis pub/sub and AMQP (RabbitMQ). Implementation classes live in `app/aggregators/` and `app/components/`.
 
+**Bulk removes are chunked.** typeorm starts the subscriber hooks of every row of one `remove()` at once and awaits them inside the transaction, so a remove over thousands of rows exhausted RabbitMQ's channels and hung (#2100). Remove many rows with `{ chunk }` (server-core's `removeMany` adapters use `REMOVE_MANY_CHUNK_SIZE`; storage's bucket clear chunks too): still one transaction, but at most one chunk of events in flight. Never split it into one transaction per chunk: core deletes its bucket-file mirrors only by the `fileIds` of `CLEARING_FINISHED`, so a retried partial clear would leave mirrors behind.
+
 server-core wires its AMQP consumers in two DI modules:
 
 - **AggregatorsModule** (`app/modules/aggregators/`) consumes events from other services (builder, distributor, storage, master-image, authup). Aggregators depend only on core services and repository ports, never on a `DataSource`: the worker status rules live in core as `applyEvent` on `AnalysisBuilder` / `AnalysisDistributor` / `MasterImageBuilderService`.

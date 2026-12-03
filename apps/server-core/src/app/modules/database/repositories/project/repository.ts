@@ -21,6 +21,7 @@ import type {
 import type {
     IProjectRepository,
 } from '../../../../../core/index.ts';
+import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
 import { applyQuery } from '../query.ts';
 
 export class ProjectRepositoryAdapter implements IProjectRepository {
@@ -84,7 +85,7 @@ export class ProjectRepositoryAdapter implements IProjectRepository {
     }
 
     async removeMany(entities: Project[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as ProjectEntity[], ctx);
+        await this.repository.remove(entities as ProjectEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
     }
 
     async validateJoinColumns(data: Partial<Project>): Promise<void> {

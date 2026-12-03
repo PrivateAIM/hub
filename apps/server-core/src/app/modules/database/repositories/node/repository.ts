@@ -24,6 +24,7 @@ import type {
     INodeRepository,
     NodeClientBinding,
 } from '../../../../../core/index.ts';
+import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
 import { applyQuery } from '../query.ts';
 
 export class NodeRepositoryAdapter implements INodeRepository {
@@ -132,7 +133,7 @@ export class NodeRepositoryAdapter implements INodeRepository {
     }
 
     async removeMany(entities: Node[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as NodeEntity[], ctx);
+        await this.repository.remove(entities as NodeEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
     }
 
     async validateJoinColumns(data: Partial<Node>): Promise<void> {
