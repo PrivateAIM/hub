@@ -38,9 +38,9 @@
         "@rapiq/adapter-typeorm": "^2.5.1",
         "@rapiq/codec-url": "^2.5.1",
         "@rapiq/core": "^2.5.1",
-        "@routup/basic": "^3.1.0",
-        "@routup/decorators": "^5.4.0",
-        "@validup/zod": "^2.0.3",
+        "@routup/basic": "^3.2.0",
+        "@routup/decorators": "^5.5.0",
+        "@validup/zod": "^2.1.0",
         "busboy": "^1.6.0",
         "citty": "^0.2.2",
         "cors": "^2.8.6",
@@ -51,7 +51,7 @@
         "hubwire": "^0.2.3",
         "locter": "^4.3.0",
         "minio": "^8.0.7",
-        "mysql2": "^3.24.6",
+        "mysql2": "^3.25.0",
         "orkos": "^1.1.1",
         "pg": "^8.23.1",
         "redis-extension": "^3.0.0",
@@ -72,7 +72,7 @@
         "better-sqlite3": "^13.2.0",
         "testcontainers": "^12.2.2",
         "ts-node": "^10.9.2",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "scripts": {
         "cli": "node dist/cli/index.mjs",
