@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-03)
+
+
+### Features
+
+* adopt docken, routup, rapiq, vuecs and hapic upstream features ([#2092](https://github.com/PrivateAIM/hub/issues/2092)) ([308a8f7](https://github.com/PrivateAIM/hub/commit/308a8f779a9b16bff7e9823f5800667ae457b9b1))
+
+
+### Bug Fixes
+
+* chunk bulk entity removes so entity events stay bounded ([#2101](https://github.com/PrivateAIM/hub/issues/2101)) ([8b968c2](https://github.com/PrivateAIM/hub/commit/8b968c26e007ee09e49817588bb3ed59688d37d6)), closes [#2100](https://github.com/PrivateAIM/hub/issues/2100)
+* **deps:** bump the minorandpatch group across 1 directory with 20 updates ([#2097](https://github.com/PrivateAIM/hub/issues/2097)) ([53c6333](https://github.com/PrivateAIM/hub/commit/53c6333e893564d1bc3c8387699c574962dabfb3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/server-kit bumped from ^0.21.1 to ^0.21.2
+  * peerDependencies
+    * @privateaim/core-http-kit bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/server-kit bumped from ^0.21.1 to ^0.21.2
+
 ## [0.21.0](https://github.com/PrivateAIM/hub/compare/v0.20.1...v0.21.0) (2026-12-01)
 
 

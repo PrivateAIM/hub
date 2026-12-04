@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-03)
+
+
+### Features
+
+* adopt docken, routup, rapiq, vuecs and hapic upstream features ([#2092](https://github.com/PrivateAIM/hub/issues/2092)) ([308a8f7](https://github.com/PrivateAIM/hub/commit/308a8f779a9b16bff7e9823f5800667ae457b9b1))
+* **client-vue:** share one log view with filters, columns and entry details ([#2096](https://github.com/PrivateAIM/hub/issues/2096)) ([8fd49aa](https://github.com/PrivateAIM/hub/commit/8fd49aa0044ba93821af15a9f34dd4df96e34c87))
+
+
+### Bug Fixes
+
+* **client-vue:** keep the layout of multi-line log messages ([#2093](https://github.com/PrivateAIM/hub/issues/2093)) ([a3c2b09](https://github.com/PrivateAIM/hub/commit/a3c2b09c6d89c5ee4d734fde104a1c3eb6b5f8e5))
+* **deps:** bump the minorandpatch group across 1 directory with 20 updates ([#2097](https://github.com/PrivateAIM/hub/issues/2097)) ([53c6333](https://github.com/PrivateAIM/hub/commit/53c6333e893564d1bc3c8387699c574962dabfb3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/client-vue bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/client-vue-theme bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/core-kit bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/kit bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/storage-kit bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/telemetry-kit bumped from ^0.21.0 to ^0.21.1
+
 ## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-01)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-03)
+
+
+### Features
+
+* adopt docken, routup, rapiq, vuecs and hapic upstream features ([#2092](https://github.com/PrivateAIM/hub/issues/2092)) ([308a8f7](https://github.com/PrivateAIM/hub/commit/308a8f779a9b16bff7e9823f5800667ae457b9b1))
+
 ## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-01)
 
 ## [0.21.0](https://github.com/PrivateAIM/hub/compare/v0.20.0...v0.21.0) (2026-12-01)

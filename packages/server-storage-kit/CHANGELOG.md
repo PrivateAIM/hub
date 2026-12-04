@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/kit bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/server-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/storage-kit bumped from ^0.21.0 to ^0.21.1
+  * peerDependencies
+    * @privateaim/kit bumped from ^0.21.0 to ^0.21.1
+    * @privateaim/server-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/storage-kit bumped from ^0.21.0 to ^0.21.1
+
 ## [0.21.0](https://github.com/PrivateAIM/hub/compare/v0.20.1...v0.21.0) (2026-12-01)
 
 
