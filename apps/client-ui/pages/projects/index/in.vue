@@ -5,32 +5,46 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
+import {
+    ARealm,
+    injectStore,
+    storeToRefs,
+    usePermissionCheck,
+} from '@authup/client-web-kit';
 import { PermissionName } from '@privateaim/kit';
 import type { ProjectNode } from '@privateaim/core-kit';
-import { ProjectNodeApprovalStatus } from '@privateaim/core-kit';
+import { NodeType, ProjectNodeApprovalStatus } from '@privateaim/core-kit';
 import type { QueryBuildInput } from '@rapiq/core';
 import type { Ref } from 'vue';
 import { computed, ref, watch } from 'vue';
 import {
+    FDisplayName,
+    FNodeAvatar,
     FPagination,
-    FProjectNodeInCard,
-    FProjectNodeInCardSkeleton,
+    FProjectNodeInActions,
     FProjectNodes,
     FTitle,
     injectCoreHTTPClient,
+    toProjectNodeApprovalState,
 } from '@privateaim/client-vue';
+import type { TableColumn } from '@vuecs/table';
+import { VCLink } from '@vuecs/link';
+import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 export default defineNuxtComponent({
     components: {
+        ARealm,
+        FDisplayName,
+        FNodeAvatar,
         FPagination,
-        FTitle,
+        FProjectNodeInActions,
         FProjectNodes,
-        FProjectNodeInCard,
-        FProjectNodeInCardSkeleton,
+        FTitle,
+        VCLink,
+        VCTimeago,
     },
     async setup() {
         definePageMeta({
@@ -99,7 +113,37 @@ export default defineNuxtComponent({
             // todo: handle error
         };
 
+        const columns: TableColumn<ProjectNode>[] = [
+            {
+                key: 'project',
+                label: 'Project',
+                headerClass: 'text-left',
+                cellClass: 'text-left',
+            },
+            {
+                key: 'node',
+                label: 'Node',
+                headerClass: 'text-left',
+                cellClass: 'text-left',
+            },
+            {
+                key: 'createdAt',
+                label: 'Received',
+                headerClass: 'text-right',
+                cellClass: 'text-right',
+            },
+            {
+                key: 'decision',
+                label: 'Decision',
+                headerClass: 'text-right',
+                cellClass: 'text-right',
+            },
+        ];
+
         return {
+            NodeType,
+            columns,
+            toProjectNodeApprovalState,
             realmId,
             nodeId,
             segment,
@@ -115,49 +159,96 @@ export default defineNuxtComponent({
 </script>
 <template>
     <div>
-        <div class="m-t-10 entity-cards">
-            <FProjectNodes
-                ref="listNode"
-                :direction="'in'"
-                :target="'project'"
-                :realm-id="realmId"
-                :source-id="nodeId ?? undefined"
-                :include-project="true"
-                :include-node="true"
-                :query="query"
-            >
-                <template #header>
-                    <FTitle />
-                    <div class="mb-3 mt-1">
-                        <VCFormRadioGroup
-                            v-model="segment"
-                            segmented
-                            aria-label="Approval status"
-                            :theme-variant="{ size: 'sm' }"
-                            :options="segments"
+        <FProjectNodes
+            ref="listNode"
+            :direction="'in'"
+            :target="'project'"
+            :realm-id="realmId"
+            :source-id="nodeId ?? undefined"
+            :include-project="true"
+            :include-node="true"
+            :query="query"
+        >
+            <template #header>
+                <FTitle />
+                <div class="mb-3 mt-1">
+                    <VCFormRadioGroup
+                        v-model="segment"
+                        segmented
+                        aria-label="Approval status"
+                        :theme-variant="{ size: 'sm' }"
+                        :options="segments"
+                    />
+                </div>
+            </template>
+            <template #footer="props">
+                <FPagination
+                    :load="props.load"
+                    :meta="props.meta"
+                />
+            </template>
+            <template #body="props">
+                <VCTable
+                    :data="props.data"
+                    :columns="columns"
+                    :busy="props.busy"
+                >
+                    <template #cell-project="{ row }">
+                        <div class="flex min-w-0 flex-col">
+                            <div class="flex min-w-0 items-baseline gap-2.5">
+                                <VCLink
+                                    :to="'/projects/' + row.projectId"
+                                    class="truncate font-bold"
+                                >
+                                    <FDisplayName
+                                        :name="row.project?.name ?? row.projectId"
+                                        :display-name="row.project?.displayName"
+                                    />
+                                </VCLink>
+                                <span class="whitespace-nowrap text-xs text-fg-muted">
+                                    from
+                                    <ARealm :query-filters="{ id: row.projectRealmId }">
+                                        <template #default="scope">
+                                            <span class="font-mono">{{ scope?.data?.name ?? row.projectRealmId }}</span>
+                                        </template>
+                                    </ARealm>
+                                </span>
+                            </div>
+                            <span
+                                v-if="toProjectNodeApprovalState(row.approvalStatus) === 'rejected' && row.comment"
+                                class="mt-0.5 truncate text-xs text-fg-muted"
+                            >“{{ row.comment }}”</span>
+                        </div>
+                    </template>
+                    <template #cell-node="{ row }">
+                        <div class="flex min-w-0 items-center gap-2">
+                            <FNodeAvatar
+                                :name="row.node?.name ?? row.nodeId"
+                                :status="toProjectNodeApprovalState(row.approvalStatus)"
+                            />
+                            <span class="truncate font-mono text-xs">{{ row.node?.name ?? row.nodeId }}</span>
+                            <span
+                                v-if="row.node?.type === NodeType.AGGREGATOR"
+                                class="rounded border border-current px-1 text-[0.58rem] font-bold tracking-wider text-fg-muted"
+                            >AGG</span>
+                        </div>
+                    </template>
+                    <template #cell-createdAt="{ row }">
+                        <span class="whitespace-nowrap text-sm text-fg-muted">
+                            <VCTimeago :datetime="row.createdAt" />
+                        </span>
+                    </template>
+                    <template #cell-decision="{ row }">
+                        <FProjectNodeInActions
+                            :entity="row"
+                            :busy="props.busy"
+                            @updated="handleUpdated"
+                            @failed="handleFailed"
                         />
-                    </div>
-                </template>
-                <template #loading>
-                    <FProjectNodeInCardSkeleton
-                        v-for="index in 2"
-                        :key="index"
-                    />
-                </template>
-                <template #footer="props">
-                    <FPagination
-                        :load="props.load"
-                        :meta="props.meta"
-                    />
-                </template>
-                <template #item="props">
-                    <FProjectNodeInCard
-                        :key="props.data.id"
-                        :entity="props.data"
-                        @updated="handleUpdated"
-                    />
-                </template>
-            </FProjectNodes>
-        </div>
+                    </template>
+                    <VCTableLoading />
+                </VCTable>
+            </template>
+        </FProjectNodes>
     </div>
 </template>
