@@ -42,9 +42,14 @@ export default defineComponent({
                 .replace(/^node[-_]?/i, '')
                 .replace(/[^a-z0-9]/gi, '');
 
-            // `node4` keeps a letter: a lone digit reads as a count.
+            // `node4` keeps a letter (a lone digit reads as a count);
+            // `node20` keeps its two digits, which fill the circle.
+            if (/^\d$/.test(base)) {
+                return `N${base}`;
+            }
+
             if (/^\d+$/.test(base)) {
-                return `N${base}`.slice(0, 3);
+                return base.slice(-2);
             }
 
             return base.slice(0, 2).toUpperCase() || '?';

@@ -93,4 +93,42 @@ describe('components/FProjectNodeStack', () => {
         expect(wrapper.text()).toContain('unavailable');
         expect(wrapper.find('button').text()).toBe('retry');
     });
+
+    it('should load the nodes again when it shows another project', async () => {
+        const first = createTestProject({ nodes: 1 });
+        const second = createTestProject({ nodes: 2 });
+        const joins : Record<string, ReturnType<typeof createJoin>[]> = {
+            [first.id]: [createJoin('aachen', ProjectNodeApprovalStatus.APPROVED)],
+            [second.id]: [createJoin('bonn', null), createJoin('koeln', ProjectNodeApprovalStatus.APPROVED)],
+        };
+
+        const { wrapper, coreClient } = mountClientVueComponent(
+            FProjectNodeStack,
+            { entity: first },
+            {
+                core: {
+                    'GET /project-nodes': ({ url }) => {
+                        const data = Object.entries(joins)
+                            .find(([id]) => url.includes(id))?.[1] ?? [];
+
+                        return { data, meta: { total: data.length } };
+                    },
+                },
+            },
+        );
+
+        await flushPromises();
+        expect(wrapper.text()).toContain('1/1');
+
+        await wrapper.setProps({ entity: second });
+        await flushPromises();
+
+        expect(coreClient.requests).toHaveLength(2);
+        expect(coreClient.requests[1].url).toContain(second.id);
+        expect(wrapper.findAll('[data-node-avatar]').map((avatar) => avatar.attributes('aria-label'))).toEqual([
+            'bonn, pending',
+            'koeln, approved',
+        ]);
+        expect(wrapper.text()).toContain('1/2');
+    });
 });

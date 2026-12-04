@@ -13,6 +13,7 @@ import {
     defineComponent,
     onMounted,
     ref,
+    watch,
 } from 'vue';
 import { injectCoreHTTPClient } from '../../core';
 import FNodeAvatar from '../node/FNodeAvatar.vue';
@@ -62,11 +63,21 @@ export default defineComponent({
 
         // The counter says whether there is anything to fetch, so a
         // project without nodes costs no request.
-        onMounted(() => {
+        const refresh = () => {
+            items.value = [];
+
             if (props.entity.nodes > 0) {
                 load();
+            } else {
+                failed.value = false;
             }
-        });
+        };
+
+        onMounted(refresh);
+
+        // A table reuses a row's cells when its rows are re-ordered: the
+        // same instance then shows another project.
+        watch(() => props.entity.id, refresh);
 
         const nodes = computed(() => items.value
             .map((item) => ({
