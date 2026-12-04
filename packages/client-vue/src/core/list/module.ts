@@ -145,6 +145,15 @@ export function createListRaw<
     // filters are not combined into themselves (one `and()` deeper per page).
     let continuation : { filters: ListMeta<RECORD>['filters'] } | undefined;
 
+    // The caller filters (a search) of the last load that ran: `load()`
+    // combines only the `query` filters with its own input, so a reload
+    // for a changed `query` (a sort, a segment) re-sends them via reload().
+    let callerFilters : ListMeta<RECORD>['filters'] | undefined;
+
+    function reload(input: ListMeta<RECORD> = {}) {
+        return load({ ...input, filters: input.filters ?? callerFilters });
+    }
+
     async function load(input: ListMeta<RECORD> = {}) {
         const pinned = continuation;
 
@@ -176,6 +185,10 @@ export function createListRaw<
         let drained = false;
 
         try {
+            if (!pinned) {
+                callerFilters = input.filters;
+            }
+
             const searching = pinned ?
                 searched.value :
                 !!input.filters && (isCondition(input.filters) || Object.keys(input.filters).length > 0);
@@ -678,6 +691,7 @@ export function createListRaw<
         handleDeleted: (data: RECORD) => handlers.deleted(data),
         handleUpdated: (data: RECORD) => handlers.updated(data),
         load,
+        reload,
         data,
     });
 
@@ -872,6 +886,7 @@ export function createListRaw<
 
         render,
         load,
+        reload,
         setDefaults,
     };
 }

@@ -93,7 +93,7 @@ export default defineNuxtComponent({
         // been pushed into the child yet (stale-filter reload).
         watch([segment, sort], () => {
             if (listNode.value) {
-                listNode.value.load({ pagination: { offset: 0 } });
+                listNode.value.reload({ pagination: { offset: 0 } });
             }
         }, { flush: 'post' });
 

@@ -81,12 +81,14 @@ export default defineNuxtComponent({
 
         const listNode = ref<null | typeof FProjects>(null);
 
-        // flush: 'post' - the list re-reads its `query` prop inside load();
-        // with the default pre-render flush the new sort has not been
-        // pushed into the child yet (stale-sort reload).
+        // reload(), not load(): it keeps the active search, which FSearch
+        // sends as load input, not through `query`. flush: 'post' - the
+        // list re-reads its `query` prop inside load(); with the default
+        // pre-render flush the new sort has not been pushed into the child
+        // yet (stale-sort reload).
         watch(sort, () => {
             if (listNode.value) {
-                listNode.value.load({ pagination: { offset: 0 } });
+                listNode.value.reload({ pagination: { offset: 0 } });
             }
         }, { flush: 'post' });
 
