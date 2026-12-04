@@ -124,7 +124,7 @@ export class NodeAPI extends BaseAPI implements INodeAPI {
 
     async reportComponentStatus(
         id: Node['id'],
-        name: string,
+        name: NodeComponentReport['name'],
         data: Omit<NodeComponentReport, 'name'>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<NodeComponent>> {

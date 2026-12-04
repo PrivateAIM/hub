@@ -6,11 +6,12 @@
  */
 
 import type { Node } from '../node';
-import type { NodeComponentStatus } from './constants';
+import type { NodeComponentName, NodeComponentStatus } from './constants';
 
 export type NodeComponent = {
     id: string;
     nodeId: Node['id'];
+    /** Not narrowed to `NodeComponentName`: only the write path is constrained, the column is not. */
     name: string;
     version: string | null;
     status: `${NodeComponentStatus}`;
@@ -26,7 +27,7 @@ export type NodeComponent = {
 };
 
 export type NodeComponentReport = {
-    name: string;
+    name: `${NodeComponentName}`;
     status: `${NodeComponentStatus}`;
     version?: string | null;
     message?: string | null;

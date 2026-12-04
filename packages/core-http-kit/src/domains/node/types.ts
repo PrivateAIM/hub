@@ -65,7 +65,7 @@ export interface INodeAPI extends IEntityAPI<Node, NodeCreatePayload, NodeUpdate
     ) : Promise<EntityCollectionResponse<NodeComponent>>;
     reportComponentStatus(
         id: Node['id'],
-        name: string,
+        name: NodeComponentReport['name'],
         data: Omit<NodeComponentReport, 'name'>,
         options?: APIRequestOptions,
     ) : Promise<EntityRecordResponse<NodeComponent>>;

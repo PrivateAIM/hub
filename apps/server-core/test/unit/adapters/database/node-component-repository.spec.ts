@@ -75,18 +75,18 @@ describe('node component repository', () => {
         const reportedAt = new Date().toISOString();
 
         await repository.replaceForNode(node.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
-            { name: 'b', report: { name: 'b', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
+            { name: 'idp', report: { name: 'idp', status: 'ok' } },
         ], reportedAt);
 
-        expect(await names(node.id)).toEqual(['a', 'b']);
+        expect(await names(node.id)).toEqual(['api', 'idp']);
 
         const result = await repository.replaceForNode(node.id, [
-            { name: 'a', report: { name: 'a', status: 'error' } },
+            { name: 'api', report: { name: 'api', status: 'error' } },
         ], reportedAt);
 
-        expect(result.map((row) => row.name)).toEqual(['a']);
-        expect(await names(node.id)).toEqual(['a']);
+        expect(result.map((row) => row.name)).toEqual(['api']);
+        expect(await names(node.id)).toEqual(['api']);
     });
 
     it('should delete a reported component the next snapshot leaves out', async () => {
@@ -106,10 +106,10 @@ describe('node component repository', () => {
         expect(storage.version).toEqual('0.5.1');
 
         await repository.replaceForNode(node.id, [
-            { name: 'po', report: { name: 'po', status: 'ok' } },
+            { name: 'podOrchestrator', report: { name: 'podOrchestrator', status: 'ok' } },
         ], reportedAt);
 
-        expect(await names(node.id)).toEqual(['po']);
+        expect(await names(node.id)).toEqual(['podOrchestrator']);
     });
 
     it.skipIf(!lockable)('should apply both merges when a snapshot and a report race', async () => {
@@ -122,18 +122,18 @@ describe('node component repository', () => {
         await Promise.all([
             repository.replaceForNode(node.id, [
                 {
-                    name: 'a',
+                    name: 'api',
                     report: {
-                        name: 'a', 
+                        name: 'api', 
                         status: 'ok', 
                         version: '1', 
                     }, 
                 },
             ], reportedAt),
             repository.upsertForNode(node.id, {
-                name: 'a',
+                name: 'api',
                 report: {
-                    name: 'a', 
+                    name: 'api', 
                     status: 'ok', 
                     uptime: 5, 
                 },
@@ -151,7 +151,7 @@ describe('node component repository', () => {
     // locking component read would take compatible gap locks on both sides
     // and deadlock the two first inserts on MySQL.
     it.skipIf(!lockable)('should let two nodes write their first snapshot at once', async () => {
-        const writes = ['a', 'b', 'c'].map((name) => ({ name, report: { name, status: 'ok' as const } }));
+        const writes = (['api', 'idp', 'kong'] as const).map((name) => ({ name, report: { name, status: 'ok' as const } }));
 
         for (let i = 0; i < 5; i++) {
             // ids above every stored one, so both land in the same (last) gap
@@ -170,8 +170,8 @@ describe('node component repository', () => {
             ]);
 
             expect(results.filter((result) => result.status === 'rejected')).toEqual([]);
-            expect(await names(x.id)).toEqual(['a', 'b', 'c']);
-            expect(await names(y.id)).toEqual(['a', 'b', 'c']);
+            expect(await names(x.id)).toEqual(['api', 'idp', 'kong']);
+            expect(await names(y.id)).toEqual(['api', 'idp', 'kong']);
         }
     });
 
@@ -179,11 +179,11 @@ describe('node component repository', () => {
         const reportedAt = new Date().toISOString();
 
         await expect(repository.upsertForNode(faker.string.uuid(), {
-            name: 'a',
-            report: { name: 'a', status: 'ok' },
+            name: 'api',
+            report: { name: 'api', status: 'ok' },
         }, reportedAt)).rejects.toThrow(EntityNotFoundError);
         await expect(repository.replaceForNode(faker.string.uuid(), [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], reportedAt)).rejects.toThrow(EntityNotFoundError);
     });
 
@@ -194,13 +194,13 @@ describe('node component repository', () => {
         const offline = await createNode({ online: false });
 
         await repository.replaceForNode(stale.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], minutesAgo(6));
         await repository.replaceForNode(fresh.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], minutesAgo(1));
         await repository.replaceForNode(offline.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], minutesAgo(6));
 
         const ids = await repository.findStaleOnlineNodeIds(minutesAgo(5));
@@ -215,11 +215,11 @@ describe('node component repository', () => {
         const node = await createNode({ online: true });
 
         await repository.replaceForNode(node.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], minutesAgo(10));
         await repository.upsertForNode(node.id, {
-            name: 'b',
-            report: { name: 'b', status: 'ok' },
+            name: 'idp',
+            report: { name: 'idp', status: 'ok' },
         }, minutesAgo(1));
 
         expect(await repository.findStaleOnlineNodeIds(minutesAgo(5))).not.toContain(node.id);
@@ -244,7 +244,7 @@ describe('node component repository', () => {
         await nodeRepository.save(current);
 
         await repository.replaceForNode(node.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], new Date().toISOString(), { touch: setVersion('1.2.3') });
 
         const stored = await nodeRepository.findOneById(node.id);
@@ -253,7 +253,7 @@ describe('node component repository', () => {
         expect(stored?.online).toBe(true);
         expect(stored?.version).toBe('1.2.3');
 
-        await repository.upsertForNode(node.id, { name: 'b', report: { name: 'b', status: 'ok' } }, new Date().toISOString(), {
+        await repository.upsertForNode(node.id, { name: 'idp', report: { name: 'idp', status: 'ok' } }, new Date().toISOString(), {
             touch: (locked) => {
                 locked.name = 'discarded';
 
@@ -286,16 +286,16 @@ describe('node component repository', () => {
 
             await Promise.all([
                 repository.replaceForNode(node.id, [
-                    { name: 'one', report: { name: 'one', status: 'ok' } },
+                    { name: 'storage', report: { name: 'storage', status: 'ok' } },
                 ], reportedAt, { touch: setVersion('1') }),
                 repository.replaceForNode(node.id, [
-                    { name: 'two-a', report: { name: 'two-a', status: 'ok' } },
-                    { name: 'two-b', report: { name: 'two-b', status: 'ok' } },
+                    { name: 'kong', report: { name: 'kong', status: 'ok' } },
+                    { name: 'ui', report: { name: 'ui', status: 'ok' } },
                 ], reportedAt, { touch: setVersion('2') }),
             ]);
 
             const stored = await nodeRepository.findOneById(node.id);
-            const expected = stored?.version === '1' ? ['one'] : ['two-a', 'two-b'];
+            const expected = stored?.version === '1' ? ['storage'] : ['kong', 'ui'];
 
             expect(stored?.online).toBe(true);
             expect(await names(node.id)).toEqual(expected);
@@ -309,10 +309,10 @@ describe('node component repository', () => {
         const offline = await createNode({ online: false });
 
         await repository.replaceForNode(stale.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], minutesAgo(6));
         await repository.replaceForNode(fresh.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], minutesAgo(1));
 
         const before = minutesAgo(5);
@@ -332,14 +332,14 @@ describe('node component repository', () => {
         const node = await createNode({ online: true });
 
         await repository.replaceForNode(node.id, [
-            { name: 'a', report: { name: 'a', status: 'ok' } },
+            { name: 'api', report: { name: 'api', status: 'ok' } },
         ], minutesAgo(6));
 
         const before = minutesAgo(5);
 
         expect(await repository.findStaleOnlineNodeIds(before)).toContain(node.id);
 
-        await repository.upsertForNode(node.id, { name: 'a', report: { name: 'a', status: 'ok' } }, new Date().toISOString());
+        await repository.upsertForNode(node.id, { name: 'api', report: { name: 'api', status: 'ok' } }, new Date().toISOString());
 
         expect(await repository.markOfflineIfStale(node.id, before)).toBe(false);
         expect((await nodeRepository.findOneById(node.id))?.online).toBe(true);
@@ -350,7 +350,7 @@ describe('node component repository', () => {
             const node = await createNode({ online: true });
 
             await repository.replaceForNode(node.id, [
-                { name: 'a', report: { name: 'a', status: 'ok' } },
+                { name: 'api', report: { name: 'api', status: 'ok' } },
             ], minutesAgo(6));
 
             const before = minutesAgo(5);
@@ -361,7 +361,7 @@ describe('node component repository', () => {
 
             await Promise.all([
                 repository.markOfflineIfStale(node.id, before),
-                repository.upsertForNode(node.id, { name: 'a', report: { name: 'a', status: 'ok' } }, new Date().toISOString(), {
+                repository.upsertForNode(node.id, { name: 'api', report: { name: 'api', status: 'ok' } }, new Date().toISOString(), {
                     touch: (locked) => {
                         if (locked.online) {
                             return false;

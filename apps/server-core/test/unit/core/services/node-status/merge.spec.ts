@@ -16,7 +16,7 @@ function makeStored(overrides: Partial<NodeComponent> = {}): NodeComponent {
     return {
         id: 'c1',
         nodeId: 'n1',
-        name: 'hub-adapter',
+        name: 'api',
         version: null,
         status: 'ok',
         message: null,
@@ -34,7 +34,7 @@ function makeStored(overrides: Partial<NodeComponent> = {}): NodeComponent {
 describe('mergeNodeComponent', () => {
     it('fills unset columns with null when nothing is stored', () => {
         expect(mergeNodeComponent(undefined, {
-            name: 'hub-adapter', 
+            name: 'api', 
             status: 'ok', 
             version: '0.5.1', 
         }, reportedAt)).toEqual({
@@ -51,7 +51,7 @@ describe('mergeNodeComponent', () => {
 
     it('keeps the stored version for a null report value', () => {
         const result = mergeNodeComponent(makeStored({ version: '0.5.1' }), {
-            name: 'hub-adapter', 
+            name: 'api', 
             status: 'ok', 
             version: null, 
         }, reportedAt);
@@ -60,13 +60,13 @@ describe('mergeNodeComponent', () => {
     });
 
     it('keeps the stored version for an omitted report value', () => {
-        const result = mergeNodeComponent(makeStored({ version: '0.5.1' }), { name: 'hub-adapter', status: 'ok' }, reportedAt);
+        const result = mergeNodeComponent(makeStored({ version: '0.5.1' }), { name: 'api', status: 'ok' }, reportedAt);
 
         expect(result.version).toBe('0.5.1');
     });
 
     it('keeps the stored checksTotal for an omitted report value', () => {
-        const result = mergeNodeComponent(makeStored({ checksTotal: 1310 }), { name: 'hub-adapter', status: 'ok' }, reportedAt);
+        const result = mergeNodeComponent(makeStored({ checksTotal: 1310 }), { name: 'api', status: 'ok' }, reportedAt);
 
         expect(result.checksTotal).toBe(1310);
     });
@@ -75,7 +75,7 @@ describe('mergeNodeComponent', () => {
         const result = mergeNodeComponent(
             makeStored({ latency: 5, checksTotal: 1 }),
             {
-                name: 'hub-adapter',
+                name: 'api',
                 status: 'ok',
                 latency: 9,
                 checksTotal: null,
@@ -89,17 +89,17 @@ describe('mergeNodeComponent', () => {
 
     it('clears the stored message when the report has none', () => {
         const result = mergeNodeComponent(makeStored({
-            name: 'hub-adapter', 
+            name: 'api', 
             status: 'error', 
             message: 'timeout', 
-        }), { name: 'hub-adapter', status: 'ok' }, reportedAt);
+        }), { name: 'api', status: 'ok' }, reportedAt);
 
         expect(result.message).toBeNull();
     });
 
     it('takes the reported message', () => {
         const result = mergeNodeComponent(undefined, {
-            name: 'hub-adapter', 
+            name: 'api', 
             status: 'error', 
             message: 'x', 
         }, reportedAt);
@@ -108,7 +108,7 @@ describe('mergeNodeComponent', () => {
     });
 
     it('stamps the passed reportedAt', () => {
-        const result = mergeNodeComponent(makeStored(), { name: 'hub-adapter', status: 'ok' }, reportedAt);
+        const result = mergeNodeComponent(makeStored(), { name: 'api', status: 'ok' }, reportedAt);
 
         expect(result.reportedAt).toBe(reportedAt);
     });
@@ -117,7 +117,7 @@ describe('mergeNodeComponent', () => {
         expect(() => mergeNodeComponent(
             makeStored({ checksTotal: 10, checksSuccessful: 8 }),
             {
-                name: 'hub-adapter', 
+                name: 'api', 
                 status: 'ok', 
                 checksTotal: 5, 
             },
@@ -129,7 +129,7 @@ describe('mergeNodeComponent', () => {
         expect(() => mergeNodeComponent(
             makeStored({ checksTotal: 10, checksSuccessful: 8 }),
             {
-                name: 'hub-adapter', 
+                name: 'api', 
                 status: 'ok', 
                 checksSuccessful: 11, 
             },
@@ -141,7 +141,7 @@ describe('mergeNodeComponent', () => {
         const result = mergeNodeComponent(
             makeStored({ checksTotal: 10, checksSuccessful: 8 }),
             {
-                name: 'hub-adapter', 
+                name: 'api', 
                 status: 'ok', 
                 checksTotal: 12, 
             },

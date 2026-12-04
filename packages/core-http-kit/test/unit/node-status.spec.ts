@@ -18,7 +18,7 @@ const COMPONENT = {
 describe('node status reporting', () => {
     it('should PUT a status report to the node', async () => {
         const client = createFakeClient({ handlers: { 'PUT /nodes/:id/status': () => ({ data: [COMPONENT], meta: { total: 1 } }) } });
-        const report = { components: [{ name: 'storage', status: 'ok' as const }] };
+        const report = { components: [{ name: 'storage' as const, status: 'ok' as const }] };
 
         const response = await client.node.reportStatus('n1', report);
 
@@ -42,6 +42,8 @@ describe('node status reporting', () => {
             body: { status: 'ok' },
         });
 
+        // An untyped caller can still pass any string; the path segment must be encoded.
+        // @ts-expect-error not a NodeComponentName
         await client.node.reportComponentStatus('n1', 'a b/c', { status: 'ok' });
         expect(client.requests[1].url).toContain('/components/a%20b%2Fc/status');
     });
