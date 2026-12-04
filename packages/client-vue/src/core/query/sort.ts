@@ -8,6 +8,7 @@
 import { isObject } from 'smob';
 import type { SortsBuildInput } from '@rapiq/core';
 import { SortDirection } from '@rapiq/core';
+import type { TableSortState } from '@vuecs/table';
 
 type Data = {
     createdAt?: string | Date,
@@ -26,4 +27,20 @@ export function isQuerySortedDescByDate<T extends Data>(input: SortsBuildInput<T
 
     return typeof input === 'string' &&
         (input === '-createdAt' || input === '-updatedAt');
+}
+
+/**
+ * A table's `v-model:sort` state as rapiq sorts, in the order the columns
+ * were picked.
+ */
+export function toQuerySorts(state: TableSortState) : Record<string, `${SortDirection}`> {
+    const output : Record<string, `${SortDirection}`> = {};
+
+    for (const descriptor of state) {
+        output[descriptor.key] = descriptor.direction === 'desc' ?
+            SortDirection.DESC :
+            SortDirection.ASC;
+    }
+
+    return output;
 }

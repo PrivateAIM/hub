@@ -26,8 +26,9 @@ import {
     FTitle,
     injectCoreHTTPClient,
     toProjectNodeApprovalState,
+    toQuerySorts,
 } from '@privateaim/client-vue';
-import type { TableColumn } from '@vuecs/table';
+import type { TableColumn, TableSortState } from '@vuecs/table';
 import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
@@ -70,13 +71,18 @@ export default defineNuxtComponent({
             { value: 'rejected', label: 'Rejected' },
         ];
 
+        // Only keys the project-node endpoint allows (and indexes) are
+        // sortable: createdAt and updatedAt; the project and node are
+        // relations. Newest change first, as on the outgoing list.
+        const sort : Ref<TableSortState> = ref([{ key: 'updatedAt', direction: 'desc' }]);
+
         const query = computed<QueryBuildInput<ProjectNode, 3>>(() => ({
             filters: {
                 approvalStatus: segment.value === 'pending' ?
                     null :
                     segment.value as ProjectNodeApprovalStatus,
             },
-            sorts: { updatedAt: 'DESC' },
+            sorts: toQuerySorts(sort.value),
         }));
 
         const listNode = ref<null | typeof FProjectNodes>(null);
@@ -85,7 +91,7 @@ export default defineNuxtComponent({
         // flush: 'post' — the list re-reads its `query` prop inside load();
         // with the default pre-render flush the new segment filter has not
         // been pushed into the child yet (stale-filter reload).
-        watch(segment, () => {
+        watch([segment, sort], () => {
             if (listNode.value) {
                 listNode.value.load({ pagination: { offset: 0 } });
             }
@@ -129,6 +135,16 @@ export default defineNuxtComponent({
             {
                 key: 'createdAt',
                 label: 'Received',
+                sortable: true,
+                initialSortDirection: 'desc',
+                headerClass: 'text-right',
+                cellClass: 'text-right',
+            },
+            {
+                key: 'updatedAt',
+                label: 'Updated',
+                sortable: true,
+                initialSortDirection: 'desc',
                 headerClass: 'text-right',
                 cellClass: 'text-right',
             },
@@ -148,6 +164,7 @@ export default defineNuxtComponent({
             nodeId,
             segment,
             segments,
+            sort,
             query,
             handleFailed,
             handleUpdated,
@@ -188,10 +205,14 @@ export default defineNuxtComponent({
                 />
             </template>
             <template #body="props">
+                <!-- VCTable renders its rows without a key, so a re-ordered
+                     page reuses each row's cells: stateful cells are keyed. -->
                 <VCTable
+                    v-model:sort="sort"
                     :data="props.data"
                     :columns="columns"
                     :busy="props.busy"
+                    must-sort
                 >
                     <template #cell-project="{ row }">
                         <div class="flex min-w-0 flex-col">
@@ -207,7 +228,10 @@ export default defineNuxtComponent({
                                 </VCLink>
                                 <span class="whitespace-nowrap text-xs text-fg-muted">
                                     from
-                                    <ARealm :query-filters="{ id: row.projectRealmId }">
+                                    <ARealm
+                                        :key="row.projectRealmId"
+                                        :query-filters="{ id: row.projectRealmId }"
+                                    >
                                         <template #default="scope">
                                             <span class="font-mono">{{ scope?.data?.name ?? row.projectRealmId }}</span>
                                         </template>
@@ -238,8 +262,14 @@ export default defineNuxtComponent({
                             <VCTimeago :datetime="row.createdAt" />
                         </span>
                     </template>
+                    <template #cell-updatedAt="{ row }">
+                        <span class="whitespace-nowrap text-sm text-fg-muted">
+                            <VCTimeago :datetime="row.updatedAt" />
+                        </span>
+                    </template>
                     <template #cell-decision="{ row }">
                         <FProjectNodeInActions
+                            :key="row.id"
                             :entity="row"
                             :busy="props.busy"
                             @updated="handleUpdated"

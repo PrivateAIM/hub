@@ -5,7 +5,8 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { computed } from 'vue';
+import type { Ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
 import type { Project } from '@privateaim/core-kit';
 import {
@@ -16,13 +17,14 @@ import {
     FProjects,
     FSearch,
     FTitle,
+    toQuerySorts,
 } from '@privateaim/client-vue';
 import { PermissionName } from '@privateaim/kit';
 import type { QueryBuildInput } from '@rapiq/core';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
-import type { TableColumn } from '@vuecs/table';
+import type { TableColumn, TableSortState } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
 import { LayoutKey, LayoutNavigationID } from '~/config/layout';
 import { defineNuxtComponent, definePageMeta } from '#imports';
@@ -68,15 +70,31 @@ export default defineNuxtComponent({
 
         const canDelete = usePermissionCheck({ name: PermissionName.PROJECT_DELETE });
 
+        // Only keys the project endpoint allows (and indexes) are sortable:
+        // the display name and updatedAt; nodes and analyses are not.
+        const sort : Ref<TableSortState> = ref([{ key: 'updatedAt', direction: 'desc' }]);
+
         const query = computed<QueryBuildInput<Project, 3>>(() => ({
             filters: { realmId: realmId.value },
-            sorts: { updatedAt: 'DESC' },
+            sorts: toQuerySorts(sort.value),
         }));
+
+        const listNode = ref<null | typeof FProjects>(null);
+
+        // flush: 'post' - the list re-reads its `query` prop inside load();
+        // with the default pre-render flush the new sort has not been
+        // pushed into the child yet (stale-sort reload).
+        watch(sort, () => {
+            if (listNode.value) {
+                listNode.value.load({ pagination: { offset: 0 } });
+            }
+        }, { flush: 'post' });
 
         const columns: TableColumn<Project>[] = [
             {
-                key: 'name',
+                key: 'displayName',
                 label: 'Name',
+                sortable: true,
                 headerClass: 'text-left',
                 cellClass: 'text-left',
             },
@@ -95,6 +113,8 @@ export default defineNuxtComponent({
             {
                 key: 'updatedAt',
                 label: 'Updated',
+                sortable: true,
+                initialSortDirection: 'desc',
                 headerClass: 'text-right',
                 cellClass: 'text-right',
             },
@@ -109,13 +129,18 @@ export default defineNuxtComponent({
             VCLink,
             canDelete,
             columns,
+            listNode,
             query,
+            sort,
         };
     },
 });
 </script>
 <template>
-    <FProjects :query="query">
+    <FProjects
+        ref="listNode"
+        :query="query"
+    >
         <template #header="props">
             <ListTitle />
             <ListSearch
@@ -130,12 +155,16 @@ export default defineNuxtComponent({
             />
         </template>
         <template #body="props">
+            <!-- VCTable renders its rows without a key, so a re-ordered
+                 page reuses each row's cells: stateful cells are keyed. -->
             <VCTable
+                v-model:sort="sort"
                 :data="props.data"
                 :columns="columns"
                 :busy="props.busy"
+                must-sort
             >
-                <template #cell-name="{ row }">
+                <template #cell-displayName="{ row }">
                     <VCLink
                         :to="'/projects/' + row.id"
                         class="flex min-w-0 items-baseline gap-2.5"
@@ -150,7 +179,10 @@ export default defineNuxtComponent({
                     </VCLink>
                 </template>
                 <template #cell-nodes="{ row }">
-                    <FProjectNodeStack :entity="row" />
+                    <FProjectNodeStack
+                        :key="row.id"
+                        :entity="row"
+                    />
                 </template>
                 <template #cell-analyses="{ row }">
                     <span class="font-mono tabular-nums">{{ row.analyses }}</span>
@@ -173,6 +205,7 @@ export default defineNuxtComponent({
                         </VCButton>
                         <FEntityDelete
                             v-if="canDelete"
+                            :key="row.id"
                             :with-text="false"
                             :entity-id="row.id"
                             :entity-type="'project'"
