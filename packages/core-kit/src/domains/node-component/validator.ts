@@ -8,7 +8,7 @@
 import { createValidator } from '@validup/zod';
 import { z } from 'zod';
 import { TypedContainer } from '@privateaim/kit';
-import { NODE_COMPONENT_INTEGER_MAX, NODE_COMPONENT_NAME_PATTERN, NodeComponentStatus } from './constants.ts';
+import { NODE_COMPONENT_INTEGER_MAX, NodeComponentName, NodeComponentStatus } from './constants.ts';
 import type { NodeComponentReport } from './types.ts';
 
 const count = () => z.number().int().min(0).max(NODE_COMPONENT_INTEGER_MAX).nullish();
@@ -17,7 +17,7 @@ export class NodeComponentReportValidator extends TypedContainer<NodeComponentRe
     protected override initialize() {
         super.initialize();
 
-        this.mount('name', createValidator(z.string().min(1).max(64).regex(NODE_COMPONENT_NAME_PATTERN)));
+        this.mount('name', createValidator(z.enum(NodeComponentName)));
         this.mount('status', createValidator(z.enum(NodeComponentStatus)));
         this.mount('version', { optional: true }, createValidator(z.string().min(1).max(64).nullish()));
         this.mount('message', { optional: true }, createValidator(z.string().max(1024).nullish()));

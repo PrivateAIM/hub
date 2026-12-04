@@ -11,10 +11,23 @@ export enum NodeComponentStatus {
     DISABLED = 'disabled',
 }
 
-export const NODE_COMPONENT_NAME_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+/**
+ * The components a node may report. The set is closed: any other name is
+ * rejected, so a new component needs a Hub release before a node reports it.
+ */
+export enum NodeComponentName {
+    API = 'api',
+    UI = 'ui',
+    POD_ORCHESTRATOR = 'podOrchestrator',
+    STORAGE = 'storage',
+    MESSENGER = 'messenger',
+    KONG = 'kong',
+    IDP = 'idp',
+    VICTORIA_LOGS = 'victoriaLogs',
+}
 
 /** The integer columns are 32-bit signed `int`: a larger value would fail the insert. */
 export const NODE_COMPONENT_INTEGER_MAX = 2147483647;
 
-/** The most components one status snapshot may carry. */
+/** The most components one status snapshot may carry; bounds the work before the uniqueness check. */
 export const NODE_COMPONENTS_REPORT_MAX = 64;

@@ -99,7 +99,7 @@ describe('node status reporting', () => {
         const response = await request('PUT', `/nodes/${node.id}/status`, nodeToken, {
             version: '1.1.0',
             components: [{
-                name: 'hub-adapter', 
+                name: 'api', 
                 status: 'ok', 
                 version: '0.3.0', 
             }],
@@ -113,7 +113,7 @@ describe('node status reporting', () => {
         expect(body.data).toHaveLength(1);
         expect(body.data[0]).toMatchObject({
             nodeId: node.id,
-            name: 'hub-adapter',
+            name: 'api',
             status: 'ok',
             version: '0.3.0',
         });
@@ -191,8 +191,14 @@ describe('node status reporting', () => {
         expect(response.status).toBe(400);
     });
 
+    it('rejects a component name outside the known set', async () => {
+        const response = await request('PUT', `/nodes/${node.id}/components/unknown/status`, nodeToken, { status: 'ok' });
+
+        expect(response.status).toBe(400);
+    });
+
     it('rejects an invalid body', async () => {
-        const response = await request('PUT', `/nodes/${node.id}/status`, nodeToken, { components: [{ name: 'x', status: 'unknown' }] });
+        const response = await request('PUT', `/nodes/${node.id}/status`, nodeToken, { components: [{ name: 'storage', status: 'unknown' }] });
 
         expect(response.status).toBe(400);
     });

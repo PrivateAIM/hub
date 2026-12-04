@@ -7,12 +7,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { isValidupError } from 'validup';
-import { NodeComponentReportValidator, NodeComponentsReportValidator } from '../../src';
+import { NodeComponentName, NodeComponentReportValidator, NodeComponentsReportValidator } from '../../src';
 
 describe('NodeComponentsReportValidator', () => {
     const validator = new NodeComponentsReportValidator();
     const component = {
-        name: 'pod-orchestrator',
+        name: 'podOrchestrator' as const,
         status: 'ok' as const,
         version: '0.2.2',
         latency: 12.4,
@@ -44,8 +44,8 @@ describe('NodeComponentsReportValidator', () => {
         await expect(validator.run(input)).resolves.toEqual(input);
     });
 
-    it('accepts 64 components', async () => {
-        const input = { components: Array.from({ length: 64 }, (_, i) => ({ name: `c${i}`, status: 'ok' as const })) };
+    it('accepts every known component', async () => {
+        const input = { components: Object.values(NodeComponentName).map((name) => ({ name, status: 'ok' as const })) };
 
         await expect(validator.run(input)).resolves.toEqual(input);
     });
@@ -59,7 +59,7 @@ describe('NodeComponentsReportValidator', () => {
     it('preserves null values', async () => {
         const input = {
             components: [{
-                name: 'a', 
+                name: 'storage' as const, 
                 status: 'ok' as const, 
                 version: null, 
                 message: null, 
@@ -77,6 +77,8 @@ describe('NodeComponentsReportValidator', () => {
         { components: [] },
         { components: [component, component] },
         { components: [{ ...component, name: 'Pod Orch' }] },
+        { components: [{ ...component, name: 'pod-orchestrator' }] },
+        { components: [{ ...component, name: 'unknown' }] },
         { components: [{ ...component, status: 'down' }] },
         {
             components: [{
@@ -109,7 +111,7 @@ describe('NodeComponentReportValidator', () => {
 
     it('accepts a full report', async () => {
         const input = {
-            name: 'storage',
+            name: 'storage' as const,
             status: 'ok' as const,
             version: '0.5.1',
             uptime: 4200,
@@ -123,7 +125,7 @@ describe('NodeComponentReportValidator', () => {
 
     it('accepts uptime at the 32-bit maximum', async () => {
         const input = {
-            name: 'storage', 
+            name: 'storage' as const, 
             status: 'ok' as const, 
             uptime: 2147483647, 
         };
@@ -135,6 +137,8 @@ describe('NodeComponentReportValidator', () => {
         { status: 'ok' },
         { name: 'storage' },
         { name: 'Bad Name', status: 'ok' },
+        { name: 'message_broker', status: 'ok' },
+        { name: 'hubAdapter', status: 'ok' },
         {
             name: 'storage', 
             status: 'ok', 

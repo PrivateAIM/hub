@@ -72,7 +72,7 @@ async function setup(overrides: Partial<Node> = {}, startedAt: Date = new Date(0
 
 const snapshot = {
     version: '1.2.3',
-    components: [{ name: 'storage', status: 'ok' }, { name: 'broker', status: 'ok' }],
+    components: [{ name: 'storage', status: 'ok' }, { name: 'messenger', status: 'ok' }],
 };
 
 describe('NodeStatusService', () => {
@@ -171,9 +171,9 @@ describe('NodeStatusService', () => {
         await service.reportComponentStatus(node.id, 'storage', { status: 'ok' }, actor);
         expect(nodeComponentRepository.getAll()).toHaveLength(1);
 
-        await service.reportStatus(node.id, { components: [{ name: 'broker', status: 'ok' }] }, actor);
+        await service.reportStatus(node.id, { components: [{ name: 'messenger', status: 'ok' }] }, actor);
 
-        expect(nodeComponentRepository.getAll().map((row) => row.name)).toEqual(['broker']);
+        expect(nodeComponentRepository.getAll().map((row) => row.name)).toEqual(['messenger']);
     });
 
     it('accepts probe fields on a component report and stores them', async () => {
@@ -317,7 +317,7 @@ describe('NodeStatusService', () => {
         };
         const second = {
             version: '2',
-            components: [{ name: 'broker', status: 'ok' }, { name: 'po', status: 'ok' }],
+            components: [{ name: 'messenger', status: 'ok' }, { name: 'podOrchestrator', status: 'ok' }],
         };
 
         // The second report runs entirely after the first one's component
@@ -331,7 +331,7 @@ describe('NodeStatusService', () => {
         await service.reportStatus(node.id, first, actor);
 
         expect((await nodeRepository.findOneById(node.id))?.version).toBe('2');
-        expect(nodeComponentRepository.getAll().map((row) => row.name).sort()).toEqual(['broker', 'po']);
+        expect(nodeComponentRepository.getAll().map((row) => row.name).sort()).toEqual(['messenger', 'podOrchestrator']);
     });
 
     it('serializes a report started while another holds the node lock', async () => {
@@ -349,7 +349,7 @@ describe('NodeStatusService', () => {
         };
         const second = {
             version: '2',
-            components: [{ name: 'broker', status: 'ok' }],
+            components: [{ name: 'messenger', status: 'ok' }],
         };
 
         let pending: Promise<unknown> | undefined;
@@ -370,7 +370,7 @@ describe('NodeStatusService', () => {
         await pending;
 
         expect((await nodeRepository.findOneById(node.id))?.version).toBe('2');
-        expect(nodeComponentRepository.getAll().map((row) => row.name)).toEqual(['broker']);
+        expect(nodeComponentRepository.getAll().map((row) => row.name)).toEqual(['messenger']);
         // one save per report: online + version 1, then version 2
         expect(nodeRepository.saves).toBe(2);
     });

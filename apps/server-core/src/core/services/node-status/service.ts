@@ -77,7 +77,7 @@ export class NodeStatusService implements INodeStatusService {
         actor: ActorContext,
     ): Promise<NodeComponent> {
         // The name comes from the path and is validated with the body.
-        const input = isObject(data) ? { ...data, name } : { name };
+        const input: unknown = isObject(data) ? { ...data, name } : { name };
         const report = await new NodeComponentReportValidator().run(input);
         const node = await this.getWritableNode(nodeId, actor);
 
