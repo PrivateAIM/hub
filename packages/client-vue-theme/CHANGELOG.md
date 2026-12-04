@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-04)
+
+
+### Features
+
+* adopt docken, routup, rapiq, vuecs and hapic upstream features ([#2092](https://github.com/PrivateAIM/hub/issues/2092)) ([308a8f7](https://github.com/PrivateAIM/hub/commit/308a8f779a9b16bff7e9823f5800667ae457b9b1))
+* **client-vue:** share one log view with filters, columns and entry details ([#2096](https://github.com/PrivateAIM/hub/issues/2096)) ([8fd49aa](https://github.com/PrivateAIM/hub/commit/8fd49aa0044ba93821af15a9f34dd4df96e34c87))
+* **client-vue:** show only time and level log columns by default, add channel column ([242c7af](https://github.com/PrivateAIM/hub/commit/242c7af807984c43a3dba3cb963bcfa0f7a03dbe))
+
+
+### Bug Fixes
+
+* **client-vue-theme:** align a log line's level label with its message ([f117e76](https://github.com/PrivateAIM/hub/commit/f117e76f6e3a5d837660872e60658c507295bd11))
+* **client-vue-theme:** narrow the log level column to the common levels ([78cbfdc](https://github.com/PrivateAIM/hub/commit/78cbfdccadc009e34986c7dba3819bc75ee98e58))
+* **client-vue-theme:** start every log message at the same column ([0ee8431](https://github.com/PrivateAIM/hub/commit/0ee84311acd07043a7b654bddfcb57d9e0a6ee8d))
+* **client-vue:** keep the layout of multi-line log messages ([#2093](https://github.com/PrivateAIM/hub/issues/2093)) ([a3c2b09](https://github.com/PrivateAIM/hub/commit/a3c2b09c6d89c5ee4d734fde104a1c3eb6b5f8e5))
+* **client-vue:** render every log message in one monospace face at full size ([44dc535](https://github.com/PrivateAIM/hub/commit/44dc5356200879f7abe7a9429f4271b1d0b62937))
+
 ## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-03)
 
 

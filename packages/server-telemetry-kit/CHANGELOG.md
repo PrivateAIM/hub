@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** bump the minorandpatch group across 1 directory with 20 updates ([#2097](https://github.com/PrivateAIM/hub/issues/2097)) ([53c6333](https://github.com/PrivateAIM/hub/commit/53c6333e893564d1bc3c8387699c574962dabfb3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/server-kit bumped from ^0.21.2 to ^0.21.3
+    * @privateaim/telemetry-kit bumped from ^0.21.1 to ^0.21.2
+  * peerDependencies
+    * @privateaim/kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/server-kit bumped from ^0.21.2 to ^0.21.3
+    * @privateaim/telemetry-kit bumped from ^0.21.1 to ^0.21.2
+
 ## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-03)
 
 

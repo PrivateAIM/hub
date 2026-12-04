@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.22.0](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.22.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core-kit:** NODE_COMPONENT_NAME_PATTERN is removed. A component name outside NodeComponentName, including kebab-case or snake_case spellings such as message-broker, is rejected with 400.
+
+### Features
+
+* **client-vue:** show only time and level log columns by default, add channel column ([242c7af](https://github.com/PrivateAIM/hub/commit/242c7af807984c43a3dba3cb963bcfa0f7a03dbe))
+* **client-vue:** show outgoing and incoming projects as tables with node avatars ([#2103](https://github.com/PrivateAIM/hub/issues/2103)) ([8b6aebd](https://github.com/PrivateAIM/hub/commit/8b6aebd8ea27765bd428644068fb0a31a2bd4314))
+* **client-vue:** sort the project tables by their column headers ([#2104](https://github.com/PrivateAIM/hub/issues/2104)) ([ebbb4d4](https://github.com/PrivateAIM/hub/commit/ebbb4d4c29c06330e754f22b308811b64d5211e7))
+* **core-kit:** restrict node component names to a fixed set ([#2106](https://github.com/PrivateAIM/hub/issues/2106)) ([db8bcee](https://github.com/PrivateAIM/hub/commit/db8bceef9f33b399bb5bc793b3c9ca517ce6c2fa))
+
+
+### Bug Fixes
+
+* **client-vue:** keep the active search when a project table changes its sort ([#2105](https://github.com/PrivateAIM/hub/issues/2105)) ([f9844b2](https://github.com/PrivateAIM/hub/commit/f9844b244170e57fb68441d67b68c2694a01a6e3))
+
 ## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-03)
 
 

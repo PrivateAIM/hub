@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.22.0](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.22.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core-kit:** NODE_COMPONENT_NAME_PATTERN is removed. A component name outside NodeComponentName, including kebab-case or snake_case spellings such as message-broker, is rejected with 400.
+
+### Features
+
+* **core-kit:** restrict node component names to a fixed set ([#2106](https://github.com/PrivateAIM/hub/issues/2106)) ([db8bcee](https://github.com/PrivateAIM/hub/commit/db8bceef9f33b399bb5bc793b3c9ca517ce6c2fa))
+
 ## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-03)
 
 
