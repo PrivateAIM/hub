@@ -144,6 +144,11 @@ export type ListProps<T extends Record<string, any>> = {
 export type List<T extends Record<string, any>> = {
     render() : VNodeChild;
     load: ListLoadFn<ListMeta<T>>,
+    /**
+     * Load again with the caller filters (a search) of the last load,
+     * e.g. after the `query` prop changed; `input.filters` replaces them.
+     */
+    reload: ListLoadFn<ListMeta<T>>,
     handleCreated(item: T) : void;
     handleDeleted(item: T) : void;
     handleUpdated(item: T) : void;
