@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.21.3](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.21.3) (2026-12-04)
+
+
+### Features
+
+* **client-vue:** show outgoing and incoming projects as tables with node avatars ([#2103](https://github.com/PrivateAIM/hub/issues/2103)) ([8b6aebd](https://github.com/PrivateAIM/hub/commit/8b6aebd8ea27765bd428644068fb0a31a2bd4314))
+* **client-vue:** sort the project tables by their column headers ([#2104](https://github.com/PrivateAIM/hub/issues/2104)) ([ebbb4d4](https://github.com/PrivateAIM/hub/commit/ebbb4d4c29c06330e754f22b308811b64d5211e7))
+
+
+### Bug Fixes
+
+* **client-vue:** keep the active search when a project table changes its sort ([#2105](https://github.com/PrivateAIM/hub/issues/2105)) ([f9844b2](https://github.com/PrivateAIM/hub/commit/f9844b244170e57fb68441d67b68c2694a01a6e3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/client-vue bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/client-vue-theme bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/core-kit bumped from ^0.21.1 to ^0.22.0
+    * @privateaim/kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/storage-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/telemetry-kit bumped from ^0.21.1 to ^0.21.2
+
 ## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-03)
 
 

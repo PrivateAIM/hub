@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.21.3](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.21.3) (2026-12-04)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/server-db-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/server-http-kit bumped from ^0.21.2 to ^0.21.3
+    * @privateaim/server-kit bumped from ^0.21.2 to ^0.21.3
+    * @privateaim/server-storage-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/server-telemetry-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/storage-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/telemetry-kit bumped from ^0.21.1 to ^0.21.2
+  * devDependencies
+    * @privateaim/server-test-kit bumped from ^0.21.1 to ^0.21.2
+
 ## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-03)
 
 

@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-04)
+
+
+### Features
+
+* adopt docken, routup, rapiq, vuecs and hapic upstream features ([#2092](https://github.com/PrivateAIM/hub/issues/2092)) ([308a8f7](https://github.com/PrivateAIM/hub/commit/308a8f779a9b16bff7e9823f5800667ae457b9b1))
+* **client-vue:** share one log view with filters, columns and entry details ([#2096](https://github.com/PrivateAIM/hub/issues/2096)) ([8fd49aa](https://github.com/PrivateAIM/hub/commit/8fd49aa0044ba93821af15a9f34dd4df96e34c87))
+* **client-vue:** show only time and level log columns by default, add channel column ([242c7af](https://github.com/PrivateAIM/hub/commit/242c7af807984c43a3dba3cb963bcfa0f7a03dbe))
+* **client-vue:** show outgoing and incoming projects as tables with node avatars ([#2103](https://github.com/PrivateAIM/hub/issues/2103)) ([8b6aebd](https://github.com/PrivateAIM/hub/commit/8b6aebd8ea27765bd428644068fb0a31a2bd4314))
+* **client-vue:** sort the project tables by their column headers ([#2104](https://github.com/PrivateAIM/hub/issues/2104)) ([ebbb4d4](https://github.com/PrivateAIM/hub/commit/ebbb4d4c29c06330e754f22b308811b64d5211e7))
+
+
+### Bug Fixes
+
+* **client-vue:** keep the active search when a project table changes its sort ([#2105](https://github.com/PrivateAIM/hub/issues/2105)) ([f9844b2](https://github.com/PrivateAIM/hub/commit/f9844b244170e57fb68441d67b68c2694a01a6e3))
+* **client-vue:** keep the layout of multi-line log messages ([#2093](https://github.com/PrivateAIM/hub/issues/2093)) ([a3c2b09](https://github.com/PrivateAIM/hub/commit/a3c2b09c6d89c5ee4d734fde104a1c3eb6b5f8e5))
+* **client-vue:** render every log message in one monospace face at full size ([44dc535](https://github.com/PrivateAIM/hub/commit/44dc5356200879f7abe7a9429f4271b1d0b62937))
+* **deps:** bump the minorandpatch group across 1 directory with 20 updates ([#2097](https://github.com/PrivateAIM/hub/issues/2097)) ([53c6333](https://github.com/PrivateAIM/hub/commit/53c6333e893564d1bc3c8387699c574962dabfb3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.21.1 to ^0.22.0
+    * @privateaim/core-kit bumped from ^0.21.1 to ^0.22.0
+    * @privateaim/core-realtime-kit bumped from ^0.20.1 to ^0.20.0
+    * @privateaim/kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/storage-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/telemetry-kit bumped from ^0.21.1 to ^0.21.2
+  * peerDependencies
+    * @privateaim/core-http-kit bumped from ^0.21.1 to ^0.22.0
+    * @privateaim/core-kit bumped from ^0.21.1 to ^0.22.0
+    * @privateaim/kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/storage-kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/telemetry-kit bumped from ^0.21.1 to ^0.21.2
+
 ## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-03)
 
 

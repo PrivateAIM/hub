@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.22.0](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.22.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core-kit:** NODE_COMPONENT_NAME_PATTERN is removed. A component name outside NodeComponentName, including kebab-case or snake_case spellings such as message-broker, is rejected with 400.
+
+### Features
+
+* adopt docken, routup, rapiq, vuecs and hapic upstream features ([#2092](https://github.com/PrivateAIM/hub/issues/2092)) ([308a8f7](https://github.com/PrivateAIM/hub/commit/308a8f779a9b16bff7e9823f5800667ae457b9b1))
+* **core-kit:** restrict node component names to a fixed set ([#2106](https://github.com/PrivateAIM/hub/issues/2106)) ([db8bcee](https://github.com/PrivateAIM/hub/commit/db8bceef9f33b399bb5bc793b3c9ca517ce6c2fa))
+
+
+### Bug Fixes
+
+* **deps:** bump the minorandpatch group across 1 directory with 20 updates ([#2097](https://github.com/PrivateAIM/hub/issues/2097)) ([53c6333](https://github.com/PrivateAIM/hub/commit/53c6333e893564d1bc3c8387699c574962dabfb3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-kit bumped from ^0.21.1 to ^0.22.0
+    * @privateaim/kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/telemetry-kit bumped from ^0.21.1 to ^0.21.2
+  * peerDependencies
+    * @privateaim/core-kit bumped from ^0.21.1 to ^0.22.0
+    * @privateaim/kit bumped from ^0.21.1 to ^0.21.2
+    * @privateaim/telemetry-kit bumped from ^0.21.1 to ^0.21.2
+
 ## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-03)
 
 
