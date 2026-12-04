@@ -13,4 +13,14 @@ export enum LogColumn {
     TIME = 'time',
     LEVEL = 'level',
     SERVICE = 'service',
+    CHANNEL = 'channel',
 }
+
+/**
+ * The columns shown until a viewer picks their own: service and channel
+ * are opt-in.
+ */
+export const DEFAULT_LOG_COLUMNS: readonly LogColumn[] = [
+    LogColumn.TIME,
+    LogColumn.LEVEL,
+];

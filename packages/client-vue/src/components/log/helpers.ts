@@ -12,11 +12,12 @@ const COLUMN_WIDTHS: Record<LogColumn, string> = {
     [LogColumn.TIME]: '16ch',
     [LogColumn.LEVEL]: '7ch',
     [LogColumn.SERVICE]: '18ch',
+    [LogColumn.CHANNEL]: '11ch',
 };
 
 /**
  * The grid tracks of a log row for the columns shown, in the fixed order
- * number, time, level, service, message.
+ * number, time, level, service, channel, message.
  */
 export function buildLogGridTemplate(columns: LogColumn[]): string {
     const tracks = ['2.5rem'];

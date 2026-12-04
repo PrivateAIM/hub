@@ -27,13 +27,14 @@ function createLog(message: string, level: `${LogLevel}` = LogLevel.ERROR, servi
 }
 
 describe('FLog', () => {
-    it('should render the time, level, service and message columns', () => {
+    it('should render the time, level and message columns by default', () => {
         const { wrapper } = mountClientVueComponent(FLog, { entity: createLog('Building image', LogLevel.INFORMATIONAL), index: 2 });
 
         expect(wrapper.find('.log-row-number').text()).toBe('3');
         expect(wrapper.find('.log-row-time').attributes('datetime')).toBe('2026-12-01T14:02:11.000Z');
         expect(wrapper.find('.log-row-level').text()).toBe('info');
-        expect(wrapper.find('.log-row-service').text()).toBe('server-core-worker');
+        expect(wrapper.find('.log-row-service').exists()).toBe(false);
+        expect(wrapper.find('.log-row-channel').exists()).toBe(false);
         expect(wrapper.find('.log-row-summary').text()).toBe('Building image');
         expect(wrapper.find('.log-row-output').exists()).toBe(false);
         expect(wrapper.attributes('data-level')).toBe('info');
@@ -66,6 +67,17 @@ describe('FLog columns', () => {
         expect(wrapper.find('.log-row-service').exists()).toBe(false);
         expect(wrapper.find('.log-row-level').exists()).toBe(true);
         expect(wrapper.attributes('style')).toContain('grid-template-columns: 2.5rem 7ch minmax(0, 1fr)');
+    });
+
+    it('should render the service and channel columns when asked for', () => {
+        const { wrapper } = mountClientVueComponent(FLog, {
+            entity: createLog('Building image', LogLevel.INFORMATIONAL),
+            columns: [LogColumn.SERVICE, LogColumn.CHANNEL],
+        });
+
+        expect(wrapper.find('.log-row-service').text()).toBe('server-core-worker');
+        expect(wrapper.find('.log-row-channel').text()).toBe(LogChannel.SYSTEM);
+        expect(wrapper.attributes('style')).toContain('grid-template-columns: 2.5rem 18ch 11ch minmax(0, 1fr)');
     });
 
     it('should keep the column order whatever order they are given in', () => {

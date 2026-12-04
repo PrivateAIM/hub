@@ -23,7 +23,7 @@ import {
     onMounted,
     ref,
 } from 'vue';
-import { LogColumn } from './constants';
+import { DEFAULT_LOG_COLUMNS, LogColumn } from './constants';
 import FLog from './FLog';
 import FLogDetails from './FLogDetails.vue';
 import FLogsRefresh from './FLogsRefresh.vue';
@@ -44,6 +44,7 @@ const COLUMN_LABELS: Record<LogColumn, string> = {
     [LogColumn.TIME]: 'Time',
     [LogColumn.LEVEL]: 'Level',
     [LogColumn.SERVICE]: 'Service',
+    [LogColumn.CHANNEL]: 'Channel',
 };
 
 const COLUMNS_STORAGE_KEY = 'privateaim.logs.columns';
@@ -152,7 +153,7 @@ export default defineComponent({
         };
 
         // Read after mount, so a server render and the hydrating client agree.
-        const columns = ref<LogColumn[]>(Object.values(LogColumn));
+        const columns = ref<LogColumn[]>([...DEFAULT_LOG_COLUMNS]);
         const template = computed(() => buildLogGridTemplate(columns.value));
         const columnOptions = computed(() => Object.values(LogColumn).map((column) => ({
             column,
@@ -303,6 +304,10 @@ export default defineComponent({
                         v-if="columns.includes(LogColumn.SERVICE)"
                         class="log-row-service"
                     >service</span>
+                    <span
+                        v-if="columns.includes(LogColumn.CHANNEL)"
+                        class="log-row-channel"
+                    >channel</span>
                     <span class="log-row-message">message</span>
                 </div>
                 <FLog

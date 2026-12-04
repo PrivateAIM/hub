@@ -12,7 +12,7 @@ import {
     toRef,
 } from 'vue';
 import type { PropType, VNode } from 'vue';
-import { LogColumn } from './constants';
+import { DEFAULT_LOG_COLUMNS, LogColumn } from './constants';
 import {
     buildLogGridTemplate,
     formatLogTime,
@@ -20,8 +20,8 @@ import {
 } from './helpers';
 
 /**
- * One log entry as a row of fixed columns (number, time, level, service,
- * message), so every message starts at the same column. A multi-line
+ * One log entry as a row of fixed columns (number, time, level, and
+ * optionally service and channel, then message), so every message starts at the same column. A multi-line
  * message shows its first line as the summary and the rest as
  * preformatted output below it. Clicking the row (or its number) emits
  * `open`, for a view of the whole entry.
@@ -38,7 +38,7 @@ export default defineComponent({
         },
         columns: {
             type: Array as PropType<LogColumn[]>,
-            default: () => Object.values(LogColumn),
+            default: () => [...DEFAULT_LOG_COLUMNS],
         },
     },
     emits: ['open'],
@@ -92,6 +92,10 @@ export default defineComponent({
 
             if (props.columns.includes(LogColumn.SERVICE)) {
                 cells.push(h('span', { class: 'log-row-service', title: entity.value.service }, [entity.value.service]));
+            }
+
+            if (props.columns.includes(LogColumn.CHANNEL)) {
+                cells.push(h('span', { class: 'log-row-channel', title: entity.value.channel }, [entity.value.channel]));
             }
 
             cells.push(h('div', { class: 'log-row-message' }, [

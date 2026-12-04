@@ -184,7 +184,8 @@
 }
 
 .log-row-time,
-.log-row-service {
+.log-row-service,
+.log-row-channel {
     overflow: hidden;
     color: var(--vc-color-fg-muted);
     text-overflow: ellipsis;
