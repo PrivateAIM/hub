@@ -12,3 +12,5 @@ export { default as FNodeRegistryProject } from './FNodeRegistryProject';
 export { default as FNodeClientCredentials } from './FNodeClientCredentials.vue';
 export { default as FNodeRegistryCredentials } from './FNodeRegistryCredentials.vue';
 export { default as FNodeRegistryConnection } from './FNodeRegistryConnection.vue';
+export { default as FNodeAvatar } from './FNodeAvatar.vue';
+export * from './types';

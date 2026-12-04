@@ -4,29 +4,42 @@
   - For the full copyright and license information,
   - view the LICENSE file that was distributed with this source code.
   -->
-<script>
+<script lang="ts">
 import { computed } from 'vue';
-import { injectStore, storeToRefs } from '@authup/client-web-kit';
+import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
+import type { Project } from '@privateaim/core-kit';
 import {
+    FDisplayName,
+    FEntityDelete,
     FPagination,
-    FProjectItem,
-    FProjectItemCardSkeleton,
+    FProjectNodeStack,
     FProjects,
     FSearch,
     FTitle,
 } from '@privateaim/client-vue';
 import { PermissionName } from '@privateaim/kit';
+import type { QueryBuildInput } from '@rapiq/core';
+import { VCButton } from '@vuecs/button';
+import { VCIcon } from '@vuecs/icon';
+import { VCLink } from '@vuecs/link';
+import type { TableColumn } from '@vuecs/table';
+import { VCTimeago } from '@vuecs/timeago';
 import { LayoutKey, LayoutNavigationID } from '~/config/layout';
 import { defineNuxtComponent, definePageMeta } from '#imports';
 
 export default defineNuxtComponent({
     components: {
+        FDisplayName,
+        FEntityDelete,
+        FProjectNodeStack,
+        FProjects,
         ListPagination: FPagination,
         ListSearch: FSearch,
         ListTitle: FTitle,
-        FProjects,
-        FProjectItem,
-        FProjectItemCardSkeleton,
+        VCButton,
+        VCIcon,
+        VCLink,
+        VCTimeago,
     },
     setup() {
         definePageMeta({
@@ -53,49 +66,124 @@ export default defineNuxtComponent({
         const store = injectStore();
         const { realmId } = storeToRefs(store);
 
-        const query = computed(() => ({
+        const canDelete = usePermissionCheck({ name: PermissionName.PROJECT_DELETE });
+
+        const query = computed<QueryBuildInput<Project, 3>>(() => ({
             filters: { realmId: realmId.value },
-            relations: { masterImage: true },
             sorts: { updatedAt: 'DESC' },
         }));
 
-        return { query };
+        const columns: TableColumn<Project>[] = [
+            {
+                key: 'name',
+                label: 'Name',
+                headerClass: 'text-left',
+                cellClass: 'text-left',
+            },
+            {
+                key: 'nodes',
+                label: 'Nodes',
+                headerClass: 'text-left',
+                cellClass: 'text-left',
+            },
+            {
+                key: 'analyses',
+                label: 'Analyses',
+                headerClass: 'text-right',
+                cellClass: 'text-right',
+            },
+            {
+                key: 'updatedAt',
+                label: 'Updated',
+                headerClass: 'text-right',
+                cellClass: 'text-right',
+            },
+            {
+                key: 'options',
+                label: '',
+                cellClass: 'text-right',
+            },
+        ];
+
+        return {
+            VCLink,
+            canDelete,
+            columns,
+            query,
+        };
     },
 });
 </script>
 <template>
-    <div>
-        <div class="m-t-10 entity-grid">
-            <FProjects
-                :query="query"
+    <FProjects :query="query">
+        <template #header="props">
+            <ListTitle />
+            <ListSearch
+                :load="props.load"
+                :meta="props.meta"
+            />
+        </template>
+        <template #footer="props">
+            <ListPagination
+                :load="props.load"
+                :meta="props.meta"
+            />
+        </template>
+        <template #body="props">
+            <VCTable
+                :data="props.data"
+                :columns="columns"
+                :busy="props.busy"
             >
-                <template #header="props">
-                    <ListTitle />
-                    <ListSearch
-                        :load="props.load"
-                        :meta="props.meta"
-                    />
+                <template #cell-name="{ row }">
+                    <VCLink
+                        :to="'/projects/' + row.id"
+                        class="flex min-w-0 items-baseline gap-2.5"
+                    >
+                        <span class="truncate font-bold">
+                            <FDisplayName
+                                :name="row.name"
+                                :display-name="row.displayName"
+                            />
+                        </span>
+                        <span class="truncate font-mono text-xs text-fg-muted">{{ row.name }}</span>
+                    </VCLink>
                 </template>
-                <template #loading>
-                    <FProjectItemCardSkeleton
-                        v-for="index in 4"
-                        :key="index"
-                    />
+                <template #cell-nodes="{ row }">
+                    <FProjectNodeStack :entity="row" />
                 </template>
-                <template #footer="props">
-                    <ListPagination
-                        :load="props.load"
-                        :meta="props.meta"
-                    />
+                <template #cell-analyses="{ row }">
+                    <span class="font-mono tabular-nums">{{ row.analyses }}</span>
                 </template>
-                <template #item="props">
-                    <FProjectItem
-                        :entity="props.data"
-                        @updated="props.updated"
-                        @deleted="props.deleted"
-                    />
+                <template #cell-updatedAt="{ row }">
+                    <span class="text-sm text-fg-muted">
+                        <VCTimeago :datetime="row.updatedAt" />
+                    </span>
                 </template>
-            </FProjects>
-        </div>
-    </div>
+                <template #cell-options="{ row }">
+                    <div class="flex items-center justify-end gap-1">
+                        <VCButton
+                            :as="VCLink"
+                            :to="'/projects/' + row.id"
+                            size="xs"
+                            color="neutral"
+                            aria-label="Open project"
+                        >
+                            <VCIcon name="fa6-solid:bars" />
+                        </VCButton>
+                        <FEntityDelete
+                            v-if="canDelete"
+                            :with-text="false"
+                            :entity-id="row.id"
+                            :entity-type="'project'"
+                            :disabled="row.analyses > 0"
+                            size="sm"
+                            @deleted="props.deleted"
+                        />
+                    </div>
+                </template>
+                <VCTableLoading />
+            </VCTable>
+        </template>
+    </FProjects>
 </template>
