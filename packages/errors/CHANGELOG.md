@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.21.3](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.21.3) (2026-12-05)
+
 ## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-04)
 
 ## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-03)
