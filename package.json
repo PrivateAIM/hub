@@ -35,6 +35,9 @@
         "unplugin-swc": "^2.0.0",
         "validup": "^2.0.2"
     },
+    "overrides": {
+        "ws": "^8.23.0"
+    },
     "scripts": {
         "commit": "npx git-cz",
         "build": "npx nx run-many -t build",
