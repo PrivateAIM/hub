@@ -196,6 +196,12 @@ describe('read permission on global catalogs', () => {
         ['/nodes?include=registryProject', [PermissionName.NODE_READ], 'registryProject', (row: Record<string, any>) => row.id],
         ['/nodes?fields=id,registryProject.name', [PermissionName.NODE_READ], 'registryProject', (row: Record<string, any>) => row.id],
         ['/project-nodes?include=node.registryProject', [], 'node.registryProject', (row: Record<string, any>) => row.nodeId],
+        [
+            '/nodes?fields=id,registryProject.registry.host',
+            [PermissionName.NODE_READ, PermissionName.REGISTRY_READ],
+            'registryProject.registry',
+            (row: Record<string, any>) => row.id,
+        ],
     ])('GET %s narrows joined registry projects to the caller\'s reach', async (path, basePermissions, relation, nodeIdOf) => {
         const own = await read(path, await createRestrictedAccessToken([...basePermissions, PermissionName.REGISTRY_PROJECT_READ]));
         const ownJoined = (id: string) => own.rows.filter((row) => nodeIdOf(row) === id).map((row) => isJoined(row, relation));

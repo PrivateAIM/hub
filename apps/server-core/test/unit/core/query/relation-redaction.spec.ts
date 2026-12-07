@@ -102,6 +102,40 @@ describe('redactUnreachedRelations', () => {
         expect(rows[0]!.registryProject).toEqual({ name: 'own' });
     });
 
+    // A dotted field through the registry project selects that project's
+    // default columns (rapiq), its realm included, so an own-realm project
+    // passed through survives the check and a foreign one does not.
+    it('narrows a registry project a dotted field passes through', async () => {
+        const actor = createScopedActor({ realmId: 'realm-1', realmScope: 'own' });
+        const query = await decodeQuery({ fields: 'registryProject.registry.host' }, { schema: nodeSchema, actor });
+
+        expect(query.fields.value.map((f) => f.name)).toContain('registryProject.realmId');
+
+        const rows = await redactUnreachedRelations([
+            {
+                id: 'n-own',
+                registryProject: {
+                    id: 'rp-own', 
+                    realmId: 'realm-1', 
+                    name: 'own', 
+                    registry: { host: 'own.example' },
+                },
+            },
+            {
+                id: 'n-foreign',
+                registryProject: {
+                    id: 'rp-foreign', 
+                    realmId: 'realm-2', 
+                    name: 'foreign', 
+                    registry: { host: 'foreign.example' },
+                },
+            },
+        ], query, nodeSchema, actor);
+
+        expect(rows[0]!.registryProject).toMatchObject({ registry: { host: 'own.example' } });
+        expect(rows[1]).not.toHaveProperty('registryProject');
+    });
+
     it('treats a joined row without its realm column as unreached', async () => {
         const actor = createScopedActor({ realmId: 'realm-1', realmScope: 'own' });
         const query = await decodeQuery({ include: 'registryProject' }, { schema: nodeSchema, actor });
