@@ -53,4 +53,4 @@ An analysis goes through:
 
 ## Analysis Buckets
 
-Each analysis can have associated storage buckets for input data, code, and results. Buckets are managed by the [Storage service](/reference/storage/) and provisioned automatically during the configuration phase. Once every node has finished (executed, failed or stopped), the intermediate (`TEMP`) bucket is emptied: its files are removed, the bucket itself is kept for re-runs.
+Each analysis can have associated storage buckets for input data, code, and results. Buckets are managed by the [Storage service](/reference/storage/) and provisioned automatically during the configuration phase. Once every node has finished (executed, failed or stopped), the intermediate (`TEMP`) bucket is emptied: its files are removed, the bucket itself is kept for re-runs. After `ANALYSIS_TEMP_SWEEP_DAYS` days without any node update, TEMP is cleared as well and unfinished nodes are set to `stopped`, so the analysis can no longer be resumed.

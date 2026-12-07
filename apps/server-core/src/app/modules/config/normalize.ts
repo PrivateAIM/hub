@@ -33,5 +33,8 @@ export async function normalizeConfig(input: Partial<Config>): Promise<Config> {
 
         skipProjectApproval: validated.skipProjectApproval ?? false,
         skipAnalysisApproval: validated.skipAnalysisApproval ?? false,
+
+        analysisTempSweepDays: validated.analysisTempSweepDays ?? ConfigDefaults.ANALYSIS_TEMP_SWEEP_DAYS,
+        analysisTempSweepSchedule: validated.analysisTempSweepSchedule ?? ConfigDefaults.ANALYSIS_TEMP_SWEEP_SCHEDULE,
     };
 }

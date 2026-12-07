@@ -60,7 +60,8 @@ of running unlocked):
 - server-core's Harbor setup (find-then-insert on the `default` registry):
   `HARBOR_SETUP_DATABASE_LOCK` (`app/modules/harbor/constants.ts`);
 - server-core's node-client sync and registry migration/cleanup
-  (`server-core:registry-migration:<registryId>`).
+  (`server-core:registry-migration:<registryId>`);
+- server-core's analysis TEMP sweep (`server-core:analysis-temp-sweep`).
 
 The helper checks for `better-sqlite3` **before** creating a query runner: that driver
 shares ONE runner, so releasing it would pull it from under other users. Do not

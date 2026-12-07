@@ -40,6 +40,8 @@ docker run -e ... ghcr.io/privateaim/hub core cli start
 | `MASTER_IMAGES_BRANCH` | `master` | GitHub branch |
 | `SKIP_PROJECT_APPROVAL` | `false` | Skip project approval workflow |
 | `SKIP_ANALYSIS_APPROVAL` | `false` | Skip analysis approval workflow |
+| `ANALYSIS_TEMP_SWEEP_DAYS` | `7` | Days an analysis may sit idle before its TEMP bucket is cleared (0 to 3650; `0` turns the sweep off; needs RabbitMQ). For a distributed, unfinished analysis the unfinished nodes are also set to `stopped`, so the analysis can no longer be resumed; a finished analysis only has TEMP cleared |
+| `ANALYSIS_TEMP_SWEEP_SCHEDULE` | `0 2 * * *` | Cron expression of the TEMP bucket sweep |
 
 `REDIS_CONNECTION_STRING=true` means `redis://127.0.0.1` and `RABBITMQ_CONNECTION_STRING=true` means `amqp://root:start123@127.0.0.1`.
 

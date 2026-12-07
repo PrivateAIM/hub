@@ -2,7 +2,7 @@
 
 All Hub services are configured via environment variables, managed by `envix` through each service's `ConfigModule`.
 
-Integer variables (`PORT`, `SHUTDOWN_DELAY`, `EVENT_RETENTION_DAYS`, `DOCKER_OPERATION_TIMEOUT`, `DOCKER_DAEMON_WAIT_TIMEOUT`) take a plain decimal integer. A service refuses to start on any other value, such as `1.5` or `30s`, instead of truncating it; an empty value counts as unset.
+Integer variables (`PORT`, `SHUTDOWN_DELAY`, `ANALYSIS_TEMP_SWEEP_DAYS`, `EVENT_RETENTION_DAYS`, `DOCKER_OPERATION_TIMEOUT`, `DOCKER_DAEMON_WAIT_TIMEOUT`) take a plain decimal integer. A service refuses to start on any other value, such as `1.5` or `30s`, instead of truncating it; an empty value counts as unset.
 
 ## Common Variables
 
@@ -1056,6 +1056,8 @@ and not shared between replicas.
 | `TELEMETRY_URL` | No | server-telemetry URL, for the analysis log endpoints |
 | `MASTER_IMAGES_OWNER` / `MASTER_IMAGES_REPOSITORY` / `MASTER_IMAGES_BRANCH` | No | GitHub source of the master images (defaults `PrivateAim`, `master-images`, `master`) |
 | `SKIP_PROJECT_APPROVAL` / `SKIP_ANALYSIS_APPROVAL` | No | Approve projects or analyses without an administrator (default `false`; for development) |
+
+The first TEMP bucket sweep after rollout (`ANALYSIS_TEMP_SWEEP_DAYS`, default `7`) acts on every older idle analysis at once: it clears their TEMP buckets and stops their unfinished nodes. To opt out or stretch it, set `ANALYSIS_TEMP_SWEEP_DAYS=0` or a larger value before rolling out.
 
 ## Worker Variables (server-core-worker)
 

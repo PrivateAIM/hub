@@ -1,0 +1,34 @@
+/*
+ * Copyright (c) 2026.
+ * Author Peter Placzek (tada5hi)
+ * For the full copyright and license information,
+ * view the LICENSE file that was distributed with this source code.
+ */
+
+import type { Logger } from '@privateaim/server-kit';
+import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from '../../entities/analysis-node/types.ts';
+import type { IAnalysisRepository } from '../../entities/analysis/types.ts';
+import type { IAnalysisStorageManager } from '../analysis-storage-manager/types.ts';
+
+export type AnalysisTempSweeperContext = {
+    analysisNodeRepository: IAnalysisNodeRepository;
+    analysisRepository: Pick<IAnalysisRepository, 'findOneById'>;
+    storageManager: Pick<IAnalysisStorageManager, 'clear'>;
+    recalculator: Pick<IAnalysisNodeMetadataRecalculator, 'recalc'>;
+    /** Whole days; > 0. */
+    thresholdDays: number;
+    logger?: Logger;
+};
+
+export type AnalysisTempSweepResult = {
+    /** TEMP cleared; every node was already idle, or the analysis had finished. */
+    cleared: string[];
+    /** TEMP cleared and the unfinished nodes set to stopped. */
+    stopped: string[];
+    /** Clear, save or recalc threw; nothing further done for that analysis. */
+    failed: string[];
+};
+
+export interface IAnalysisTempSweeper {
+    sweep(now?: Date): Promise<AnalysisTempSweepResult>;
+}

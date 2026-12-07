@@ -12,12 +12,14 @@ import {
     DomainType,
     NodeType,
 } from '@privateaim/core-kit';
-import { EnvironmentName, ProcessStatus, getMinProcessStatus } from '@privateaim/kit';
+import type { ProcessStatus } from '@privateaim/kit';
+import { EnvironmentName, getMinProcessStatus } from '@privateaim/kit';
 import type { Logger } from '@privateaim/server-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
 import type { IAnalysisStorageManager } from '../../services/analysis-storage-manager/types.ts';
 import type { IAnalysisRepository } from '../analysis/types.ts';
 import { AnalysisRecalcQueue, saveAnalysisPatch } from '../utils.ts';
+import { ANALYSIS_NODE_IDLE_EXECUTION_STATUSES } from './constants.ts';
 import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from './types.ts';
 
 type AnalysisNodeMetadataRecalculatorConfig = {
@@ -32,12 +34,6 @@ type AnalysisNodeMetadataRecalculatorContext = {
     storageManager?: IAnalysisStorageManager;
     logger?: Logger;
 };
-
-const IDLE_EXECUTION_STATUSES: (`${ProcessStatus}` | null)[] = [
-    ProcessStatus.EXECUTED,
-    ProcessStatus.FAILED,
-    ProcessStatus.STOPPED,
-];
 
 export class AnalysisNodeMetadataRecalculator implements IAnalysisNodeMetadataRecalculator {
     protected analysisRepository: IAnalysisRepository;
@@ -118,7 +114,7 @@ export class AnalysisNodeMetadataRecalculator implements IAnalysisNodeMetadataRe
         // Every node idle (none pending, none running) -> intermediate files are no longer needed.
         // Deliberately not getMinProcessStatus(): it skips null and short-circuits on FAILED.
         const allIdle = executionStatuses.length > 0 &&
-            executionStatuses.every((status) => IDLE_EXECUTION_STATUSES.includes(status));
+            executionStatuses.every((status) => ANALYSIS_NODE_IDLE_EXECUTION_STATUSES.includes(status));
 
         if (this.storageManager && allIdle) {
             // ponytail: one bus message per idle recalc (clear is idempotent);
