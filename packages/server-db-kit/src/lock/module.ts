@@ -11,6 +11,7 @@ import type { DataSourceLockOptions } from './types.ts';
 
 export const DATA_SOURCE_LOCK_TIMEOUT = 60_000;
 
+// Upstream: tada5hi/typeorm-extension#1533 (local copy until withDatabaseLock accepts a DataSource)
 /**
  * Run `fn` while holding the named advisory lock, so that of several
  * replicas booting at once only one runs it at a time — the others wait,

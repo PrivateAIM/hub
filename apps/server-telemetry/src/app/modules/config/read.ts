@@ -5,35 +5,35 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { EnvironmentName, canonicalizeTrustProxy } from '@privateaim/server-kit';
-import { read, readInt } from 'envix';
+import { EnvironmentName, canonicalizeTrustProxy, readIntStrict } from '@privateaim/server-kit';
+import { read } from 'envix';
 import { ConfigDefaults, EnvironmentInputKey } from './constants.ts';
 import type { TrustProxy } from '@privateaim/server-kit';
 import type { Config } from './types.ts';
 
 export function readConfigFromEnv(): Partial<Config> {
     return {
-        env: read(EnvironmentInputKey.ENV, EnvironmentName.DEVELOPMENT) as `${EnvironmentName}`,
-        port: readInt(EnvironmentInputKey.PORT, ConfigDefaults.PORT),
-        publicURL: read(EnvironmentInputKey.PUBLIC_URL, ConfigDefaults.PUBLIC_URL),
+        env: read(EnvironmentInputKey.ENV, { default: EnvironmentName.DEVELOPMENT }) as `${EnvironmentName}`,
+        port: readIntStrict(EnvironmentInputKey.PORT, ConfigDefaults.PORT),
+        publicURL: read(EnvironmentInputKey.PUBLIC_URL, { default: ConfigDefaults.PUBLIC_URL }),
 
-        clientId: read(EnvironmentInputKey.CLIENT_ID, ConfigDefaults.CLIENT_ID),
-        clientSecret: read(EnvironmentInputKey.CLIENT_SECRET, ConfigDefaults.CLIENT_SECRET),
+        clientId: read(EnvironmentInputKey.CLIENT_ID, { default: ConfigDefaults.CLIENT_ID }),
+        clientSecret: read(EnvironmentInputKey.CLIENT_SECRET, { default: ConfigDefaults.CLIENT_SECRET }),
 
-        realm: read(EnvironmentInputKey.REALM, ConfigDefaults.REALM),
+        realm: read(EnvironmentInputKey.REALM, { default: ConfigDefaults.REALM }),
 
         rabbitMqConnectionString: read(EnvironmentInputKey.RABBITMQ_CONNECTION_STRING),
         redisConnectionString: read(EnvironmentInputKey.REDIS_CONNECTION_STRING),
         authupURL: read(EnvironmentInputKey.AUTHUP_URL),
 
         trustProxy: readTrustProxy(EnvironmentInputKey.TRUST_PROXY),
-        shutdownDelay: readInt(EnvironmentInputKey.SHUTDOWN_DELAY),
+        shutdownDelay: readIntStrict(EnvironmentInputKey.SHUTDOWN_DELAY),
 
         victoriaLogsURL: read(EnvironmentInputKey.VICTORIA_LOGS_URL),
         victoriaLogsIngestorURL: read(EnvironmentInputKey.VICTORIA_LOGS_INGESTOR_URL),
         victoriaLogsQuerierURL: read(EnvironmentInputKey.VICTORIA_LOGS_QUERIER_URL),
 
-        eventRetentionDays: readInt(EnvironmentInputKey.EVENT_RETENTION_DAYS, ConfigDefaults.EVENT_RETENTION_DAYS),
+        eventRetentionDays: readIntStrict(EnvironmentInputKey.EVENT_RETENTION_DAYS, ConfigDefaults.EVENT_RETENTION_DAYS),
     };
 }
 

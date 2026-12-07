@@ -187,7 +187,7 @@ HTTP module of its own.
 | `redis` | Redis module and connection helpers |
 | `cache` | `TaggedCacheModule`, `TaggedCacheInjectionKey`, `TAGGED_CACHE_MODULE_NAME`, `TAGGED_CACHE_TTL`, `TAGGED_CACHE_ERROR_LOG_INTERVAL`, `createTaggedCache()`, `throttle()` — the tag-invalidated read cache |
 | `authup` | `AuthupClient`, `AuthupClientModule`, `AuthupHookModule`, the client and user token creators, `createAuthupPermissionEvaluator`; `exchangeAuthupToken` (RFC 8693 token exchange as the Hub client) |
-| `config` | `BaseServerConfig` type, `ConfigInjectionKey`, `CONFIG_MODULE_NAME`, `canonicalizeTrustProxy()`; each service reads its own configuration |
+| `config` | `BaseServerConfig` type, `ConfigInjectionKey`, `CONFIG_MODULE_NAME`, `canonicalizeTrustProxy()`, `readIntStrict()` (strict integer env read); each service reads its own configuration |
 | `core/query` | `describeQuerySchema()`, `RECORD_QUERY_PARAMETERS` — rapiq schema description for `meta.schema`; `collectRootFilterValues()` — flattens an `and`-of-`eq` filter tree into label equalities for the log endpoints and rejects any other operator with a 400 |
 | `entity-event` | Entity event pub/sub system |
 | `constants` | Module names, injection keys, `HTTPClientTimeout` |
@@ -213,6 +213,6 @@ HTTP module of its own.
 - `@rapiq/cache`, `@rapiq/cache-redis` — Tagged read cache and its Redis driver (`TaggedCacheModule`)
 - `orkos` — Module system (`IModule`)
 - `eldin` — DI container (`TypedToken`)
-- `envix` — Reads `NODE_ENV` for the console transport's log level
+- `envix` — Reads `NODE_ENV` for the console transport's log level and backs `readIntStrict()`
 - `hubwire` — Message bus, components, dispatchers and workers
 - `@hubwire/amqp` — AMQP driver (brings `amqp-extension`), which `MessageBusModule` imports

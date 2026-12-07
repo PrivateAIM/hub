@@ -125,6 +125,9 @@ registers it from its own `ConfigModule`; server-kit reads no environment variab
 boolean word (`true`, `yes`, `on`, ...) trusts every hop or none, anything else is a comma-separated allowlist of IPs, CIDRs or
 presets. A hop count beyond the safe integer range throws.
 
+`readIntStrict(key, default?)` reads an integer environment variable: unset or blank yields the default, a set value that
+is not a plain decimal integer (`1.5`, `30s`, `1e3`) throws envix's `InvalidValueError` instead of being truncated.
+
 ## Logger
 
 ```typescript
@@ -283,7 +286,7 @@ The deadline covers dispatch and reading the response body, so a call that strea
 |---|---|
 | Application | `BaseApplicationBuilder`, `startApplication`, `StartApplicationOptions` |
 | Health | `Health`, `HealthInjectionKey`, `createDatabaseHealthCheck`, `runHealthChecks`, `createHealthShutdownHook`, `createHealthLogObserver`, `HEALTH_LIVENESS_PATH`, `HEALTH_READINESS_PATH` |
-| Config | `ConfigInjectionKey`, `CONFIG_MODULE_NAME`, `BaseServerConfig`, `TrustProxy`, `canonicalizeTrustProxy`, `EnvironmentName` |
+| Config | `ConfigInjectionKey`, `CONFIG_MODULE_NAME`, `BaseServerConfig`, `TrustProxy`, `canonicalizeTrustProxy`, `readIntStrict`, `EnvironmentName` |
 | Logger | `LoggerModule`, `LoggerInjectionKey`, `createLogger`, `Logger`, `LoggerConsoleTransport`, `LoggerMemoryTransport` |
 | Message bus | `MessageBusModule`, `MessageBusInjectionKey`, `RemoteMessageBusInjectionKey`, `MESSAGE_BUS_TOPIC_EXCHANGE`, `MESSAGE_BUS_MAX_ATTEMPTS`, the four `create*LogHooks` factories |
 | Redis | `RedisModule`, `RedisClientInjectionKey`, `RedisPublishClientInjectionKey`, `RedisSubscribeClientInjectionKey`, `createRedisClient`, `buildRedisKeyPath` |

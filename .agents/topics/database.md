@@ -46,12 +46,17 @@ production `DataSource` from options that bypass the builder. A conflicting sett
 every value on a local-time database. Operator notes:
 [configuration.md](../../docs/src/guide/deployment/configuration.md#timestamps-are-stamped-and-read-in-utc).
 
-A pass that must not run twice at once goes through `withDataSourceLock(dataSource, name, fn)`
-(server-db-kit, 60 s timeout, then fails instead of running unlocked):
+Migrations take typeorm-extension's runner lock: each `DatabaseModule`'s boot
+`synchronizeDatabaseSchema` and the CLI `run`/`revert` (`runDatabaseMigrations` /
+`undoDatabaseMigration`) pass `lock: MIGRATION_DATABASE_LOCK` (`'server-<x>:migration'`, in
+each service's `app/modules/database/constants.ts`), never the runner's default name. The
+runner waits without a timeout and migrates on the lock's own connection; on better-sqlite3
+it runs unlocked.
 
-- each `DatabaseModule`'s boot migration and the CLI `run`/`revert`:
-  `MIGRATION_DATABASE_LOCK` (`'server-<x>:migration'`, in each service's
-  `app/modules/database/constants.ts`);
+Every other pass that must not run twice at once goes through
+`withDataSourceLock(dataSource, name, fn)` (server-db-kit, 60 s timeout, then fails instead
+of running unlocked):
+
 - server-core's Harbor setup (find-then-insert on the `default` registry):
   `HARBOR_SETUP_DATABASE_LOCK` (`app/modules/harbor/constants.ts`);
 - server-core's node-client sync and registry migration/cleanup

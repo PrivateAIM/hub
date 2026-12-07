@@ -2,6 +2,8 @@
 
 All Hub services are configured via environment variables, managed by `envix` through each service's `ConfigModule`.
 
+Integer variables (`PORT`, `SHUTDOWN_DELAY`, `EVENT_RETENTION_DAYS`, `DOCKER_OPERATION_TIMEOUT`, `DOCKER_DAEMON_WAIT_TIMEOUT`) take a plain decimal integer. A service refuses to start on any other value, such as `1.5` or `30s`, instead of truncating it; an empty value counts as unset.
+
 ## Common Variables
 
 These variables are shared across the services. The worker reads only `NODE_ENV`, `PORT`, `REALM`, `CLIENT_ID`, `CLIENT_SECRET`, `AUTHUP_URL` and `RABBITMQ_CONNECTION_STRING`, plus its own [worker variables](#worker-variables-server-core-worker).
@@ -1010,10 +1012,15 @@ find nothing pending. The `migration run` / `migration revert` CLI commands take
 the same lock, so a migration job and a booting replica cannot overlap either.
 server-core's Harbor registry setup (`HARBOR_URL`) is serialized the same way.
 
-A replica that cannot get the lock within 60 seconds fails its boot instead of
-migrating unlocked; the orchestrator restarts it, and by then the chain has been
-applied. Each lock holds one pooled connection while the migration runs on
-another, so the connection pool needs at least two connections.
+A replica waits for the migration lock as long as another one holds it and
+never migrates unlocked; its health probes fail while it waits. The migrations
+run on the connection that holds the lock. The Harbor setup lock is different:
+a replica that cannot get it within 60 seconds fails its boot, and that lock
+holds one pooled connection while the setup runs on another, so the connection
+pool needs at least two connections.
+
+`migration status` prints the number of executed migrations and the name of
+each pending one, without writing anything.
 
 ## Storage Variables (server-storage)
 
