@@ -19,7 +19,10 @@ import {
 } from '@privateaim/server-kit';
 import { RemoteWorker } from 'hubwire';
 import { AnalysisReconciler } from '../../../core/services/analysis-reconciler/index.ts';
+import { AnalysisTempSweeper } from '../../../core/services/analysis-temp-sweeper/index.ts';
 import { createAnalysisReconcilerComponent } from '../../components/analysis-reconciler/module.ts';
+import { ANALYSIS_TEMP_SWEEP_DATABASE_LOCK } from '../../components/analysis-temp-sweep/constants.ts';
+import { createAnalysisTempSweepComponent } from '../../components/analysis-temp-sweep/module.ts';
 import { AnalysisInjectionKey } from '../analysis/constants.ts';
 import { ConfigInjectionKey } from '../config/constants.ts';
 import { DatabaseInjectionKey } from '../database/constants.ts';
@@ -81,6 +84,26 @@ export class ComponentsModule implements IModule {
                 }),
                 logger,
             }));
+
+            // 0 turns the sweep off. The sweep clears buckets through the bus, hence the remote bus.
+            if (config.analysisTempSweepDays > 0) {
+                const dataSource = container.resolve(DatabaseInjectionKey.DataSource);
+
+                this.components.push(createAnalysisTempSweepComponent({
+                    sweeper: new AnalysisTempSweeper({
+                        analysisNodeRepository: container.resolve(DatabaseInjectionKey.AnalysisNodeRepository),
+                        analysisBucketFileRepository: container.resolve(DatabaseInjectionKey.AnalysisBucketFileRepository),
+                        analysisRepository: container.resolve(DatabaseInjectionKey.AnalysisRepository),
+                        storageManager: container.resolve(AnalysisInjectionKey.StorageManager),
+                        recalculator: container.resolve(AnalysisInjectionKey.NodeRecalculator),
+                        thresholdDays: config.analysisTempSweepDays,
+                        logger,
+                    }),
+                    schedule: config.analysisTempSweepSchedule,
+                    lock: (fn) => withDataSourceLock(dataSource, ANALYSIS_TEMP_SWEEP_DATABASE_LOCK, fn),
+                    logger,
+                }));
+            }
         }
 
         // Needs no bus: it only reads and updates node rows.

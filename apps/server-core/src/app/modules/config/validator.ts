@@ -46,5 +46,8 @@ export class ConfigValidator extends TypedContainer<Config> {
 
         this.mount('skipProjectApproval', { optional: true }, createValidator(zod.boolean()));
         this.mount('skipAnalysisApproval', { optional: true }, createValidator(zod.boolean()));
+
+        this.mount('analysisTempSweepDays', { optional: true }, createValidator(zod.number().int().nonnegative().max(3650)));
+        this.mount('analysisTempSweepSchedule', { optional: true }, createValidator(zod.string().min(1)));
     }
 }

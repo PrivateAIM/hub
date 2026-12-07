@@ -40,6 +40,8 @@ docker run -e ... ghcr.io/privateaim/hub core cli start
 | `MASTER_IMAGES_BRANCH` | `master` | GitHub branch |
 | `SKIP_PROJECT_APPROVAL` | `false` | Skip project approval workflow |
 | `SKIP_ANALYSIS_APPROVAL` | `false` | Skip analysis approval workflow |
+| `ANALYSIS_TEMP_SWEEP_DAYS` | `7` | Days without any analysis-node update before the TEMP bucket of a distributed analysis is cleared (0 to 3650; `0` turns the sweep off; the sweep runs only with RabbitMQ). An executed analysis only has TEMP cleared, and like an analysis whose nodes are all idle, only while its newest node update is at most 2×DAYS old. An unfinished analysis is cleared at any age; its unfinished nodes are set to `stopped` on the run after storage confirmed the clear (at once if TEMP held no files), so it can no longer be resumed |
+| `ANALYSIS_TEMP_SWEEP_SCHEDULE` | `0 2 * * *` | Cron expression of the TEMP bucket sweep |
 
 `REDIS_CONNECTION_STRING=true` means `redis://127.0.0.1` and `RABBITMQ_CONNECTION_STRING=true` means `amqp://root:start123@127.0.0.1`.
 

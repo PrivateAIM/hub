@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { AnalysisBucketFile } from '@privateaim/core-kit';
+import type { AnalysisBucketFile, AnalysisBucketType } from '@privateaim/core-kit';
 import type { IAnalysisBucketFileRepository } from '../../../../../src/core/entities/analysis-bucket-file/types.ts';
 import { FakeEntityRepository } from '@privateaim/server-test-kit';
 
@@ -20,5 +20,12 @@ export class FakeAnalysisBucketFileRepository extends FakeEntityRepository<Analy
         const all = await this.findManyBy({ bucketId });
 
         return all.filter((f) => bucketFileIds.includes(f.bucketFileId));
+    }
+
+    /** Reads the seeded `analysisBucket` relation, which the database adapter joins. */
+    async existsInBucket(analysisId: string, type: `${AnalysisBucketType}`): Promise<boolean> {
+        const all = await this.findManyBy({ analysisId });
+
+        return all.some((f) => f.analysisBucket?.type === type);
     }
 }

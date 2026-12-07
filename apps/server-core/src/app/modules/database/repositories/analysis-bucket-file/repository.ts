@@ -82,6 +82,14 @@ export class AnalysisBucketFileRepositoryAdapter implements IAnalysisBucketFileR
         });
     }
 
+    async existsInBucket(analysisId: string, type: `${AnalysisBucketType}`): Promise<boolean> {
+        return this.repository.createQueryBuilder('analysisBucketFile')
+            .innerJoin('analysisBucketFile.analysisBucket', 'analysisBucket')
+            .where('analysisBucketFile.analysisId = :analysisId', { analysisId })
+            .andWhere('analysisBucket.type = :type', { type })
+            .getExists();
+    }
+
     create(data: Partial<AnalysisBucketFile>): AnalysisBucketFile {
         return this.repository.create(data) as AnalysisBucketFile;
     }

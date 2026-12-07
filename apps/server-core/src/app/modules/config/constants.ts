@@ -38,6 +38,9 @@ export enum EnvironmentInputKey {
 
     SKIP_PROJECT_APPROVAL = 'SKIP_PROJECT_APPROVAL',
     SKIP_ANALYSIS_APPROVAL = 'SKIP_ANALYSIS_APPROVAL',
+
+    ANALYSIS_TEMP_SWEEP_DAYS = 'ANALYSIS_TEMP_SWEEP_DAYS',
+    ANALYSIS_TEMP_SWEEP_SCHEDULE = 'ANALYSIS_TEMP_SWEEP_SCHEDULE',
 }
 
 export const ConfigDefaults = {
@@ -55,4 +58,7 @@ export const ConfigDefaults = {
     MASTER_IMAGES_OWNER: 'PrivateAim',
     MASTER_IMAGES_REPOSITORY: 'master-images',
     MASTER_IMAGES_BRANCH: 'master',
+
+    ANALYSIS_TEMP_SWEEP_DAYS: 7,
+    ANALYSIS_TEMP_SWEEP_SCHEDULE: '0 2 * * *',
 } as const;

@@ -6,7 +6,7 @@
  */
 
 import type { AnalysisNode } from '@privateaim/core-kit';
-import type { AnalysisParticipationWhere, IAnalysisNodeRepository } from '../../../../../src/core/entities/analysis-node/types.ts';
+import type { AnalysisNodeActivity, AnalysisParticipationWhere, IAnalysisNodeRepository } from '../../../../../src/core/entities/analysis-node/types.ts';
 import { FakeEntityRepository } from '@privateaim/server-test-kit';
 
 /**
@@ -35,5 +35,22 @@ export class FakeAnalysisNodeRepository extends FakeEntityRepository<AnalysisNod
         const entities = await super.findManyBy(where);
 
         return [...new Set(entities.map((entity) => entity.analysisId))];
+    }
+
+    async findStaleAnalyses(before: Date): Promise<AnalysisNodeActivity[]> {
+        const latest = new Map<string, Date>();
+
+        for (const entity of this.getAll()) {
+            const updatedAt = new Date(entity.updatedAt);
+            const current = latest.get(entity.analysisId);
+
+            if (!current || updatedAt > current) {
+                latest.set(entity.analysisId, updatedAt);
+            }
+        }
+
+        return [...latest]
+            .filter(([, lastUpdatedAt]) => lastUpdatedAt < before)
+            .map(([analysisId, lastUpdatedAt]) => ({ analysisId, lastUpdatedAt }));
     }
 }

@@ -13,10 +13,15 @@ export type AnalysisParticipationWhere = ({ nodeId: string } | { nodeRealmId: st
     approvalStatus?: AnalysisNodeApprovalStatus;
 };
 
+/** The newest analysis-node write of an analysis. */
+export type AnalysisNodeActivity = { analysisId: string; lastUpdatedAt: Date };
+
 export interface IAnalysisNodeRepository extends IEntityRepository<AnalysisNode> {
     findManyWithNodeByAnalysis(analysisId: string): Promise<AnalysisNode[]>;
     /** The analyses a node, or any node of a realm, takes part in. */
     findAnalysisIds(where: AnalysisParticipationWhere): Promise<string[]>;
+    /** Analyses with at least one analysis-node whose newest `updatedAt` is older than `before`. */
+    findStaleAnalyses(before: Date): Promise<AnalysisNodeActivity[]>;
 }
 
 export interface IAnalysisNodeMetadataRecalculator {

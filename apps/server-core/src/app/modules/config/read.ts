@@ -43,6 +43,9 @@ export function readConfigFromEnv(): Partial<Config> {
 
         skipProjectApproval: readBool(EnvironmentInputKey.SKIP_PROJECT_APPROVAL),
         skipAnalysisApproval: readBool(EnvironmentInputKey.SKIP_ANALYSIS_APPROVAL),
+
+        analysisTempSweepDays: readIntStrict(EnvironmentInputKey.ANALYSIS_TEMP_SWEEP_DAYS, ConfigDefaults.ANALYSIS_TEMP_SWEEP_DAYS),
+        analysisTempSweepSchedule: read(EnvironmentInputKey.ANALYSIS_TEMP_SWEEP_SCHEDULE, { default: ConfigDefaults.ANALYSIS_TEMP_SWEEP_SCHEDULE }),
     };
 
     // RabbitMQ

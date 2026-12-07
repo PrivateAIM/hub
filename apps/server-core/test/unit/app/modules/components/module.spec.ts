@@ -113,6 +113,8 @@ describe('ComponentsModule', () => {
                 masterImagesBranch: 'test',
                 skipProjectApproval: false,
                 skipAnalysisApproval: false,
+                analysisTempSweepDays: 0,
+                analysisTempSweepSchedule: '0 2 * * *',
             },
         });
         container.register(LoggerInjectionKey, { useValue: logger });

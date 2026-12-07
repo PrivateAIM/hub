@@ -14,8 +14,17 @@ import type {
     EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
-import type { AnalysisParticipationWhere, IAnalysisNodeRepository } from '../../../../../core/entities/analysis-node/types.ts';
+import type { AnalysisNodeActivity, AnalysisParticipationWhere, IAnalysisNodeRepository } from '../../../../../core/entities/analysis-node/types.ts';
 import { applyQuery } from '../query.ts';
+
+/** A sqlite text carries no zone; the connection is UTC-pinned. */
+function toUtcDate(value: Date | string): Date {
+    if (value instanceof Date) {
+        return value;
+    }
+
+    return new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value.replace(' ', 'T')}Z`);
+}
 
 export class AnalysisNodeRepositoryAdapter implements IAnalysisNodeRepository {
     protected dataSource: DataSource;
@@ -76,6 +85,25 @@ export class AnalysisNodeRepositoryAdapter implements IAnalysisNodeRepository {
         });
 
         return [...new Set(rows.map((row) => row.analysisId))];
+    }
+
+    /**
+     * Full scan of `analysis_nodes` grouped by analysis; meant for a daily job,
+     * so it needs no index.
+     */
+    async findStaleAnalyses(before: Date): Promise<AnalysisNodeActivity[]> {
+        const rows = await this.repository
+            .createQueryBuilder('analysisNode')
+            .select('analysisNode.analysisId', 'analysisId')
+            .addSelect('MAX(analysisNode.updatedAt)', 'lastUpdatedAt')
+            .groupBy('analysisNode.analysisId')
+            .having('MAX(analysisNode.updatedAt) < :before', { before })
+            .getRawMany<{ analysisId: string; lastUpdatedAt: Date | string }>();
+
+        return rows.map((row) => ({
+            analysisId: row.analysisId,
+            lastUpdatedAt: toUtcDate(row.lastUpdatedAt),
+        }));
     }
 
     create(data: Partial<AnalysisNode>): AnalysisNode {

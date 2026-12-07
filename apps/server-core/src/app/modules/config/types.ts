@@ -20,4 +20,7 @@ export type Config = BaseServerConfig & {
 
     skipProjectApproval: boolean;
     skipAnalysisApproval: boolean;
+
+    analysisTempSweepDays: number;
+    analysisTempSweepSchedule: string;
 };
