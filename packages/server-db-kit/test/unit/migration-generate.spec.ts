@@ -49,6 +49,29 @@ describe('readMigrationGenerateConnections', () => {
         expect(() => readMigrationGenerateConnections({ ...env, [key]: value })).toThrow(/must name the database/);
     });
 
+    it.each([
+        'postgres:///app',
+        'postgres://postgres:x@/app',
+    ])('refuses a URL without a host (%s)', (value) => {
+        expect(() => readMigrationGenerateConnections({ ...env, MIGRATION_POSTGRES_URL: value })).toThrow(/MIGRATION_POSTGRES_URL/);
+    });
+
+    it('accepts a host without a port or credentials', () => {
+        const [postgres] = readMigrationGenerateConnections({ ...env, MIGRATION_POSTGRES_URL: 'postgres://db.internal/app' });
+
+        expect(postgres).toMatchObject({
+            host: 'db.internal', 
+            port: 5432, 
+            database: 'app', 
+        });
+    });
+
+    it('passes an IPv6 host without brackets', () => {
+        const [postgres] = readMigrationGenerateConnections({ ...env, MIGRATION_POSTGRES_URL: 'postgres://postgres:x@[::1]:5432/app' });
+
+        expect(postgres.host).toBe('::1');
+    });
+
     it('refuses a URL of the wrong dialect', () => {
         expect(() => readMigrationGenerateConnections({ ...env, MIGRATION_MYSQL_URL: env.MIGRATION_POSTGRES_URL }))
             .toThrow(/MIGRATION_MYSQL_URL must use mysql:/);

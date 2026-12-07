@@ -57,6 +57,11 @@ export function readMigrationGenerateConnections(
             throw new Error(`${dialect.env} must use ${dialect.protocols.join(' or ')}, not ${url.protocol}`);
         }
 
+        // An empty host would let the driver fall back to PGHOST or localhost.
+        if (!url.hostname) {
+            throw new Error(`${dialect.env} must name the server host, for example ${dialect.example}`);
+        }
+
         const database = decodeURIComponent(url.pathname.replace(/^\//, ''));
 
         if (!database || database.includes('/')) {
@@ -65,7 +70,8 @@ export function readMigrationGenerateConnections(
 
         connections.push({
             type: dialect.type,
-            host: url.hostname,
+            // URL keeps the brackets of an IPv6 literal; the drivers expect it bare.
+            host: url.hostname.replace(/^\[(.*)\]$/, '$1'),
             port: url.port ? Number(url.port) : dialect.port,
             username: decodeURIComponent(url.username),
             password: decodeURIComponent(url.password),
