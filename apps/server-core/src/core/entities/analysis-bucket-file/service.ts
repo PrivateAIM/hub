@@ -21,7 +21,7 @@ import type {
     IAnalysisBucketFileService,
     IAnalysisFileMetadataRecalculator,
 } from './types.ts';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { analysisBucketFileSchema } from './schema.ts';
 import type { IAnalysisRepository } from '../analysis/types.ts';
 import type { IAnalysisBucketRepository } from '../analysis-bucket/types.ts';
@@ -70,16 +70,19 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<AnalysisBucketFile>> {
-        return this.reach.findMany(
-            this.repository,
-            decodeQuery(query, { schema: analysisBucketFileSchema }),
-            await this.resolveReadReach(actor),
-        );
+        const decoded = await decodeQuery(query, { schema: analysisBucketFileSchema, actor });
+        const result = await this.reach.findMany(this.repository, decoded, await this.resolveReadReach(actor));
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, analysisBucketFileSchema, actor) };
     }
 
     /** Reads through the same reach as {@link getMany}; out of reach answers 404. */
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<AnalysisBucketFile> {
-        const decoded = decodeQuery(query, { schema: analysisBucketFileSchema, parameters: ['fields', 'relations'] });
+        const decoded = await decodeQuery(query, {
+            schema: analysisBucketFileSchema,
+            parameters: ['fields', 'relations'],
+            actor,
+        });
 
         const { data: [entity] } = await this.reach.findMany(
             this.repository,
@@ -90,6 +93,8 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'analysis-bucket-file' });
         }
+
+        await redactUnreachedRelations([entity], decoded, analysisBucketFileSchema, actor);
 
         return entity;
     }

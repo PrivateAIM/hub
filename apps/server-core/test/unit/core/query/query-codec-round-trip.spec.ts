@@ -28,18 +28,18 @@ import { decodeQuery } from '../../../../src/core/query/index.ts';
 // `buildQueryString` returns a `?`-prefixed string; the slice(1) mirrors
 // transport, where only the part after `?` reaches the server's query parser.
 
-const roundTrip = (input: Parameters<typeof buildQueryString<Node>>[0]) => {
+const roundTrip = async (input: Parameters<typeof buildQueryString<Node>>[0]) => {
     const encoded = buildQueryString<Node>(input);
 
-    return decodeQuery(encoded.slice(1), { schema: nodeSchema });
+    return await decodeQuery(encoded.slice(1), { schema: nodeSchema });
 };
 
 describe('core/query codec round trip', () => {
-    it('returns an empty string for empty input', () => {
+    it('returns an empty string for empty input', async () => {
         expect(buildQueryString()).toEqual('');
     });
 
-    it('stamps the expression dialect in-band', () => {
+    it('stamps the expression dialect in-band', async () => {
         // The stamp is what lets the server-side codec dispatch v2 payloads
         // while still decoding legacy v1 bracket payloads from old clients.
         const encoded = buildQueryString<Node>({ filters: { name: 'x' } });
@@ -47,8 +47,8 @@ describe('core/query codec round trip', () => {
         expect(encoded).toContain('codec=url-expression');
     });
 
-    it('round-trips typed build input across every parameter', () => {
-        const query = roundTrip({
+    it('round-trips typed build input across every parameter', async () => {
+        const query = await roundTrip({
             filters: { name: 'x' },
             fields: ['id', 'name'],
             sorts: { createdAt: 'DESC' },
@@ -62,8 +62,8 @@ describe('core/query codec round trip', () => {
         expect(query.pagination.limit).toEqual(5);
     });
 
-    it('round-trips a compound condition tree built with the helpers', () => {
-        const query = roundTrip({ filters: or(eq('name', 'a'), eq('name', 'b')) });
+    it('round-trips a compound condition tree built with the helpers', async () => {
+        const query = await roundTrip({ filters: or(eq('name', 'a'), eq('name', 'b')) });
 
         expect(query.filters.operator).toEqual(FilterCompoundOperator.OR);
 
@@ -73,13 +73,13 @@ describe('core/query codec round trip', () => {
         expect(leaves.map((leaf) => leaf.value)).toEqual(['a', 'b']);
     });
 
-    it('clamps the requested limit to the schema pagination bound', () => {
-        const query = roundTrip({ pagination: { limit: 500 } });
+    it('clamps the requested limit to the schema pagination bound', async () => {
+        const query = await roundTrip({ pagination: { limit: 500 } });
 
         expect(query.pagination.limit).toEqual(nodeSchema.pagination.maxLimit);
     });
 
-    it('rejects a filter key outside the allow-list in the expression dialect', () => {
+    it('rejects a filter key outside the allow-list in the expression dialect', async () => {
         // `publicKey` is a readable Node field but not a permitted filter.
         // The two wire dialects diverge here, and both outcomes are pinned:
         // the v2 expression dialect (what buildQueryString emits) resolves
@@ -93,13 +93,13 @@ describe('core/query codec round trip', () => {
         // the trace names, not what is thrown, so assert on the base class
         // plus the issue — asserting the subclass would pass vacuously
         // against any ParseError once rapiq changes the aggregation again.
-        expect(() => roundTrip({ filters: { publicKey: 'x' } }))
-            .toThrowError(ParseError);
+        await expect(roundTrip({ filters: { publicKey: 'x' } }))
+            .rejects.toThrowError(ParseError);
 
         let raised: unknown;
 
         try {
-            roundTrip({ filters: { publicKey: 'x' } });
+            await roundTrip({ filters: { publicKey: 'x' } });
         } catch (e) {
             raised = e;
         }
@@ -114,7 +114,7 @@ describe('core/query codec round trip', () => {
         ]);
     });
 
-    it('accepts the deprecated sort build-input key alongside the canonical sorts', () => {
+    it('accepts the deprecated sort build-input key alongside the canonical sorts', async () => {
         // rapiq 2.1 made `sorts` canonical and kept `sort` as a deprecated
         // alias, removed in 3.0. hub's own callers were migrated, but
         // client-vue and the HTTP kits are published, so a consumer still
@@ -124,16 +124,16 @@ describe('core/query codec round trip', () => {
 
         expect(encoded).toContain('sort=');
 
-        const query = decodeQuery(encoded.slice(1), { schema: nodeSchema });
+        const query = await decodeQuery(encoded.slice(1), { schema: nodeSchema });
 
         expect(query.sorts.value).toEqual([{ name: 'createdAt', operator: 'DESC' }]);
     });
 
-    it('prunes a filter key outside the allow-list in the legacy bracket dialect', () => {
+    it('prunes a filter key outside the allow-list in the legacy bracket dialect', async () => {
         // ... while the legacy v1 bracket/object form stays lenient and
         // drops the key silently, so pre-v2 clients keep working. Either
         // way the key never reaches the database layer.
-        const query = decodeQuery({ filter: { publicKey: 'x' } }, { schema: nodeSchema });
+        const query = await decodeQuery({ filter: { publicKey: 'x' } }, { schema: nodeSchema });
 
         expect(query.filters.value).toHaveLength(0);
     });

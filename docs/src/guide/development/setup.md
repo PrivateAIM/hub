@@ -67,6 +67,22 @@ This starts:
 - **MySQL 9** on port `3306`
 - **PostgreSQL 18** on port `5432`
 
+### Generating migrations
+
+`migration generate` drops and recreates the database it is given on each server, applies the
+existing migrations, then writes the difference as a new migration for both dialects. It has no
+default server: name both explicitly, including the database to recreate.
+
+```bash
+export MIGRATION_POSTGRES_URL=postgres://postgres:start123@localhost:5432/migrations
+export MIGRATION_MYSQL_URL=mysql://root:start123@localhost:3306/migrations
+
+npm run build --workspace=apps/server-core
+npm run cli --workspace=apps/server-core -- migration generate
+```
+
+The same works for `server-storage`, `server-telemetry` and `server-messenger`.
+
 ## Running Tests
 
 ```bash

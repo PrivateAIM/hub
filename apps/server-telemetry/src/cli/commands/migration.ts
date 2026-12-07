@@ -6,6 +6,7 @@
  */
 
 import { createLogger } from '@privateaim/server-kit';
+import { readMigrationGenerateConnections } from '@privateaim/server-db-kit';
 import { defineCommand } from 'citty';
 import path from 'node:path';
 import {
@@ -18,7 +19,6 @@ import {
     runDatabaseMigrations,
     undoDatabaseMigration,
 } from 'typeorm-extension';
-import type { DataSourceOptions } from 'typeorm';
 import { DataSource } from 'typeorm';
 import { SRC_PATH } from '../../constants.ts';
 import { DataSourceOptionsBuilder, MIGRATION_DATABASE_LOCK } from '../../app/modules/database/index.ts';
@@ -111,24 +111,7 @@ export function defineCLIMigrationCommand() {
                 process.exit(0);
             }
 
-            const connections : DataSourceOptions[] = [
-                {
-                    type: 'postgres',
-                    database: 'migrations',
-                    host: 'localhost',
-                    port: 5432,
-                    username: 'postgres',
-                    password: 'start123',
-                },
-                {
-                    type: 'mysql',
-                    database: 'migrations',
-                    host: 'localhost',
-                    port: 3306,
-                    username: 'root',
-                    password: 'start123',
-                },
-            ];
+            const connections = readMigrationGenerateConnections();
 
             const baseDirectory = path.join(SRC_PATH, 'adapters', 'database', 'migrations');
             const timestamp = Date.now();
@@ -136,6 +119,8 @@ export function defineCLIMigrationCommand() {
             for (const connection of connections) {
                 const dataSourceOptions = optionsBuilder.buildWith(connection);
                 const directoryPath = path.join(baseDirectory, dataSourceOptions.type);
+
+                logger.info(`Recreating database ${connection.database} on ${connection.type}://${connection.host}:${connection.port}`);
 
                 await dropDatabase({ options: dataSourceOptions });
                 await createDatabase({ options: dataSourceOptions, synchronize: false });

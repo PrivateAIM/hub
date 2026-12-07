@@ -37,7 +37,7 @@ import type { AnalysisConfigurator } from '../../services/analysis-configurator/
 import type { AnalysisDistributor } from '../../services/analysis-distributor/index.ts';
 import type { AnalysisStorageManager } from '../../services/analysis-storage-manager/index.ts';
 import type { AnalysisReachTarget, IAnalysisReachService } from '../../services/analysis-reach/index.ts';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { analysisSchema } from './schema.ts';
 import type { IAnalysisMetadataRecalculator, IAnalysisRepository, IAnalysisService } from './types.ts';
 
@@ -106,10 +106,12 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Analysis>> {
-        const decoded = decodeQuery(query, { schema: analysisSchema });
+        const decoded = await decodeQuery(query, { schema: analysisSchema, actor });
         const reach = await this.reach.resolve(actor, REACH_TARGET);
 
-        return this.reach.findMany(this.repository, decoded, reach);
+        const result = await this.reach.findMany(this.repository, decoded, reach);
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, analysisSchema, actor) };
     }
 
     /**
@@ -117,7 +119,11 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
      * reach answers 404 exactly like a missing one.
      */
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Analysis> {
-        const decoded = decodeQuery(query, { schema: analysisSchema, parameters: ['fields', 'relations'] });
+        const decoded = await decodeQuery(query, {
+            schema: analysisSchema,
+            parameters: ['fields', 'relations'],
+            actor,
+        });
         const reach = await this.reach.resolve(actor, REACH_TARGET);
 
         const { data: [entity] } = await this.reach.findMany(
@@ -129,6 +135,8 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'analysis' });
         }
+
+        await redactUnreachedRelations([entity], decoded, analysisSchema, actor);
 
         return entity;
     }

@@ -8,7 +8,7 @@
 import { PermissionError } from '@authup/access';
 import { randomUUID } from 'node:crypto';
 import type { Analysis, AnalysisNodeEvent } from '@privateaim/core-kit';
-import { EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
+import { EntityNotFoundError } from '@privateaim/errors';
 import {
     beforeEach,
     describe,
@@ -111,10 +111,34 @@ describe('AnalysisNodeEventService', () => {
             { include: 'node.registryProject' },
             { fields: 'node.registry.name' },
             { fields: 'node.registryProject.registry.host' },
-        ])('should refuse registry data behind the node (%o)', async (query) => {
-            await expect(service.getMany(query, allowAll())).rejects.toThrow(PermissionDeniedError);
-            await expect(service.getOne('ane-1', allowAll(), query)).rejects.toThrow(PermissionDeniedError);
-            expect(repository.findManyCalls).toHaveLength(0);
+        ])('should strip registry data behind the node without its grant (%o)', async (query) => {
+            repository.seed(createTestAnalysisNodeEvent({ id: 'ane-1' }));
+
+            const actor = allowAll();
+
+            actor.permissionEvaluator.setBehavior(({ ctx }) => {
+                const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
+
+                const isRegistryRead = names.some((name) => name.startsWith('registry'));
+
+                if (isRegistryRead) {
+                    throw PermissionError.deniedAll(names);
+                }
+            });
+
+            await service.getMany(query, actor);
+
+            const listCalls = repository.findManyCalls.length;
+
+            await expect(service.getOne('ane-1', actor, query)).resolves.toMatchObject({ id: 'ane-1' });
+            expect(listCalls).toBeGreaterThan(0);
+            expect(repository.findManyCalls.length).toBeGreaterThan(listCalls);
+
+            for (const decoded of repository.findManyCalls) {
+                const names = [...decoded.relations.value, ...decoded.fields.value].map((e) => e.name);
+
+                expect(names.filter((n) => /^node\.registry(Project)?(\.|$)/.test(n))).toEqual([]);
+            }
         });
     });
 

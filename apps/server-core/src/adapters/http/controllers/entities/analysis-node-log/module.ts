@@ -53,7 +53,8 @@ export class AnalysisNodeLogController {
     async getMany(
         @DContext() event: IAppEvent,
     ): Promise<EntityCollectionResponse<Log>> {
-        const query = decodeQuery(useRequestQuery(event), { schema: analysisNodeLogSchema });
+        const actor = buildActorContext(event);
+        const query = await decodeQuery(useRequestQuery(event), { schema: analysisNodeLogSchema, actor });
 
         const filtersNormalized = collectRootFilterValues(query);
 
@@ -66,7 +67,7 @@ export class AnalysisNodeLogController {
         await this.accessService.assertAnalysisNodeLogAccess(
             filtersNormalized.analysisId,
             filtersNormalized.nodeId,
-            buildActorContext(event),
+            actor,
             LogAccessIntent.READ,
         );
 
@@ -158,9 +159,11 @@ export class AnalysisNodeLogController {
     async drop(
         @DContext() event: IAppEvent,
     ) {
-        const query = decodeQuery(useRequestQuery(event), {
+        const actor = buildActorContext(event);
+        const query = await decodeQuery(useRequestQuery(event), {
             schema: analysisNodeLogSchema,
             parameters: ['filters'],
+            actor,
         });
 
         const filtersNormalized = collectRootFilterValues(query);
@@ -172,7 +175,7 @@ export class AnalysisNodeLogController {
         await this.accessService.assertAnalysisNodeLogAccess(
             filtersNormalized.analysisId,
             filtersNormalized.nodeId,
-            buildActorContext(event),
+            actor,
             LogAccessIntent.DELETE,
         );
 

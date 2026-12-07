@@ -75,3 +75,8 @@ export type QueryIndexInvariantDescription = {
     filters?: { allowed?: readonly string[] | null },
     sorts?: { allowed?: readonly string[] | null },
 };
+
+export type RestrictedPermissionGrant = {
+    name: string,
+    realmScope?: 'none' | 'own' | 'ownOrNull' | 'any',
+};

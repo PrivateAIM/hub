@@ -64,7 +64,7 @@ describe('core/query default field projection', () => {
 
         const qb = repository.createQueryBuilder('e');
 
-        applyQuery(qb, decodeQuery({}, { schema }));
+        applyQuery(qb, await decodeQuery({}, { schema }));
 
         const row = await qb.getOneOrFail();
 

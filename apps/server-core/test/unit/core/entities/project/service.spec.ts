@@ -53,7 +53,7 @@ describe('ProjectService', () => {
                 createTestProject({ id: 'p-2' }),
             ]);
 
-            const result = await service.getMany({});
+            const result = await service.getMany({}, createAllowAllActor());
 
             expect(result.data).toHaveLength(2);
         });
@@ -63,13 +63,13 @@ describe('ProjectService', () => {
         it('should return entity by ID', async () => {
             repository.seed(createTestProject());
 
-            const result = await service.getOne('project-1');
+            const result = await service.getOne('project-1', createAllowAllActor());
 
             expect(result.id).toBe('project-1');
         });
 
         it('should throw EntityNotFoundError for missing entity', async () => {
-            await expect(service.getOne('nonexistent')).rejects.toThrow(EntityNotFoundError);
+            await expect(service.getOne('nonexistent', createAllowAllActor())).rejects.toThrow(EntityNotFoundError);
         });
     });
 

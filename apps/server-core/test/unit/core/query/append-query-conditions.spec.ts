@@ -47,8 +47,8 @@ const collectLeaves = (group: IFilters): IFilter[] => {
 };
 
 describe('core/query appendQueryConditions', () => {
-    it('appends a scope onto a scopeless client query', () => {
-        const query = decodeQuery({}, { schema: nodeSchema });
+    it('appends a scope onto a scopeless client query', async () => {
+        const query = await decodeQuery({}, { schema: nodeSchema });
 
         const scoped = appendQueryConditions(query, eq('realmId', 'realm-a'));
 
@@ -58,12 +58,12 @@ describe('core/query appendQueryConditions', () => {
         expect(leaves[0]).toMatchObject({ field: 'realmId', value: 'realm-a' });
     });
 
-    it('intersects with a same-field client filter instead of displacing it', () => {
+    it('intersects with a same-field client filter instead of displacing it', async () => {
         // The hostile pattern: a client filters on the very field the server
         // scopes by. Both conditions must survive as AND-conjuncts — the
         // result selects the intersection (here: nothing), never the
         // client's realm.
-        const query = decodeQuery({ filter: { realmId: 'realm-attacker' } }, { schema: nodeSchema });
+        const query = await decodeQuery({ filter: { realmId: 'realm-attacker' } }, { schema: nodeSchema });
 
         const scoped = appendQueryConditions(query, eq('realmId', 'realm-a'));
 
@@ -77,7 +77,7 @@ describe('core/query appendQueryConditions', () => {
         expect(realmValues).toHaveLength(2);
     });
 
-    it('preserves a compound client tree as a branch beside the scope', () => {
+    it('preserves a compound client tree as a branch beside the scope', async () => {
         // A client `or(...)` must stay one branch of the AND wrap — flattening
         // it into the root would turn the scope into just another alternative.
         const query = defineQuery<Node>({ filters: or(eq('name', 'a'), eq('name', 'b')) });
@@ -100,8 +100,8 @@ describe('core/query appendQueryConditions', () => {
         expect(scope).toMatchObject({ field: 'realmId', value: 'realm-a' });
     });
 
-    it('does not mutate the input query', () => {
-        const query = decodeQuery({ filter: { name: 'x' } }, { schema: nodeSchema });
+    it('does not mutate the input query', async () => {
+        const query = await decodeQuery({ filter: { name: 'x' } }, { schema: nodeSchema });
         const filtersBefore = query.filters;
         const leavesBefore = collectLeaves(query.filters).length;
 

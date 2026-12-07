@@ -48,7 +48,8 @@ export class AnalysisLogController {
     async getMany(
         @DContext() event: IAppEvent,
     ): Promise<EntityCollectionResponse<Log>> {
-        const query = decodeQuery(useRequestQuery(event), { schema: analysisLogSchema });
+        const actor = buildActorContext(event);
+        const query = await decodeQuery(useRequestQuery(event), { schema: analysisLogSchema, actor });
 
         const filtersNormalized = collectRootFilterValues(query);
 
@@ -60,7 +61,7 @@ export class AnalysisLogController {
         // tell callers apart: authorize against the analysis first.
         await this.accessService.assertAnalysisLogAccess(
             filtersNormalized.analysisId,
-            buildActorContext(event),
+            actor,
             LogAccessIntent.READ,
         );
 
@@ -103,9 +104,11 @@ export class AnalysisLogController {
     async drop(
         @DContext() event: IAppEvent,
     ) {
-        const query = decodeQuery(useRequestQuery(event), {
+        const actor = buildActorContext(event);
+        const query = await decodeQuery(useRequestQuery(event), {
             schema: analysisLogSchema,
             parameters: ['filters'],
+            actor,
         });
 
         const filtersNormalized = collectRootFilterValues(query);
@@ -116,7 +119,7 @@ export class AnalysisLogController {
 
         await this.accessService.assertAnalysisLogAccess(
             filtersNormalized.analysisId,
-            buildActorContext(event),
+            actor,
             LogAccessIntent.DELETE,
         );
 

@@ -75,6 +75,8 @@ function createTestRegistryProject(overrides?: Partial<RegistryProject>): Regist
     } as RegistryProject;
 }
 
+
+
 describe('NodeService', () => {
     let repository: FakeNodeRepository;
     let registryManager: FakeRegistryManager;
@@ -184,7 +186,7 @@ describe('NodeService', () => {
             ['registry.name', PermissionName.REGISTRY_READ],
             ['registryProject.accountName', PermissionName.REGISTRY_PROJECT_READ],
             ['registryProject.registry.host', PermissionName.REGISTRY_READ],
-        ])('should require the related read permission for fields=%s', async (field, permissionName) => {
+        ])('should strip fields=%s without the related read permission', async (field, permissionName) => {
             const actor = createAllowAllActor('realm-1');
 
             actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
@@ -195,14 +197,26 @@ describe('NodeService', () => {
                 }
             });
 
-            await expect(service.getMany({ fields: field }, actor)).rejects.toThrow(PermissionError);
-            await expect(service.getOne('n-1', actor, { fields: field })).rejects.toThrow(PermissionError);
-            expect(repository.findManyCalls).toHaveLength(0);
+            repository.seed(createTestNode({ id: 'n-1' }));
 
-            await expect(service.getMany({ fields: field }, createAllowAllActor('realm-1'))).resolves.toBeDefined();
+            await service.getMany({ fields: field }, actor);
+
+            const listCalls = repository.findManyCalls.length;
+
+            await expect(service.getOne('n-1', actor, { fields: field })).resolves.toMatchObject({ id: 'n-1' });
+            expect(listCalls).toBeGreaterThan(0);
+            expect(repository.findManyCalls.length).toBeGreaterThan(listCalls);
+
+            for (const query of repository.findManyCalls) {
+                expect(query.fields.value.map((f) => f.name)).not.toContain(field);
+            }
+
+            repository.findManyCalls.length = 0;
+            await service.getMany({ fields: field }, createAllowAllActor('realm-1'));
+            expect(repository.findManyCalls[0].fields.value.map((f) => f.name)).toContain(field);
         });
 
-        it('should require the registry read permission for include=registryProject.registry', async () => {
+        it('should strip include=registryProject.registry without the registry read permission', async () => {
             const actor = createAllowAllActor('realm-1');
 
             actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
@@ -213,8 +227,9 @@ describe('NodeService', () => {
                 }
             });
 
-            await expect(service.getMany({ include: 'registryProject' }, actor)).resolves.toBeDefined();
-            await expect(service.getMany({ include: 'registryProject.registry' }, actor)).rejects.toThrow(PermissionError);
+            await service.getMany({ include: 'registryProject.registry' }, actor);
+
+            expect(repository.findManyCalls[0].relations.value.map((r) => r.name)).toEqual(['registryProject']);
         });
     });
 

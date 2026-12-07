@@ -74,6 +74,8 @@ function createTestProjectNode(overrides?: Partial<ProjectNode>): ProjectNode {
     } as ProjectNode;
 }
 
+
+
 describe('ProjectNodeService', () => {
     let repository: FakeProjectNodeRepository;
     let projectRepository: FakeProjectRepository;
@@ -110,27 +112,51 @@ describe('ProjectNodeService', () => {
                 createTestProjectNode({ id: 'pn-2' }),
             ]);
 
-            const result = await service.getMany({});
+            const result = await service.getMany({}, createAllowAllActor());
 
             expect(result.data).toHaveLength(2);
         });
 
-        // Project-node reads check no grant, so nothing behind the node is reachable.
+        // Registry data behind the node is joined only with its own read grant.
         it.each([
             { include: 'node.registry' },
             { include: 'node.registryProject' },
             { fields: 'node.registry.name' },
             { fields: 'node.registryProject.registry.host' },
-        ])('should refuse registry data behind the node (%o)', async (query) => {
-            await expect(service.getMany(query)).rejects.toThrow(PermissionDeniedError);
-            await expect(service.getOne('pn-1', query)).rejects.toThrow(PermissionDeniedError);
-            expect(repository.findManyCalls).toHaveLength(0);
+        ])('should strip registry data behind the node without its grant (%o)', async (query) => {
+            repository.seed(createTestProjectNode({ id: 'pn-1' }));
+
+            const actor = createPermissionActor({ realm: { id: 'realm-1', name: 'realm-1' }, permissions: [] });
+
+            await service.getMany(query, actor);
+            await service.getOne('pn-1', actor, query);
+
+            for (const decoded of repository.findManyCalls) {
+                const names = [...decoded.relations.value, ...decoded.fields.value].map((e) => e.name);
+
+                expect(names.filter((n) => /^node\.registry(Project)?(\.|$)/.test(n))).toEqual([]);
+            }
+        });
+
+        it.each([
+            [{ include: 'node.registry' }, PermissionName.REGISTRY_READ, 'node.registry'],
+            [{ include: 'node.registryProject' }, PermissionName.REGISTRY_PROJECT_READ, 'node.registryProject'],
+        ])('should join registry data behind the node with its grant (%o)', async (query, permission, relation) => {
+            const actor = createPermissionActor({ realm: { id: 'realm-1', name: 'realm-1' }, permissions: [permission] });
+
+            await service.getMany(query, actor);
+
+            expect(repository.findManyCalls[0].relations.value.map((r) => r.name)).toContain(relation);
         });
 
         it('should still include the node itself', async () => {
             repository.seed(createTestProjectNode({ id: 'pn-1' }));
 
-            await expect(service.getMany({ include: 'node', fields: 'node.name' })).resolves.toBeDefined();
+            const actor = createPermissionActor({ realm: { id: 'realm-1', name: 'realm-1' }, permissions: [] });
+
+            await service.getMany({ include: 'node', fields: 'node.name' }, actor);
+
+            expect(repository.findManyCalls[0].relations.value.map((r) => r.name)).toEqual(['node']);
         });
     });
 
@@ -140,13 +166,13 @@ describe('ProjectNodeService', () => {
 
             repository.seed(pn);
 
-            const result = await service.getOne('pn-1');
+            const result = await service.getOne('pn-1', createAllowAllActor());
 
             expect(result.id).toBe('pn-1');
         });
 
         it('should throw EntityNotFoundError for missing entity', async () => {
-            await expect(service.getOne('nonexistent')).rejects.toThrow(EntityNotFoundError);
+            await expect(service.getOne('nonexistent', createAllowAllActor())).rejects.toThrow(EntityNotFoundError);
         });
     });
 

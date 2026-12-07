@@ -98,7 +98,7 @@ describe('src/adapters/http (query surface probes)', () => {
 
     // SCHEMA_ENDPOINTS is hand-maintained, so without this a schema added
     // later would silently go unprobed rather than fail.
-    it('should map every registered entity schema to an endpoint', () => {
+    it('should map every registered entity schema to an endpoint', async () => {
         expect(SCHEMA_ENDPOINTS.map(([name]) => name).sort())
             .toEqual(entitySchemas.map((schema) => schema.name).sort());
     });
@@ -146,7 +146,7 @@ describe('src/adapters/http (query surface probes)', () => {
  * 200), so only inspecting the decoded IR proves a sort key survives.
  */
 describe('src/core/query (decode-level sort/filter pins)', () => {
-    it('should keep every advertised single-key sort through decode', () => {
+    it('should keep every advertised single-key sort through decode', async () => {
         const offenders: string[] = [];
 
         for (const schema of entitySchemas) {
@@ -161,7 +161,7 @@ describe('src/core/query (decode-level sort/filter pins)', () => {
                 // default.
                 const direction = defaults[key] === 'DESC' ? 'ASC' : 'DESC';
                 const wire = direction === 'DESC' ? `-${key}` : key;
-                const query = decodeQuery(`sort=${encodeURIComponent(wire)}`, { schema });
+                const query = await decodeQuery(`sort=${encodeURIComponent(wire)}`, { schema });
 
                 const bound = query.sorts.value
                     .some((sort) => sort.name === key && sort.operator === direction);
@@ -180,32 +180,32 @@ describe('src/core/query (decode-level sort/filter pins)', () => {
     // /projects — the two schemas whose filter allow-lists carry both keys.
     // Under anchor mode every OR branch must anchor independently, so a
     // dropped branch would silently narrow the search to one field.
-    it.each(['analysis', 'project'])('should keep both FSearch branches for %s through decode', (name) => {
+    it.each(['analysis', 'project'])('should keep both FSearch branches for %s through decode', async (name) => {
         const schema = entitySchemas.find((entry) => entry.name === name);
         const filters = or(contains('name', 'probe'), contains('displayName', 'probe'));
         const encoded = queryCodec.encode(defineQuery<any>({ filters }));
 
-        const query = decodeQuery(String(encoded), { schema });
+        const query = await decodeQuery(String(encoded), { schema });
 
         expect(query.filters.operator).toBe(FilterCompoundOperator.OR);
         expect(query.filters.value.filter(isFilter).map((condition) => condition.field))
             .toEqual(['name', 'displayName']);
     });
 
-    it('should keep the dotted node.name sort on analysisNode through decode', () => {
+    it('should keep the dotted node.name sort on analysisNode through decode', async () => {
         // FAnalysisNodesManager / FAnalysisNodeExecutionList sort by
         // `node.name`. The dotted key resolves through `schemaMapping` into
         // the node schema, whose ['name', 'realmId'] sequence it leads — a
         // reshuffle of the TARGET schema's indexes would drop it here,
         // silently un-sorting those views with every wire probe green.
         const schema = entitySchemas.find((entry) => entry.name === 'analysisNode');
-        const query = decodeQuery(`sort=${encodeURIComponent('node.name')}`, { schema });
+        const query = await decodeQuery(`sort=${encodeURIComponent('node.name')}`, { schema });
 
         expect(query.sorts.value.map((sort) => [sort.name, sort.operator]))
             .toEqual([['node.name', 'ASC']]);
     });
 
-    it('should keep every declared composite sort through decode', () => {
+    it('should keep every declared composite sort through decode', async () => {
         // A multi-key sort binds only when the full key list prefixes ONE
         // declared sequence, and a miss un-sorts silently. Every declared
         // composite whose keys are all sortable (e.g. the node junctions'
@@ -227,7 +227,7 @@ describe('src/core/query (decode-level sort/filter pins)', () => {
                 probed++;
 
                 const wire = sequence.map((key, i) => (i === 0 ? key : `-${key}`)).join(',');
-                const query = decodeQuery(`sort=${encodeURIComponent(wire)}`, { schema });
+                const query = await decodeQuery(`sort=${encodeURIComponent(wire)}`, { schema });
 
                 const bound = query.sorts.value.map((sort) => sort.name);
 

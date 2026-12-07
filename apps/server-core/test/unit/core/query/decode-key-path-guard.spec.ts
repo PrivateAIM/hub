@@ -18,14 +18,14 @@ import { decodeQuery } from '../../../../src/core/query/index.ts';
 // 400 while anything unrecognized becomes an opaque 500 — the wire half is
 // pinned by `test/unit/http/query-decode-guard.spec.ts`.
 
-const decode = (input: unknown) => () => decodeQuery(input, { schema: nodeSchema });
+const decode = (input: unknown) => decodeQuery(input, { schema: nodeSchema });
 
 describe('core/query key-path guard', () => {
-    it('rejects a __proto__ filter key path', () => {
-        expect(decode({ filter: { '__proto__.x': '1' } })).toThrowError(ParseError);
+    it('rejects a __proto__ filter key path', async () => {
+        await expect(decode({ filter: { '__proto__.x': '1' } })).rejects.toThrowError(ParseError);
     });
 
-    it('rejects a bare __proto__ own-property filter key', () => {
+    it('rejects a bare __proto__ own-property filter key', async () => {
         // An object-literal `__proto__` key is neutralized by JS itself, but
         // JSON.parse (and qs-style parsers) create it as an OWN property — the
         // shape a hostile request body/query actually arrives in.
@@ -33,36 +33,36 @@ describe('core/query key-path guard', () => {
 
         expect(Object.prototype.hasOwnProperty.call(malicious.filter, '__proto__')).toBe(true);
 
-        expect(decode(malicious)).toThrowError(ParseError);
+        await expect(decode(malicious)).rejects.toThrowError(ParseError);
     });
 
-    it('rejects a constructor/prototype filter key path', () => {
-        expect(decode({ filter: { 'constructor.prototype.x': '1' } })).toThrowError(ParseError);
-        expect(decode({ filter: { 'prototype.x': '1' } })).toThrowError(ParseError);
+    it('rejects a constructor/prototype filter key path', async () => {
+        await expect(decode({ filter: { 'constructor.prototype.x': '1' } })).rejects.toThrowError(ParseError);
+        await expect(decode({ filter: { 'prototype.x': '1' } })).rejects.toThrowError(ParseError);
     });
 
-    it('rejects a mid-path __proto__ segment', () => {
-        expect(decode({ filter: { 'a.__proto__.b': '1' } })).toThrowError(ParseError);
+    it('rejects a mid-path __proto__ segment', async () => {
+        await expect(decode({ filter: { 'a.__proto__.b': '1' } })).rejects.toThrowError(ParseError);
     });
 
-    it('rejects a __proto__ sort path', () => {
-        expect(decode({ sort: '__proto__.x' })).toThrowError(ParseError);
-        expect(decode({ sort: 'constructor' })).toThrowError(ParseError);
+    it('rejects a __proto__ sort path', async () => {
+        await expect(decode({ sort: '__proto__.x' })).rejects.toThrowError(ParseError);
+        await expect(decode({ sort: 'constructor' })).rejects.toThrowError(ParseError);
     });
 
-    it('rejects a __proto__ fields selection', () => {
-        expect(decode({ fields: '__proto__' })).toThrowError(ParseError);
+    it('rejects a __proto__ fields selection', async () => {
+        await expect(decode({ fields: '__proto__' })).rejects.toThrowError(ParseError);
     });
 
-    it('rejects a __proto__ include path', () => {
-        expect(decode({ include: '__proto__.x' })).toThrowError(ParseError);
+    it('rejects a __proto__ include path', async () => {
+        await expect(decode({ include: '__proto__.x' })).rejects.toThrowError(ParseError);
     });
 
-    it('rejects the raw query-string form', () => {
-        expect(decode('filter[__proto__.x]=1')).toThrowError(ParseError);
+    it('rejects the raw query-string form', async () => {
+        await expect(decode('filter[__proto__.x]=1')).rejects.toThrowError(ParseError);
     });
 
-    it('leaves Object.prototype untouched by any attempt', () => {
+    it('leaves Object.prototype untouched by any attempt', async () => {
         // Negative control for the suite: none of the rejected inputs above may
         // have polluted the prototype as a side effect of parsing-then-throwing.
         const probe: Record<string, unknown> = {};

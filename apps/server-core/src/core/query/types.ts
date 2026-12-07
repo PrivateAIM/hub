@@ -6,6 +6,7 @@
  */
 
 import type { ObjectLiteral, Parameter, Schema } from '@rapiq/core';
+import type { ActorContext } from '@privateaim/server-kit';
 
 export type QueryParameter = `${Parameter}`;
 
@@ -21,4 +22,35 @@ export type DecodeQueryOptions<RECORD extends ObjectLiteral = ObjectLiteral> = {
      * `pagination.maxLimit` can never silently truncate the affected row set.
      */
     parameters?: QueryParameter[],
+    /**
+     * The acting identity, handed to the schema validate hooks (the
+     * relations read gate). Every request decode passes it; a decode
+     * without one is a system call and runs ungated.
+     */
+    actor?: ActorContext,
 };
+
+/**
+ * Context rapiq hands to every schema validate hook.
+ */
+export type QueryDecodeContext = {
+    actor?: ActorContext,
+};
+
+export type RelationReadGate = {
+    /**
+     * The target's read permissions, any of.
+     */
+    names: string[],
+    /**
+     * The target is realm-scoped: a joined row is kept only when the actor's
+     * grant reaches it, as on the target's own read.
+     */
+    reach?: boolean,
+};
+
+/**
+ * How joined rows of a target are treated: all kept, all removed, or checked
+ * one by one against the actor's reach.
+ */
+export type RelationVerdict = 'allow' | 'deny' | 'check';

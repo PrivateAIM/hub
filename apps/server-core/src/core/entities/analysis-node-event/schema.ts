@@ -8,6 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { AnalysisNodeEvent } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
+import { createRelationsReadGate } from '../../query/relations.ts';
 
 const schemaMapping = {
     analysis: DomainType.ANALYSIS,
@@ -36,7 +37,7 @@ export const analysisNodeEventSchema = defineSchema<AnalysisNodeEvent>({
         ],
     },
     filters: { allowed: ['analysisId', 'nodeId'], indexed: true },
-    relations: { allowed: ['analysis', 'node'] },
+    relations: { allowed: ['analysis', 'node'], validate: createRelationsReadGate(schemaMapping) },
     sorts: { allowed: ['createdAt', 'updatedAt'], indexed: true },
     pagination: { maxLimit: 50 },
     schemaMapping,

@@ -191,9 +191,8 @@ describe('RegistryProjectService', () => {
             expect(result.data.map((e) => e.id).sort()).toEqual(['rp-1', 'rp-2']);
         });
 
-        it('should require the registry read permission for include=registry', async () => {
-            // Deny only the registry read: the registry-project read itself passes,
-            // so a rejection can only come from the relation gate.
+        it('should strip include=registry without the registry read permission', async () => {
+            // Deny only the registry read: the registry-project read itself passes.
             const actor = createAllowAllActor('realm-1');
 
             actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
@@ -204,8 +203,9 @@ describe('RegistryProjectService', () => {
                 }
             });
 
-            await expect(service.getMany({}, actor)).resolves.toBeDefined();
-            await expect(service.getMany({ include: 'registry' }, actor)).rejects.toThrow(PermissionError);
+            await service.getMany({ include: 'registry' }, actor);
+
+            expect(repository.findManyCalls[0].relations.value).toEqual([]);
         });
 
         it('should not filter or sort through the registry without an include', async () => {

@@ -25,10 +25,8 @@ import {
     expect,
     it,
 } from 'vitest';
-import {
-    REGISTRY_PROJECT_READ_PERMISSIONS,
-    RegistryProjectService,
-} from '../../../src/core/entities/registry-project/service.ts';
+import { REGISTRY_PROJECT_READ_PERMISSIONS } from '../../../src/core/entities/registry-project/constants.ts';
+import { RegistryProjectService } from '../../../src/core/entities/registry-project/service.ts';
 import { FakeRegistryProjectRepository } from '../core/entities/registry-project/fake-repository.ts';
 
 // A grant whose junction policy authup cannot lower onto a column compiles to

@@ -79,7 +79,9 @@ An omitted or `null` field keeps the stored value, except `message`, which is re
 
 A report sets the node's `online` flag; a snapshot that carries a `version` also sets the node's `version`. A node is online while any of its components reported within the last 5 minutes. A scheduled job clears `online` on nodes that went silent, every minute. It changes nothing during the first 5 minutes after the Hub starts, so Hub downtime does not mark nodes offline.
 
-`GET /node-components` is readable with the same permission as nodes. `include=node` is allowed; `node.registry` and `node.registryProject` additionally need the registry and registry-project read permissions. Any other include path is refused with `403`.
+`GET /node-components` is readable with the same permission as nodes. `include=node` is allowed; `node.registry` and `node.registryProject` additionally need the registry and registry-project read permissions.
+
+On every endpoint, a relation to a registry or registry project, through `include` or a dotted `fields` key at any depth, is joined only for a caller holding that entity's read permission; without it the relation is left out and the request still succeeds. Joined registry projects are narrowed like `/registry-projects` itself: a project outside the realms the caller's permission reaches is left out of its row. A dotted `filter` or `sort` key through `registry` or `registryProject` is ignored for every caller, because the node and registry-project schemas allow no relation filters or sorts.
 
 ## Response Shapes
 

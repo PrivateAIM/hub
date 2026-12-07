@@ -8,7 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { Client as AuthupClient } from '@authup/core-http-kit';
 import { createAuthupClientTokenCreator, createAuthupUserTokenCreator } from '@privateaim/server-kit';
-import type { AuthupPermissionRow } from './types.ts';
+import type { AuthupPermissionRow, RestrictedPermissionGrant } from './types.ts';
 
 /**
  * Resolve `path` against an Authup base URL WITHOUT dropping a path prefix.
@@ -79,10 +79,12 @@ export async function createAdminAuthorizationHeader(baseURL?: string): Promise<
  * The user is created through Authup's management API with the admin token,
  * under a random name so repeated calls (and parallel spec files sharing one
  * Authup) never collide. Each requested permission must already exist, i.e.
- * be part of the suite's provisioned set.
+ * be part of the suite's provisioned set. A bare name is granted with
+ * Authup's default realm scope (`own`); pass `{ name, realmScope }` for
+ * another one.
  */
 export async function createRestrictedAccessToken(
-    permissionNames: string[] = [],
+    permissionNames: (string | RestrictedPermissionGrant)[] = [],
     baseURL = process.env.AUTHUP_URL,
 ): Promise<string> {
     if (!baseURL) {
@@ -103,7 +105,9 @@ export async function createRestrictedAccessToken(
         active: true,
     });
 
-    for (const permissionName of permissionNames) {
+    for (const entry of permissionNames) {
+        const grant = typeof entry === 'string' ? { name: entry } : entry;
+        const permissionName = grant.name;
         const { data: permissions } = await client.permission.getMany({ filters: { name: permissionName } });
         const permission = selectGlobalPermission(permissions);
 
@@ -114,6 +118,7 @@ export async function createRestrictedAccessToken(
         await client.userPermission.create({
             userId: user.id,
             permissionId: permission.id,
+            ...(grant.realmScope ? { realmScope: grant.realmScope } : {}),
         });
     }
 

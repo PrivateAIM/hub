@@ -20,7 +20,7 @@ import {
     evaluateRecord,
     evaluateRecordUpdate,
 } from '@authup/access';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import type { IProjectRepository, IProjectService } from './types.ts';
 import { projectSchema } from './schema.ts';
 import { ProjectValidator } from '@privateaim/core-kit';
@@ -40,17 +40,31 @@ export class ProjectService extends AbstractEntityService implements IProjectSer
         this.validator = new ProjectValidator();
     }
 
-    async getMany(query: Record<string, any>): Promise<EntityRepositoryFindManyResult<Project>> {
-        return this.repository.findMany(decodeQuery(query, { schema: projectSchema }));
+    async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Project>> {
+        const decoded = await decodeQuery(query, { schema: projectSchema, actor });
+        const result = await this.repository.findMany(decoded);
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, projectSchema, actor) };
     }
 
-    async getOne(id: string, query?: Record<string, any>): Promise<Project> {
-        const entity = query ?
-            await this.repository.findMany(appendQueryConditions(decodeQuery(query, { schema: projectSchema, parameters: ['fields', 'relations'] }), eq('id', id))).then((r) => r.data[0]) :
+    async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Project> {
+        const decoded = query ?
+            await decodeQuery(query, {
+                schema: projectSchema,
+                parameters: ['fields', 'relations'],
+                actor,
+            }) :
+            undefined;
+        const entity = decoded ?
+            await this.repository.findMany(appendQueryConditions(decoded, eq('id', id))).then((r) => r.data[0]) :
             await this.repository.findOneById(id);
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'project' });
+        }
+
+        if (decoded) {
+            await redactUnreachedRelations([entity], decoded, projectSchema, actor);
         }
 
         return entity;

@@ -56,8 +56,8 @@ const relationNames = (query: IQuery): string[] => query.relations.value.map((r)
 
 describe('relation schema resolution', () => {
     describe('analysis-node', () => {
-        it('resolves a related analysis filter through schemaMapping', () => {
-            const query = decodeQuery(
+        it('resolves a related analysis filter through schemaMapping', async () => {
+            const query = await decodeQuery(
                 { filter: { 'analysis.name': 'foo' }, include: 'analysis' },
                 { schema: analysisNodeSchema },
             );
@@ -65,11 +65,11 @@ describe('relation schema resolution', () => {
             expect(filterFields(query)).toContain('analysis.name');
         });
 
-        it('resolves a related analysis clientId filter through schemaMapping', () => {
+        it('resolves a related analysis clientId filter through schemaMapping', async () => {
             // Node services hold the analysis container's Authup client id
             // (the token's `sub`), not the analysis id — `filter[analysis.clientId]`
             // is how they find the analysis a token belongs to.
-            const query = decodeQuery(
+            const query = await decodeQuery(
                 { filter: { 'analysis.clientId': '6d2ddc5e-8f7a-4f6e-9c0b-2c1e6f1c9a3b' }, include: 'analysis' },
                 { schema: analysisNodeSchema },
             );
@@ -77,8 +77,8 @@ describe('relation schema resolution', () => {
             expect(filterFields(query)).toContain('analysis.clientId');
         });
 
-        it('resolves a related node filter through schemaMapping', () => {
-            const query = decodeQuery(
+        it('resolves a related node filter through schemaMapping', async () => {
+            const query = await decodeQuery(
                 { filter: { 'node.name': 'bar' }, include: 'node' },
                 { schema: analysisNodeSchema },
             );
@@ -86,8 +86,8 @@ describe('relation schema resolution', () => {
             expect(filterFields(query)).toContain('node.name');
         });
 
-        it('resolves a related analysis sort through schemaMapping', () => {
-            const query = decodeQuery(
+        it('resolves a related analysis sort through schemaMapping', async () => {
+            const query = await decodeQuery(
                 { sort: 'analysis.name', include: 'analysis' },
                 { schema: analysisNodeSchema },
             );
@@ -95,10 +95,10 @@ describe('relation schema resolution', () => {
             expect(sortNames(query)).toContain('analysis.name');
         });
 
-        it('drops a related filter the target schema does not allow', () => {
+        it('drops a related filter the target schema does not allow', async () => {
             // `buildHash` is a column on analysis but not in analysisSchema.filters
             // — the related schema, not the junction, governs what is filterable.
-            const query = decodeQuery(
+            const query = await decodeQuery(
                 { filter: { 'analysis.buildHash': 'x' }, include: 'analysis' },
                 { schema: analysisNodeSchema },
             );
@@ -106,8 +106,8 @@ describe('relation schema resolution', () => {
             expect(filterFields(query)).not.toContain('analysis.buildHash');
         });
 
-        it('still resolves the junction\'s own root filters', () => {
-            const query = decodeQuery(
+        it('still resolves the junction\'s own root filters', async () => {
+            const query = await decodeQuery(
                 { filter: { executionStatus: 'running' } },
                 { schema: analysisNodeSchema },
             );
@@ -117,8 +117,8 @@ describe('relation schema resolution', () => {
     });
 
     describe('project-node', () => {
-        it('resolves a related project sort through schemaMapping', () => {
-            const query = decodeQuery(
+        it('resolves a related project sort through schemaMapping', async () => {
+            const query = await decodeQuery(
                 { sort: 'project.name', include: 'project' },
                 { schema: projectNodeSchema },
             );
@@ -126,8 +126,8 @@ describe('relation schema resolution', () => {
             expect(sortNames(query)).toContain('project.name');
         });
 
-        it('resolves a related project filter through schemaMapping', () => {
-            const query = decodeQuery(
+        it('resolves a related project filter through schemaMapping', async () => {
+            const query = await decodeQuery(
                 { filter: { 'project.displayName': 'p' }, include: 'project' },
                 { schema: projectNodeSchema },
             );
@@ -140,8 +140,8 @@ describe('relation schema resolution', () => {
     // (`filters.relations` / `sorts.relations`, defaulting to
     // `relations.allowed`), not by the request's `include` list.
     describe('traversal independent of include', () => {
-        it('keeps an analysis.clientId filter without an include', () => {
-            const query = decodeQuery(
+        it('keeps an analysis.clientId filter without an include', async () => {
+            const query = await decodeQuery(
                 { filter: { 'analysis.clientId': '6d2ddc5e-8f7a-4f6e-9c0b-2c1e6f1c9a3b' } },
                 { schema: analysisNodeSchema },
             );
@@ -150,8 +150,8 @@ describe('relation schema resolution', () => {
             expect(relationNames(query)).toEqual([]);
         });
 
-        it('keeps an analysis.clientId filter while including only node', () => {
-            const query = decodeQuery(
+        it('keeps an analysis.clientId filter while including only node', async () => {
+            const query = await decodeQuery(
                 { filter: { 'analysis.clientId': '6d2ddc5e-8f7a-4f6e-9c0b-2c1e6f1c9a3b' }, include: 'node' },
                 { schema: analysisNodeSchema },
             );
@@ -171,8 +171,8 @@ describe('relation schema resolution', () => {
             [projectNodeSchema.name, 'project.name', 'node'],
             [projectNodeSchema.name, 'node.name', undefined],
             [projectNodeSchema.name, 'node.name', 'project'],
-        ])('%s: keeps the %s filter with include=%s', (schema, key, include) => {
-            const query = decodeQuery({ filter: { [key]: 'x' }, ...(include ? { include } : {}) }, { schema });
+        ])('%s: keeps the %s filter with include=%s', async (schema, key, include) => {
+            const query = await decodeQuery({ filter: { [key]: 'x' }, ...(include ? { include } : {}) }, { schema });
 
             expect(filterFields(query)).toEqual([key]);
             // An unrequested relation is never returned.
@@ -188,15 +188,15 @@ describe('relation schema resolution', () => {
             [projectNodeSchema.name, 'project.name', 'node'],
             [projectNodeSchema.name, 'node.name', undefined],
             [projectNodeSchema.name, 'node.name', 'project'],
-        ])('%s: keeps the %s sort with include=%s', (schema, key, include) => {
-            const query = decodeQuery({ sort: `-${key}`, ...(include ? { include } : {}) }, { schema });
+        ])('%s: keeps the %s sort with include=%s', async (schema, key, include) => {
+            const query = await decodeQuery({ sort: `-${key}`, ...(include ? { include } : {}) }, { schema });
 
             expect(sortNames(query)).toEqual([key]);
             expect(relationNames(query)).toEqual(include ? [include] : []);
         });
 
-        it('still drops a related filter the target schema does not allow, without an include', () => {
-            const query = decodeQuery({ filter: { 'analysis.buildHash': 'x' } }, { schema: analysisNodeSchema });
+        it('still drops a related filter the target schema does not allow, without an include', async () => {
+            const query = await decodeQuery({ filter: { 'analysis.buildHash': 'x' } }, { schema: analysisNodeSchema });
 
             expect(filterFields(query)).toEqual([]);
         });
@@ -224,8 +224,8 @@ describe('relation schema resolution', () => {
             schemaMapping: { node: DomainType.NODE, analysis: DomainType.ANALYSIS },
         });
 
-        it('drops filters and sorts through a mapped relation that is not allowed', () => {
-            const query = decodeQuery(
+        it('drops filters and sorts through a mapped relation that is not allowed', async () => {
+            const query = await decodeQuery(
                 {
                     filter: { 'analysis.name': 'x' }, 
                     sort: 'analysis.name', 
@@ -239,8 +239,8 @@ describe('relation schema resolution', () => {
             expect(relationNames(query)).toEqual([]);
         });
 
-        it('does not let an include authorize a relation excluded by filters.relations', () => {
-            const query = decodeQuery(
+        it('does not let an include authorize a relation excluded by filters.relations', async () => {
+            const query = await decodeQuery(
                 { filter: { 'node.name': 'x', 'analysis.name': 'y' }, include: 'node' },
                 { schema: explicitlyRestricted },
             );
@@ -249,8 +249,8 @@ describe('relation schema resolution', () => {
             expect(relationNames(query)).toEqual(['node']);
         });
 
-        it('does not let an include authorize a relation excluded by sorts.relations', () => {
-            const query = decodeQuery(
+        it('does not let an include authorize a relation excluded by sorts.relations', async () => {
+            const query = await decodeQuery(
                 { sort: 'node.name', include: 'node,analysis' },
                 { schema: explicitlyRestricted },
             );
@@ -272,9 +272,9 @@ describe('relation schema resolution', () => {
             [analysisNodeSchema.name, 'node.registry.name', 'node.registry'],
             [analysisNodeSchema.name, 'node.registryProject.name', 'node.registryProject'],
             [projectNodeSchema.name, 'node.registry.name', 'node.registry'],
-        ])('%s: drops the %s filter, with and without include=%s', (schema, key, include) => {
-            expect(filterFields(decodeQuery({ filter: { [key]: 'x' } }, { schema }))).toEqual([]);
-            expect(filterFields(decodeQuery({ filter: { [key]: 'x' }, include }, { schema }))).toEqual([]);
+        ])('%s: drops the %s filter, with and without include=%s', async (schema, key, include) => {
+            expect(filterFields(await decodeQuery({ filter: { [key]: 'x' } }, { schema }))).toEqual([]);
+            expect(filterFields(await decodeQuery({ filter: { [key]: 'x' }, include }, { schema }))).toEqual([]);
         });
 
         it.each([
@@ -282,9 +282,9 @@ describe('relation schema resolution', () => {
             [nodeSchema.name, 'registry.createdAt', 'registry'],
             [registryProjectSchema.name, 'registry.createdAt', 'registry'],
             [nodeComponentSchema.name, 'node.registry.createdAt', 'node.registry'],
-        ])('%s: drops the %s sort, with and without include=%s', (schema, key, include) => {
-            expect(sortNames(decodeQuery({ sort: key }, { schema }))).toEqual([]);
-            expect(sortNames(decodeQuery({ sort: key, include }, { schema }))).toEqual([]);
+        ])('%s: drops the %s sort, with and without include=%s', async (schema, key, include) => {
+            expect(sortNames(await decodeQuery({ sort: key }, { schema }))).toEqual([]);
+            expect(sortNames(await decodeQuery({ sort: key, include }, { schema }))).toEqual([]);
         });
     });
 });

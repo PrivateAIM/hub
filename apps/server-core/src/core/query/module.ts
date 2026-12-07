@@ -29,7 +29,8 @@ import { projectSchema } from '../entities/project/schema.ts';
 import { projectNodeSchema } from '../entities/project-node/schema.ts';
 import { registrySchema } from '../entities/registry/schema.ts';
 import { registryProjectSchema } from '../entities/registry-project/schema.ts';
-import type { DecodeQueryOptions } from './types.ts';
+import { pruneUnreachedRelationKeys, widenSparseRelationProjections } from './reach.ts';
+import type { DecodeQueryOptions, QueryDecodeContext } from './types.ts';
 
 /**
  * Registry of every entity schema — the server-side allow-list layer.
@@ -92,20 +93,39 @@ export const queryCodec = createURLCodec(schemaRegistry);
  * allow-lists, defaults and pagination bounds are applied here —
  * downstream consumers (repository adapters) only execute the returned
  * query.
+ *
+ * Async because the relations read gate (`createRelationsReadGate`) awaits
+ * the actor's permission check, and rapiq refuses async hooks on the
+ * synchronous decode.
  */
-export function decodeQuery<RECORD extends ObjectLiteral = ObjectLiteral>(
+export async function decodeQuery<RECORD extends ObjectLiteral = ObjectLiteral>(
     input: unknown,
     options: DecodeQueryOptions<RECORD>,
-): IQuery {
+): Promise<IQuery> {
     const normalized = isObject(input) || typeof input === 'string' ? input : {};
 
-    const parsed = queryCodec.decode(normalized, {
+    const parsed = await queryCodec.decodeAsync(normalized, {
         // Schema<RECORD> is invariant; the codec's non-generic options
         // accept Schema<ObjectLiteral>, so collapse the variance here.
         schema: options.schema as Schema<any> | string,
         parameters: options.parameters,
+        context: { actor: options.actor } satisfies QueryDecodeContext,
     });
 
-    return parsed ?? new Query({});
+    if (!parsed) {
+        return new Query({});
+    }
+
+    const schema = typeof options.schema === 'string' ?
+        schemaRegistry.get(options.schema) :
+        options.schema as Schema<any>;
+
+    if (!options.actor || !schema) {
+        return parsed;
+    }
+
+    const pruned = await pruneUnreachedRelationKeys(parsed, schema, schemaRegistry, options.actor);
+
+    return widenSparseRelationProjections(pruned, schema, schemaRegistry, options.actor);
 }
 
