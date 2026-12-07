@@ -5,114 +5,62 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { ICondition, IQuery } from '@rapiq/core';
-import { isCondition, isFilter, isFilters } from '@rapiq/core';
-import { PermissionDeniedError } from '@privateaim/errors';
-import type { ActorContext } from '@privateaim/server-kit';
+import type { KeyValidator } from '@rapiq/core';
+import { DomainType } from '@privateaim/core-kit';
+import { isPermissionError } from '@authup/access';
+import { REGISTRY_READ_PERMISSIONS } from '../entities/registry/constants.ts';
+import { REGISTRY_PROJECT_READ_PERMISSIONS } from '../entities/registry-project/constants.ts';
+import type { QueryDecodeContext } from './types.ts';
 
 /**
- * Add every relation prefix of a dotted key path (`a.b.c` → `a`, `a.b`).
- */
-function addKeyPathRelations(path: string, out: Set<string>): void {
-    const segments = path.split('.');
-
-    for (let i = 1; i < segments.length; i++) {
-        out.add(segments.slice(0, i).join('.'));
-    }
-}
-
-function addConditionRelations(condition: ICondition, prefix: string, out: Set<string>): void {
-    if (isFilters(condition)) {
-        for (const child of condition.value) {
-            addConditionRelations(child, prefix, out);
-        }
-
-        return;
-    }
-
-    if (!isFilter(condition)) {
-        return;
-    }
-
-    const field = prefix + condition.field;
-
-    addKeyPathRelations(field, out);
-
-    if (!isCondition(condition.value)) {
-        return;
-    }
-
-    // An array operator's interior is scoped to its target.
-    out.add(field);
-    addConditionRelations(condition.value, `${field}.`, out);
-}
-
-/**
- * Every relation path a decoded query enters: includes, and the relation
- * hops of field, filter and sort keys. Since rapiq 2.5 a filter or sort
- * traverses a relation without including it, and a dotted field
- * (`fields=registry.name`) is joined and selected without one, so includes
- * alone are not the read surface. rapiq has no per-parameter relation list
- * for fields (they fall back to `relations.allowed`), so only a gate here
- * closes them.
- */
-export function collectRelationPaths(query: IQuery): string[] {
-    const out = new Set<string>();
-
-    for (const relation of query.relations.value) {
-        out.add(relation.name);
-    }
-
-    for (const field of query.fields.value) {
-        addKeyPathRelations(field.name, out);
-    }
-
-    addConditionRelations(query.filters, '', out);
-
-    for (const sort of query.sorts.value) {
-        addKeyPathRelations(sort.name, out);
-    }
-
-    return [...out];
-}
-
-/**
- * Check the read grant of every relation path a query enters (includes,
- * fields, filters and sorts, nested hops included), so neither an `include`
- * nor a field-, filter- or sort-only traversal can reach an entity that a direct read of it
- * would refuse. Keys are full paths (`registryProject.registry`).
+ * Read gate per relation TARGET type: the grants an actor needs to join the
+ * type onto another read, through `include` or through a dotted field,
+ * filter or sort key. Each entry mirrors the target's own read gate, so
+ * "may read the type" and "may join it" stay one predicate. Keyed by type,
+ * not by path: a relation added later to a gated type is gated wherever it
+ * appears.
  *
- * Deliberate simplification: only the grant is checked. Joined rows of a
- * realm-scoped target (registryProject) are not narrowed by realm; that needs
- * a hook on the join condition (plan 021).
+ * Absent types are ungated: their joined rows are realm-scoped data the
+ * parent's reader sees anyway (analyses, projects, nodes, master images).
+ * Joined rows are not narrowed by realm (plan 021).
  */
-export async function preEvaluateRelationReads(
-    query: IQuery,
-    actor: ActorContext,
-    readPermissionsByRelation: Record<string, string[]>,
-): Promise<void> {
-    for (const path of collectRelationPaths(query)) {
-        const names = readPermissionsByRelation[path];
-
-        if (names) {
-            await actor.permissionEvaluator.preEvaluateOneOf({ name: names });
-        }
-    }
-}
+export const RELATION_TARGET_READ_GATES: Partial<Record<`${DomainType}`, string[]>> = {
+    [DomainType.REGISTRY]: REGISTRY_READ_PERMISSIONS,
+    [DomainType.REGISTRY_PROJECT]: REGISTRY_PROJECT_READ_PERMISSIONS,
+};
 
 /**
- * Refuse every relation path a query enters below `relation` (any of
- * includes, fields, filters, sorts), e.g. `node.registry` for `node`. For
- * reads that have no grant to check the nested relation against: the
- * related entity itself stays reachable, everything behind it does not, and
- * a relation added to the related schema later stays closed.
+ * Build a rapiq `relations.validate` hook from a schema's `schemaMapping`.
+ * rapiq calls it per relation hop against the schema governing that hop
+ * (`include=node.registry` asks the node schema about `registry`) and, on a
+ * rejection, drops the relation together with every deeper relation and
+ * every dotted field, filter or sort key through it: a denied join is
+ * stripped, not answered with 403.
+ *
+ * A decode without an actor is a system call and passes; every request
+ * decode passes one. An evaluator failure other than a denial propagates.
  */
-export function refuseRelationPathsBelow(query: IQuery, relation: string): void {
-    const prefix = `${relation}.`;
+export function createRelationsReadGate(
+    mapping: Record<string, `${DomainType}`>,
+): KeyValidator<QueryDecodeContext | undefined> {
+    return async (name, context) => {
+        const target = mapping[name];
+        const names = target ? RELATION_TARGET_READ_GATES[target] : undefined;
 
-    for (const path of collectRelationPaths(query)) {
-        if (path.startsWith(prefix)) {
-            throw new PermissionDeniedError(`The relation ${path} can not be read.`);
+        if (!names || !context?.actor) {
+            return true;
         }
-    }
+
+        try {
+            await context.actor.permissionEvaluator.preEvaluateOneOf({ name: names });
+
+            return true;
+        } catch (e) {
+            if (isPermissionError(e)) {
+                return false;
+            }
+
+            throw e;
+        }
+    };
 }

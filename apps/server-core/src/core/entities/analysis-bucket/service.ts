@@ -55,14 +55,18 @@ export class AnalysisBucketService extends AbstractEntityService implements IAna
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<AnalysisBucket>> {
         return this.reach.findMany(
             this.repository,
-            decodeQuery(query, { schema: analysisBucketSchema }),
+            await decodeQuery(query, { schema: analysisBucketSchema, actor }),
             await this.resolveReadReach(actor),
         );
     }
 
     /** Reads through the same reach as {@link getMany}; out of reach answers 404. */
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<AnalysisBucket> {
-        const decoded = decodeQuery(query, { schema: analysisBucketSchema, parameters: ['fields', 'relations'] });
+        const decoded = await decodeQuery(query, {
+            schema: analysisBucketSchema,
+            parameters: ['fields', 'relations'],
+            actor,
+        });
 
         const { data: [entity] } = await this.reach.findMany(
             this.repository,

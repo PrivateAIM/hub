@@ -19,7 +19,7 @@ import {
     reachesRecord,
     reachesRecordOneOf,
 } from '@authup/access';
-import { decodeQuery, refuseRelationPathsBelow } from '../../query/index.ts';
+import { decodeQuery } from '../../query/index.ts';
 import { analysisNodeSchema } from './schema.ts';
 import type { IProjectNodeRepository } from '../project-node/types.ts';
 import type { AnalysisReachTarget, IAnalysisReachService } from '../../services/analysis-reach/index.ts';
@@ -70,9 +70,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<AnalysisNode>> {
-        const decoded = decodeQuery(query, { schema: analysisNodeSchema });
-
-        refuseRelationPathsBelow(decoded, 'node');
+        const decoded = await decodeQuery(query, { schema: analysisNodeSchema, actor });
 
         const reach = await this.reach.resolve(actor, REACH_TARGET);
 
@@ -81,9 +79,11 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
 
     /** Reads through the same reach as {@link getMany}; out of reach answers 404. */
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<AnalysisNode> {
-        const decoded = decodeQuery(query, { schema: analysisNodeSchema, parameters: ['fields', 'relations'] });
-
-        refuseRelationPathsBelow(decoded, 'node');
+        const decoded = await decodeQuery(query, {
+            schema: analysisNodeSchema,
+            parameters: ['fields', 'relations'],
+            actor,
+        });
 
         const reach = await this.reach.resolve(actor, REACH_TARGET);
 

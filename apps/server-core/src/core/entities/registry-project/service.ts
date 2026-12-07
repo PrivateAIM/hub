@@ -31,8 +31,8 @@ import {
 } from '@authup/access';
 import type { IQuery } from '@rapiq/core';
 import { eq } from '@rapiq/core';
-import { decodeQuery, preEvaluateRelationReads } from '../../query/index.ts';
-import { REGISTRY_READ_PERMISSIONS } from '../registry/service.ts';
+import { decodeQuery } from '../../query/index.ts';
+import { REGISTRY_PROJECT_READ_PERMISSIONS } from './constants.ts';
 import type { INodeRepository, IRegistryManager } from '../node/types.ts';
 import type { IRegistryProjectRepository, IRegistryProjectService } from './types.ts';
 import { registryProjectSchema } from './schema.ts';
@@ -50,20 +50,6 @@ type RegistryProjectServiceContext = {
  * return false and skips the REGISTRY_MANAGE gate instead of failing.
  */
 const SECRET_FIELD = 'accountSecret' satisfies keyof RegistryProject;
-
-/**
- * Unlike the global catalogs, registry project reads are narrowed to the
- * reach of the caller's grant. REGISTRY_MANAGE reads too, because it already
- * governs the secret column, the credentials route and the registry admin UI.
- */
-export const REGISTRY_PROJECT_READ_PERMISSIONS = [
-    PermissionName.REGISTRY_PROJECT_READ,
-    PermissionName.REGISTRY_PROJECT_MANAGE,
-    PermissionName.REGISTRY_MANAGE,
-];
-
-/** Relation paths a query can enter (includes, filters, sorts), each guarded by its own read grant. */
-const RELATION_READ_PERMISSIONS = { registry: REGISTRY_READ_PERMISSIONS } satisfies Partial<Record<keyof RegistryProject, string[]>>;
 
 export class RegistryProjectService extends AbstractEntityService implements IRegistryProjectService {
     protected repository: IRegistryProjectRepository;
@@ -83,7 +69,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<RegistryProject>> {
-        const scope = await this.scopeRead(decodeQuery(query, { schema: registryProjectSchema }), actor);
+        const scope = await this.scopeRead(await decodeQuery(query, { schema: registryProjectSchema, actor }), actor);
         const result = await findManyScoped(this.repository, scope, actor);
 
         const hasSecrets = result.data.some((e) => this.hasSecretField(e));
@@ -97,7 +83,11 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
 
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<RegistryProject> {
         const scope = await this.scopeRead(
-            decodeQuery(query, { schema: registryProjectSchema, parameters: ['fields', 'relations'] }),
+            await decodeQuery(query, {
+                schema: registryProjectSchema,
+                parameters: ['fields', 'relations'],
+                actor,
+            }),
             actor,
         );
 
@@ -124,8 +114,6 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
      * read exactly its own project; if it does hold the grant, the grant wins.
      */
     private async scopeRead(query: IQuery, actor: ActorContext): Promise<ReadScope> {
-        await preEvaluateRelationReads(query, actor, RELATION_READ_PERMISSIONS);
-
         try {
             return await scopeReadQuery(query, actor, { names: REGISTRY_PROJECT_READ_PERMISSIONS, schema: registryProjectSchema });
         } catch (e) {

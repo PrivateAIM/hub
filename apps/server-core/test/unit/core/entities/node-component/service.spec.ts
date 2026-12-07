@@ -6,7 +6,6 @@
  */
 
 import { PermissionError } from '@authup/access';
-import { PermissionDeniedError } from '@privateaim/errors';
 import { PermissionName } from '@privateaim/kit';
 import { createAllowAllActor } from '@privateaim/server-test-kit';
 import {
@@ -34,7 +33,8 @@ describe('NodeComponentService', () => {
         it.each([
             ['node.registry.name', PermissionName.REGISTRY_READ],
             ['node.registryProject.accountName', PermissionName.REGISTRY_PROJECT_READ],
-        ])('should require the related read permission for fields=%s', async (field, permissionName) => {
+            ['node.registryProject.registry.host', PermissionName.REGISTRY_READ],
+        ])('should strip fields=%s without the related read permission', async (field, permissionName) => {
             const actor = createAllowAllActor('realm-1');
 
             actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
@@ -45,15 +45,11 @@ describe('NodeComponentService', () => {
                 }
             });
 
-            await expect(service.getMany({ fields: field }, actor)).rejects.toThrow(PermissionError);
-            expect(repository.findManyCalls).toHaveLength(0);
+            await service.getMany({ fields: field }, actor);
+            expect(repository.findManyCalls[0].fields.value.map((f) => f.name)).not.toContain(field);
 
-            await expect(service.getMany({ fields: field }, createAllowAllActor('realm-1'))).resolves.toBeDefined();
-        });
-
-        it('should refuse an unmapped relation path reached through fields', async () => {
-            await expect(service.getMany({ fields: 'node.registryProject.registry.host' }, createAllowAllActor('realm-1')))
-                .rejects.toThrow(PermissionDeniedError);
+            await service.getMany({ fields: field }, createAllowAllActor('realm-1'));
+            expect(repository.findManyCalls[1].fields.value.map((f) => f.name)).toContain(field);
         });
     });
 });

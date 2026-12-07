@@ -26,9 +26,7 @@ import {
     scopeReadQuery,
 } from '@privateaim/server-kit';
 import { eq } from '@rapiq/core';
-import { decodeQuery, preEvaluateRelationReads } from '../../query/index.ts';
-import { REGISTRY_READ_PERMISSIONS } from '../registry/service.ts';
-import { REGISTRY_PROJECT_READ_PERMISSIONS } from '../registry-project/service.ts';
+import { decodeQuery } from '../../query/index.ts';
 import { nodeSchema } from './schema.ts';
 import type { INodeRepository, INodeService, IRegistryManager } from './types.ts';
 
@@ -42,16 +40,6 @@ export const NODE_READ_PERMISSIONS = [
     PermissionName.NODE_UPDATE,
     PermissionName.NODE_DELETE,
 ];
-
-/**
- * Relation paths a query can enter, each guarded by its own read grant,
- * nested paths included (`registryProject.registry` reaches the registry).
- */
-const RELATION_READ_PERMISSIONS: Record<string, string[]> = {
-    registry: REGISTRY_READ_PERMISSIONS,
-    registryProject: REGISTRY_PROJECT_READ_PERMISSIONS,
-    'registryProject.registry': REGISTRY_READ_PERMISSIONS,
-};
 
 type NodeServiceContext = {
     repository: INodeRepository;
@@ -73,16 +61,14 @@ export class NodeService extends AbstractEntityService implements INodeService {
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Node>> {
-        const decoded = decodeQuery(query, { schema: nodeSchema });
-
-        await preEvaluateRelationReads(decoded, actor, RELATION_READ_PERMISSIONS);
+        const decoded = await decodeQuery(query, { schema: nodeSchema, actor });
 
         const scoped = await scopeReadQuery(
             decoded,
             actor,
             {
                 names: NODE_READ_PERMISSIONS, 
-                schema: nodeSchema, 
+                schema: nodeSchema,
                 compile: false, 
             },
         );
@@ -96,9 +82,11 @@ export class NodeService extends AbstractEntityService implements INodeService {
         let entity: Node | null;
 
         if (query) {
-            const decoded = decodeQuery(query, { schema: nodeSchema, parameters: ['fields', 'relations'] });
-
-            await preEvaluateRelationReads(decoded, actor, RELATION_READ_PERMISSIONS);
+            const decoded = await decodeQuery(query, {
+                schema: nodeSchema,
+                parameters: ['fields', 'relations'],
+                actor,
+            });
 
             entity = await this.repository.findMany(appendQueryConditions(decoded, eq('id', id)))
                 .then((r) => r.data[0]);

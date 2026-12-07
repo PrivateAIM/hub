@@ -72,11 +72,11 @@ export class MasterImageService extends AbstractEntityService implements IMaster
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<MasterImage>> {
         const scoped = await scopeReadQuery(
-            decodeQuery(query, { schema: masterImageSchema }),
+            await decodeQuery(query, { schema: masterImageSchema, actor }),
             actor,
             {
                 names: MASTER_IMAGE_READ_PERMISSIONS, 
-                schema: masterImageSchema, 
+                schema: masterImageSchema,
                 compile: false, 
             },
         );
@@ -92,7 +92,11 @@ export class MasterImageService extends AbstractEntityService implements IMaster
         await actor.permissionEvaluator.preEvaluateOneOf({ name: MASTER_IMAGE_READ_PERMISSIONS });
 
         const entity = query ?
-            await this.repository.findMany(appendQueryConditions(decodeQuery(query, { schema: masterImageSchema, parameters: ['fields', 'relations'] }), eq('id', id))).then((r) => r.data[0]) :
+            await this.repository.findMany(appendQueryConditions(await decodeQuery(query, {
+                schema: masterImageSchema,
+                parameters: ['fields', 'relations'],
+                actor,
+            }), eq('id', id))).then((r) => r.data[0]) :
             await this.repository.findOneById(id);
 
         if (!entity) {

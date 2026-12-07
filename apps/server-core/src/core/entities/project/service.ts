@@ -40,13 +40,17 @@ export class ProjectService extends AbstractEntityService implements IProjectSer
         this.validator = new ProjectValidator();
     }
 
-    async getMany(query: Record<string, any>): Promise<EntityRepositoryFindManyResult<Project>> {
-        return this.repository.findMany(decodeQuery(query, { schema: projectSchema }));
+    async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Project>> {
+        return this.repository.findMany(await decodeQuery(query, { schema: projectSchema, actor }));
     }
 
-    async getOne(id: string, query?: Record<string, any>): Promise<Project> {
+    async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Project> {
         const entity = query ?
-            await this.repository.findMany(appendQueryConditions(decodeQuery(query, { schema: projectSchema, parameters: ['fields', 'relations'] }), eq('id', id))).then((r) => r.data[0]) :
+            await this.repository.findMany(appendQueryConditions(await decodeQuery(query, {
+                schema: projectSchema,
+                parameters: ['fields', 'relations'],
+                actor,
+            }), eq('id', id))).then((r) => r.data[0]) :
             await this.repository.findOneById(id);
 
         if (!entity) {

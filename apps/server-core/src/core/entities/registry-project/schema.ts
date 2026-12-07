@@ -8,6 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { RegistryProject } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
+import { createRelationsReadGate } from '../../query/relations.ts';
 import { createRootOnlyFieldsGate } from '../../query/fields.ts';
 
 const schemaMapping = { registry: DomainType.REGISTRY };
@@ -42,7 +43,7 @@ export const registryProjectSchema = defineSchema<RegistryProject>({
         indexed: true,
         relations: [],
     },
-    relations: { allowed: ['registry'] },
+    relations: { allowed: ['registry'], validate: createRelationsReadGate(schemaMapping) },
     sorts: {
         allowed: ['id', 'updatedAt', 'createdAt'],
         indexed: true,

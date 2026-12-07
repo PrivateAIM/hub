@@ -8,6 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { AnalysisBucketFile } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
+import { createRelationsReadGate } from '../../query/relations.ts';
 
 const schemaMapping = {
     analysis: DomainType.ANALYSIS,
@@ -32,7 +33,7 @@ export const analysisBucketFileSchema = defineSchema<AnalysisBucketFile>({
         allowed: ['id', 'path', 'root', 'bucketId', 'bucketFileId', 'clientId', 'robotId', 'userId', 'realmId', 'analysisId', 'analysisBucketId', 'createdAt', 'updatedAt'],
     },
     filters: { allowed: ['path', 'root', 'analysisBucketId', 'analysisId'], indexed: true },
-    relations: { allowed: ['analysis', 'analysisBucket'] },
+    relations: { allowed: ['analysis', 'analysisBucket'], validate: createRelationsReadGate(schemaMapping) },
     sorts: { allowed: ['path', 'createdAt', 'updatedAt'], indexed: true },
     pagination: { maxLimit: 50 },
     schemaMapping,

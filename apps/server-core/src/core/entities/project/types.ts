@@ -26,8 +26,8 @@ export interface IProjectRepository extends IEntityRepository<Project> {
 }
 
 export interface IProjectService {
-    getMany(query: Record<string, any>): Promise<EntityRepositoryFindManyResult<Project>>;
-    getOne(id: string, query?: Record<string, any>): Promise<Project>;
+    getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Project>>;
+    getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Project>;
     create(data: Partial<Project>, actor: ActorContext): Promise<Project>;
     update(id: string, data: Partial<Project>, actor: ActorContext): Promise<Project>;
     delete(id: string, actor: ActorContext): Promise<Project>;

@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { faker } from '@faker-js/faker';
 import { PermissionName } from '@privateaim/kit';
 import { createRestrictedAccessToken } from '@privateaim/server-test-kit';
 import {
@@ -15,6 +16,7 @@ import {
     it,
 } from 'vitest';
 import { createTestApplication } from '../../app';
+import { createTestNode, createTestProject } from '../../utils/domains';
 
 /**
  * The global catalogs and the analyses are readable only with a read grant (or one of the
@@ -27,6 +29,18 @@ describe('read permission on global catalogs', () => {
     beforeAll(async () => {
         await suite.setup();
         baseURL = suite.client.getBaseURL().replace(/\/+$/, '');
+
+        // A node attached to a registry (connecting provisions its registry
+        // project) and a project-node over it, so the join checks see rows.
+        const { client } = suite;
+        const { data: registry } = await client.registry.create({
+            name: faker.string.alpha({ length: 16, casing: 'lower' }),
+            host: faker.internet.domainName(),
+        });
+        const { data: node } = await client.node.create(createTestNode({ registryId: registry.id }));
+        const { data: project } = await client.project.create(createTestProject());
+
+        await client.projectNode.create({ nodeId: node.id, projectId: project.id });
     });
 
     afterAll(async () => {
@@ -37,6 +51,27 @@ describe('read permission on global catalogs', () => {
         const response = await fetch(`${baseURL}${path}`, { headers: { authorization: `Bearer ${token}` } });
 
         return response.status;
+    };
+
+    const read = async (path: string, token: string) => {
+        const response = await fetch(`${baseURL}${path}`, { headers: { authorization: `Bearer ${token}` } });
+        const body = response.ok ? await response.json() as { data: Record<string, any>[] } : undefined;
+
+        return { status: response.status, rows: body?.data ?? [] };
+    };
+
+    const isJoined = (row: Record<string, any>, relation: string) => {
+        let value: unknown = row;
+
+        for (const segment of relation.split('.')) {
+            if (!value || typeof value !== 'object') {
+                return false;
+            }
+
+            value = (value as Record<string, unknown>)[segment];
+        }
+
+        return !!value && typeof value === 'object';
     };
 
     it.each([
@@ -69,30 +104,51 @@ describe('read permission on global catalogs', () => {
         expect(await status(path, await createRestrictedAccessToken([permissionName]))).toBe(200);
     });
 
-    // An include must not reach an entity its direct read would refuse.
+    // A relation (include or dotted field) to a type the caller may not read
+    // is stripped from the query; the read itself still answers 200.
     it.each([
-        ['/nodes?include=registry', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ],
-        ['/nodes?include=registryProject', [PermissionName.NODE_READ], PermissionName.REGISTRY_PROJECT_READ],
-        ['/registry-projects?include=registry', [PermissionName.REGISTRY_PROJECT_READ], PermissionName.REGISTRY_READ],
-        ['/node-components?include=node.registry', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ],
-        ['/node-components?include=node.registryProject', [PermissionName.NODE_READ], PermissionName.REGISTRY_PROJECT_READ],
-        // A dotted field is joined and selected without an include.
-        ['/nodes?fields=registry.name', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ],
-        ['/nodes?fields=registryProject.accountName', [PermissionName.NODE_READ], PermissionName.REGISTRY_PROJECT_READ],
-        ['/node-components?fields=node.registry.name', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ],
+        ['/nodes?include=registry', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ, 'registry'],
+        ['/nodes?fields=registry.name', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ, 'registry'],
+        ['/registry-projects?include=registry', [PermissionName.REGISTRY_PROJECT_READ], PermissionName.REGISTRY_READ, 'registry'],
         [
             '/nodes?include=registryProject.registry',
             [PermissionName.NODE_READ, PermissionName.REGISTRY_PROJECT_READ],
             PermissionName.REGISTRY_READ,
+            'registryProject.registry',
         ],
-    ])('GET %s requires the related read permission', async (path, basePermissions, relatedPermission) => {
-        expect(await status(path, await createRestrictedAccessToken(basePermissions))).toBe(403);
-        expect(await status(path, await createRestrictedAccessToken([...basePermissions, relatedPermission]))).toBe(200);
+        ['/project-nodes?include=node.registry', [], PermissionName.REGISTRY_READ, 'node.registry'],
+        ['/project-nodes?fields=node.registry.name', [], PermissionName.REGISTRY_READ, 'node.registry'],
+    ])('GET %s joins the relation only with its read permission', async (path, basePermissions, relatedPermission, relation) => {
+        const denied = await read(path, await createRestrictedAccessToken(basePermissions));
+
+        expect(denied.status).toBe(200);
+        expect(denied.rows.length).toBeGreaterThan(0);
+        expect(denied.rows.filter((row) => isJoined(row, relation))).toEqual([]);
+
+        const granted = await read(path, await createRestrictedAccessToken([...basePermissions, relatedPermission]));
+
+        expect(granted.status).toBe(200);
+        expect(granted.rows.some((row) => isJoined(row, relation))).toBe(true);
+    });
+
+    it.each([
+        ['/nodes?include=registryProject', [PermissionName.NODE_READ], 'registryProject'],
+        ['/nodes?fields=registryProject.accountName', [PermissionName.NODE_READ], 'registryProject'],
+        ['/node-components?include=node.registry', [PermissionName.NODE_READ], 'node.registry'],
+        ['/node-components?include=node.registryProject', [PermissionName.NODE_READ], 'node.registryProject'],
+        ['/node-components?fields=node.registry.name', [PermissionName.NODE_READ], 'node.registry'],
+        ['/analysis-nodes?include=node.registryProject', [PermissionName.ANALYSIS_READ], 'node.registryProject'],
+        ['/analysis-node-events?fields=node.registryProject.name', [PermissionName.ANALYSIS_READ], 'node.registryProject'],
+    ])('GET %s strips the relation without its read permission', async (path, basePermissions, relation) => {
+        const denied = await read(path, await createRestrictedAccessToken(basePermissions));
+
+        expect(denied.status).toBe(200);
+        expect(denied.rows.filter((row) => isJoined(row, relation))).toEqual([]);
     });
 
     // Filters and sorts never traverse into registry data (the schemas set
     // `filters.relations` / `sorts.relations` to []), so a filter- or sort-only
-    // path is dropped rather than refused, and the base read grant suffices.
+    // path is dropped, and the base read grant suffices.
     it.each([
         ['/nodes?filter[registry.name]=x', PermissionName.NODE_READ],
         ['/nodes?filter[registryProject.name]=x&sort=-registryProject.createdAt', PermissionName.NODE_READ],
@@ -100,37 +156,6 @@ describe('read permission on global catalogs', () => {
         ['/node-components?filter[node.registry.name]=x', PermissionName.NODE_READ],
     ])('GET %s does not traverse into the registry', async (path, permissionName) => {
         expect(await status(path, await createRestrictedAccessToken([permissionName]))).toBe(200);
-    });
-
-    // A relation the node-component read does not map is refused for every grant.
-    it('GET /node-components refuses an unmapped nested include', async () => {
-        const token = await createRestrictedAccessToken([
-            PermissionName.NODE_READ,
-            PermissionName.REGISTRY_READ,
-            PermissionName.REGISTRY_PROJECT_READ,
-        ]);
-
-        expect(await status('/node-components?include=node.registryProject.registry', token)).toBe(403);
-    });
-
-    // The node junctions check no registry grant, so nothing behind the node is reachable.
-    it.each([
-        '/project-nodes?include=node.registry',
-        '/project-nodes?fields=node.registry.name',
-        '/analysis-nodes?include=node.registryProject',
-        '/analysis-nodes?fields=node.registry.name',
-        '/analysis-node-events?include=node.registry',
-        '/analysis-node-events?fields=node.registryProject.name',
-    ])('GET %s refuses registry data behind the node', async (path) => {
-        const token = await createRestrictedAccessToken([
-            PermissionName.ANALYSIS_READ,
-            PermissionName.NODE_READ,
-            PermissionName.REGISTRY_READ,
-            PermissionName.REGISTRY_PROJECT_READ,
-        ]);
-
-        expect(await status(path, token)).toBe(403);
-        expect(await status(path.replace(/node\.registry(Project)?/, 'node'), token)).toBe(200);
     });
 
     it.each([

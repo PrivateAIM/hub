@@ -136,12 +136,29 @@ describe('AnalysisNodeService', () => {
             { include: 'node.registryProject' },
             { fields: 'node.registry.name' },
             { fields: 'node.registryProject.registry.host' },
-        ])('should refuse registry data behind the node (%o)', async (query) => {
+        ])('should strip registry data behind the node without its grant (%o)', async (query) => {
             const actor = createAllowAllActor();
 
-            await expect(service.getMany(query, actor)).rejects.toThrow(PermissionDeniedError);
-            await expect(service.getOne('an-1', actor, query)).rejects.toThrow(PermissionDeniedError);
-            expect(repository.findManyCalls).toHaveLength(0);
+            actor.permissionEvaluator.setBehavior(({ ctx }) => {
+                const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
+
+                const isRegistryRead = names.some((name) => name.startsWith('registry'));
+
+                if (isRegistryRead) {
+                    throw PermissionError.deniedAll(names);
+                }
+            });
+
+            await service.getMany(query, actor);
+            await service.getOne('an-1', actor, query).catch(() => undefined);
+
+            expect(repository.findManyCalls.length).toBeGreaterThan(0);
+
+            for (const decoded of repository.findManyCalls) {
+                const names = [...decoded.relations.value, ...decoded.fields.value].map((e) => e.name);
+
+                expect(names.filter((n) => /^node\.registry(Project)?(\.|$)/.test(n))).toEqual([]);
+            }
         });
 
         it('should still include the node itself', async () => {

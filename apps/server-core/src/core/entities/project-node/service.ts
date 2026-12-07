@@ -18,7 +18,7 @@ import {
     evaluateRecordUpdate,
     reachesRecord,
 } from '@authup/access';
-import { decodeQuery, refuseRelationPathsBelow } from '../../query/index.ts';
+import { decodeQuery } from '../../query/index.ts';
 import type { IProjectRepository } from '../project/types.ts';
 import { projectNodeSchema } from './schema.ts';
 import type { IProjectNodeRepository, IProjectNodeService } from './types.ts';
@@ -46,10 +46,8 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
         this.validator = new ProjectNodeValidator();
     }
 
-    async getMany(query: Record<string, any>): Promise<EntityRepositoryFindManyResult<ProjectNode>> {
-        const decoded = decodeQuery(query, { schema: projectNodeSchema });
-
-        refuseRelationPathsBelow(decoded, 'node');
+    async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<ProjectNode>> {
+        const decoded = await decodeQuery(query, { schema: projectNodeSchema, actor });
 
         return this.repository.findMany(decoded);
     }
@@ -58,13 +56,15 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
      * `findOneById` takes no query, so an actor-supplied `fields`/`relations`
      * selection has to go through `findMany` with an `id` condition appended.
      */
-    async getOne(id: string, query?: Record<string, any>): Promise<ProjectNode> {
+    async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<ProjectNode> {
         let entity: ProjectNode | null | undefined;
 
         if (query) {
-            const decoded = decodeQuery(query, { schema: projectNodeSchema, parameters: ['fields', 'relations'] });
-
-            refuseRelationPathsBelow(decoded, 'node');
+            const decoded = await decodeQuery(query, {
+                schema: projectNodeSchema,
+                parameters: ['fields', 'relations'],
+                actor,
+            });
 
             entity = await this.repository.findMany(appendQueryConditions(decoded, eq('id', id))).then((r) => r.data[0]);
         } else {

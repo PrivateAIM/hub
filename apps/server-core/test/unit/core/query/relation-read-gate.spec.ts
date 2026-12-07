@@ -5,185 +5,145 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { PermissionError } from '@authup/access';
+import type { Registry } from '@privateaim/core-kit';
+import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
-import { createAllowAllActor } from '@privateaim/server-test-kit';
-import type { FakeActorContext } from '@privateaim/server-test-kit';
-import { PermissionDeniedError } from '@privateaim/errors';
-import {
-    Field,
-    Fields,
-    Query,
-    Relation,
-    Relations,
-    Sort,
-    Sorts,
-    and,
-    eq,
-    not,
-    or,
-} from '@rapiq/core';
+import type { IQuery } from '@rapiq/core';
+import { defineSchema } from '@rapiq/core';
 import { describe, expect, it } from 'vitest';
 import { nodeSchema } from '../../../../src/core/entities/node/schema.ts';
-import { nodeComponentSchema } from '../../../../src/core/entities/node-component/schema.ts';
-import {
-    collectRelationPaths,
-    decodeQuery,
-    preEvaluateRelationReads,
-    refuseRelationPathsBelow,
-} from '../../../../src/core/query/index.ts';
+import { projectNodeSchema } from '../../../../src/core/entities/project-node/schema.ts';
+import { registryProjectSchema } from '../../../../src/core/entities/registry-project/schema.ts';
+import { createRelationsReadGate, decodeQuery } from '../../../../src/core/query/index.ts';
+import { createPermissionActor } from '../helpers/index.ts';
 
-// Since rapiq 2.5 a filter or sort traverses a relation without including it,
-// so the relation gate reads the relation hops of filter and sort keys too.
+const actorWith = (...permissions: string[]) => createPermissionActor({
+    realm: { id: 'realm-1', name: 'realm-1' },
+    permissions,
+});
 
-const PERMISSIONS: Record<string, string[]> = {
-    registry: [PermissionName.REGISTRY_READ],
-    registryProject: [PermissionName.REGISTRY_PROJECT_READ],
-    'registryProject.registry': [PermissionName.REGISTRY_READ],
-};
-
-function denying(name: string): FakeActorContext {
-    const actor = createAllowAllActor('realm-1');
-
-    actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
-        const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
-
-        if (method === 'preEvaluateOneOf' && names.includes(name)) {
-            throw PermissionError.deniedAll(names);
-        }
-    });
-
-    return actor;
-}
+const relationNames = (query: IQuery) => query.relations.value.map((r) => r.name);
+const fieldNames = (query: IQuery) => query.fields.value.map((f) => f.name);
 
 describe('relation read gate', () => {
-    describe('collectRelationPaths', () => {
-        it('collects every hop of nested filter keys, inside and/or/not groups', () => {
-            const query = new Query({
-                filters: and(
-                    eq('name', 'n'),
-                    or(eq('registry.name', 'r'), not(eq('registryProject.registry.host', 'h'))),
-                ),
-            });
+    it('strips an include of a gated type without its grant', async () => {
+        const query = await decodeQuery({ include: 'registry,registryProject' }, { schema: nodeSchema, actor: actorWith() });
 
-            expect(collectRelationPaths(query).sort()).toEqual([
-                'registry',
-                'registryProject',
-                'registryProject.registry',
-            ]);
-        });
-
-        it('collects sort and include paths', () => {
-            const query = new Query({
-                sorts: new Sorts([new Sort('registryProject.createdAt', 'DESC'), new Sort('name')]),
-                relations: new Relations([new Relation('registry')]),
-            });
-
-            expect(collectRelationPaths(query).sort()).toEqual(['registry', 'registryProject']);
-        });
-
-        it('collects every hop of dotted field keys', () => {
-            const query = new Query({ fields: new Fields([new Field('name'), new Field('registryProject.registry.host')]) });
-
-            expect(collectRelationPaths(query).sort()).toEqual(['registryProject', 'registryProject.registry']);
-        });
-
-        it('collects nothing for root-only keys', () => {
-            const query = new Query({ filters: and(eq('name', 'n')), sorts: new Sorts([new Sort('name')]) });
-
-            expect(collectRelationPaths(query)).toEqual([]);
-        });
+        expect(relationNames(query)).toEqual([]);
     });
 
-    describe('preEvaluateRelationReads', () => {
-        it('denies a filter-only relation path without an include', async () => {
-            const query = new Query({ filters: and(eq('registry.name', 'r')) });
-
-            await expect(preEvaluateRelationReads(query, denying(PermissionName.REGISTRY_READ), PERMISSIONS))
-                .rejects.toThrow(PermissionError);
+    it('keeps an include of a gated type with its grant', async () => {
+        const query = await decodeQuery({ include: 'registry,registryProject' }, {
+            schema: nodeSchema,
+            actor: actorWith(PermissionName.REGISTRY_READ, PermissionName.REGISTRY_PROJECT_READ),
         });
 
-        it('denies a sort-only relation path without an include', async () => {
-            const query = new Query({ sorts: new Sorts([new Sort('registryProject.createdAt')]) });
-
-            await expect(preEvaluateRelationReads(query, denying(PermissionName.REGISTRY_PROJECT_READ), PERMISSIONS))
-                .rejects.toThrow(PermissionError);
-        });
-
-        it('denies a nested hop whose own grant is missing', async () => {
-            // The first hop (registryProject) passes; the nested registry hop does not.
-            const query = new Query({ filters: and(eq('registryProject.registry.name', 'r')) });
-
-            await expect(preEvaluateRelationReads(query, denying(PermissionName.REGISTRY_READ), PERMISSIONS))
-                .rejects.toThrow(PermissionError);
-        });
-
-        it('authorizes a filter-only path with the related grant', async () => {
-            const actor = denying(PermissionName.REGISTRY_PROJECT_READ);
-            const query = new Query({ filters: and(eq('registry.name', 'r')) });
-
-            await expect(preEvaluateRelationReads(query, actor, PERMISSIONS)).resolves.toBeUndefined();
-            expect(actor.permissionEvaluator.preEvaluateOneOfCalls).toEqual([
-                { name: [PermissionName.REGISTRY_READ] },
-            ]);
-        });
-
-        it('gates a decoded filter-only traversal (node-component → node)', async () => {
-            const query = decodeQuery({ filter: { 'node.name': 'n' } }, { schema: nodeComponentSchema });
-            const permissions = { node: [PermissionName.NODE_READ] };
-
-            expect(query.relations.value).toEqual([]);
-            await expect(preEvaluateRelationReads(query, denying(PermissionName.NODE_READ), permissions))
-                .rejects.toThrow(PermissionError);
-
-            const actor = createAllowAllActor('realm-1');
-
-            await preEvaluateRelationReads(query, actor, permissions);
-            expect(actor.permissionEvaluator.preEvaluateOneOfCalls).toEqual([{ name: [PermissionName.NODE_READ] }]);
-        });
-
-        // rapiq keeps a dotted field without an include and the typeorm adapter
-        // joins and selects it; rapiq has no fields.relations to restrict it.
-        it.each([
-            ['registry.name', PermissionName.REGISTRY_READ],
-            ['registryProject.name', PermissionName.REGISTRY_PROJECT_READ],
-            ['registryProject.registry.host', PermissionName.REGISTRY_READ],
-        ])('gates a decoded field-only traversal (fields=%s)', async (field, denied) => {
-            const query = decodeQuery({ fields: field }, { schema: nodeSchema });
-
-            expect(query.relations.value).toEqual([]);
-            expect(query.fields.value.map((f) => f.name)).toContain(field);
-            await expect(preEvaluateRelationReads(query, denying(denied), PERMISSIONS))
-                .rejects.toThrow(PermissionError);
-        });
-
-        it('gates a decoded sort-only traversal (node-component → node)', async () => {
-            const query = decodeQuery({ sort: '-node.name' }, { schema: nodeComponentSchema });
-
-            await expect(preEvaluateRelationReads(query, denying(PermissionName.NODE_READ), { node: [PermissionName.NODE_READ] }))
-                .rejects.toThrow(PermissionError);
-        });
+        expect(relationNames(query).sort()).toEqual(['registry', 'registryProject']);
     });
 
-    describe('refuseRelationPathsBelow', () => {
-        it.each([
-            { include: 'node.registry' },
-            { fields: 'node.registry.name' },
-            { fields: 'node.registryProject.registry.host' },
-        ])('refuses a path below the relation (%o)', (input) => {
-            const query = decodeQuery(input, { schema: nodeComponentSchema });
+    // A dotted field joins and selects the relation without an include.
+    it.each([
+        ['registry.name', []],
+        ['registryProject.name', []],
+        ['registryProject.registry.host', [PermissionName.REGISTRY_PROJECT_READ]],
+    ])('strips a field-only traversal (fields=%s, granted %o)', async (field, granted) => {
+        const query = await decodeQuery({ fields: field }, { schema: nodeSchema, actor: actorWith(...granted) });
 
-            expect(() => refuseRelationPathsBelow(query, 'node')).toThrow(PermissionDeniedError);
+        expect(fieldNames(query)).not.toContain(field);
+    });
+
+    it('keeps a field-only traversal with every hop granted', async () => {
+        const query = await decodeQuery({ fields: 'registryProject.registry.host' }, {
+            schema: nodeSchema,
+            actor: actorWith(PermissionName.REGISTRY_PROJECT_READ, PermissionName.REGISTRY_READ),
         });
 
-        it('keeps the relation itself', () => {
-            const query = decodeQuery({
-                include: 'node',
-                fields: 'node.name',
-                filter: { 'node.name': 'n' },
-            }, { schema: nodeComponentSchema });
+        expect(fieldNames(query)).toContain('registryProject.registry.host');
+    });
 
-            expect(() => refuseRelationPathsBelow(query, 'node')).not.toThrow();
+    // The hop is gated by the type it reaches, whichever schema the path starts at.
+    it.each([
+        [DomainType.NODE_COMPONENT, 'node.registry'],
+        [DomainType.NODE_COMPONENT, 'node.registryProject'],
+        [DomainType.PROJECT_NODE, 'node.registry'],
+        [DomainType.PROJECT_NODE, 'node.registryProject.registry'],
+    ])('gates a nested hop by its target type (%s: %s)', async (schema, include) => {
+        const denied = await decodeQuery({ include }, { schema, actor: actorWith() });
+
+        expect(relationNames(denied)).toEqual(['node']);
+
+        const granted = await decodeQuery({ include }, {
+            schema,
+            actor: actorWith(PermissionName.REGISTRY_READ, PermissionName.REGISTRY_PROJECT_READ),
         });
+
+        expect(relationNames(granted)).toContain(include);
+    });
+
+    it('leaves an ungated type alone', async () => {
+        const query = await decodeQuery({ include: 'node,project' }, { schema: projectNodeSchema, actor: actorWith() });
+
+        expect(relationNames(query).sort()).toEqual(['node', 'project']);
+    });
+
+    it('accepts any grant of the target\'s read set', async () => {
+        const query = await decodeQuery({ include: 'registry' }, {
+            schema: registryProjectSchema,
+            actor: actorWith(PermissionName.REGISTRY_MANAGE),
+        });
+
+        expect(relationNames(query)).toEqual(['registry']);
+    });
+
+    it('runs ungated without an actor (system decode)', async () => {
+        const query = await decodeQuery({ include: 'registry' }, { schema: nodeSchema });
+
+        expect(relationNames(query)).toEqual(['registry']);
+    });
+
+    it('propagates an evaluator failure that is not a denial', async () => {
+        const actor = actorWith();
+
+        actor.permissionEvaluator.setBehavior(() => {
+            throw new Error('introspection unavailable');
+        });
+
+        await expect(decodeQuery({ include: 'registry' }, { schema: nodeSchema, actor }))
+            .rejects.toThrow('introspection unavailable');
+    });
+});
+
+// No shipped schema filters or sorts into a gated type (node and registry-project
+// keep `filters.relations` / `sorts.relations` at []), so pin with a probe schema
+// that the hook also prunes a filter- or sort-only traversal.
+describe('relation read gate on filter and sort traversal', () => {
+    const probeMapping = { registry: DomainType.REGISTRY } as const;
+    const probeSchema = defineSchema<{
+        id: string, 
+        name: string, 
+        registryId: string, 
+        registry: Registry 
+    }>({
+        name: 'relation-gate-probe',
+        strict: true,
+        fields: { allowed: ['id', 'name', 'registryId'] },
+        filters: { allowed: ['id', 'name'] },
+        sorts: { allowed: ['id', 'name'] },
+        relations: { allowed: ['registry'], validate: createRelationsReadGate(probeMapping) },
+        schemaMapping: probeMapping,
+    });
+
+    it.each([
+        [{ filter: { 'registry.name': 'r' } }],
+        [{ sort: '-registry.createdAt' }],
+    ])('prunes %o without the registry read permission', async (input) => {
+        const denied = await decodeQuery(input, { schema: probeSchema, actor: actorWith() });
+
+        expect(JSON.stringify(denied.filters)).not.toContain('registry.');
+        expect(denied.sorts.value.map((s) => s.name)).toEqual([]);
+
+        const granted = await decodeQuery(input, { schema: probeSchema, actor: actorWith(PermissionName.REGISTRY_READ) });
+
+        expect(JSON.stringify(granted.filters) + granted.sorts.value.map((s) => s.name).join()).toMatch(/registry\.(name|createdAt)/);
     });
 });

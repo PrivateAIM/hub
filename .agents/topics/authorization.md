@@ -160,16 +160,15 @@ NODE_DELETE]`, `[REGISTRY_READ, REGISTRY_MANAGE]`, `[EVENT_READ, EVENT_DELETE]`,
 registry-project and event compile, the global catalogs do not (#1940). Operator steps:
 [deployment configuration](../../docs/src/guide/deployment/configuration.md#reading-nodes-master-images-registries-registry-projects-and-events-requires-read).
 
-- **Relation reads are capability-gated** (`preEvaluateRelationReads`, server-core
-  `core/query/relations.ts`): `/nodes?include=registry|registryProject` and
-  `/registry-projects?include=registry` need the related read one-of. Since rapiq 2.5 a
-  filter, sort or dotted field (`fields=registry.name`) enters a relation without an
-  include, so the gate reads include, field, filter and sort paths (#2075). rapiq has no
-  fields relation list, so the gate is the only guard for fields; node/registry-project
-  additionally keep `filters.relations`/`sorts.relations` at `[]`. The node junctions
-  (project-node, analysis-node, analysis-node-event) check no registry grant and refuse
-  every path below `node` (`refuseRelationPathsBelow`). Open: joined `registryProject`
-  rows are not narrowed by reach; analysis/project family includes (`node`,
+- **Relation reads are gated by target type** (`RELATION_TARGET_READ_GATES` +
+  `createRelationsReadGate`, server-core `core/query/relations.ts`, ported from authup): every
+  schema with relations sets `relations.validate`, and rapiq calls it per hop with the
+  `decodeQuery({ actor })` context. A join of `registry`/`registryProject` without its read
+  one-of is stripped (no 403), with every dotted field, filter and sort key through it, wherever
+  the path starts (`/project-nodes?include=node.registry` included). Keyed by type, not path
+  (#2073): a path-keyed map let an unlisted path through. Every request decode passes `actor`; a
+  decode without one runs ungated. node/registry-project keep `filters.relations`/`sorts.relations`
+  at `[]`. Open: joined rows are not narrowed by reach; analysis/project family joins (`node`,
   `masterImage`) are ungated; the registry-project socket room broadcasts every realm.
 - **Socket subscribe gates match the HTTP read one-of** for node and master-image(-group).
 - **`REGISTRY_MANAGE` is in the registry-project read one-of**: it already governs the

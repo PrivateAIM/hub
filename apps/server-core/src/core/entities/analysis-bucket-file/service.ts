@@ -72,14 +72,18 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<AnalysisBucketFile>> {
         return this.reach.findMany(
             this.repository,
-            decodeQuery(query, { schema: analysisBucketFileSchema }),
+            await decodeQuery(query, { schema: analysisBucketFileSchema, actor }),
             await this.resolveReadReach(actor),
         );
     }
 
     /** Reads through the same reach as {@link getMany}; out of reach answers 404. */
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<AnalysisBucketFile> {
-        const decoded = decodeQuery(query, { schema: analysisBucketFileSchema, parameters: ['fields', 'relations'] });
+        const decoded = await decodeQuery(query, {
+            schema: analysisBucketFileSchema,
+            parameters: ['fields', 'relations'],
+            actor,
+        });
 
         const { data: [entity] } = await this.reach.findMany(
             this.repository,

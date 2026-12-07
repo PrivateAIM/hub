@@ -428,7 +428,7 @@ describe('a post verdict through the database repositories', () => {
             const counter = countReads(suite.container.resolve(DatabaseInjectionKey.RegistryProjectRepository));
             const actor = createActor();
             const scope = await scopeReadQuery(
-                decodeQuery({ filter: { registryId }, fields: 'id' }, { schema: registryProjectSchema }),
+                await decodeQuery({ filter: { registryId }, fields: 'id' }, { schema: registryProjectSchema }),
                 actor,
                 { names: ['registry_project_read'], schema: registryProjectSchema },
             );
@@ -456,7 +456,7 @@ describe('a post verdict through the database repositories', () => {
             try {
                 const actor = createActor();
                 const scope = await scopeReadQuery(
-                    decodeQuery({ filter: { registryId }, fields: 'id,name' }, { schema: registryProjectSchema }),
+                    await decodeQuery({ filter: { registryId }, fields: 'id,name' }, { schema: registryProjectSchema }),
                     actor,
                     { names: ['registry_project_read'], schema: registryProjectSchema },
                 );
@@ -523,7 +523,7 @@ describe('a post verdict through the database repositories', () => {
 
             const { data } = await reach.findMany(
                 counter.repository,
-                decodeQuery({ filter: { projectId }, fields: 'id' }, { schema: analysisSchema }),
+                await decodeQuery({ filter: { projectId }, fields: 'id' }, { schema: analysisSchema }),
                 await reach.resolve(actor, { analysisPath: '', analysisIdAttributeName: 'id' }),
             );
 

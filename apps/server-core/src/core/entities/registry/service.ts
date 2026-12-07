@@ -24,6 +24,7 @@ import {
 import { eq } from '@rapiq/core';
 import type { IRegistryDispatcher } from '../../harbor/types.ts';
 import { decodeQuery } from '../../query/index.ts';
+import { REGISTRY_READ_PERMISSIONS } from './constants.ts';
 import { registrySchema } from './schema.ts';
 import type { IRegistryRepository, IRegistryService } from './types.ts';
 
@@ -45,11 +46,6 @@ const SECRET_FIELD = 'accountSecret' satisfies keyof Registry;
  * Registries are a global catalog: any one of these grants reads every
  * registry. The grant is checked, but results are not narrowed by realm.
  */
-export const REGISTRY_READ_PERMISSIONS = [
-    PermissionName.REGISTRY_READ,
-    PermissionName.REGISTRY_MANAGE,
-];
-
 export class RegistryService extends AbstractEntityService implements IRegistryService {
     protected repository: IRegistryRepository;
 
@@ -69,11 +65,11 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Registry>> {
         const scoped = await scopeReadQuery(
-            decodeQuery(query, { schema: registrySchema }),
+            await decodeQuery(query, { schema: registrySchema, actor }),
             actor,
             {
                 names: REGISTRY_READ_PERMISSIONS, 
-                schema: registrySchema, 
+                schema: registrySchema,
                 compile: false, 
             },
         );
@@ -91,7 +87,11 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
         }
 
         const entity = query ?
-            await this.repository.findMany(appendQueryConditions(decodeQuery(query, { schema: registrySchema, parameters: ['fields', 'relations'] }), eq('id', id))).then((r) => r.data[0]) :
+            await this.repository.findMany(appendQueryConditions(await decodeQuery(query, {
+                schema: registrySchema,
+                parameters: ['fields', 'relations'],
+                actor,
+            }), eq('id', id))).then((r) => r.data[0]) :
             await this.repository.findOneById(id);
 
         if (!entity) {

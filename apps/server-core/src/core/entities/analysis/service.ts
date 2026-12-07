@@ -106,7 +106,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Analysis>> {
-        const decoded = decodeQuery(query, { schema: analysisSchema });
+        const decoded = await decodeQuery(query, { schema: analysisSchema, actor });
         const reach = await this.reach.resolve(actor, REACH_TARGET);
 
         return this.reach.findMany(this.repository, decoded, reach);
@@ -117,7 +117,11 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
      * reach answers 404 exactly like a missing one.
      */
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Analysis> {
-        const decoded = decodeQuery(query, { schema: analysisSchema, parameters: ['fields', 'relations'] });
+        const decoded = await decodeQuery(query, {
+            schema: analysisSchema,
+            parameters: ['fields', 'relations'],
+            actor,
+        });
         const reach = await this.reach.resolve(actor, REACH_TARGET);
 
         const { data: [entity] } = await this.reach.findMany(

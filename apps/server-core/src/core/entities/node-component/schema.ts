@@ -8,6 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { NodeComponent } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
+import { createRelationsReadGate } from '../../query/relations.ts';
 
 const schemaMapping = { node: DomainType.NODE };
 
@@ -46,7 +47,7 @@ export const nodeComponentSchema = defineSchema<NodeComponent>({
         allowed: fields,
     },
     filters: { allowed: ['id', 'nodeId', 'name', 'version', 'status'], indexed: true },
-    relations: { allowed: ['node'] },
+    relations: { allowed: ['node'], validate: createRelationsReadGate(schemaMapping) },
     sorts: { allowed: ['name', 'version', 'updatedAt', 'createdAt'], indexed: true },
     pagination: { maxLimit: 50 },
     schemaMapping,
