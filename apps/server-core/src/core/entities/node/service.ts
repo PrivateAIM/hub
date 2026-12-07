@@ -26,7 +26,7 @@ import {
     scopeReadQuery,
 } from '@privateaim/server-kit';
 import { eq } from '@rapiq/core';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { nodeSchema } from './schema.ts';
 import type { INodeRepository, INodeService, IRegistryManager } from './types.ts';
 
@@ -73,7 +73,9 @@ export class NodeService extends AbstractEntityService implements INodeService {
             },
         );
 
-        return findManyScoped(this.repository, scoped, actor);
+        const result = await findManyScoped(this.repository, scoped, actor);
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, nodeSchema, actor) };
     }
 
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Node> {
@@ -90,6 +92,10 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
             entity = await this.repository.findMany(appendQueryConditions(decoded, eq('id', id)))
                 .then((r) => r.data[0]);
+
+            if (entity) {
+                await redactUnreachedRelations([entity], decoded, nodeSchema, actor);
+            }
         } else {
             entity = await this.repository.findOneById(id);
         }

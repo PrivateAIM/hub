@@ -18,7 +18,7 @@ import {
     evaluateRecordUpdate,
     reachesRecord,
 } from '@authup/access';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import type { IProjectRepository } from '../project/types.ts';
 import { projectNodeSchema } from './schema.ts';
 import type { IProjectNodeRepository, IProjectNodeService } from './types.ts';
@@ -48,8 +48,9 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<ProjectNode>> {
         const decoded = await decodeQuery(query, { schema: projectNodeSchema, actor });
+        const result = await this.repository.findMany(decoded);
 
-        return this.repository.findMany(decoded);
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, projectNodeSchema, actor) };
     }
 
     /**
@@ -67,6 +68,10 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
             });
 
             entity = await this.repository.findMany(appendQueryConditions(decoded, eq('id', id))).then((r) => r.data[0]);
+
+            if (entity) {
+                await redactUnreachedRelations([entity], decoded, projectNodeSchema, actor);
+            }
         } else {
             entity = await this.repository.findOneById(id);
         }

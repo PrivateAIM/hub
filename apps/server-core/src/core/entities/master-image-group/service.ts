@@ -16,7 +16,7 @@ import {
     findManyScoped,
     scopeReadQuery,
 } from '@privateaim/server-kit';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { masterImageGroupSchema } from './schema.ts';
 import type { IMasterImageGroupRepository, IMasterImageGroupService } from './types.ts';
 
@@ -42,8 +42,9 @@ export class MasterImageGroupService extends AbstractEntityService implements IM
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<MasterImageGroup>> {
+        const decoded = await decodeQuery(query, { schema: masterImageGroupSchema, actor });
         const scoped = await scopeReadQuery(
-            await decodeQuery(query, { schema: masterImageGroupSchema, actor }),
+            decoded,
             actor,
             {
                 names: MASTER_IMAGE_GROUP_READ_PERMISSIONS, 
@@ -52,7 +53,9 @@ export class MasterImageGroupService extends AbstractEntityService implements IM
             },
         );
 
-        return findManyScoped(this.repository, scoped, actor);
+        const result = await findManyScoped(this.repository, scoped, actor);
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, masterImageGroupSchema, actor) };
     }
 
     /**
@@ -62,16 +65,23 @@ export class MasterImageGroupService extends AbstractEntityService implements IM
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<MasterImageGroup> {
         await actor.permissionEvaluator.preEvaluateOneOf({ name: MASTER_IMAGE_GROUP_READ_PERMISSIONS });
 
-        const entity = query ?
-            await this.repository.findMany(appendQueryConditions(await decodeQuery(query, {
+        const decoded = query ?
+            await decodeQuery(query, {
                 schema: masterImageGroupSchema,
                 parameters: ['fields', 'relations'],
                 actor,
-            }), eq('id', id))).then((r) => r.data[0]) :
+            }) :
+            undefined;
+        const entity = decoded ?
+            await this.repository.findMany(appendQueryConditions(decoded, eq('id', id))).then((r) => r.data[0]) :
             await this.repository.findOneById(id);
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'master-image-group' });
+        }
+
+        if (decoded) {
+            await redactUnreachedRelations([entity], decoded, masterImageGroupSchema, actor);
         }
 
         return entity;

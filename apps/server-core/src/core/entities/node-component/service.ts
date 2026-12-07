@@ -12,7 +12,7 @@ import {
     findManyScoped,
     scopeReadQuery,
 } from '@privateaim/server-kit';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { NODE_READ_PERMISSIONS } from '../node/service.ts';
 import { nodeComponentSchema } from './schema.ts';
 import type {
@@ -46,6 +46,8 @@ export class NodeComponentService extends AbstractEntityService implements INode
             },
         );
 
-        return findManyScoped(this.repository, scoped, actor);
+        const result = await findManyScoped(this.repository, scoped, actor);
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, nodeComponentSchema, actor) };
     }
 }

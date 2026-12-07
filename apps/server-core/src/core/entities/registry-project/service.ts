@@ -31,7 +31,7 @@ import {
 } from '@authup/access';
 import type { IQuery } from '@rapiq/core';
 import { eq } from '@rapiq/core';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { REGISTRY_PROJECT_READ_PERMISSIONS } from './constants.ts';
 import type { INodeRepository, IRegistryManager } from '../node/types.ts';
 import type { IRegistryProjectRepository, IRegistryProjectService } from './types.ts';
@@ -69,7 +69,8 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<RegistryProject>> {
-        const scope = await this.scopeRead(await decodeQuery(query, { schema: registryProjectSchema, actor }), actor);
+        const decoded = await decodeQuery(query, { schema: registryProjectSchema, actor });
+        const scope = await this.scopeRead(decoded, actor);
         const result = await findManyScoped(this.repository, scope, actor);
 
         const hasSecrets = result.data.some((e) => this.hasSecretField(e));
@@ -78,18 +79,16 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
             await this.checkSecretFieldAccess(result.data, actor);
         }
 
-        return result;
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, registryProjectSchema, actor) };
     }
 
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<RegistryProject> {
-        const scope = await this.scopeRead(
-            await decodeQuery(query, {
-                schema: registryProjectSchema,
-                parameters: ['fields', 'relations'],
-                actor,
-            }),
+        const decoded = await decodeQuery(query, {
+            schema: registryProjectSchema,
+            parameters: ['fields', 'relations'],
             actor,
-        );
+        });
+        const scope = await this.scopeRead(decoded, actor);
 
         const { data: [entity] } = await findManyScoped(
             this.repository,
@@ -104,6 +103,8 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
         if (this.hasSecretField(entity)) {
             await this.checkSecretFieldAccess([entity], actor);
         }
+
+        await redactUnreachedRelations([entity], decoded, registryProjectSchema, actor);
 
         return entity;
     }

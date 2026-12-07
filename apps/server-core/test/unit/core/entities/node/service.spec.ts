@@ -76,12 +76,6 @@ function createTestRegistryProject(overrides?: Partial<RegistryProject>): Regist
 }
 
 
-// Registry projects are joined only for a grant reaching every realm.
-function withUnboundedReach<T extends { permissionEvaluator: { setCompileResult(result: { verdict: 'allow' }): void } }>(actor: T): T {
-    actor.permissionEvaluator.setCompileResult({ verdict: 'allow' });
-
-    return actor;
-}
 
 describe('NodeService', () => {
     let repository: FakeNodeRepository;
@@ -193,7 +187,7 @@ describe('NodeService', () => {
             ['registryProject.accountName', PermissionName.REGISTRY_PROJECT_READ],
             ['registryProject.registry.host', PermissionName.REGISTRY_READ],
         ])('should strip fields=%s without the related read permission', async (field, permissionName) => {
-            const actor = withUnboundedReach(createAllowAllActor('realm-1'));
+            const actor = createAllowAllActor('realm-1');
 
             actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
                 const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
@@ -218,12 +212,12 @@ describe('NodeService', () => {
             }
 
             repository.findManyCalls.length = 0;
-            await service.getMany({ fields: field }, withUnboundedReach(createAllowAllActor('realm-1')));
+            await service.getMany({ fields: field }, createAllowAllActor('realm-1'));
             expect(repository.findManyCalls[0].fields.value.map((f) => f.name)).toContain(field);
         });
 
         it('should strip include=registryProject.registry without the registry read permission', async () => {
-            const actor = withUnboundedReach(createAllowAllActor('realm-1'));
+            const actor = createAllowAllActor('realm-1');
 
             actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
                 const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];

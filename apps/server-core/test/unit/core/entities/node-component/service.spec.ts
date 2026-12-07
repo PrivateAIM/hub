@@ -19,12 +19,6 @@ import { FakeNodeRepository } from '../node/fake-repository.ts';
 import { FakeNodeComponentRepository } from './fake-repository.ts';
 
 
-// Registry projects are joined only for a grant reaching every realm.
-function withUnboundedReach<T extends { permissionEvaluator: { setCompileResult(result: { verdict: 'allow' }): void } }>(actor: T): T {
-    actor.permissionEvaluator.setCompileResult({ verdict: 'allow' });
-
-    return actor;
-}
 
 describe('NodeComponentService', () => {
     let repository: FakeNodeComponentRepository;
@@ -43,7 +37,7 @@ describe('NodeComponentService', () => {
             ['node.registryProject.accountName', PermissionName.REGISTRY_PROJECT_READ],
             ['node.registryProject.registry.host', PermissionName.REGISTRY_READ],
         ])('should strip fields=%s without the related read permission', async (field, permissionName) => {
-            const actor = withUnboundedReach(createAllowAllActor('realm-1'));
+            const actor = createAllowAllActor('realm-1');
 
             actor.permissionEvaluator.setBehavior(({ method, ctx }) => {
                 const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
@@ -56,7 +50,7 @@ describe('NodeComponentService', () => {
             await service.getMany({ fields: field }, actor);
             expect(repository.findManyCalls[0].fields.value.map((f) => f.name)).not.toContain(field);
 
-            await service.getMany({ fields: field }, withUnboundedReach(createAllowAllActor('realm-1')));
+            await service.getMany({ fields: field }, createAllowAllActor('realm-1'));
             expect(repository.findManyCalls[1].fields.value.map((f) => f.name)).toContain(field);
         });
     });

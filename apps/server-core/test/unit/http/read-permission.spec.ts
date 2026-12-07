@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { randomUUID } from 'node:crypto';
 import { faker } from '@faker-js/faker';
 import { NodeType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
@@ -16,7 +17,7 @@ import {
     expect,
     it,
 } from 'vitest';
-import { AnalysisNodeEventEntity, NodeComponentEntity } from '../../../src/adapters/database/entities/index.ts';
+import { AnalysisNodeEventEntity, NodeComponentEntity, RegistryProjectEntity } from '../../../src/adapters/database/entities/index.ts';
 import { createTestApplication } from '../../app';
 import { createTestProject } from '../../utils/domains';
 
@@ -27,6 +28,9 @@ import { createTestProject } from '../../utils/domains';
 describe('read permission on global catalogs', () => {
     const suite = createTestApplication();
     let baseURL: string;
+    let nodeId: string;
+    let foreignNodeId: string;
+    const foreignRealmId = randomUUID();
 
     beforeAll(async () => {
         await suite.setup();
@@ -48,6 +52,21 @@ describe('read permission on global catalogs', () => {
         const { data: project } = await client.project.create(createTestProject());
 
         await client.projectNode.create({ nodeId: node.id, projectId: project.id });
+
+        nodeId = node.id;
+
+        // A second node whose registry project lives in a foreign realm.
+        const { data: foreignNode } = await client.node.create({
+            name: faker.string.alpha({ length: 16, casing: 'lower' }),
+            registryId: registry.id,
+        });
+
+        await client.projectNode.create({ nodeId: foreignNode.id, projectId: project.id });
+        await suite.dataSource.getRepository(RegistryProjectEntity).update(
+            { id: foreignNode.registryProjectId! },
+            { realmId: foreignRealmId },
+        );
+        foreignNodeId = foreignNode.id;
 
         const { data: analysis } = await client.analysis.create({ projectId: project.id });
 
@@ -169,22 +188,39 @@ describe('read permission on global catalogs', () => {
         expect(granted.rows.some((row) => isJoined(row, relation))).toBe(true);
     });
 
-    // Joined registry projects are not narrowed by realm, so only a grant
-    // reaching every realm joins them; Authup's default scope is `own`.
+    // A registry project joined onto another read is narrowed to the caller's
+    // reach after the fetch, as /registry-projects narrows its own rows: an
+    // own-realm grant (Authup's default scope) keeps its realm's project and
+    // loses the foreign one, a grant reaching every realm keeps both.
     it.each([
-        ['/nodes?include=registryProject', [PermissionName.NODE_READ], 'registryProject'],
-        ['/project-nodes?include=node.registryProject', [], 'node.registryProject'],
-    ])('GET %s joins registry projects only with unbounded reach', async (path, basePermissions, relation) => {
+        ['/nodes?include=registryProject', [PermissionName.NODE_READ], 'registryProject', (row: Record<string, any>) => row.id],
+        ['/nodes?fields=id,registryProject.name', [PermissionName.NODE_READ], 'registryProject', (row: Record<string, any>) => row.id],
+        ['/project-nodes?include=node.registryProject', [], 'node.registryProject', (row: Record<string, any>) => row.nodeId],
+    ])('GET %s narrows joined registry projects to the caller\'s reach', async (path, basePermissions, relation, nodeIdOf) => {
         const own = await read(path, await createRestrictedAccessToken([...basePermissions, PermissionName.REGISTRY_PROJECT_READ]));
+        const ownJoined = (id: string) => own.rows.filter((row) => nodeIdOf(row) === id).map((row) => isJoined(row, relation));
 
         expect(own.status).toBe(200);
-        expect(own.rows.length).toBeGreaterThan(0);
-        expect(own.rows.filter((row) => isJoined(row, relation))).toEqual([]);
+        expect(ownJoined(nodeId)).toEqual([true]);
+        expect(ownJoined(foreignNodeId)).toEqual([false]);
+        expect(JSON.stringify(own.rows)).not.toContain(foreignRealmId);
 
         const any = await read(path, await createRestrictedAccessToken([...basePermissions, anyRealm(PermissionName.REGISTRY_PROJECT_READ)]));
+        const anyJoined = (id: string) => any.rows.filter((row) => nodeIdOf(row) === id).map((row) => isJoined(row, relation));
 
         expect(any.status).toBe(200);
-        expect(any.rows.some((row) => isJoined(row, relation))).toBe(true);
+        expect(anyJoined(nodeId)).toEqual([true]);
+        expect(anyJoined(foreignNodeId)).toEqual([true]);
+    });
+
+    it('GET /nodes?fields=id,registryProject.name answers only the requested columns', async () => {
+        const own = await read('/nodes?fields=id,registryProject.name', await createRestrictedAccessToken([
+            PermissionName.NODE_READ,
+            PermissionName.REGISTRY_PROJECT_READ,
+        ]));
+        const [row] = own.rows.filter((item) => item.id === nodeId);
+
+        expect(Object.keys(row!.registryProject).sort()).toEqual(['name']);
     });
 
     // Filters and sorts never traverse into registry data (the schemas set

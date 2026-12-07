@@ -7,7 +7,7 @@
 
 import type { KeyValidator } from '@rapiq/core';
 import { DomainType } from '@privateaim/core-kit';
-import { hasUnboundedReach, isPermissionError } from '@authup/access';
+import { isPermissionError } from '@authup/access';
 import { REGISTRY_READ_PERMISSIONS } from '../entities/registry/constants.ts';
 import { REGISTRY_PROJECT_READ_PERMISSIONS } from '../entities/registry-project/constants.ts';
 import type { QueryDecodeContext, RelationReadGate } from './types.ts';
@@ -20,18 +20,16 @@ import type { QueryDecodeContext, RelationReadGate } from './types.ts';
  * not by path: a relation added later to a gated type is gated wherever it
  * appears.
  *
- * A realm-scoped target (`unboundedReach`) is joined only for a grant that
- * reaches every realm: joined rows are not narrowed by reach, so a grant
- * scoped to its own realm would read other realms' rows through the join.
- * Rejected for now: authup's per-row redaction after the fetch
- * (`redactUnreachedRelations`), which keeps the own-realm rows (#2073).
+ * A realm-scoped target (`reach`) is also narrowed per joined row after the
+ * fetch (`redactUnreachedRelations`), as its own read narrows its rows; a
+ * catalog target (registry) is read in every realm with the grant alone.
  *
  * Absent types are ungated: their joined rows are data the parent's reader
  * sees anyway (analyses, projects, nodes, master images).
  */
 export const RELATION_TARGET_READ_GATES: Partial<Record<`${DomainType}`, RelationReadGate>> = {
     [DomainType.REGISTRY]: { names: REGISTRY_READ_PERMISSIONS },
-    [DomainType.REGISTRY_PROJECT]: { names: REGISTRY_PROJECT_READ_PERMISSIONS, unboundedReach: true },
+    [DomainType.REGISTRY_PROJECT]: { names: REGISTRY_PROJECT_READ_PERMISSIONS, reach: true },
 };
 
 /**
@@ -56,14 +54,8 @@ export function createRelationsReadGate(
             return true;
         }
 
-        const { permissionEvaluator } = context.actor;
-
         try {
-            await permissionEvaluator.preEvaluateOneOf({ name: gate.names });
-
-            if (gate.unboundedReach) {
-                return await hasUnboundedReach(permissionEvaluator, gate.names);
-            }
+            await context.actor.permissionEvaluator.preEvaluateOneOf({ name: gate.names });
 
             return true;
         } catch (e) {

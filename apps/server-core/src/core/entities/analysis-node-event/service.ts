@@ -11,7 +11,7 @@ import { EntityNotFoundError } from '@privateaim/errors';
 import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
 import { appendQueryConditions } from '@authup/access';
 import { AbstractEntityService } from '@privateaim/server-kit';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import type { AnalysisReachTarget, IAnalysisReachService } from '../../services/analysis-reach/index.ts';
 import { analysisNodeEventSchema } from './schema.ts';
 import type { IAnalysisNodeEventRepository, IAnalysisNodeEventService } from './types.ts';
@@ -43,7 +43,9 @@ export class AnalysisNodeEventService extends AbstractEntityService implements I
 
         const reach = await this.reach.resolve(actor, REACH_TARGET);
 
-        return this.reach.findMany(this.repository, decoded, reach);
+        const result = await this.reach.findMany(this.repository, decoded, reach);
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, analysisNodeEventSchema, actor) };
     }
 
     /** Reads through the same reach as {@link getMany}; out of reach answers 404. */
@@ -65,6 +67,8 @@ export class AnalysisNodeEventService extends AbstractEntityService implements I
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'analysis-node-event' });
         }
+
+        await redactUnreachedRelations([entity], decoded, analysisNodeEventSchema, actor);
 
         return entity;
     }

@@ -23,7 +23,7 @@ import {
 } from '@privateaim/server-kit';
 import { eq } from '@rapiq/core';
 import type { IRegistryDispatcher } from '../../harbor/types.ts';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { REGISTRY_READ_PERMISSIONS } from './constants.ts';
 import { registrySchema } from './schema.ts';
 import type { IRegistryRepository, IRegistryService } from './types.ts';
@@ -64,8 +64,9 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Registry>> {
+        const decoded = await decodeQuery(query, { schema: registrySchema, actor });
         const scoped = await scopeReadQuery(
-            await decodeQuery(query, { schema: registrySchema, actor }),
+            decoded,
             actor,
             {
                 names: REGISTRY_READ_PERMISSIONS, 
@@ -76,7 +77,9 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
 
         await this.checkSecretFieldAccess(query, actor);
 
-        return findManyScoped(this.repository, scoped, actor);
+        const result = await findManyScoped(this.repository, scoped, actor);
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, registrySchema, actor) };
     }
 
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Registry> {
@@ -86,16 +89,23 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
             await this.checkSecretFieldAccess(query, actor);
         }
 
-        const entity = query ?
-            await this.repository.findMany(appendQueryConditions(await decodeQuery(query, {
+        const decoded = query ?
+            await decodeQuery(query, {
                 schema: registrySchema,
                 parameters: ['fields', 'relations'],
                 actor,
-            }), eq('id', id))).then((r) => r.data[0]) :
+            }) :
+            undefined;
+        const entity = decoded ?
+            await this.repository.findMany(appendQueryConditions(decoded, eq('id', id))).then((r) => r.data[0]) :
             await this.repository.findOneById(id);
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'registry' });
+        }
+
+        if (decoded) {
+            await redactUnreachedRelations([entity], decoded, registrySchema, actor);
         }
 
         return entity;

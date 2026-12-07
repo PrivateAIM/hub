@@ -5,19 +5,20 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Registry } from '@privateaim/core-kit';
+import type { Registry, RegistryProject } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import type { IQuery } from '@rapiq/core';
-import { defineSchema, eq } from '@rapiq/core';
+import { defineSchema } from '@rapiq/core';
 import { describe, expect, it } from 'vitest';
 import { nodeSchema } from '../../../../src/core/entities/node/schema.ts';
 import { projectNodeSchema } from '../../../../src/core/entities/project-node/schema.ts';
 import { registryProjectSchema } from '../../../../src/core/entities/registry-project/schema.ts';
-import { createRelationsReadGate, decodeQuery } from '../../../../src/core/query/index.ts';
+import { ReachCheckField, createRelationsReadGate, decodeQuery } from '../../../../src/core/query/index.ts';
+import { createScopedActor } from '@privateaim/server-test-kit';
 import { createPermissionActor } from '../helpers/index.ts';
 
-// Every grant reaches every realm, unless a spec narrows the compile verdict.
+// Every grant reaches every realm.
 const actorWith = (...permissions: string[]) => {
     const actor = createPermissionActor({
         realm: { id: 'realm-1', name: 'realm-1' },
@@ -93,24 +94,23 @@ describe('relation read gate', () => {
         expect(relationNames(query).sort()).toEqual(['node', 'project']);
     });
 
-    // Joined rows are not narrowed by reach, so a grant scoped to some realms
-    // must not join a realm-scoped type at all.
-    it.each([
-        [{ verdict: 'conditional', condition: eq('realmId', 'realm-1') }],
-        [{ verdict: 'post' }],
-        [{ verdict: 'deny' }],
-    ] as const)('strips a registry project join for a grant without unbounded reach (%o)', async (compiled) => {
-        const actor = actorWith(PermissionName.REGISTRY_PROJECT_READ, PermissionName.REGISTRY_READ);
+    // A realm-scoped target is joined for a grant scoped to some realms too;
+    // its rows are narrowed after the fetch (redactUnreachedRelations), so a
+    // sparse selection also loads the columns that check reads.
+    it('keeps a realm-scoped join for a bounded grant and loads its check columns', async () => {
+        const actor = createScopedActor({ realmId: 'realm-1', realmScope: 'own' });
+        const query = await decodeQuery({ fields: 'registryProject.name' }, { schema: nodeSchema, actor });
 
-        actor.permissionEvaluator.setCompileResult(compiled);
+        expect(fieldNames(query)).toContain('registryProject.name');
+        expect(query.fields.value.filter((f) => f instanceof ReachCheckField).map((f) => f.name))
+            .toContain('registryProject.realmId');
+    });
 
-        const query = await decodeQuery({ include: 'registry,registryProject', fields: 'registryProject.registry.host' }, {
-            schema: nodeSchema,
-            actor,
-        });
+    it('loads no check columns for a grant reaching every realm', async () => {
+        const actor = createScopedActor({ realmId: 'realm-1', realmScope: 'any' });
+        const query = await decodeQuery({ fields: 'registryProject.name' }, { schema: nodeSchema, actor });
 
-        expect(relationNames(query)).toEqual(['registry']);
-        expect(fieldNames(query).filter((name) => name.startsWith('registryProject.'))).toEqual([]);
+        expect(query.fields.value.filter((f) => f instanceof ReachCheckField)).toEqual([]);
     });
 
     it('accepts any grant of the target\'s read set', async () => {
@@ -172,5 +172,37 @@ describe('relation read gate on filter and sort traversal', () => {
         const granted = await decodeQuery(input, { schema: probeSchema, actor: actorWith(PermissionName.REGISTRY_READ) });
 
         expect(JSON.stringify(granted.filters) + granted.sorts.value.map((s) => s.name).join()).toMatch(/registry\.(name|createdAt)/);
+    });
+});
+
+// Filter and sort keys cannot be redacted after the fetch, so a key through a
+// realm-scoped relation is dropped unless the grant reaches every realm.
+describe('relation key pruning through a realm-scoped target', () => {
+    const probeMapping = { registryProject: DomainType.REGISTRY_PROJECT } as const;
+    const probeSchema = defineSchema<{
+        id: string, 
+        name: string, 
+        registryProject: RegistryProject 
+    }>({
+        name: 'relation-reach-probe',
+        strict: true,
+        fields: { allowed: ['id', 'name'] },
+        filters: { allowed: ['id', 'name'] },
+        sorts: { allowed: ['id', 'name'] },
+        relations: { allowed: ['registryProject'], validate: createRelationsReadGate(probeMapping) },
+        schemaMapping: probeMapping,
+    });
+
+    it.each([
+        [{ filter: { 'registryProject.name': 'r' } }],
+        [{ sort: '-registryProject.createdAt' }],
+    ])('drops %o for a grant scoped to its own realm', async (input) => {
+        const own = await decodeQuery(input, { schema: probeSchema, actor: createScopedActor({ realmScope: 'own' }) });
+
+        expect(JSON.stringify(own.filters) + own.sorts.value.map((s) => s.name).join()).not.toContain('registryProject.');
+
+        const any = await decodeQuery(input, { schema: probeSchema, actor: createScopedActor({ realmScope: 'any' }) });
+
+        expect(JSON.stringify(any.filters) + any.sorts.value.map((s) => s.name).join()).toContain('registryProject.');
     });
 });

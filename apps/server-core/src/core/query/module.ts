@@ -29,6 +29,7 @@ import { projectSchema } from '../entities/project/schema.ts';
 import { projectNodeSchema } from '../entities/project-node/schema.ts';
 import { registrySchema } from '../entities/registry/schema.ts';
 import { registryProjectSchema } from '../entities/registry-project/schema.ts';
+import { pruneUnreachedRelationKeys, widenSparseRelationProjections } from './reach.ts';
 import type { DecodeQueryOptions, QueryDecodeContext } from './types.ts';
 
 /**
@@ -111,6 +112,20 @@ export async function decodeQuery<RECORD extends ObjectLiteral = ObjectLiteral>(
         context: { actor: options.actor } satisfies QueryDecodeContext,
     });
 
-    return parsed ?? new Query({});
+    if (!parsed) {
+        return new Query({});
+    }
+
+    const schema = typeof options.schema === 'string' ?
+        schemaRegistry.get(options.schema) :
+        options.schema as Schema<any>;
+
+    if (!options.actor || !schema) {
+        return parsed;
+    }
+
+    const pruned = await pruneUnreachedRelationKeys(parsed, schema, schemaRegistry, options.actor);
+
+    return widenSparseRelationProjections(pruned, schema, schemaRegistry, options.actor);
 }
 

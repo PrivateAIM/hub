@@ -17,7 +17,7 @@ import {
     evaluateRecord,
     evaluateRecordUpdate,
 } from '@authup/access';
-import { decodeQuery } from '../../query/index.ts';
+import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { analysisBucketSchema } from './schema.ts';
 import type { IAnalysisBucketRepository, IAnalysisBucketService } from './types.ts';
 import type { IAnalysisRepository } from '../analysis/types.ts';
@@ -53,11 +53,10 @@ export class AnalysisBucketService extends AbstractEntityService implements IAna
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<AnalysisBucket>> {
-        return this.reach.findMany(
-            this.repository,
-            await decodeQuery(query, { schema: analysisBucketSchema, actor }),
-            await this.resolveReadReach(actor),
-        );
+        const decoded = await decodeQuery(query, { schema: analysisBucketSchema, actor });
+        const result = await this.reach.findMany(this.repository, decoded, await this.resolveReadReach(actor));
+
+        return { ...result, data: await redactUnreachedRelations(result.data, decoded, analysisBucketSchema, actor) };
     }
 
     /** Reads through the same reach as {@link getMany}; out of reach answers 404. */
@@ -77,6 +76,8 @@ export class AnalysisBucketService extends AbstractEntityService implements IAna
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'analysis-bucket' });
         }
+
+        await redactUnreachedRelations([entity], decoded, analysisBucketSchema, actor);
 
         return entity;
     }

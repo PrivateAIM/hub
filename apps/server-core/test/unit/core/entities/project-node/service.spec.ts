@@ -75,12 +75,6 @@ function createTestProjectNode(overrides?: Partial<ProjectNode>): ProjectNode {
 }
 
 
-// Registry projects are joined only for a grant reaching every realm.
-function withUnboundedReach<T extends { permissionEvaluator: { setCompileResult(result: { verdict: 'allow' }): void } }>(actor: T): T {
-    actor.permissionEvaluator.setCompileResult({ verdict: 'allow' });
-
-    return actor;
-}
 
 describe('ProjectNodeService', () => {
     let repository: FakeProjectNodeRepository;
@@ -148,7 +142,7 @@ describe('ProjectNodeService', () => {
             [{ include: 'node.registry' }, PermissionName.REGISTRY_READ, 'node.registry'],
             [{ include: 'node.registryProject' }, PermissionName.REGISTRY_PROJECT_READ, 'node.registryProject'],
         ])('should join registry data behind the node with its grant (%o)', async (query, permission, relation) => {
-            const actor = withUnboundedReach(createPermissionActor({ realm: { id: 'realm-1', name: 'realm-1' }, permissions: [permission] }));
+            const actor = createPermissionActor({ realm: { id: 'realm-1', name: 'realm-1' }, permissions: [permission] });
 
             await service.getMany(query, actor);
 

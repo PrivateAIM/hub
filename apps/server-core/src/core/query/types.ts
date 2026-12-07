@@ -43,7 +43,14 @@ export type RelationReadGate = {
      */
     names: string[],
     /**
-     * Require a grant that reaches every realm (`hasUnboundedReach`).
+     * The target is realm-scoped: a joined row is kept only when the actor's
+     * grant reaches it, as on the target's own read.
      */
-    unboundedReach?: boolean,
+    reach?: boolean,
 };
+
+/**
+ * How joined rows of a target are treated: all kept, all removed, or checked
+ * one by one against the actor's reach.
+ */
+export type RelationVerdict = 'allow' | 'deny' | 'check';
