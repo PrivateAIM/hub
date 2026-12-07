@@ -1012,10 +1012,15 @@ find nothing pending. The `migration run` / `migration revert` CLI commands take
 the same lock, so a migration job and a booting replica cannot overlap either.
 server-core's Harbor registry setup (`HARBOR_URL`) is serialized the same way.
 
-A replica that cannot get the lock within 60 seconds fails its boot instead of
-migrating unlocked; the orchestrator restarts it, and by then the chain has been
-applied. Each lock holds one pooled connection while the migration runs on
-another, so the connection pool needs at least two connections.
+A replica waits for the migration lock as long as another one holds it and
+never migrates unlocked; its health probes fail while it waits. The migrations
+run on the connection that holds the lock. The Harbor setup lock is different:
+a replica that cannot get it within 60 seconds fails its boot, and that lock
+holds one pooled connection while the setup runs on another, so the connection
+pool needs at least two connections.
+
+`migration status` prints the number of executed migrations and the name of
+each pending one, without writing anything.
 
 ## Storage Variables (server-storage)
 

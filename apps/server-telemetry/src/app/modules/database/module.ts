@@ -15,7 +15,6 @@ import {
     setDataSource,
     synchronizeDatabaseSchema,
 } from 'typeorm-extension';
-import { withDataSourceLock } from '@privateaim/server-db-kit';
 import { EventSubscriber } from '../../../adapters/database/subscribers/event.ts';
 import { DataSourceOptionsBuilder } from './options.ts';
 import { DatabaseInjectionKey, MIGRATION_DATABASE_LOCK } from './constants.ts';
@@ -69,11 +68,7 @@ export class DatabaseModule implements IModule {
             setDataSource(dataSource);
 
             if (!check.schema) {
-                await withDataSourceLock(
-                    dataSource,
-                    MIGRATION_DATABASE_LOCK,
-                    () => synchronizeDatabaseSchema(dataSource),
-                );
+                await synchronizeDatabaseSchema(dataSource, { lock: MIGRATION_DATABASE_LOCK });
             }
 
             container.register(DatabaseInjectionKey.DataSource, { useValue: dataSource });
