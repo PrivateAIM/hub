@@ -117,6 +117,7 @@ later. Columns declared `select: false` are removed from the event payload.
 |--------|-------------|
 | `data-source` | `DataSourceOptionsBuilder`: normalized TypeORM data source options (pinned to UTC) |
 | `lock` | `withDataSourceLock` — named advisory lock around boot passes |
+| `migration-generate` | `readMigrationGenerateConnections` — the `migration generate` servers from `MIGRATION_POSTGRES_URL` / `MIGRATION_MYSQL_URL`; throws when either is unset |
 | `query-cache` | `QueryCache` (`IQueryCache`) — tag-invalidated read cache and its invalidation subscriber; `QUERY_CACHE_SCOPED_VALUE_NORMALIZER` |
 | `subscriber` | `BaseSubscriber`: entity subscriber publishing domain events |
 | `transformer` | TypeORM value transformers: `dateToISOStringTransformer`, `bigintNumberTransformer`, `serializedTextTransformer` |
