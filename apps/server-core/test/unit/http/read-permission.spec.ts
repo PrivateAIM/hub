@@ -219,6 +219,24 @@ describe('read permission on global catalogs', () => {
         expect(anyJoined(foreignNodeId)).toEqual([true]);
     });
 
+    // The strip removes only the relation: the root columns are those a
+    // granted caller gets for the same selection.
+    it.each([
+        ['/nodes?fields=registry.name', ['name', 'registryId']],
+        ['/nodes?fields=id,registry.name', ['id']],
+    ])('GET %s answers the granted root columns without the relation', async (path, rootColumns) => {
+        const denied = await read(path, await createRestrictedAccessToken([PermissionName.NODE_READ]));
+        const granted = await read(path, await createRestrictedAccessToken([PermissionName.NODE_READ, PermissionName.REGISTRY_READ]));
+        const deniedRow = denied.rows.find((row) => row.id === nodeId)!;
+        const grantedRow = granted.rows.find((row) => row.id === nodeId)!;
+
+        expect(denied.status).toBe(200);
+        expect(deniedRow).not.toHaveProperty('registry');
+        expect(grantedRow.registry).toEqual({ name: expect.any(String) });
+        expect(Object.keys(deniedRow).sort()).toEqual(Object.keys(grantedRow).filter((key) => key !== 'registry').sort());
+        expect(Object.keys(deniedRow)).toEqual(expect.arrayContaining(rootColumns));
+    });
+
     it('GET /nodes?fields=id,registryProject.name answers only the requested columns', async () => {
         const own = await read('/nodes?fields=id,registryProject.name', await createRestrictedAccessToken([
             PermissionName.NODE_READ,

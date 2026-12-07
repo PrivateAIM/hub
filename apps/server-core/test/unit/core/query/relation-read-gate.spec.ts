@@ -14,7 +14,12 @@ import { describe, expect, it } from 'vitest';
 import { nodeSchema } from '../../../../src/core/entities/node/schema.ts';
 import { projectNodeSchema } from '../../../../src/core/entities/project-node/schema.ts';
 import { registryProjectSchema } from '../../../../src/core/entities/registry-project/schema.ts';
-import { ReachCheckField, createRelationsReadGate, decodeQuery } from '../../../../src/core/query/index.ts';
+import {
+    ReachCheckField,
+    createRelationsReadGate,
+    decodeQuery,
+    readDefaultFieldNames,
+} from '../../../../src/core/query/index.ts';
 import { createScopedActor } from '@privateaim/server-test-kit';
 import { createPermissionActor } from '../helpers/index.ts';
 
@@ -86,6 +91,22 @@ describe('relation read gate', () => {
         });
 
         expect(relationNames(granted)).toContain(include);
+    });
+
+    // A dotted-only selection never narrows the root columns, granted or not;
+    // a strip removes only the relation. Root columns named alongside it stay
+    // the only root columns.
+    it.each([
+        ['registry.name', readDefaultFieldNames(nodeSchema)!],
+        ['id,registry.name', ['id']],
+    ])('keeps the root projection of fields=%s when the relation is stripped', async (fields, root) => {
+        const denied = await decodeQuery({ fields }, { schema: nodeSchema, actor: actorWith() });
+
+        expect(fieldNames(denied)).toEqual(root);
+
+        const granted = await decodeQuery({ fields }, { schema: nodeSchema, actor: actorWith(PermissionName.REGISTRY_READ) });
+
+        expect(fieldNames(granted)).toEqual([...root, 'registry.name']);
     });
 
     it('leaves an ungated type alone', async () => {
