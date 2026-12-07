@@ -36,3 +36,14 @@ export type DecodeQueryOptions<RECORD extends ObjectLiteral = ObjectLiteral> = {
 export type QueryDecodeContext = {
     actor?: ActorContext,
 };
+
+export type RelationReadGate = {
+    /**
+     * The target's read permissions, any of.
+     */
+    names: string[],
+    /**
+     * Require a grant that reaches every realm (`hasUnboundedReach`).
+     */
+    unboundedReach?: boolean,
+};

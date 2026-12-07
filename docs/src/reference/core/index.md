@@ -81,7 +81,7 @@ A report sets the node's `online` flag; a snapshot that carries a `version` also
 
 `GET /node-components` is readable with the same permission as nodes. `include=node` is allowed; `node.registry` and `node.registryProject` additionally need the registry and registry-project read permissions.
 
-On every endpoint, a relation to a registry or registry project (through `include`, or a dotted `fields`, `filter` or `sort` key, at any depth) is joined only for a caller who could read that entity directly. Without that permission the relation is left out of the response; the request still succeeds.
+On every endpoint, a relation to a registry or registry project, through `include` or a dotted `fields` key at any depth, is joined only for a caller holding that entity's read permission. A registry project is joined only when that permission reaches every realm, because joined rows are not limited to the caller's realm. Without it the relation is left out of the response; the request still succeeds. A dotted `filter` or `sort` key through `registry` or `registryProject` is ignored for every caller, because the node and registry-project schemas allow no relation filters or sorts.
 
 ## Response Shapes
 

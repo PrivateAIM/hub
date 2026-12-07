@@ -168,7 +168,9 @@ registry-project and event compile, the global catalogs do not (#1940). Operator
   the path starts (`/project-nodes?include=node.registry` included). Keyed by type, not path
   (#2073): a path-keyed map let an unlisted path through. Every request decode passes `actor`; a
   decode without one runs ungated. node/registry-project keep `filters.relations`/`sorts.relations`
-  at `[]`. Open: joined rows are not narrowed by reach; analysis/project family joins (`node`,
+  at `[]`. Joined rows are not narrowed by reach, so a realm-scoped target (`registryProject`)
+  joins only for a grant with `hasUnboundedReach`; an `own` grant strips it (rejected for now:
+  authup's per-row `redactUnreachedRelations`). Open: analysis/project family joins (`node`,
   `masterImage`) are ungated; the registry-project socket room broadcasts every realm.
 - **Socket subscribe gates match the HTTP read one-of** for node and master-image(-group).
 - **`REGISTRY_MANAGE` is in the registry-project read one-of**: it already governs the

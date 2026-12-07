@@ -9,7 +9,7 @@ import type { Registry } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import type { IQuery } from '@rapiq/core';
-import { defineSchema } from '@rapiq/core';
+import { defineSchema, eq } from '@rapiq/core';
 import { describe, expect, it } from 'vitest';
 import { nodeSchema } from '../../../../src/core/entities/node/schema.ts';
 import { projectNodeSchema } from '../../../../src/core/entities/project-node/schema.ts';
@@ -17,10 +17,17 @@ import { registryProjectSchema } from '../../../../src/core/entities/registry-pr
 import { createRelationsReadGate, decodeQuery } from '../../../../src/core/query/index.ts';
 import { createPermissionActor } from '../helpers/index.ts';
 
-const actorWith = (...permissions: string[]) => createPermissionActor({
-    realm: { id: 'realm-1', name: 'realm-1' },
-    permissions,
-});
+// Every grant reaches every realm, unless a spec narrows the compile verdict.
+const actorWith = (...permissions: string[]) => {
+    const actor = createPermissionActor({
+        realm: { id: 'realm-1', name: 'realm-1' },
+        permissions,
+    });
+
+    actor.permissionEvaluator.setCompileResult({ verdict: 'allow' });
+
+    return actor;
+};
 
 const relationNames = (query: IQuery) => query.relations.value.map((r) => r.name);
 const fieldNames = (query: IQuery) => query.fields.value.map((f) => f.name);
@@ -84,6 +91,26 @@ describe('relation read gate', () => {
         const query = await decodeQuery({ include: 'node,project' }, { schema: projectNodeSchema, actor: actorWith() });
 
         expect(relationNames(query).sort()).toEqual(['node', 'project']);
+    });
+
+    // Joined rows are not narrowed by reach, so a grant scoped to some realms
+    // must not join a realm-scoped type at all.
+    it.each([
+        [{ verdict: 'conditional', condition: eq('realmId', 'realm-1') }],
+        [{ verdict: 'post' }],
+        [{ verdict: 'deny' }],
+    ] as const)('strips a registry project join for a grant without unbounded reach (%o)', async (compiled) => {
+        const actor = actorWith(PermissionName.REGISTRY_PROJECT_READ, PermissionName.REGISTRY_READ);
+
+        actor.permissionEvaluator.setCompileResult(compiled);
+
+        const query = await decodeQuery({ include: 'registry,registryProject', fields: 'registryProject.registry.host' }, {
+            schema: nodeSchema,
+            actor,
+        });
+
+        expect(relationNames(query)).toEqual(['registry']);
+        expect(fieldNames(query).filter((name) => name.startsWith('registryProject.'))).toEqual([]);
     });
 
     it('accepts any grant of the target\'s read set', async () => {

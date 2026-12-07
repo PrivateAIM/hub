@@ -112,7 +112,9 @@ describe('AnalysisNodeEventService', () => {
             { fields: 'node.registry.name' },
             { fields: 'node.registryProject.registry.host' },
         ])('should strip registry data behind the node without its grant (%o)', async (query) => {
-            const actor = createAllowAllActor();
+            repository.seed(createTestAnalysisNodeEvent({ id: 'ane-1' }));
+
+            const actor = allowAll();
 
             actor.permissionEvaluator.setBehavior(({ ctx }) => {
                 const names = Array.isArray(ctx.name) ? ctx.name : [ctx.name];
@@ -125,9 +127,12 @@ describe('AnalysisNodeEventService', () => {
             });
 
             await service.getMany(query, actor);
-            await service.getOne('ane-1', actor, query).catch(() => undefined);
 
-            expect(repository.findManyCalls.length).toBeGreaterThan(0);
+            const listCalls = repository.findManyCalls.length;
+
+            await expect(service.getOne('ane-1', actor, query)).resolves.toMatchObject({ id: 'ane-1' });
+            expect(listCalls).toBeGreaterThan(0);
+            expect(repository.findManyCalls.length).toBeGreaterThan(listCalls);
 
             for (const decoded of repository.findManyCalls) {
                 const names = [...decoded.relations.value, ...decoded.fields.value].map((e) => e.name);

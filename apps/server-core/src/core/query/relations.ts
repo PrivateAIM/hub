@@ -7,10 +7,10 @@
 
 import type { KeyValidator } from '@rapiq/core';
 import { DomainType } from '@privateaim/core-kit';
-import { isPermissionError } from '@authup/access';
+import { hasUnboundedReach, isPermissionError } from '@authup/access';
 import { REGISTRY_READ_PERMISSIONS } from '../entities/registry/constants.ts';
 import { REGISTRY_PROJECT_READ_PERMISSIONS } from '../entities/registry-project/constants.ts';
-import type { QueryDecodeContext } from './types.ts';
+import type { QueryDecodeContext, RelationReadGate } from './types.ts';
 
 /**
  * Read gate per relation TARGET type: the grants an actor needs to join the
@@ -20,13 +20,18 @@ import type { QueryDecodeContext } from './types.ts';
  * not by path: a relation added later to a gated type is gated wherever it
  * appears.
  *
- * Absent types are ungated: their joined rows are realm-scoped data the
- * parent's reader sees anyway (analyses, projects, nodes, master images).
- * Joined rows are not narrowed by realm (plan 021).
+ * A realm-scoped target (`unboundedReach`) is joined only for a grant that
+ * reaches every realm: joined rows are not narrowed by reach, so a grant
+ * scoped to its own realm would read other realms' rows through the join.
+ * Rejected for now: authup's per-row redaction after the fetch
+ * (`redactUnreachedRelations`), which keeps the own-realm rows (#2073).
+ *
+ * Absent types are ungated: their joined rows are data the parent's reader
+ * sees anyway (analyses, projects, nodes, master images).
  */
-export const RELATION_TARGET_READ_GATES: Partial<Record<`${DomainType}`, string[]>> = {
-    [DomainType.REGISTRY]: REGISTRY_READ_PERMISSIONS,
-    [DomainType.REGISTRY_PROJECT]: REGISTRY_PROJECT_READ_PERMISSIONS,
+export const RELATION_TARGET_READ_GATES: Partial<Record<`${DomainType}`, RelationReadGate>> = {
+    [DomainType.REGISTRY]: { names: REGISTRY_READ_PERMISSIONS },
+    [DomainType.REGISTRY_PROJECT]: { names: REGISTRY_PROJECT_READ_PERMISSIONS, unboundedReach: true },
 };
 
 /**
@@ -45,14 +50,20 @@ export function createRelationsReadGate(
 ): KeyValidator<QueryDecodeContext | undefined> {
     return async (name, context) => {
         const target = mapping[name];
-        const names = target ? RELATION_TARGET_READ_GATES[target] : undefined;
+        const gate = target ? RELATION_TARGET_READ_GATES[target] : undefined;
 
-        if (!names || !context?.actor) {
+        if (!gate || !context?.actor) {
             return true;
         }
 
+        const { permissionEvaluator } = context.actor;
+
         try {
-            await context.actor.permissionEvaluator.preEvaluateOneOf({ name: names });
+            await permissionEvaluator.preEvaluateOneOf({ name: gate.names });
+
+            if (gate.unboundedReach) {
+                return await hasUnboundedReach(permissionEvaluator, gate.names);
+            }
 
             return true;
         } catch (e) {
