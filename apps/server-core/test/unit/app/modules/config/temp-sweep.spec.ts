@@ -7,6 +7,7 @@
 
 import {
     afterEach,
+    beforeEach,
     describe,
     expect,
     it,
@@ -14,11 +15,15 @@ import {
 import { normalizeConfig } from '../../../../../src/app/modules/config/normalize.ts';
 import { readConfigFromEnv } from '../../../../../src/app/modules/config/read.ts';
 
+function clearEnv() {
+    delete process.env.ANALYSIS_TEMP_SWEEP_DAYS;
+    delete process.env.ANALYSIS_TEMP_SWEEP_SCHEDULE;
+}
+
 describe('analysis TEMP sweep config', () => {
-    afterEach(() => {
-        delete process.env.ANALYSIS_TEMP_SWEEP_DAYS;
-        delete process.env.ANALYSIS_TEMP_SWEEP_SCHEDULE;
-    });
+    // also before: a value set by the shell or another suite would change the defaults.
+    beforeEach(clearEnv);
+    afterEach(clearEnv);
 
     it('should default to 7 days at 02:00', async () => {
         const config = await normalizeConfig(readConfigFromEnv());

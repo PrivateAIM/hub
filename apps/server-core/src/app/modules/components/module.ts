@@ -92,6 +92,7 @@ export class ComponentsModule implements IModule {
                 this.components.push(createAnalysisTempSweepComponent({
                     sweeper: new AnalysisTempSweeper({
                         analysisNodeRepository: container.resolve(DatabaseInjectionKey.AnalysisNodeRepository),
+                        analysisBucketFileRepository: container.resolve(DatabaseInjectionKey.AnalysisBucketFileRepository),
                         analysisRepository: container.resolve(DatabaseInjectionKey.AnalysisRepository),
                         storageManager: container.resolve(AnalysisInjectionKey.StorageManager),
                         recalculator: container.resolve(AnalysisInjectionKey.NodeRecalculator),

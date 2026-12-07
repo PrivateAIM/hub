@@ -5,7 +5,12 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Analysis, AnalysisBucket, AnalysisBucketFile } from '@privateaim/core-kit';
+import type {
+    Analysis,
+    AnalysisBucket,
+    AnalysisBucketFile,
+    AnalysisBucketType,
+} from '@privateaim/core-kit';
 import type {
     ActorContext,
     EntityPersistContext,
@@ -39,6 +44,10 @@ export interface IAnalysisBucketFileRepository extends IEntityRepository<Analysi
      * storage bucket-file ids.
      */
     findManyByBucketFiles(bucketId: string, bucketFileIds: string[]): Promise<AnalysisBucketFile[]>;
+    /**
+     * Whether the mirror holds a file of the analysis' bucket of the given type.
+     */
+    existsInBucket(analysisId: string, type: `${AnalysisBucketType}`): Promise<boolean>;
     /**
      * Save all entities in one transaction: all or nothing.
      */

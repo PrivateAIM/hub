@@ -36,16 +36,17 @@ export function createAnalysisTempSweepComponent(ctx: AnalysisTempSweepComponent
             const {
                 cleared,
                 stopped,
+                pending,
                 failed,
             } = result;
 
             if (failed.length > 0) {
-                ctx.logger?.error(`Swept the analysis TEMP buckets: ${cleared.length} cleared, ${stopped.length} stopped, ${failed.length} failed.`);
+                ctx.logger?.error(`Swept the analysis TEMP buckets: ${cleared.length} cleared, ${stopped.length} stopped, ${pending.length} pending, ${failed.length} failed.`);
 
                 throw new Error(`${failed.length} analysis TEMP bucket sweeps failed.`);
             }
 
-            ctx.logger?.debug(`Swept the analysis TEMP buckets: ${cleared.length} cleared, ${stopped.length} stopped.`);
+            ctx.logger?.debug(`Swept the analysis TEMP buckets: ${cleared.length} cleared, ${stopped.length} stopped, ${pending.length} pending.`);
         },
     });
 }

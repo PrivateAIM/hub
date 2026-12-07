@@ -13,18 +13,34 @@ import {
     expect,
     it,
 } from 'vitest';
-import type { Analysis, AnalysisNode } from '@privateaim/core-kit';
+import type {
+    Analysis,
+    AnalysisBucketFile,
+    AnalysisNode,
+} from '@privateaim/core-kit';
 import type { EntityPersistContext } from '@privateaim/server-kit';
 import { AnalysisBucketType } from '@privateaim/core-kit';
 import { AnalysisTempSweeper } from '../../../../src/core/services/analysis-temp-sweeper/module.ts';
 import { createFullAnalysis, createTestAnalysisNode } from '../../../utils/domains/index.ts';
+import { FakeAnalysisBucketFileRepository } from '../entities/analysis-bucket-file/fake-repository.ts';
 import { FakeAnalysisNodeMetadataRecalculator } from '../entities/analysis-node/fake-metadata-recalculator.ts';
 import { FakeAnalysisNodeRepository } from '../entities/analysis-node/fake-repository.ts';
 import { FakeAnalysisRepository } from '../entities/analysis/fake-repository.ts';
 import { FakeAnalysisStorageManager } from './helpers/index.ts';
 
-class SaveFailingNodeRepository extends FakeAnalysisNodeRepository {
+class ScriptedNodeRepository extends FakeAnalysisNodeRepository {
     failSave = false;
+
+    /** Runs after the candidate query, before the per-analysis reads. */
+    afterStaleQuery: (() => void) | undefined;
+
+    async findStaleAnalyses(before: Date) {
+        const result = await super.findStaleAnalyses(before);
+
+        this.afterStaleQuery?.();
+
+        return result;
+    }
 
     async save(entity: AnalysisNode, ctx?: EntityPersistContext): Promise<AnalysisNode> {
         if (this.failSave) {
@@ -43,7 +59,8 @@ function ago(days: number): string {
 }
 
 describe('AnalysisTempSweeper', () => {
-    let nodeRepository: SaveFailingNodeRepository;
+    let nodeRepository: ScriptedNodeRepository;
+    let fileRepository: FakeAnalysisBucketFileRepository;
     let analysisRepository: FakeAnalysisRepository;
     let storageManager: FakeAnalysisStorageManager;
     let recalculator: FakeAnalysisNodeMetadataRecalculator;
@@ -73,17 +90,54 @@ describe('AnalysisTempSweeper', () => {
         return analysisId;
     }
 
+    /** A row of core's mirror of the analysis' bucket of the given type. */
+    function seedFile(analysisId: string, type: AnalysisBucketType = AnalysisBucketType.TEMP): AnalysisBucketFile {
+        const analysis = createFullAnalysis({ id: analysisId });
+        const now = new Date().toISOString();
+        const analysisBucketId = randomUUID();
+        const bucketId = randomUUID();
+
+        return fileRepository.seed({
+            id: randomUUID(),
+            path: 'state.bin',
+            root: false,
+            createdAt: now,
+            updatedAt: now,
+            bucketId,
+            bucketFileId: randomUUID(),
+            analysisBucketId,
+            analysisBucket: {
+                id: analysisBucketId,
+                type,
+                bucketId,
+                analysisId,
+                analysis,
+                realmId: analysis.realmId,
+                createdAt: now,
+                updatedAt: now,
+            },
+            analysisId,
+            analysis,
+            realmId: analysis.realmId,
+            clientId: null,
+            userId: null,
+            robotId: null,
+        });
+    }
+
     function find(analysisId: string) {
         return nodeRepository.getAll().filter((node) => node.analysisId === analysisId);
     }
 
     beforeEach(() => {
-        nodeRepository = new SaveFailingNodeRepository();
+        nodeRepository = new ScriptedNodeRepository();
+        fileRepository = new FakeAnalysisBucketFileRepository();
         analysisRepository = new FakeAnalysisRepository();
         storageManager = new FakeAnalysisStorageManager();
         recalculator = new FakeAnalysisNodeMetadataRecalculator(analysisRepository);
         sweeper = new AnalysisTempSweeper({
             analysisNodeRepository: nodeRepository,
+            analysisBucketFileRepository: fileRepository,
             analysisRepository,
             storageManager,
             recalculator,
@@ -148,6 +202,7 @@ describe('AnalysisTempSweeper', () => {
         expect(result).toEqual({
             cleared: [],
             stopped: [],
+            pending: [],
             failed: [],
         });
     });
@@ -156,7 +211,7 @@ describe('AnalysisTempSweeper', () => {
         const analysisId = seedAnalysis([
             { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) },
             { executionStatus: ProcessStatus.FAILED, updatedAt: ago(10) },
-        ]);
+        ], { executionStatus: ProcessStatus.FAILED });
 
         const result = await sweeper.sweep(NOW);
 
@@ -215,7 +270,10 @@ describe('AnalysisTempSweeper', () => {
 
     it('should report a failed save after the clear and continue', async () => {
         const first = seedAnalysis([{ executionStatus: null, updatedAt: ago(10) }]);
-        const second = seedAnalysis([{ executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) }]);
+        const second = seedAnalysis(
+            [{ executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) }],
+            { executionStatus: ProcessStatus.EXECUTED },
+        );
 
         nodeRepository.failSave = true;
 
@@ -272,6 +330,7 @@ describe('AnalysisTempSweeper', () => {
         expect(result).toEqual({
             cleared: [analysisId],
             stopped: [],
+            pending: [],
             failed: [],
         });
     });
@@ -303,6 +362,7 @@ describe('AnalysisTempSweeper', () => {
         expect(result).toEqual({
             cleared: [],
             stopped: [],
+            pending: [],
             failed: [],
         });
     });
@@ -324,7 +384,110 @@ describe('AnalysisTempSweeper', () => {
         expect(result).toEqual({
             cleared: [],
             stopped: [],
+            pending: [],
             failed: [],
         });
+    });
+
+    it('should clear but not stop while the mirror holds TEMP files', async () => {
+        const analysisId = seedAnalysis([{ executionStatus: ProcessStatus.STARTED, updatedAt: ago(10) }]);
+
+        seedFile(analysisId);
+
+        const result = await sweeper.sweep(NOW);
+
+        expect(storageManager.clearCalls).toEqual([{ analysisId, options: { type: AnalysisBucketType.TEMP } }]);
+        expect(find(analysisId)[0].executionStatus).toEqual(ProcessStatus.STARTED);
+        expect(recalculator.getCallCount()).toEqual(0);
+        expect(result).toEqual({
+            cleared: [],
+            stopped: [],
+            pending: [analysisId],
+            failed: [],
+        });
+    });
+
+    it('should stop when only other buckets hold files', async () => {
+        const analysisId = seedAnalysis([{ executionStatus: null, updatedAt: ago(10) }]);
+
+        seedFile(analysisId, AnalysisBucketType.CODE);
+        seedFile(analysisId, AnalysisBucketType.RESULT);
+
+        const result = await sweeper.sweep(NOW);
+
+        expect(result.stopped).toEqual([analysisId]);
+        expect(result.pending).toEqual([]);
+        expect(find(analysisId)[0].executionStatus).toEqual(ProcessStatus.STOPPED);
+    });
+
+    it('should stop on the pass after storage confirmed the clear', async () => {
+        const analysisId = seedAnalysis([{ executionStatus: null, updatedAt: ago(10) }]);
+        const file = seedFile(analysisId);
+
+        const first = await sweeper.sweep(NOW);
+
+        expect(first.pending).toEqual([analysisId]);
+        expect(find(analysisId)[0].executionStatus).toBeNull();
+
+        // CLEARING_FINISHED: the storage aggregator removes the mirror rows.
+        await fileRepository.removeMany([file]);
+
+        const second = await sweeper.sweep(new Date(NOW.getTime() + DAY));
+
+        expect(second.stopped).toEqual([analysisId]);
+        expect(second.pending).toEqual([]);
+        expect(storageManager.clearCalls).toHaveLength(2);
+        expect(find(analysisId)[0].executionStatus).toEqual(ProcessStatus.STOPPED);
+        expect(recalculator.getCalls()).toEqual([analysisId]);
+    });
+
+    it('should skip an analysis whose node resumed after candidate selection', async () => {
+        const analysisId = seedAnalysis([
+            { executionStatus: ProcessStatus.STARTED, updatedAt: ago(10) },
+            { executionStatus: null, updatedAt: ago(10) },
+        ]);
+
+        // the stored row (getAll() hands out references): the node reports progress.
+        nodeRepository.afterStaleQuery = () => {
+            const [row] = find(analysisId);
+
+            row.updatedAt = NOW.toISOString();
+        };
+
+        const result = await sweeper.sweep(NOW);
+
+        expect(storageManager.clearCalls).toEqual([]);
+        expect(recalculator.getCallCount()).toEqual(0);
+        expect(find(analysisId).some((node) => node.executionStatus === ProcessStatus.STOPPED)).toBe(false);
+        expect(result).toEqual({
+            cleared: [],
+            stopped: [],
+            pending: [],
+            failed: [],
+        });
+    });
+
+    it('should repair the status of an analysis whose nodes are all idle', async () => {
+        const analysisId = seedAnalysis([
+            { executionStatus: ProcessStatus.STOPPED, updatedAt: ago(10) },
+            { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) },
+        ], { executionStatus: ProcessStatus.STARTED });
+
+        const result = await sweeper.sweep(NOW);
+
+        expect(result.cleared).toEqual([analysisId]);
+        expect(storageManager.clearCalls).toHaveLength(1);
+        expect(recalculator.getCalls()).toEqual([analysisId]);
+    });
+
+    it('should repair the status of an analysis whose status is null', async () => {
+        const analysisId = seedAnalysis(
+            [{ executionStatus: ProcessStatus.STOPPED, updatedAt: ago(10) }],
+            { executionStatus: null },
+        );
+
+        await sweeper.sweep(NOW);
+
+        expect(recalculator.getCalls()).toEqual([analysisId]);
     });
 });

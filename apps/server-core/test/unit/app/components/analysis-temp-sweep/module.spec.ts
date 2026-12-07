@@ -24,6 +24,7 @@ class FakeSweeper {
     result: AnalysisTempSweepResult = {
         cleared: [],
         stopped: [],
+        pending: [],
         failed: [],
     };
 
@@ -119,6 +120,7 @@ describe('createAnalysisTempSweepComponent', () => {
         sweeper.result = {
             cleared: ['a'],
             stopped: [],
+            pending: ['c'],
             failed: ['b'],
         };
         component = createAnalysisTempSweepComponent({
@@ -133,6 +135,10 @@ describe('createAnalysisTempSweepComponent', () => {
         expect(sweeper.calls).toHaveLength(1);
         expect(component.status().lastSuccessAt).toBeUndefined();
         expect(component.status().lastErrorAt).toBeTypeOf('number');
-        expect(logger.entries.filter((entry) => entry.level === 'error')).toHaveLength(1);
+
+        const errors = logger.entries.filter((entry) => entry.level === 'error');
+
+        expect(errors).toHaveLength(1);
+        expect(errors[0].message).toContain('1 pending');
     });
 });

@@ -36,6 +36,7 @@ import { FakeAnalysisRepository } from '../../../core/entities/analysis/fake-rep
 import { FakeAnalysisMetadataRecalculator } from '../../../core/entities/analysis/fake-metadata-recalculator.ts';
 import { FakeAnalysisNodeRepository } from '../../../core/entities/analysis-node/fake-repository.ts';
 import { FakeAnalysisNodeMetadataRecalculator } from '../../../core/entities/analysis-node/fake-metadata-recalculator.ts';
+import { FakeAnalysisBucketFileRepository } from '../../../core/entities/analysis-bucket-file/fake-repository.ts';
 import { FakeAnalysisFileMetadataRecalculator } from '../../../core/entities/analysis-bucket-file/fake-metadata-recalculator.ts';
 import { FakeAnalysisBuilderDispatcher } from '../../../core/services/helpers/fake-builder-dispatcher.ts';
 import { FakeAnalysisDistributorDispatcher } from '../../../core/services/helpers/fake-distributor-dispatcher.ts';
@@ -117,6 +118,7 @@ describe('ComponentsModule analysis TEMP sweep', () => {
         container.register(DatabaseInjectionKey.DataSource, { useValue: new DataSource({ type: 'better-sqlite3', database: ':memory:' }) });
         container.register(DatabaseInjectionKey.AnalysisRepository, { useValue: repository });
         container.register(DatabaseInjectionKey.AnalysisNodeRepository, { useValue: analysisNodeRepository });
+        container.register(DatabaseInjectionKey.AnalysisBucketFileRepository, { useValue: new FakeAnalysisBucketFileRepository() });
         container.register(DatabaseInjectionKey.NodeStatusService, { useValue: new IdleNodeStatusService() });
         container.register(AnalysisInjectionKey.NodeRecalculator, { useValue: dependencies.nodeRecalculator });
         container.register(AnalysisInjectionKey.StorageManager, {

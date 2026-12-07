@@ -10,6 +10,7 @@ import { AnalysisBucketType, DomainType } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import type { Logger } from '@privateaim/server-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
+import type { IAnalysisBucketFileRepository } from '../../entities/analysis-bucket-file/types.ts';
 import { ANALYSIS_NODE_IDLE_EXECUTION_STATUSES } from '../../entities/analysis-node/constants.ts';
 import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from '../../entities/analysis-node/types.ts';
 import type { IAnalysisRepository } from '../../entities/analysis/types.ts';
@@ -20,6 +21,8 @@ const DAY_MS = 86_400_000;
 
 export class AnalysisTempSweeper implements IAnalysisTempSweeper {
     protected analysisNodeRepository: IAnalysisNodeRepository;
+
+    protected analysisBucketFileRepository: Pick<IAnalysisBucketFileRepository, 'existsInBucket'>;
 
     protected analysisRepository: Pick<IAnalysisRepository, 'findOneById'>;
 
@@ -33,6 +36,7 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
 
     constructor(ctx: AnalysisTempSweeperContext) {
         this.analysisNodeRepository = ctx.analysisNodeRepository;
+        this.analysisBucketFileRepository = ctx.analysisBucketFileRepository;
         this.analysisRepository = ctx.analysisRepository;
         this.storageManager = ctx.storageManager;
         this.recalculator = ctx.recalculator;
@@ -44,12 +48,12 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
         const result: AnalysisTempSweepResult = {
             cleared: [],
             stopped: [],
+            pending: [],
             failed: [],
         };
 
-        const candidates = await this.analysisNodeRepository.findStaleAnalyses(
-            new Date(now.getTime() - this.thresholdMs),
-        );
+        const staleBefore = now.getTime() - this.thresholdMs;
+        const candidates = await this.analysisNodeRepository.findStaleAnalyses(new Date(staleBefore));
         const skipBefore = now.getTime() - 2 * this.thresholdMs;
 
         for (const { analysisId, lastUpdatedAt } of candidates) {
@@ -61,11 +65,19 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
                     continue;
                 }
 
+                const nodes = await this.analysisNodeRepository.findManyBy({ analysisId });
+
+                // the candidates are a snapshot: a node that wrote since then resumed the analysis.
+                const resumed = nodes.some((node) => new Date(node.updatedAt).getTime() >= staleBefore);
+
+                if (resumed) {
+                    continue;
+                }
+
                 // a finished analysis is only cleared: stopping a node stuck at null would
                 // let the recalc relabel it stopped.
                 const finished = analysis.executionStatus === ProcessStatus.EXECUTED;
 
-                const nodes = await this.analysisNodeRepository.findManyBy({ analysisId });
                 const isActive = (node: AnalysisNode) => !ANALYSIS_NODE_IDLE_EXECUTION_STATUSES.includes(node.executionStatus);
 
                 const hasActive = !finished && nodes.some(isActive);
@@ -74,21 +86,41 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
                     continue;
                 }
 
+                // clear() resolves on publish; the mirror empties only once storage finished
+                // the clear, so stop the nodes only when it held no TEMP file before this clear.
+                const confirmed = !hasActive ||
+                    !(await this.analysisBucketFileRepository.existsInBucket(analysisId, AnalysisBucketType.TEMP));
+
                 await this.storageManager.clear(analysisId, { type: AnalysisBucketType.TEMP });
+
+                if (!hasActive) {
+                    // repairs a recalc that failed after an earlier pass stopped the nodes.
+                    if (!ANALYSIS_NODE_IDLE_EXECUTION_STATUSES.includes(analysis.executionStatus)) {
+                        await this.recalculator.recalc(analysisId);
+                    }
+
+                    this.logCleared(result, analysisId);
+
+                    continue;
+                }
+
+                if (!confirmed) {
+                    result.pending.push(analysisId);
+                    this.logger?.info('Cleared TEMP bucket of stale analysis, stopping its nodes once storage confirms', {
+                        [LogFlag.REF_TYPE]: DomainType.ANALYSIS,
+                        [LogFlag.REF_ID]: analysisId,
+                    });
+
+                    continue;
+                }
 
                 // `save()` writes every column that differs from the stored row, and rows read
                 // before the clear may be stale: re-read and stop only the nodes that are still
                 // unfinished.
-                const active = finished ?
-                    [] :
-                    (await this.analysisNodeRepository.findManyBy({ analysisId })).filter(isActive);
+                const active = (await this.analysisNodeRepository.findManyBy({ analysisId })).filter(isActive);
 
                 if (active.length === 0) {
-                    result.cleared.push(analysisId);
-                    this.logger?.info('Cleared TEMP bucket of stale analysis', {
-                        [LogFlag.REF_TYPE]: DomainType.ANALYSIS,
-                        [LogFlag.REF_ID]: analysisId,
-                    });
+                    this.logCleared(result, analysisId);
 
                     continue;
                 }
@@ -116,5 +148,13 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
         }
 
         return result;
+    }
+
+    protected logCleared(result: AnalysisTempSweepResult, analysisId: string): void {
+        result.cleared.push(analysisId);
+        this.logger?.info('Cleared TEMP bucket of stale analysis', {
+            [LogFlag.REF_TYPE]: DomainType.ANALYSIS,
+            [LogFlag.REF_ID]: analysisId,
+        });
     }
 }

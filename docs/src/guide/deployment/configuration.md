@@ -1057,7 +1057,7 @@ and not shared between replicas.
 | `MASTER_IMAGES_OWNER` / `MASTER_IMAGES_REPOSITORY` / `MASTER_IMAGES_BRANCH` | No | GitHub source of the master images (defaults `PrivateAim`, `master-images`, `master`) |
 | `SKIP_PROJECT_APPROVAL` / `SKIP_ANALYSIS_APPROVAL` | No | Approve projects or analyses without an administrator (default `false`; for development) |
 
-The first TEMP bucket sweep after rollout (`ANALYSIS_TEMP_SWEEP_DAYS`, default `7`) acts on every older idle analysis at once: it clears their TEMP buckets and stops their unfinished nodes. To opt out or stretch it, set `ANALYSIS_TEMP_SWEEP_DAYS=0` or a larger value before rolling out.
+The TEMP bucket sweep (`ANALYSIS_TEMP_SWEEP_DAYS`, default `7`) runs only with RabbitMQ and a value above `0`. Its first run after rollout processes every distributed, unfinished analysis whose nodes went `ANALYSIS_TEMP_SWEEP_DAYS` days without an update, whatever its age: it clears TEMP and stops the unfinished nodes once storage confirmed the clear, so those analyses can no longer be resumed. Executed and all-idle analyses are only cleared, and only while their newest node update is at most twice that old. A larger value does not hold back analyses already older than it; to opt out, set `ANALYSIS_TEMP_SWEEP_DAYS=0` before rolling out.
 
 ## Worker Variables (server-core-worker)
 
