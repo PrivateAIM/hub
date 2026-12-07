@@ -6,5 +6,6 @@
  */
 
 export * from './constants';
+export * from './read-int';
 export * from './trust-proxy';
 export * from './types';

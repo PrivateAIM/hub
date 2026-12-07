@@ -2,6 +2,8 @@
 
 All Hub services are configured via environment variables, managed by `envix` through each service's `ConfigModule`.
 
+Integer variables (`PORT`, `SHUTDOWN_DELAY`, `EVENT_RETENTION_DAYS`, `DOCKER_OPERATION_TIMEOUT`, `DOCKER_DAEMON_WAIT_TIMEOUT`) take a plain decimal integer. A service refuses to start on any other value, such as `1.5` or `30s`, instead of truncating it; an empty value counts as unset.
+
 ## Common Variables
 
 These variables are shared across the services. The worker reads only `NODE_ENV`, `PORT`, `REALM`, `CLIENT_ID`, `CLIENT_SECRET`, `AUTHUP_URL` and `RABBITMQ_CONNECTION_STRING`, plus its own [worker variables](#worker-variables-server-core-worker).
