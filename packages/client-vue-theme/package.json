@@ -18,7 +18,8 @@
     "types": "./dist/index.d.mts",
     "files": [
         "dist",
-        "src/index.css"
+        "src/index.css",
+        "src/styles"
     ],
     "scripts": {
         "build:js": "rimraf ./dist && tsdown",
