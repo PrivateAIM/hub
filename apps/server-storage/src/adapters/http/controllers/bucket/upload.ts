@@ -110,6 +110,11 @@ export async function uploadRequestFilesToBucket(
                 },
             );
 
+            // A file can fail (a refused path) while the body still streams,
+            // before 'finish' hands the entries to Promise.all: observe the
+            // rejection now so it is not unhandled. `promise` stays rejected.
+            promise.catch(() => {});
+
             entries.push(promise);
         });
 
