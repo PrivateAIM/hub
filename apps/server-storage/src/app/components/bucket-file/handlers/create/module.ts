@@ -19,12 +19,13 @@ import {
 import { BucketValidator, DomainType  } from '@privateaim/storage-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
 import crypto from 'node:crypto';
+import path from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { useDataSource } from 'typeorm-extension';
 import type { IStorageAdapter } from '../../../../../core/storage/types.ts';
 import { BucketEntity, BucketFileEntity } from '../../../../../adapters/database/index.ts';
-import { toBucketName } from '../../../../../core/utils/bucket-name.ts';
+import { normalizeBucketFilePath, toBucketName } from '../../../../../core/utils/index.ts';
 
 export class BucketFileCreateHandler implements ComponentHandler<
     BucketFileComponentEventMap,
@@ -50,10 +51,12 @@ export class BucketFileCreateHandler implements ComponentHandler<
             // todo: check if image exists, otherwise local queue task
             await this.process(value, context);
         } catch (e) {
-            // Drain the source stream so the upstream parser (Busboy) can move on.
-            // Idempotent if pipeline already destroyed it.
+            // Drain the source stream so the upstream parser (Busboy) can move
+            // on: a destroyed Busboy file stream is never read again, and the
+            // parser then waits on it forever. A failed pipeline has already
+            // destroyed it.
             if (!value.data.destroyed) {
-                value.data.destroy();
+                value.data.resume();
             }
 
             this.logger?.error({
@@ -78,14 +81,22 @@ export class BucketFileCreateHandler implements ComponentHandler<
         context: ComponentHandlerContext<BucketFileComponentEventMap, BucketFileCommand.CREATE>,
     ): Promise<void> {
         const { data, meta } = value;
-        const { bucket: bucketRelation, ...metaForEvent } = meta;
+        const { bucket: bucketRelation, ...input } = meta;
+
+        // name and directory come from the normalized path, never from the
+        // caller.
+        const filePath = normalizeBucketFilePath(input.path ?? '');
+        const metaForEvent = {
+            ...input,
+            path: filePath,
+            name: path.posix.basename(filePath),
+            directory: path.posix.dirname(filePath),
+        };
 
         await context.handle(
             BucketFileEvent.CREATION_STARTED,
             metaForEvent,
         );
-
-        // todo: validate meta
 
         const dataSource = await useDataSource();
 
