@@ -84,6 +84,7 @@ describe('mountErrorMiddleware', () => {
 
             expect(response.status).toEqual(400);
             await expect(response.json()).resolves.toMatchObject({ statusCode: 400, code: 'bad_request' });
+            expect(response.headers.get('connection')).toBeNull();
             expect(transport.items).toHaveLength(0);
         });
 
@@ -92,6 +93,9 @@ describe('mountErrorMiddleware', () => {
             const response = await post(createBodyApp(transport), JSON.stringify({ value: 'x'.repeat(64) }));
 
             expect(response.status).toEqual(413);
+            await expect(response.json()).resolves.toMatchObject({ statusCode: 413, code: 'payload_too_large' });
+            // the body is left unread: a keep-alive client must not reuse the socket
+            expect(response.headers.get('connection')).toEqual('close');
             expect(transport.items).toHaveLength(0);
         });
 
