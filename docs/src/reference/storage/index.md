@@ -78,6 +78,13 @@ requires being its creator, `bucket_update` with realm access, or a capability t
 bucket; anyone else gets 403 before a file is stored. Server-core additionally checks each upload when it registers it (see
 [Writing analysis buckets and files](/guide/deployment/configuration#writing-analysis-buckets-and-files-requires-analysis-update)).
 
+Each part's multipart `filename` becomes the file's `path`, relative to the bucket. It is normalized
+first: `./` and `.` segments and repeated or trailing slashes are dropped, so `./src//main.py` is stored
+as `src/main.py`, with `name` (`main.py`) and `directory` (`src`) derived from it. A path that is
+absolute, contains a `..` segment, a backslash or a control character, names no file, or is longer
+than 512 characters (256 for the file name) answers 400 naming the path. A path that equals an existing
+file of the bucket after normalization answers 409.
+
 ## Read access
 
 A login reading buckets or bucket files (list, get, both `/stream` routes) needs a capability token

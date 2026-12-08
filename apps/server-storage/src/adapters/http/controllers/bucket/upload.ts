@@ -16,7 +16,6 @@ import {
     type BucketFileEventDispatcher,
 } from '@privateaim/server-storage-kit';
 import Busboy from 'busboy';
-import path from 'node:path';
 import type { IAppEvent } from 'routup';
 import { assertRequestContentType } from 'routup';
 import { BadRequestError } from '@privateaim/errors';
@@ -74,9 +73,9 @@ export async function uploadRequestFilesToBucket(
                                 id: randomUUID(),
                                 actorType: uploader.type,
                                 actorId: uploader.id,
-                                name: path.basename(info.filename),
+                                // checked and normalized by the create handler,
+                                // which derives name and directory from it.
                                 path: info.filename,
-                                directory: path.dirname(info.filename),
                                 realmId: uploader.realmId,
                                 bucketId: bucket.id,
                                 bucket,
@@ -100,7 +99,9 @@ export async function uploadRequestFilesToBucket(
                                 }
 
                                 if (childContext.key === BucketFileEvent.CREATION_FAILED) {
-                                    fileReject(childValue);
+                                    // the error itself, so the response carries
+                                    // its status (400, 409, …), not a 500.
+                                    fileReject('error' in childValue ? childValue.error : childValue);
                                 }
                             },
                         },
@@ -108,6 +109,11 @@ export async function uploadRequestFilesToBucket(
                         .catch((e) => fileReject(e));
                 },
             );
+
+            // A file can fail (a refused path) while the body still streams,
+            // before 'finish' hands the entries to Promise.all: observe the
+            // rejection now so it is not unhandled. `promise` stays rejected.
+            promise.catch(() => {});
 
             entries.push(promise);
         });

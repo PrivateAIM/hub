@@ -37,40 +37,95 @@ function createAbortedBody(): ReadableStream<Uint8Array> {
     });
 }
 
+/**
+ * A multipart body whose first part carries a refused path and whose second
+ * part keeps streaming after the first one failed.
+ */
+function createRefusedThenSlowBody(): ReadableStream<Uint8Array> {
+    const encoder = new TextEncoder();
+
+    return new ReadableStream({
+        start(controller) {
+            controller.enqueue(encoder.encode([
+                `--${BOUNDARY}`,
+                'Content-Disposition: form-data; name="file"; filename="../escape.json"',
+                'Content-Type: application/json',
+                '',
+                '{}',
+                `--${BOUNDARY}`,
+                'Content-Disposition: form-data; name="file"; filename="result.json"',
+                'Content-Type: application/json',
+                '',
+                '{"partial":',
+            ].join('\r\n')));
+
+            setTimeout(() => {
+                controller.enqueue(encoder.encode(`true}\r\n--${BOUNDARY}--\r\n`));
+                controller.close();
+            }, 100);
+        },
+    });
+}
+
+async function upload(body: ReadableStream<Uint8Array>): Promise<Response> {
+    const bucket = new BucketEntity();
+
+    bucket.id = randomUUID();
+    bucket.name = 'upload-stream';
+    bucket.realmId = randomUUID();
+
+    const component = new BucketFileComponent({ storage: new FakeStorageAdapter() });
+
+    await component.start();
+
+    const app = new App();
+
+    app.post('/', defineCoreHandler(async (event) => uploadRequestFilesToBucket(
+        event,
+        bucket,
+        {
+            type: 'user',
+            id: randomUUID(),
+            realmId: bucket.realmId,
+        },
+        component,
+    )));
+
+    // `duplex` is required for a stream body but missing from the DOM lib.
+    const init: RequestInit & { duplex: 'half' } = {
+        method: 'POST',
+        headers: { 'content-type': `multipart/form-data; boundary=${BOUNDARY}` },
+        body,
+        duplex: 'half',
+    };
+
+    return app.fetch(new Request('http://storage.test/', init));
+}
+
 describe('uploadRequestFilesToBucket', () => {
     it('fails instead of hanging when the client aborts mid-file', async () => {
-        const bucket = new BucketEntity();
-
-        bucket.id = randomUUID();
-        bucket.name = 'upload-abort';
-        bucket.realmId = randomUUID();
-
-        const component = new BucketFileComponent({ storage: new FakeStorageAdapter() });
-
-        await component.start();
-
-        const app = new App();
-
-        app.post('/', defineCoreHandler(async (event) => uploadRequestFilesToBucket(
-            event,
-            bucket,
-            {
-                type: 'user', 
-                id: randomUUID(), 
-                realmId: bucket.realmId, 
-            },
-            component,
-        )));
-
-        // `duplex` is required for a stream body but missing from the DOM lib.
-        const init: RequestInit & { duplex: 'half' } = {
-            method: 'POST',
-            headers: { 'content-type': `multipart/form-data; boundary=${BOUNDARY}` },
-            body: createAbortedBody(),
-            duplex: 'half',
-        };
-        const response = await app.fetch(new Request('http://storage.test/', init));
+        const response = await upload(createAbortedBody());
 
         expect(response.status).toBeGreaterThanOrEqual(400);
+    }, 3000);
+
+    it('refuses a file that fails while the body still streams, without an unhandled rejection', async () => {
+        const unhandled: unknown[] = [];
+        const listener = (reason: unknown) => {
+            unhandled.push(reason);
+        };
+
+        process.on('unhandledRejection', listener);
+
+        try {
+            const response = await upload(createRefusedThenSlowBody());
+
+            // this app has no error middleware: the status is not mapped here.
+            expect(response.status).toBeGreaterThanOrEqual(400);
+            expect(await response.text()).toContain('is not allowed');
+            expect(unhandled).toEqual([]);
+        } finally {
+            process.off('unhandledRejection', listener);
+        }
     }, 3000);
 });

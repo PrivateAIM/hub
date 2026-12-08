@@ -7,3 +7,4 @@
 
 export * from './bucket-name.ts';
 export * from './stream-to-buffer.ts';
+export * from './bucket-file-path.ts';
