@@ -33,6 +33,9 @@ export const ERROR_CODE_TO_STATUS: Readonly<Partial<Record<`${ErrorCode}`, numbe
     // 409
     [ErrorCode.ENTITY_CONFLICT]: 409,
 
+    // 413
+    [ErrorCode.PAYLOAD_TOO_LARGE]: 413,
+
     // 429
     [ErrorCode.THROTTLED]: 429,
 
@@ -79,6 +82,10 @@ export function codeFromHttpStatus(status: number): ErrorCode {
 
     if (status === 403) {
         return ErrorCode.PERMISSION_DENIED;
+    }
+
+    if (status === 413) {
+        return ErrorCode.PAYLOAD_TOO_LARGE;
     }
 
     if (status === 507) {

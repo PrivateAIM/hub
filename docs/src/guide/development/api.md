@@ -234,6 +234,10 @@ Every failure answers with the same flat object — never the `{ data, meta }` e
   codes, passed through verbatim).
 - A request Hub makes to another service (Authup, telemetry, Harbor, …) that runs out of time
   answers **504** with `upstream_timeout`.
+- A JSON request body over **1 MiB** (counted after `content-encoding` decompression) answers
+  **413** with `payload_too_large` and `connection: close`, as do the per-field bounds of a
+  service (e.g. a messenger message). Files are not JSON: bucket uploads are streamed
+  `multipart/form-data` and are not bound by it.
 
 ### Reading `issues`
 

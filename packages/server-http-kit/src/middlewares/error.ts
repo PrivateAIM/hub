@@ -70,6 +70,14 @@ export function mountErrorMiddleware(app: App, options: ErrorMiddlewareOptions =
 
         event.response.status = status;
 
+        // A body over its limit is answered before it is read to the end and
+        // the socket is reset after the response. Without `connection: close`
+        // a keep-alive client reuses that socket and its next request fails
+        // with ECONNRESET.
+        if (status === 413) {
+            event.response.headers.set('connection', 'close');
+        }
+
         return payload;
     }));
 }

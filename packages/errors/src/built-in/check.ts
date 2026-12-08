@@ -13,6 +13,7 @@ import { ENTITY_CONFLICT_ERROR_INSTANCE, type EntityConflictError } from './enti
 import { ENTITY_NOT_FOUND_ERROR_INSTANCE, type EntityNotFoundError } from './entity-not-found.ts';
 import { ENTITY_RELATION_INVALID_ERROR_INSTANCE, type EntityRelationInvalidError } from './entity-relation-invalid.ts';
 import { INTERNAL_ERROR_INSTANCE, type InternalError } from './internal.ts';
+import { PAYLOAD_TOO_LARGE_ERROR_INSTANCE, type PayloadTooLargeError } from './payload-too-large.ts';
 import { PERMISSION_DENIED_ERROR_INSTANCE, type PermissionDeniedError } from './permission-denied.ts';
 import { STORAGE_INSUFFICIENT_ERROR_INSTANCE, type StorageInsufficientError } from './storage-insufficient.ts';
 import { UNAUTHORIZED_ERROR_INSTANCE, type UnauthorizedError } from './unauthorized.ts';
@@ -99,6 +100,18 @@ export function isPermissionDeniedError(input: unknown): input is PermissionDeni
     }
 
     return input.code === ErrorCode.PERMISSION_DENIED;
+}
+
+export function isPayloadTooLargeError(input: unknown): input is PayloadTooLargeError {
+    if (hasInstanceof(input, PAYLOAD_TOO_LARGE_ERROR_INSTANCE)) {
+        return true;
+    }
+
+    if (!isHubError(input)) {
+        return false;
+    }
+
+    return input.code === ErrorCode.PAYLOAD_TOO_LARGE;
 }
 
 export function isStorageInsufficientError(input: unknown): input is StorageInsufficientError {

@@ -40,6 +40,11 @@ export enum ErrorCode {
      */
     THROTTLED = 'throttled',
 
+    /**
+     * A request body, or a part of it, over its size bound (413).
+     */
+    PAYLOAD_TOO_LARGE = 'payload_too_large',
+
     // Storage Codes
     STORAGE_INSUFFICIENT = 'storage_insufficient',
 

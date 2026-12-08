@@ -11,6 +11,7 @@ import {
     expect,
     it,
 } from 'vitest';
+import { BadRequestError, PayloadTooLargeError, httpStatusFromCode } from '@privateaim/errors';
 import type { ActorContext } from '@privateaim/server-kit';
 import { FakePermissionEvaluator } from '@authup/server-test-kit';
 import { MessageService } from '../../../../../src/core/entities/message/service.ts';
@@ -78,6 +79,68 @@ describe('core/entities/message/service', () => {
         await expect(
             service.send({ recipients: [] }, actorFor(randomUUID(), 'user')),
         ).rejects.toThrow();
+    });
+
+    it('should accept 100 recipients and reject 101 without storing a row', async () => {
+        const repository = new FakeMessageRepository();
+        const service = new MessageService({ repository });
+        const recipients = (n: number) => Array.from({ length: n }, () => ({ type: 'client' as const, id: randomUUID() }));
+
+        await expect(service.send({ recipients: recipients(100) }, actorFor(randomUUID(), 'user')))
+            .resolves.toHaveLength(100);
+
+        await expect(service.send({ recipients: recipients(101) }, actorFor(randomUUID(), 'user')))
+            .rejects.toThrow(BadRequestError);
+
+        expect(repository.messages).toHaveLength(100);
+    });
+
+    it('should accept data and metadata of exactly 65535 serialized bytes', async () => {
+        const repository = new FakeMessageRepository();
+        const service = new MessageService({ repository });
+
+        // a string serializes with its two quotes
+        const data = 'x'.repeat(65_533);
+        const metadata = { v: 'x'.repeat(65_535 - JSON.stringify({ v: '' }).length) };
+
+        await expect(service.send({
+            recipients: [{ type: 'client', id: randomUUID() }],
+            data,
+            metadata,
+        }, actorFor(randomUUID(), 'user'))).resolves.toHaveLength(1);
+    });
+
+    it('should reject data one byte over the limit with 413 and store nothing', async () => {
+        const repository = new FakeMessageRepository();
+        const service = new MessageService({ repository });
+
+        const error = await service.send({
+            recipients: [{ type: 'client', id: randomUUID() }],
+            data: 'x'.repeat(65_534),
+        }, actorFor(randomUUID(), 'user')).catch((e) => e);
+
+        expect(error).toBeInstanceOf(PayloadTooLargeError);
+        expect(httpStatusFromCode(error.code)).toBe(413);
+        expect(repository.messages).toHaveLength(0);
+    });
+
+    it('should count utf-8 bytes, not characters', async () => {
+        const service = new MessageService({ repository: new FakeMessageRepository() });
+
+        // 'ä' is two bytes: 32767 of them are 65534 bytes + 2 quotes
+        await expect(service.send({
+            recipients: [{ type: 'client', id: randomUUID() }],
+            data: 'ä'.repeat(32_767),
+        }, actorFor(randomUUID(), 'user'))).rejects.toThrow(PayloadTooLargeError);
+    });
+
+    it('should reject metadata over the limit', async () => {
+        const service = new MessageService({ repository: new FakeMessageRepository() });
+
+        await expect(service.send({
+            recipients: [{ type: 'client', id: randomUUID() }],
+            metadata: { v: 'x'.repeat(65_535) },
+        }, actorFor(randomUUID(), 'user'))).rejects.toThrow(PayloadTooLargeError);
     });
 
     it('should reject a recipient id that is not a uuid', async () => {

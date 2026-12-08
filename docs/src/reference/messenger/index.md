@@ -38,7 +38,7 @@ Authenticated as the calling identity (e.g. a node's `client_credentials` token)
 
 | Method | Route | Purpose |
 |--------|-------|---------|
-| `POST` | `/messages` | Send `{ recipients: MessageParty[], data?, metadata? }`. Sender = the authenticated identity; recipients are any kind (`user` / `robot` / `client`). One stored row per recipient. Returns the created message ids. |
+| `POST` | `/messages` | Send `{ recipients: MessageParty[], data?, metadata? }`. Sender = the authenticated identity; recipients are any kind (`user` / `robot` / `client`). One stored row per recipient. At most 100 recipients; `data` and `metadata` each at most 65535 bytes as serialized JSON (UTF-8), else `413 payload_too_large`. Bulk data goes to an analysis bucket, not into a message. Returns the created message ids. |
 | `GET`  | `/messages?limit=<n>&wait=<ms>` | Pull the caller's pending messages, oldest first. `wait` enables long-poll: park up to `wait` ms (capped at 30s) for a pending message before returning empty. |
 | `POST` | `/messages/ack` `{ ids }` | Acknowledge messages by id — the broker deletes them (delete-on-ack). |
 | `GET`  | `/messages/stream` | Server-Sent Events stream of payload-free `messagePending` wakeups for the caller (and one on connect), kept alive by comment lines. The client pulls via `GET /messages` on each event. See [SSE stream format](#sse-stream-format). |
