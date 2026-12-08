@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { BadRequestError } from '@privateaim/errors';
+import { BadRequestError, PayloadTooLargeError } from '@privateaim/errors';
 import type {
     Message,
     MessageAckRequest,
@@ -27,6 +27,19 @@ import type {
 
 const DEFAULT_PULL_LIMIT = 50;
 const MAX_PULL_LIMIT = 100;
+
+/**
+ * Upper bound on the recipients of one send. Every recipient gets its own copy
+ * of `data`, so this bounds what one request can store to 100 × the body limit.
+ */
+const MAX_RECIPIENTS = 100;
+
+/**
+ * Upper bound of the serialized `data` and of the serialized `metadata`, in
+ * UTF-8 bytes: the 64 KB a MySQL `TEXT` column holds. The columns stay `TEXT`
+ * on every dialect so the entity needs no dialect-dependent type (#2041).
+ */
+const MAX_MESSAGE_FIELD_BYTES = 65_535;
 
 /** Upper bound on a long-poll `wait` budget. */
 const MAX_PULL_WAIT_MS = 30 * 1000;
@@ -57,6 +70,9 @@ export class MessageService implements IMessageService {
     async send(data: SendMessageRequest, actor: ActorContext): Promise<Message[]> {
         const sender = this.requireIdentity(actor);
         const recipients = this.validateRecipients(data);
+
+        this.assertFieldSize('data', data.data);
+        this.assertFieldSize('metadata', data.metadata);
 
         const expiresAt = new Date(Date.now() + this.ttlMs).toISOString();
 
@@ -178,9 +194,31 @@ export class MessageService implements IMessageService {
         return { type: actor.identity.type, id: actor.identity.id };
     }
 
+    /**
+     * Measures what the column stores: `serializedTextTransformer` writes
+     * `JSON.stringify` output for every JSON value, SQL NULL for an empty one.
+     */
+    protected assertFieldSize(name: 'data' | 'metadata', value: unknown) {
+        if (typeof value === 'undefined' || value === null) {
+            return;
+        }
+
+        const bytes = Buffer.byteLength(JSON.stringify(value), 'utf8');
+
+        if (bytes > MAX_MESSAGE_FIELD_BYTES) {
+            throw new PayloadTooLargeError(
+                `The message ${name} is ${bytes} bytes serialized, over the ${MAX_MESSAGE_FIELD_BYTES} byte limit.`,
+            );
+        }
+    }
+
     protected validateRecipients(data: SendMessageRequest): MessageParty[] {
         if (!data || !Array.isArray(data.recipients) || data.recipients.length === 0) {
             throw new BadRequestError('At least one recipient is required.');
+        }
+
+        if (data.recipients.length > MAX_RECIPIENTS) {
+            throw new BadRequestError(`A message can have at most ${MAX_RECIPIENTS} recipients.`);
         }
 
         return data.recipients.map((recipient) => {

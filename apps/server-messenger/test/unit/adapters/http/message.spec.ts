@@ -74,6 +74,44 @@ describe('adapters/http/message', () => {
         expect(after.messages).toHaveLength(0);
     });
 
+    it('should store and return data of exactly 65535 serialized bytes', async () => {
+        const { client } = app;
+        // a string serializes with its two quotes: the full MySQL TEXT capacity
+        const data = 'x'.repeat(65_533);
+
+        await client.message.send({ recipients: [{ type: 'user', id: SELF_ID }], data });
+
+        const pulled = await client.message.pull();
+
+        expect(pulled.messages).toHaveLength(1);
+        expect(pulled.messages[0].data).toBe(data);
+
+        await client.message.ack({ ids: pulled.messages.map((m) => m.id) });
+    });
+
+    const post = (body: string) => fetch(`${app.baseURL}messages`, {
+        method: 'POST',
+        headers: {
+            authorization: `Bearer ${adminToken}`,
+            'content-type': 'application/json',
+        },
+        body,
+    });
+
+    it('should answer 413 payload_too_large for data one byte over and store nothing', async () => {
+        const res = await post(JSON.stringify({
+            recipients: [{ type: 'user', id: SELF_ID }],
+            data: 'x'.repeat(65_534),
+        }));
+
+        expect(res.status).toBe(413);
+        await expect(res.json()).resolves.toMatchObject({ code: 'payload_too_large' });
+
+        const pulled = await app.client.message.pull();
+
+        expect(pulled.messages).toHaveLength(0);
+    });
+
     it('should open an SSE stream and emit a messagePending wakeup on connect', async () => {
         const res = await fetch(`${app.baseURL}messages/stream`, {
             headers: {
