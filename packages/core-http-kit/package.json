@@ -39,8 +39,8 @@
         "@privateaim/core-kit": "^0.22.0",
         "@privateaim/kit": "^0.21.2",
         "@privateaim/telemetry-kit": "^0.21.2",
-        "@rapiq/codec-url": "^2.5.1",
-        "@rapiq/core": "^2.5.1",
+        "@rapiq/codec-url": "^2.6.0",
+        "@rapiq/core": "^2.6.0",
         "hapic": "^3.4.0",
         "vitest": "^5.1.2"
     },
@@ -51,8 +51,8 @@
         "@privateaim/core-kit": "^0.22.0",
         "@privateaim/kit": "^0.21.2",
         "@privateaim/telemetry-kit": "^0.21.2",
-        "@rapiq/codec-url": "^2.5.1",
-        "@rapiq/core": "^2.5.1",
+        "@rapiq/codec-url": "^2.6.0",
+        "@rapiq/core": "^2.6.0",
         "hapic": "^3.4.0"
     },
     "publishConfig": {
