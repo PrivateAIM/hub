@@ -52,7 +52,7 @@ export async function uploadRequestFilesToBucket(
             // An abort destroys the file stream with an error, possibly before
             // the create handler pipes it (it awaits the data source first).
             // Without a listener that error is uncaught; the handler still
-            // sees it, as its pipeline rejects on an errored stream.
+            // sees it, as finished() rejects on an errored stream.
             file.on('error', () => {});
 
             if (typeof info.filename === 'undefined') {

@@ -21,7 +21,7 @@ import { LogFlag } from '@privateaim/telemetry-kit';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { Transform } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
+import { finished } from 'node:stream/promises';
 import { useDataSource } from 'typeorm-extension';
 import type { IStorageAdapter } from '../../../../../core/storage/types.ts';
 import { BucketEntity, BucketFileEntity } from '../../../../../adapters/database/index.ts';
@@ -53,8 +53,8 @@ export class BucketFileCreateHandler implements ComponentHandler<
         } catch (e) {
             // Drain the source stream so the upstream parser (Busboy) can move
             // on: a destroyed Busboy file stream is never read again, and the
-            // parser then waits on it forever. A failed pipeline has already
-            // destroyed it.
+            // parser then waits on it forever. Only a client abort destroys it.
+            // A failure during the copy is drained in process().
             if (!value.data.destroyed) {
                 value.data.resume();
             }
@@ -123,9 +123,11 @@ export class BucketFileCreateHandler implements ComponentHandler<
             },
         });
 
-        // Bidirectional teardown:
-        //   - pipeline(data, counter) forwards source errors to counter
-        //   - putObject rejection destroys counter, which causes pipeline to destroy data
+        // Teardown runs one way only: a source error (client abort) destroys
+        // counter and fails the storage write, but a storage failure never
+        // destroys the source. pipeline() would, and Busboy never reads a
+        // destroyed file stream again, so the request would hang (#2124).
+        // The source is unpiped and drained instead.
         const uploadPromise = this.storage.putObject(
             toBucketName(bucket.id),
             hash,
@@ -138,9 +140,34 @@ export class BucketFileCreateHandler implements ComponentHandler<
             throw err;
         });
 
+        // finished(), not an 'error' listener: it also reports a source the
+        // client aborted before this point, which pipe() would wait on forever.
+        finished(data)
+            .catch((err) => {
+                if (!counter.destroyed) {
+                    counter.destroy(err);
+                }
+            });
+
+        // This drain is load-bearing, not the one in handle(): that one can
+        // run before pipe() unpipes on the counter error, which pauses the
+        // source again. finished() settles after that unpipe.
+        const copyPromise = finished(counter, { readable: false })
+            .catch((err) => {
+                data.unpipe(counter);
+
+                if (!data.destroyed) {
+                    data.resume();
+                }
+
+                throw err;
+            });
+
+        data.pipe(counter);
+
         await Promise.all([
             uploadPromise,
-            pipeline(data, counter),
+            copyPromise,
         ]);
 
         const repository = dataSource.getRepository(BucketFileEntity);

@@ -6,20 +6,29 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { BucketFileEventDispatcher } from '@privateaim/server-storage-kit';
 import { App, defineCoreHandler } from 'routup';
-import { describe, expect, it } from 'vitest';
+import {
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 import { BucketEntity } from '../../../src/adapters/database/index.ts';
 import { uploadRequestFilesToBucket } from '../../../src/adapters/http/controllers/bucket/upload.ts';
 import { BucketFileComponent } from '../../../src/app/components/bucket-file/index.ts';
 import { FakeStorageAdapter } from '../core/entities/bucket/fake-storage.ts';
+import { GatedEventDispatcher } from './gated-event-dispatcher.ts';
+import { SettleRecordingStorageAdapter } from './settle-recording-storage.ts';
 
 const BOUNDARY = 'hub-boundary';
 
 /**
- * A multipart body whose connection drops in the middle of a file, as a
- * client aborting its upload looks to the server.
+ * A multipart body whose connection drops in the middle of a file, once
+ * `abort` settles, as a client aborting its upload looks to the server.
  */
-function createAbortedBody(): ReadableStream<Uint8Array> {
+function createAbortedBody(abort: Promise<unknown> = sleep(20)): ReadableStream<Uint8Array> {
     const encoder = new TextEncoder();
 
     return new ReadableStream({
@@ -32,7 +41,7 @@ function createAbortedBody(): ReadableStream<Uint8Array> {
                 '{"partial":',
             ].join('\r\n')));
 
-            setTimeout(() => controller.error(new Error('aborted')), 20);
+            abort.then(() => controller.error(new Error('aborted')));
         },
     });
 }
@@ -67,14 +76,19 @@ function createRefusedThenSlowBody(): ReadableStream<Uint8Array> {
     });
 }
 
-async function upload(body: ReadableStream<Uint8Array>): Promise<Response> {
+async function upload(
+    body: ReadableStream<Uint8Array>,
+    options: { storage?: FakeStorageAdapter, dispatcher?: BucketFileEventDispatcher } = {},
+): Promise<Response> {
+    const { storage = new FakeStorageAdapter(), dispatcher } = options;
+
     const bucket = new BucketEntity();
 
     bucket.id = randomUUID();
     bucket.name = 'upload-stream';
     bucket.realmId = randomUUID();
 
-    const component = new BucketFileComponent({ storage: new FakeStorageAdapter() });
+    const component = new BucketFileComponent({ storage });
 
     await component.start();
 
@@ -89,6 +103,7 @@ async function upload(body: ReadableStream<Uint8Array>): Promise<Response> {
             realmId: bucket.realmId,
         },
         component,
+        dispatcher,
     )));
 
     // `duplex` is required for a stream body but missing from the DOM lib.
@@ -107,6 +122,35 @@ describe('uploadRequestFilesToBucket', () => {
         const response = await upload(createAbortedBody());
 
         expect(response.status).toBeGreaterThanOrEqual(400);
+    }, 3000);
+
+    // Busboy fails the request on its own, so only the storage write shows
+    // whether the abort reached it.
+    it('fails the storage write when the client aborts before the file streams into it', async () => {
+        const storage = new SettleRecordingStorageAdapter();
+
+        const gate = Promise.withResolvers<void>();
+
+        // the request has failed, so the file stream is destroyed before
+        // the held handler copies it.
+        const response = await upload(createAbortedBody(sleep(0)), {
+            storage,
+            dispatcher: new GatedEventDispatcher(gate.promise),
+        });
+
+        gate.resolve();
+
+        expect(response.status).toBeGreaterThanOrEqual(400);
+        await vi.waitFor(() => expect(storage.settled).toEqual(['rejected']), { timeout: 1000 });
+    }, 3000);
+
+    it('fails the storage write when the client aborts while the file streams into it', async () => {
+        const storage = new SettleRecordingStorageAdapter();
+
+        const response = await upload(createAbortedBody(storage.started), { storage });
+
+        expect(response.status).toBeGreaterThanOrEqual(400);
+        await vi.waitFor(() => expect(storage.settled).toEqual(['rejected']), { timeout: 1000 });
     }, 3000);
 
     it('refuses a file that fails while the body still streams, without an unhandled rejection', async () => {
