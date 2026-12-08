@@ -11,6 +11,7 @@ export * from './entity-conflict';
 export * from './entity-not-found';
 export * from './entity-relation-invalid';
 export * from './internal';
+export * from './payload-too-large';
 export * from './permission-denied';
 export * from './storage-insufficient';
 export * from './unauthorized';
