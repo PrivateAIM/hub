@@ -256,17 +256,15 @@ export class HTTPModule implements IModule {
 
         container.unregister(HTTPInjectionKey.Server);
 
+        // Socket.IO disconnects its sockets first, then waits on the HTTP
+        // server's close(); the shutdown hook drained before teardown runs, so
+        // close(true) ends the connections still open instead of waiting (#2036).
         try {
-            await this.socket?.close();
+            await Promise.all([this.socket?.close(), this.instance.close(true)]);
         } finally {
             this.socket = undefined;
-
-            try {
-                await this.instance.close();
-            } finally {
-                this.instance = undefined;
-                this.disposeTokenCache();
-            }
+            this.instance = undefined;
+            this.disposeTokenCache();
         }
     }
 

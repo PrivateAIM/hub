@@ -197,13 +197,16 @@ export class HTTPModule implements IModule {
         container.unregister(HealthInjectionKey);
         this.health = undefined;
 
+        // Socket.IO disconnects its sockets first, then waits on the HTTP
+        // server's close(), which only the close(true) below can end while an
+        // SSE stream or a parked long-poll is open (#2036).
         const socketResult = container.tryResolve(HTTPInjectionKey.SocketServer);
-
-        if (socketResult.success) {
-            await socketResult.data.close();
-        }
+        const socketClosing = socketResult.success ?
+            socketResult.data.close() :
+            Promise.resolve();
 
         if (!this.instance) {
+            await socketClosing;
             this.disposeTokenCache();
 
             return;
@@ -212,7 +215,9 @@ export class HTTPModule implements IModule {
         container.unregister(HTTPInjectionKey.Server);
 
         try {
-            await this.instance.close();
+            // The shutdown hook drained before teardown runs: close the
+            // connections still open instead of waiting on them.
+            await Promise.all([socketClosing, this.instance.close(true)]);
         } finally {
             this.instance = undefined;
             this.disposeTokenCache();
