@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.20.0...v0.23.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* ensure consistent version for release ([#2133](https://github.com/PrivateAIM/hub/issues/2133)) ([f02a062](https://github.com/PrivateAIM/hub/commit/f02a062aa33c4318ee442923bf50f311803f9022))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-kit bumped from ^0.22.0 to ^0.23.0
+    * @privateaim/kit bumped from ^0.21.2 to ^0.23.0
+  * peerDependencies
+    * @privateaim/core-kit bumped from ^0.22.0 to ^0.23.0
+    * @privateaim/kit bumped from ^0.21.2 to ^0.23.0
+
 ## [0.20.0](https://github.com/PrivateAIM/hub/compare/v0.20.1...v0.20.0) (2026-12-04)
 
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.20.0...v0.23.0) (2026-12-09)
+
+
+### Features
+
+* bump authup to 1.0.0-beta.77 and adopt new upstream features ([#2063](https://github.com/PrivateAIM/hub/issues/2063)) ([39985d0](https://github.com/PrivateAIM/hub/commit/39985d0c00bbff785bb4467eccbd36934b7fc22e))
+
+
+### Bug Fixes
+
+* **deps:** bump the minorandpatch group across 1 directory with 20 updates ([#2097](https://github.com/PrivateAIM/hub/issues/2097)) ([53c6333](https://github.com/PrivateAIM/hub/commit/53c6333e893564d1bc3c8387699c574962dabfb3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-kit bumped from ^0.22.0 to ^0.23.0
+    * @privateaim/kit bumped from ^0.21.2 to ^0.23.0
+  * peerDependencies
+    * @privateaim/core-kit bumped from ^0.22.0 to ^0.23.0
+    * @privateaim/kit bumped from ^0.21.2 to ^0.23.0
+
 ## [0.20.0](https://github.com/PrivateAIM/hub/compare/v0.20.1...v0.20.0) (2026-12-04)
 
 

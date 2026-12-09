@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.3...v0.23.0) (2026-12-09)
+
+
+### Features
+
+* **server-http-kit:** accept a permission evaluator factory in the authorization middleware ([#2131](https://github.com/PrivateAIM/hub/issues/2131)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+
+
+### Bug Fixes
+
+* gate relation reads by target type and require explicit migration generate servers ([#2116](https://github.com/PrivateAIM/hub/issues/2116)) ([f03cbcc](https://github.com/PrivateAIM/hub/commit/f03cbcc8dfd6cfc2a4026278212372d16a70051a))
+* refuse fractional and suffixed integer env vars ([#2114](https://github.com/PrivateAIM/hub/issues/2114)) ([b3b8999](https://github.com/PrivateAIM/hub/commit/b3b8999dceb7bda4e296d4bea0cbc25a8ea0ce43))
+* **server-messenger:** end SSE streams and parked long-polls on shutdown ([#2036](https://github.com/PrivateAIM/hub/issues/2036)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+* **server-storage:** drain an upload file when the storage write fails ([#2125](https://github.com/PrivateAIM/hub/issues/2125)) ([d6538a4](https://github.com/PrivateAIM/hub/commit/d6538a41f49b422030d61d44ef9388589b8a7531))
+* **server-storage:** validate and normalize uploaded bucket file paths ([#2123](https://github.com/PrivateAIM/hub/issues/2123)) ([5489ac7](https://github.com/PrivateAIM/hub/commit/5489ac7b7cd732197f0b9dc9618a7c346b2e76ab))
+* stop disabling TLS certificate verification ([#2130](https://github.com/PrivateAIM/hub/issues/2130)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/server-db-kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/server-http-kit bumped from ^0.21.3 to ^0.23.0
+    * @privateaim/server-kit bumped from ^0.21.3 to ^0.23.0
+    * @privateaim/server-storage-kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/server-telemetry-kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/storage-kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/telemetry-kit bumped from ^0.21.2 to ^0.23.0
+  * devDependencies
+    * @privateaim/server-test-kit bumped from ^0.21.2 to ^0.23.0
+
 ## [0.21.3](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.21.3) (2026-12-04)
 
 
