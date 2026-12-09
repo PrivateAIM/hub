@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.23.0) (2026-12-09)
+
+
+### Features
+
+* add ValidationError, show stopped nodes, escalate stuck TEMP sweeps ([#2137](https://github.com/PrivateAIM/hub/issues/2137)) ([e74239f](https://github.com/PrivateAIM/hub/commit/e74239f8b9404ade62bac166912defe1368df9c3)), closes [#2136](https://github.com/PrivateAIM/hub/issues/2136)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/core-kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/core-realtime-kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/storage-kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/telemetry-kit bumped from ^0.23.0 to ^0.23.1
+  * peerDependencies
+    * @privateaim/core-http-kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/core-kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/storage-kit bumped from ^0.23.0 to ^0.23.1
+    * @privateaim/telemetry-kit bumped from ^0.23.0 to ^0.23.1
+
 ## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.23.0) (2026-12-09)
 
 

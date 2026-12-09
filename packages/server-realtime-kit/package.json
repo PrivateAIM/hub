@@ -1,7 +1,7 @@
 {
     "name": "@privateaim/server-realtime-kit",
     "type": "module",
-    "version": "0.23.0",
+    "version": "0.23.1",
     "module": "./dist/index.mjs",
     "types": "./dist/index.d.mts",
     "files": [
@@ -32,9 +32,9 @@
         "@authup/server-kit": "^1.0.0-beta.77",
         "@authup/specs": "^1.0.0-beta.77",
         "@privateaim/errors": "^0.23.0",
-        "@privateaim/kit": "^0.23.0",
-        "@privateaim/server-kit": "^0.23.0",
-        "@privateaim/telemetry-kit": "^0.23.0",
+        "@privateaim/kit": "^0.23.1",
+        "@privateaim/server-kit": "^0.23.1",
+        "@privateaim/telemetry-kit": "^0.23.1",
         "@socket.io/redis-adapter": "^8.3.0"
     },
     "devDependencies": {
