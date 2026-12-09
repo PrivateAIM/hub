@@ -17,6 +17,7 @@ import { PAYLOAD_TOO_LARGE_ERROR_INSTANCE, type PayloadTooLargeError } from './p
 import { PERMISSION_DENIED_ERROR_INSTANCE, type PermissionDeniedError } from './permission-denied.ts';
 import { STORAGE_INSUFFICIENT_ERROR_INSTANCE, type StorageInsufficientError } from './storage-insufficient.ts';
 import { UNAUTHORIZED_ERROR_INSTANCE, type UnauthorizedError } from './unauthorized.ts';
+import { VALIDATION_ERROR_INSTANCE, type ValidationError } from './validation.ts';
 
 export function isBadRequestError(input: unknown): input is BadRequestError {
     if (hasInstanceof(input, BAD_REQUEST_ERROR_INSTANCE)) {
@@ -124,4 +125,16 @@ export function isStorageInsufficientError(input: unknown): input is StorageInsu
     }
 
     return input.code === ErrorCode.STORAGE_INSUFFICIENT;
+}
+
+export function isValidationError(input: unknown): input is ValidationError {
+    if (hasInstanceof(input, VALIDATION_ERROR_INSTANCE)) {
+        return true;
+    }
+
+    if (!isHubError(input)) {
+        return false;
+    }
+
+    return input.code === ErrorCode.BAD_REQUEST;
 }

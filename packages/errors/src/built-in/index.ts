@@ -15,3 +15,4 @@ export * from './payload-too-large';
 export * from './permission-denied';
 export * from './storage-insufficient';
 export * from './unauthorized';
+export * from './validation';

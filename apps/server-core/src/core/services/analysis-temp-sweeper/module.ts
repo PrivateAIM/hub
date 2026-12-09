@@ -105,6 +105,21 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
                 }
 
                 if (!confirmed) {
+                    // the nodes do not write while the analysis waits, so lastUpdatedAt stays
+                    // fixed and ages one threshold past its first pass: by then the clear
+                    // failed, its event was lost or the mirror holds rows storage does not
+                    // know. Fail the pass, so the run alerts (stateless: an analysis already
+                    // that old at its first pass, e.g. after rollout, fails at once).
+                    if (lastUpdatedAt.getTime() < skipBefore) {
+                        result.failed.push(analysisId);
+                        this.logger?.error('Storage never confirmed the TEMP bucket clear of stale analysis, its nodes stay unstopped', {
+                            [LogFlag.REF_TYPE]: DomainType.ANALYSIS,
+                            [LogFlag.REF_ID]: analysisId,
+                        });
+
+                        continue;
+                    }
+
                     result.pending.push(analysisId);
                     this.logger?.info('Cleared TEMP bucket of stale analysis, stopping its nodes once storage confirms', {
                         [LogFlag.REF_TYPE]: DomainType.ANALYSIS,

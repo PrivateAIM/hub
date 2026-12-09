@@ -114,6 +114,7 @@ take `entity`, which fills the default message.
 | Class | Code | Default message |
 |---|---|---|
 | `BadRequestError` | `bad_request` | `An error occurred` (from `@ebec/core`) |
+| `ValidationError` | `bad_request` | `An error occurred` (from `@ebec/core`) |
 | `UnauthorizedError` | `identity_unauthorized` | `Authentication required.` |
 | `PermissionDeniedError` | `permission_denied` | `Permission denied.` |
 | `EntityNotFoundError` | `entity_not_found` | `The <entity> was not found.` / `Entity not found.` |
@@ -147,10 +148,13 @@ if (isPermissionDeniedError(error)) {
   as the native symbol (in process) or its serialized string (after `JSON.parse`). Every subclass carries it.
 - A foreign `@ebec/core` error (rapiq's `ParseError`, for example) does not match, although it has the same shape.
 - Input without a chain never matches.
-- Each subclass guard (`isBadRequestError`, `isUnauthorizedError`, `isPermissionDeniedError`,
+- Each subclass guard (`isBadRequestError`, `isValidationError`, `isUnauthorizedError`, `isPermissionDeniedError`,
   `isEntityNotFoundError`, `isEntityConflictError`, `isEntityRelationInvalidError`, `isStorageInsufficientError`,
   `isInternalError`) matches the subclass marker, or any `HubError` whose `code` is the subclass's code. A plain
-  `new HubError({ code: ErrorCode.BAD_REQUEST })` passes `isBadRequestError`.
+  `new HubError({ code: ErrorCode.BAD_REQUEST })` passes `isBadRequestError`, and `BadRequestError` and
+  `ValidationError`, which share `bad_request`, pass each other's guard.
+- Prefer `ValidationError` over `BadRequestError` for invalid input in domain code (`core/`): it names no HTTP
+  concept, and the HTTP adapter still answers it with 400.
 
 ## HTTP status
 

@@ -15,7 +15,9 @@ import type { AnalysisTempSweepComponentContext } from './types.ts';
  * configured schedule (no pass at start: it is a nightly job).
  *
  * A pass throws (after logging) whenever an analysis failed, so lastSuccessAt
- * is stamped only for a clean pass. sweep() logs each analysis itself and no
+ * is stamped only for a clean pass. An analysis whose TEMP clear storage never
+ * confirmed within twice the threshold counts as failed too, so a pass keeps
+ * failing until storage confirms it. sweep() logs each analysis itself and no
  * log hooks are handed to the scheduled component, so a failure is logged once.
  */
 export function createAnalysisTempSweepComponent(ctx: AnalysisTempSweepComponentContext): IScheduledComponent {

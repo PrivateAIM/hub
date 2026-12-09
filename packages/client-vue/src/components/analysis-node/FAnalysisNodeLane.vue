@@ -107,6 +107,7 @@ export default defineComponent({
                     'text-primary-600': executionState === 'running',
                     'text-success-600': executionState === 'done',
                     'text-error-600': executionState === 'failed',
+                    'text-warning-600': executionState === 'stopped',
                     'text-fg-muted': executionState === 'waiting',
                 }"
             >
@@ -125,15 +126,23 @@ export default defineComponent({
                     name="fa6-solid:xmark"
                     class="text-[0.68rem]"
                 />
+                <VCIcon
+                    v-else-if="executionState === 'stopped'"
+                    name="fa6-solid:circle-stop"
+                    class="text-[0.68rem]"
+                />
                 {{ executionState === 'waiting' ? '—' : executionState }}
             </span>
 
             <span class="h-1 overflow-hidden rounded-full border border-border bg-bg">
                 <span
                     class="block h-full"
-                    :class="executionState === 'failed' ?
-                        'bg-error-600' :
-                        (executionState === 'done' ? 'bg-success-600' : 'bg-primary-600')"
+                    :class="{
+                        'bg-error-600': executionState === 'failed',
+                        'bg-warning-600': executionState === 'stopped',
+                        'bg-success-600': executionState === 'done',
+                        'bg-primary-600': executionState === 'running' || executionState === 'waiting',
+                    }"
                     :style="{ width: progress + '%' }"
                 />
             </span>

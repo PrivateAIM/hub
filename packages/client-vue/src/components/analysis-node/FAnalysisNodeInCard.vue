@@ -159,12 +159,18 @@ export default defineComponent({
                     'text-primary-600': executionState === 'running',
                     'text-success-600': executionState === 'done',
                     'text-error-600': executionState === 'failed',
+                    'text-warning-600': executionState === 'stopped',
                 }"
             >
                 <VCIcon
                     v-if="executionState === 'running'"
                     name="fa6-solid:rotate"
                     class="animate-spin text-[0.62rem]"
+                />
+                <VCIcon
+                    v-else-if="executionState === 'stopped'"
+                    name="fa6-solid:circle-stop"
+                    class="text-[0.62rem]"
                 />
                 {{ executionState }}
                 <template v-if="executionState === 'running' && typeof entity.executionProgress === 'number'">

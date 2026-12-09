@@ -30,6 +30,8 @@ export function resolveAnalysisNodeExecutionState(
             return 'done';
         case ProcessStatus.FAILED:
             return 'failed';
+        case ProcessStatus.STOPPED:
+            return 'stopped';
         case ProcessStatus.STARTING:
         case ProcessStatus.STARTED:
         case ProcessStatus.EXECUTING:
@@ -54,14 +56,20 @@ export function resolveAnalysisNodeApprovalState(
 }
 
 /**
- * A node needs attention when its approval is not settled positively
- * or its execution failed.
+ * A node needs attention when its approval is not settled positively,
+ * or its execution failed or was stopped (it stalled and will not finish
+ * on its own).
  */
 export function isAnalysisNodeException(
     entity: Pick<AnalysisNode, 'approvalStatus' | 'executionStatus'>,
 ) : boolean {
-    return resolveAnalysisNodeApprovalState(entity) !== 'approved' ||
-        resolveAnalysisNodeExecutionState(entity) === 'failed';
+    if (resolveAnalysisNodeApprovalState(entity) !== 'approved') {
+        return true;
+    }
+
+    const executionState = resolveAnalysisNodeExecutionState(entity);
+
+    return executionState === 'failed' || executionState === 'stopped';
 }
 
 export function partitionAnalysisNodeLanes(
@@ -132,7 +140,7 @@ export function buildAnalysisNodeApprovalDistribution(
 export function buildAnalysisNodeExecutionDistribution(
     nodes: AnalysisNode[],
 ) : AnalysisNodeStateCount<AnalysisNodeExecutionState>[] {
-    return countBy(nodes, resolveAnalysisNodeExecutionState, ['done', 'running', 'waiting', 'failed']);
+    return countBy(nodes, resolveAnalysisNodeExecutionState, ['done', 'running', 'waiting', 'stopped', 'failed']);
 }
 
 /**
