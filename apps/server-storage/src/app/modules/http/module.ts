@@ -194,9 +194,7 @@ export class HTTPModule implements IModule {
         container.unregister(HTTPInjectionKey.Server);
 
         try {
-            // The shutdown hook drained before teardown runs: end what is still
-            // open (long transfers) instead of waiting on it (#2036).
-            await this.instance.close(true);
+            await this.instance.close();
         } finally {
             this.instance = undefined;
             this.disposeTokenCache();

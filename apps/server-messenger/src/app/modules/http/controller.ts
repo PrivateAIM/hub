@@ -11,13 +11,17 @@ import { MessageService } from '../../../core/entities/message/index.ts';
 import { DatabaseInjectionKey } from '../database/constants.ts';
 import { WakeupInjectionKey } from '../wakeup/constants.ts';
 
-export function createControllers(container: IContainer): Record<string, any>[] {
+export function createControllers(container: IContainer, shutdownSignal?: AbortSignal): Record<string, any>[] {
     const messageRepository = container.resolve(DatabaseInjectionKey.MessageRepository);
     const wakeup = container.resolve(WakeupInjectionKey);
 
     const messageService = new MessageService({ repository: messageRepository, wakeup });
 
     return [
-        new MessageController({ service: messageService, wakeup }),
+        new MessageController({
+            service: messageService, 
+            wakeup, 
+            shutdownSignal, 
+        }),
     ];
 }

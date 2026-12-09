@@ -66,6 +66,13 @@ export class HTTPModule implements IModule {
 
     private tokenCache: AuthupTokenCacheCreateResult | undefined;
 
+    /**
+     * Aborted first in teardown: ends the open SSE streams and parked
+     * long-polls, which Socket.IO's and the HTTP server's close() would
+     * otherwise wait on (#2036). In-flight requests still finish.
+     */
+    private shutdown: AbortController | undefined;
+
     async setup(container: IContainer): Promise<void> {
         const config = container.resolve(ConfigInjectionKey);
         const logger = container.resolve(LoggerInjectionKey);
@@ -87,7 +94,9 @@ export class HTTPModule implements IModule {
 
         app.get('/', defineCoreHandler(() => ({ timestamp: Date.now() })));
 
-        const controllers = createControllers(container);
+        this.shutdown = new AbortController();
+
+        const controllers = createControllers(container, this.shutdown.signal);
 
         const authupResult = container.tryResolve(AuthupClientInjectionKey);
         const redisResult = container.tryResolve(RedisClientInjectionKey);
@@ -197,16 +206,16 @@ export class HTTPModule implements IModule {
         container.unregister(HealthInjectionKey);
         this.health = undefined;
 
-        // Socket.IO disconnects its sockets first, then waits on the HTTP
-        // server's close(), which only the close(true) below can end while an
-        // SSE stream or a parked long-poll is open (#2036).
+        this.shutdown?.abort();
+        this.shutdown = undefined;
+
         const socketResult = container.tryResolve(HTTPInjectionKey.SocketServer);
-        const socketClosing = socketResult.success ?
-            socketResult.data.close() :
-            Promise.resolve();
+
+        if (socketResult.success) {
+            await socketResult.data.close();
+        }
 
         if (!this.instance) {
-            await socketClosing;
             this.disposeTokenCache();
 
             return;
@@ -215,9 +224,7 @@ export class HTTPModule implements IModule {
         container.unregister(HTTPInjectionKey.Server);
 
         try {
-            // The shutdown hook drained before teardown runs: close the
-            // connections still open instead of waiting on them.
-            await Promise.all([socketClosing, this.instance.close(true)]);
+            await this.instance.close();
         } finally {
             this.instance = undefined;
             this.disposeTokenCache();

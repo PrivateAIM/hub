@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { WakeupEventName } from '@privateaim/messenger-kit';
-import { createAdminAccessToken } from '@privateaim/server-test-kit';
+import { createRestrictedAccessToken } from '@privateaim/server-test-kit';
 import { createTestApplication } from '../../../app/factory.ts';
 import type { TestHTTPApplication } from '../../../app/http.ts';
 
@@ -30,25 +30,13 @@ async function teardownWithin(app: TestHTTPApplication, ms: number): Promise<boo
     }
 }
 
-async function drainMailbox(app: TestHTTPApplication): Promise<void> {
-    for (;;) {
-        const leftover = await app.client.message.pull({ limit: 100 });
-
-        if (leftover.messages.length === 0) {
-            return;
-        }
-
-        await app.client.message.ack({ ids: leftover.messages.map((m) => m.id) });
-    }
-}
-
 describe('adapters/http shutdown', () => {
     it('should tear down while an SSE wakeup stream is open', async () => {
         const app = createTestApplication();
 
         await app.setup();
 
-        const token = await createAdminAccessToken();
+        const token = await createRestrictedAccessToken();
         const res = await fetch(`${app.baseURL}messages/stream`, {
             headers: {
                 accept: 'text/event-stream',
@@ -84,9 +72,9 @@ describe('adapters/http shutdown', () => {
 
         await app.setup();
 
-        await drainMailbox(app);
-
-        const token = await createAdminAccessToken();
+        // A fresh identity: its mailbox is empty, so the pull parks, and no
+        // other spec's messages are touched.
+        const token = await createRestrictedAccessToken();
         const controller = new AbortController();
         const parked = fetch(`${app.baseURL}messages?wait=30000`, {
             headers: { authorization: `Bearer ${token}` },
