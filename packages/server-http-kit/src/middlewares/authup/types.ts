@@ -5,8 +5,10 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { ITokenCache, ITokenVerifier } from '@authup/server-adapter-kit';
+import type { IPermissionEvaluator } from '@authup/access';
+import type { ITokenCache, ITokenVerifier, TokenVerificationData } from '@authup/server-adapter-kit';
 import type { Client as RedisClient } from 'redis-extension';
+import type { IAppEvent } from 'routup';
 import type { Client as AuthupClient } from '@authup/core-http-kit';
 
 export type AuthTokenVerifierClientContext = {
@@ -90,6 +92,15 @@ export type AuthorizationMiddlewareCapabilityOptions = {
     queryParameter?: string,
 };
 
+/**
+ * Builds the permission evaluator of an identity request from the verified
+ * access-token data.
+ */
+export type AuthorizationMiddlewarePermissionEvaluatorFactory = (
+    data: TokenVerificationData,
+    event: IAppEvent,
+) => IPermissionEvaluator | Promise<IPermissionEvaluator>;
+
 export type AuthorizationMiddlewareRegistrationOptions = {
     /**
      * Set, capability tokens are accepted beside access tokens: from the
@@ -100,10 +111,21 @@ export type AuthorizationMiddlewareRegistrationOptions = {
      */
     capability?: AuthorizationMiddlewareCapabilityOptions,
     /**
-     * Required to authenticate anything: without it the middleware attaches
-     * no identity, so every `ForceLoggedInMiddleware` route answers 401.
+     * Reads the authorization catalog of the default permission evaluator.
+     * Without it and without `permissionEvaluator` the middleware attaches
+     * no identity, so every `ForceLoggedInMiddleware` route answers 401
+     * (fail closed). Not read when `permissionEvaluator` is set.
      */
     authupClient?: AuthupClient,
+    /**
+     * Builds the permission evaluator of each identity request from the
+     * verified token data. Set, no authorization catalog is cached or read
+     * and `authupClient` is not needed; identity, scopes and token are
+     * attached as with the default. A factory that throws fails the request
+     * and attaches nothing. Default: the Authup catalog evaluator (reads
+     * `GET /authorization`, cached 60 s), over the token's grants.
+     */
+    permissionEvaluator?: AuthorizationMiddlewarePermissionEvaluatorFactory,
     redisClient?: RedisClient,
     /**
      * Build it with `createAuthupTokenVerifier`, which refuses malformed

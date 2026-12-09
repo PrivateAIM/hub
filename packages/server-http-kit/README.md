@@ -128,10 +128,15 @@ const authorization = {
   introspection. An Authup failure answers 502, a timeout 504; only a token Authup judged answers 401.
 - **Identity requests** get the identity, scopes, the raw token and an `IPermissionEvaluator`, built over the authorization
   catalog, which the middleware caches for 60 s. A token without the `global` scope keeps its identity but has no grants.
+- **`permissionEvaluator`** (optional) is a factory `(data, event) => IPermissionEvaluator | Promise<IPermissionEvaluator>`
+  that builds the evaluator from the verified token data instead, for a service that evaluates permissions another way.
+  With it the catalog is never cached or read, `authupClient` is not needed, and identity, scopes and token are attached as
+  usual. A factory that throws fails the request.
 - **Capability tokens** are verified locally against Authup's `/jwks` (`aud`, `kind`, `exp`) and accepted only when the trusted
   client exchanged them (`act.sub`). A capability request gets `capability` and nothing else: no identity, no permission
   evaluator, no token. A query capability token may live at most 60 s, and only one may be passed.
-- **Without `authupClient`** the middleware attaches nothing, so every guarded route answers 401 (fail closed). Without an Authup
+- **Without `authupClient` and without `permissionEvaluator`** the middleware attaches nothing, so every guarded route answers
+  401 (fail closed). Without an Authup
   URL both verifier factories return a verifier that refuses every token.
 
 ### Route guards

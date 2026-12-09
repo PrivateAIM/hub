@@ -14,8 +14,8 @@ import { UnauthorizedError } from '@privateaim/errors';
  * throws a TypeError without a base URL, which would crash the boot of a
  * service run without `AUTHUP_URL` — a supported mode in which the
  * authorization middleware attaches no identity and every protected route
- * answers 401. Unreachable there (the middleware returns before verifying
- * without an Authup client), and fail-closed should that change.
+ * answers 401. Reached only when the middleware is given a permission
+ * evaluator factory but no Authup client; it then refuses every token.
  */
 export class UnconfiguredTokenVerifier implements ITokenVerifier {
     async verify(): Promise<TokenVerificationData> {
