@@ -10,11 +10,15 @@ import { AuthupError } from '@authup/errors';
 import { JWTError } from '@authup/specs';
 import type { HubError } from '@privateaim/errors';
 import {
+    BadRequestError,
     ErrorCode as HubErrorCode,
+    InternalError,
+    ValidationError,
     httpStatusFromCode,
     isBadRequestError,
     isHubError,
     isInternalError,
+    isValidationError,
 } from '@privateaim/errors';
 import { defineIssueItem } from '@ebec/core';
 import {
@@ -260,5 +264,29 @@ describe('core/error/sanitize', () => {
         });
 
         expect(statusOf(sanitizeError(input))).not.toEqual(504);
+    });
+
+    it('should answer a domain validation error with 400 and keep its issues', () => {
+        const issue = defineIssueItem({ path: ['to'], message: 'The recipient is unknown.' });
+        const input = new ValidationError({ message: 'The message is invalid.', issues: [issue] });
+
+        const output = sanitizeError(input);
+
+        expect(output).toBe(input);
+        expect(output.code).toEqual(HubErrorCode.BAD_REQUEST);
+        expect(statusOf(output)).toEqual(400);
+        expect(output.issues).toHaveLength(1);
+        expect(output.issues[0]).toMatchObject({ message: issue.message });
+    });
+
+    it('should recognize a validation error after a JSON round trip', () => {
+        const rehydrated = JSON.parse(JSON.stringify(new ValidationError('invalid')));
+
+        expect(isValidationError(rehydrated)).toBeTruthy();
+        // ValidationError and BadRequestError share ErrorCode.BAD_REQUEST, so
+        // the code-level fallback of each guard accepts the sibling.
+        expect(isBadRequestError(rehydrated)).toBeTruthy();
+        expect(isValidationError(new BadRequestError('invalid'))).toBeTruthy();
+        expect(isValidationError(new InternalError('boom'))).toBeFalsy();
     });
 });
