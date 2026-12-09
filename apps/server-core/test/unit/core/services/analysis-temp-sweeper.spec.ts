@@ -19,13 +19,15 @@ import type {
     AnalysisNode,
 } from '@privateaim/core-kit';
 import type { EntityPersistContext } from '@privateaim/server-kit';
-import { AnalysisBucketType } from '@privateaim/core-kit';
+import { AnalysisBucketType, DomainType } from '@privateaim/core-kit';
+import { LogFlag } from '@privateaim/telemetry-kit';
 import { AnalysisTempSweeper } from '../../../../src/core/services/analysis-temp-sweeper/module.ts';
 import { createFullAnalysis, createTestAnalysisNode } from '../../../utils/domains/index.ts';
 import { FakeAnalysisBucketFileRepository } from '../entities/analysis-bucket-file/fake-repository.ts';
 import { FakeAnalysisNodeMetadataRecalculator } from '../entities/analysis-node/fake-metadata-recalculator.ts';
 import { FakeAnalysisNodeRepository } from '../entities/analysis-node/fake-repository.ts';
 import { FakeAnalysisRepository } from '../entities/analysis/fake-repository.ts';
+import { FakeLogger } from '../../app/aggregators/fake-logger.ts';
 import { FakeAnalysisStorageManager } from './helpers/index.ts';
 
 class ScriptedNodeRepository extends FakeAnalysisNodeRepository {
@@ -64,6 +66,7 @@ describe('AnalysisTempSweeper', () => {
     let analysisRepository: FakeAnalysisRepository;
     let storageManager: FakeAnalysisStorageManager;
     let recalculator: FakeAnalysisNodeMetadataRecalculator;
+    let logger: FakeLogger;
     let sweeper: AnalysisTempSweeper;
 
     function seedAnalysis(
@@ -135,6 +138,7 @@ describe('AnalysisTempSweeper', () => {
         analysisRepository = new FakeAnalysisRepository();
         storageManager = new FakeAnalysisStorageManager();
         recalculator = new FakeAnalysisNodeMetadataRecalculator(analysisRepository);
+        logger = new FakeLogger();
         sweeper = new AnalysisTempSweeper({
             analysisNodeRepository: nodeRepository,
             analysisBucketFileRepository: fileRepository,
@@ -142,6 +146,7 @@ describe('AnalysisTempSweeper', () => {
             storageManager,
             recalculator,
             thresholdDays: 7,
+            logger,
         });
     });
 
@@ -417,6 +422,65 @@ describe('AnalysisTempSweeper', () => {
 
         expect(result.stopped).toEqual([analysisId]);
         expect(result.pending).toEqual([]);
+        expect(find(analysisId)[0].executionStatus).toEqual(ProcessStatus.STOPPED);
+    });
+
+    it('should keep a pending analysis pending at exactly twice the threshold', async () => {
+        const analysisId = seedAnalysis([{ executionStatus: ProcessStatus.STARTED, updatedAt: ago(14) }]);
+
+        seedFile(analysisId);
+
+        const result = await sweeper.sweep(NOW);
+
+        expect(result.pending).toEqual([analysisId]);
+        expect(result.failed).toEqual([]);
+        expect(logger.entries.filter((entry) => entry.level === 'error')).toEqual([]);
+    });
+
+    it('should escalate a pending analysis older than twice the threshold', async () => {
+        const analysisId = seedAnalysis([{ executionStatus: ProcessStatus.STARTED, updatedAt: ago(15) }]);
+
+        seedFile(analysisId);
+
+        const result = await sweeper.sweep(NOW);
+
+        // the clear is still dispatched: storage may confirm it before the next pass.
+        expect(storageManager.clearCalls).toEqual([{ analysisId, options: { type: AnalysisBucketType.TEMP } }]);
+        expect(find(analysisId)[0].executionStatus).toEqual(ProcessStatus.STARTED);
+        expect(recalculator.getCallCount()).toEqual(0);
+        expect(result).toEqual({
+            cleared: [],
+            stopped: [],
+            pending: [],
+            failed: [analysisId],
+        });
+
+        const errors = logger.entries.filter((entry) => entry.level === 'error');
+
+        expect(errors).toHaveLength(1);
+        expect(errors[0].message).toContain('never confirmed');
+        expect(errors[0].message).not.toContain(analysisId);
+        expect(errors[0].meta).toMatchObject({
+            [LogFlag.REF_TYPE]: DomainType.ANALYSIS,
+            [LogFlag.REF_ID]: analysisId,
+        });
+    });
+
+    it('should stop an escalated analysis once storage confirmed the clear', async () => {
+        const analysisId = seedAnalysis([{ executionStatus: null, updatedAt: ago(15) }]);
+        const file = seedFile(analysisId);
+
+        const first = await sweeper.sweep(NOW);
+
+        expect(first.failed).toEqual([analysisId]);
+
+        // CLEARING_FINISHED: the storage aggregator removes the mirror rows.
+        await fileRepository.removeMany([file]);
+
+        const second = await sweeper.sweep(new Date(NOW.getTime() + DAY));
+
+        expect(second.stopped).toEqual([analysisId]);
+        expect(second.failed).toEqual([]);
         expect(find(analysisId)[0].executionStatus).toEqual(ProcessStatus.STOPPED);
     });
 
