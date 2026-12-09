@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.23.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* bound json bodies at 1 MiB and cap messenger messages ([#2122](https://github.com/PrivateAIM/hub/issues/2122)) ([6f48bad](https://github.com/PrivateAIM/hub/commit/6f48badf64f412af2e3bdc973e8d4959d08f42b6))
+
 ## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-04)
 
 ## [0.21.1](https://github.com/PrivateAIM/hub/compare/v0.21.0...v0.21.1) (2026-12-03)

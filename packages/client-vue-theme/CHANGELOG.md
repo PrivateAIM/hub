@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.23.0) (2026-12-09)
+
+
+### Features
+
+* **client-vue:** show only time and level log columns by default, add channel column ([242c7af](https://github.com/PrivateAIM/hub/commit/242c7af807984c43a3dba3cb963bcfa0f7a03dbe))
+
+
+### Bug Fixes
+
+* **client-vue-theme:** publish src/styles so src/index.css resolves ([0480d10](https://github.com/PrivateAIM/hub/commit/0480d10d80c317e95fcb13f615043fd8e366ba30)), closes [#2054](https://github.com/PrivateAIM/hub/issues/2054)
+
 ## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-04)
 
 

@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.3...v0.23.0) (2026-12-09)
+
+
+### Features
+
+* **server-http-kit:** accept a permission evaluator factory in the authorization middleware ([#2131](https://github.com/PrivateAIM/hub/issues/2131)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+
+
+### Bug Fixes
+
+* bound json bodies at 1 MiB and cap messenger messages ([#2122](https://github.com/PrivateAIM/hub/issues/2122)) ([6f48bad](https://github.com/PrivateAIM/hub/commit/6f48badf64f412af2e3bdc973e8d4959d08f42b6))
+* refuse fractional and suffixed integer env vars ([#2114](https://github.com/PrivateAIM/hub/issues/2114)) ([b3b8999](https://github.com/PrivateAIM/hub/commit/b3b8999dceb7bda4e296d4bea0cbc25a8ea0ce43))
+* **server-messenger:** end SSE streams and parked long-polls on shutdown ([#2036](https://github.com/PrivateAIM/hub/issues/2036)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+* stop disabling TLS certificate verification ([#2130](https://github.com/PrivateAIM/hub/issues/2130)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/server-kit bumped from ^0.21.3 to ^0.23.0
+    * @privateaim/telemetry-kit bumped from ^0.21.2 to ^0.23.0
+
 ## [0.21.3](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.21.3) (2026-12-04)
 
 

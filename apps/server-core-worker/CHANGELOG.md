@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.23.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** bump tar ([#2118](https://github.com/PrivateAIM/hub/issues/2118)) ([d7004a7](https://github.com/PrivateAIM/hub/commit/d7004a7fbc867a236b46ac58428efa7e79323db3))
+* **deps:** bump tar from 8.1.2 to 8.1.3 ([#2088](https://github.com/PrivateAIM/hub/issues/2088)) ([6baa5c3](https://github.com/PrivateAIM/hub/commit/6baa5c3ce4eaaa94c001e99d5506442ea8707e9e))
+* refuse fractional and suffixed integer env vars ([#2114](https://github.com/PrivateAIM/hub/issues/2114)) ([b3b8999](https://github.com/PrivateAIM/hub/commit/b3b8999dceb7bda4e296d4bea0cbc25a8ea0ce43))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/core-http-kit bumped from ^0.22.0 to ^0.23.0
+    * @privateaim/core-kit bumped from ^0.22.0 to ^0.23.0
+    * @privateaim/kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/server-core-worker-kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/server-kit bumped from ^0.21.3 to ^0.23.0
+    * @privateaim/server-telemetry-kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/storage-kit bumped from ^0.21.2 to ^0.23.0
+    * @privateaim/telemetry-kit bumped from ^0.21.2 to ^0.23.0
+
 ## [0.21.2](https://github.com/PrivateAIM/hub/compare/v0.21.1...v0.21.2) (2026-12-04)
 
 
