@@ -32,7 +32,7 @@ describe('core/analysis-node-state', () => {
         expect(resolveAnalysisNodeExecutionState({ executionStatus: ProcessStatus.STARTING })).toBe('running');
         expect(resolveAnalysisNodeExecutionState({ executionStatus: ProcessStatus.EXECUTING })).toBe('running');
         expect(resolveAnalysisNodeExecutionState({ executionStatus: ProcessStatus.STOPPING })).toBe('running');
-        expect(resolveAnalysisNodeExecutionState({ executionStatus: ProcessStatus.STOPPED })).toBe('waiting');
+        expect(resolveAnalysisNodeExecutionState({ executionStatus: ProcessStatus.STOPPED })).toBe('stopped');
         expect(resolveAnalysisNodeExecutionState({ executionStatus: null })).toBe('waiting');
     });
 
@@ -42,7 +42,7 @@ describe('core/analysis-node-state', () => {
         expect(resolveAnalysisNodeApprovalState({ approvalStatus: null })).toBe('pending');
     });
 
-    it('should treat unsettled approval and failed execution as exceptions', () => {
+    it('should treat unsettled approval and failed or stopped execution as exceptions', () => {
         expect(isAnalysisNodeException({ approvalStatus: null, executionStatus: null })).toBeTruthy();
         expect(isAnalysisNodeException({
             approvalStatus: AnalysisNodeApprovalStatus.REJECTED,
@@ -51,6 +51,10 @@ describe('core/analysis-node-state', () => {
         expect(isAnalysisNodeException({
             approvalStatus: AnalysisNodeApprovalStatus.APPROVED,
             executionStatus: ProcessStatus.FAILED,
+        })).toBeTruthy();
+        expect(isAnalysisNodeException({
+            approvalStatus: AnalysisNodeApprovalStatus.APPROVED,
+            executionStatus: ProcessStatus.STOPPED,
         })).toBeTruthy();
         expect(isAnalysisNodeException({
             approvalStatus: AnalysisNodeApprovalStatus.APPROVED,
@@ -109,16 +113,26 @@ describe('core/analysis-node-state', () => {
                 executionStatus: ProcessStatus.STARTED,
             }),
             createTestAnalysisNode({ approvalStatus: null, executionStatus: null }),
+            createTestAnalysisNode({
+                approvalStatus: AnalysisNodeApprovalStatus.APPROVED,
+                executionStatus: ProcessStatus.STOPPED,
+            }),
+            createTestAnalysisNode({
+                approvalStatus: AnalysisNodeApprovalStatus.APPROVED,
+                executionStatus: ProcessStatus.FAILED,
+            }),
         ];
 
         expect(buildAnalysisNodeApprovalDistribution(nodes)).toEqual([
-            { key: 'approved', count: 2 },
+            { key: 'approved', count: 4 },
             { key: 'pending', count: 1 },
         ]);
         expect(buildAnalysisNodeExecutionDistribution(nodes)).toEqual([
             { key: 'done', count: 1 },
             { key: 'running', count: 1 },
             { key: 'waiting', count: 1 },
+            { key: 'stopped', count: 1 },
+            { key: 'failed', count: 1 },
         ]);
     });
 

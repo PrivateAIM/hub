@@ -20,6 +20,7 @@ const SEGMENT_CLASS : Record<string, string> = {
     done: 'bg-success-600',
     running: 'bg-primary-600',
     waiting: 'bg-fg-muted/40',
+    stopped: 'bg-warning-600',
     failed: 'bg-error-600',
 };
 
@@ -30,6 +31,7 @@ const COUNT_CLASS : Record<string, string> = {
     done: 'text-success-600',
     running: 'text-primary-600',
     waiting: 'text-fg',
+    stopped: 'text-warning-600',
     failed: 'text-error-600',
 };
 

@@ -8,7 +8,7 @@
 import type { AnalysisNode, AnalysisNodeApprovalCommand } from '@privateaim/core-kit';
 import type { ProcessStatus } from '@privateaim/kit';
 
-export type AnalysisNodeExecutionState = 'done' | 'running' | 'waiting' | 'failed';
+export type AnalysisNodeExecutionState = 'done' | 'running' | 'waiting' | 'stopped' | 'failed';
 
 export type AnalysisNodeApprovalState = 'approved' | 'pending' | 'rejected';
 
