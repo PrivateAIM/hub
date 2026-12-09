@@ -6,11 +6,10 @@
  */
 
 import { OAuth2SubKind, OAuth2TokenKind, unwrapOAuth2Scope } from '@authup/specs';
-import type { IAuthorizationCatalogCache } from '@authup/server-kit/core';
+import type { IPermissionEvaluator } from '@authup/access';
 import { UnauthorizedError } from '@privateaim/errors';
 import type { CapabilityEntry } from '@privateaim/kit';
 import { isObject, parseCapabilityEntries } from '@privateaim/kit';
-import { createAuthupPermissionEvaluator, resolveAuthupPolicySubject } from '@privateaim/server-kit';
 import type { TokenVerificationData } from '@authup/server-adapter-kit';
 import type { IAppEvent } from 'routup';
 import type { RequestCapability, RequestCapabilitySource } from '../../request/index.ts';
@@ -157,14 +156,12 @@ export function buildRequestCapability(
     };
 }
 
-export async function applyTokenVerificationData(
+export function applyTokenVerificationData(
     event: IAppEvent,
     data: TokenVerificationDataMinimal,
-    catalogCache: IAuthorizationCatalogCache,
+    permissionEvaluator: IPermissionEvaluator,
 ) {
     const scopes = unwrapOAuth2Scope(data.scope || []);
-
-    const permissionEvaluator = await createAuthupPermissionEvaluator(catalogCache, resolveAuthupPolicySubject(data));
 
     setRequestEnv(event, 'permissionEvaluator', permissionEvaluator);
 

@@ -30,11 +30,8 @@ import type { IAppEvent } from 'routup';
 import { createEventStream } from 'routup';
 import type { IMessageService } from '../../../../core/entities/index.ts';
 import type { IMessageWakeup } from '../../../../core/services/wakeup/index.ts';
+import type { MessageControllerContext } from './types.ts';
 
-type MessageControllerContext = {
-    service: IMessageService;
-    wakeup: IMessageWakeup;
-};
 
 /** How often the SSE stream emits a keep-alive (also probes for client disconnect). */
 const SSE_HEARTBEAT_MS = 15 * 1000;
@@ -46,9 +43,12 @@ export class MessageController {
 
     protected wakeup: IMessageWakeup;
 
+    protected shutdownSignal: AbortSignal | undefined;
+
     constructor(ctx: MessageControllerContext) {
         this.service = ctx.service;
         this.wakeup = ctx.wakeup;
+        this.shutdownSignal = ctx.shutdownSignal;
     }
 
     @DPost('', [ForceLoggedInMiddleware])
@@ -71,7 +71,8 @@ export class MessageController {
         const actor = buildActorContext(event);
         const query = useRequestQuery(event);
 
-        return this.service.pull(this.parsePullQuery(query), actor, { signal: event.signal });
+        // A parked long-poll ends when the caller leaves or the server shuts down.
+        return this.service.pull(this.parsePullQuery(query), actor, { signal: this.withShutdown(event.signal) });
     }
 
     @DPost('/ack', [ForceLoggedInMiddleware])
@@ -140,10 +141,23 @@ export class MessageController {
         }
 
         // A disconnect aborts the request signal: release the wakeup
-        // subscription now rather than at the next heartbeat.
-        event.signal.addEventListener('abort', close, { once: true });
+        // subscription now rather than at the next heartbeat. Shutdown ends
+        // the stream too, or the HTTP server's close() would wait on it (#2036).
+        const signal = this.withShutdown(event.signal);
+
+        if (signal.aborted) {
+            close();
+        } else {
+            signal.addEventListener('abort', close, { once: true });
+        }
 
         return stream.response;
+    }
+
+    protected withShutdown(signal: AbortSignal): AbortSignal {
+        return this.shutdownSignal ?
+            AbortSignal.any([signal, this.shutdownSignal]) :
+            signal;
     }
 
     protected parsePullQuery(query: Record<string, any>): MessagePullQuery {

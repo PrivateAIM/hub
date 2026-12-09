@@ -66,6 +66,13 @@ export class HTTPModule implements IModule {
 
     private tokenCache: AuthupTokenCacheCreateResult | undefined;
 
+    /**
+     * Aborted first in teardown: ends the open SSE streams and parked
+     * long-polls, which Socket.IO's and the HTTP server's close() would
+     * otherwise wait on (#2036). In-flight requests still finish.
+     */
+    private shutdown: AbortController | undefined;
+
     async setup(container: IContainer): Promise<void> {
         const config = container.resolve(ConfigInjectionKey);
         const logger = container.resolve(LoggerInjectionKey);
@@ -87,7 +94,9 @@ export class HTTPModule implements IModule {
 
         app.get('/', defineCoreHandler(() => ({ timestamp: Date.now() })));
 
-        const controllers = createControllers(container);
+        this.shutdown = new AbortController();
+
+        const controllers = createControllers(container, this.shutdown.signal);
 
         const authupResult = container.tryResolve(AuthupClientInjectionKey);
         const redisResult = container.tryResolve(RedisClientInjectionKey);
@@ -196,6 +205,9 @@ export class HTTPModule implements IModule {
     async teardown(container: IContainer): Promise<void> {
         container.unregister(HealthInjectionKey);
         this.health = undefined;
+
+        this.shutdown?.abort();
+        this.shutdown = undefined;
 
         const socketResult = container.tryResolve(HTTPInjectionKey.SocketServer);
 

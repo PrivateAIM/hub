@@ -7,15 +7,18 @@
 
 import type { ITokenVerifier } from '@authup/server-adapter-kit';
 import { extractBearerToken } from '@authup/server-adapter-kit';
-import type { IAuthorizationCatalogCache } from '@authup/server-kit/core';
 import { AuthorizationCatalogCache } from '@authup/server-kit/core';
 import { OAuth2TokenKind } from '@authup/specs';
 import { UnauthorizedError } from '@privateaim/errors';
+import { createAuthupPermissionEvaluator, resolveAuthupPolicySubject } from '@privateaim/server-kit';
 import type { App, IAppEvent } from 'routup';
 import { defineCoreHandler } from 'routup';
 import { setRequestEnv } from '../../request/index.ts';
 import type { RequestCapabilitySource } from '../../request/index.ts';
-import type { AuthorizationMiddlewareRegistrationOptions } from './types.ts';
+import type {
+    AuthorizationMiddlewarePermissionEvaluatorFactory,
+    AuthorizationMiddlewareRegistrationOptions,
+} from './types.ts';
 import {
     applyTokenVerificationData,
     buildRequestCapability,
@@ -36,7 +39,7 @@ async function applyIdentityToken(
     event: IAppEvent,
     token: string,
     tokenVerifier: ITokenVerifier,
-    catalogCache: IAuthorizationCatalogCache,
+    createPermissionEvaluator: AuthorizationMiddlewarePermissionEvaluatorFactory,
 ) {
     // A caller that went away stops the introspection round trip too.
     const data = await tokenVerifier.verify(token, { signal: event.signal });
@@ -47,7 +50,10 @@ async function applyIdentityToken(
         throw new UnauthorizedError('Only an access token identifies a caller.');
     }
 
-    await applyTokenVerificationData(event, data, catalogCache);
+    // Built before anything is attached: a failing build leaves the request bare.
+    const permissionEvaluator = await createPermissionEvaluator(data, event);
+
+    applyTokenVerificationData(event, data, permissionEvaluator);
 
     setRequestEnv(event, 'token', token);
 }
@@ -80,24 +86,39 @@ async function applyCapabilityToken(
  * A capability request gets `capability` and no identity, no permission
  * evaluator and no `token`, so every `ForceLoggedInMiddleware` route answers
  * it 401.
+ *
+ * An identity request gets the evaluator of `options.permissionEvaluator`,
+ * else one over Authup's authorization catalog. The middleware authenticates
+ * only with an Authup client or an evaluator factory; with neither it
+ * attaches nothing (fail closed). A factory needs no client: the token
+ * verifier alone verifies, and refuses every token without an Authup URL.
  */
 export function mountAuthorizationMiddleware(
     app: App,
     options: AuthorizationMiddlewareRegistrationOptions,
 ) {
-    // Fail closed. Without an Authup client no request can be verified, so
-    // none is attached an identity and `ForceLoggedInMiddleware` answers 401.
-    // There used to be a fallback that attached a fixed master-realm user to
-    // EVERY request instead — server-messenger ran on it in production.
+    // Fail closed. With neither an Authup client nor an evaluator factory no
+    // request is attached an identity and `ForceLoggedInMiddleware` answers
+    // 401. Never fall back to a fixed identity for every request.
     const { authupClient } = options;
 
-    if (!authupClient) {
+    let createPermissionEvaluator: AuthorizationMiddlewarePermissionEvaluatorFactory;
+
+    if (options.permissionEvaluator) {
+        // The factory replaces the catalog evaluator: no catalog is cached or read.
+        createPermissionEvaluator = options.permissionEvaluator;
+    } else if (authupClient) {
+        // One catalog cache per mount: the catalog is read at most once per
+        // `maxAge` (60 s) instead of once per request.
+        const catalogCache = new AuthorizationCatalogCache({ read: () => authupClient.authorization.get() });
+
+        createPermissionEvaluator = (data) => createAuthupPermissionEvaluator(
+            catalogCache,
+            resolveAuthupPolicySubject(data),
+        );
+    } else {
         return;
     }
-
-    // One catalog cache per mount: the catalog is read at most once per
-    // `maxAge` (60 s) instead of once per request.
-    const catalogCache = new AuthorizationCatalogCache({ read: () => authupClient.authorization.get() });
 
     const { tokenVerifier, capability } = options;
 
@@ -112,7 +133,7 @@ export function mountAuthorizationMiddleware(
                 if (capability && isCapabilityTokenKind(peekTokenKind(headerToken))) {
                     await applyCapabilityToken(event, headerToken, capability.verifier, 'header');
                 } else {
-                    await applyIdentityToken(event, headerToken, tokenVerifier, catalogCache);
+                    await applyIdentityToken(event, headerToken, tokenVerifier, createPermissionEvaluator);
                 }
 
                 return event.next();

@@ -17,8 +17,6 @@ dotenv.config({
     quiet: true,
 });
 
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-
 Promise.try(() => createCLIEntryPointCommand())
     .then((command) => runMain(command))
     .catch((err) => {

@@ -20,6 +20,7 @@ These variables are shared across the services. The worker reads only `NODE_ENV`
 | `REDIS_CONNECTION_STRING` | server-messenger only | Redis connection URL (realtime events, server-core's read cache, the messenger's wakeups). server-core also accepts `true` for `redis://127.0.0.1` |
 | `RABBITMQ_CONNECTION_STRING` | No | RabbitMQ (AMQP) connection URL, e.g. `amqp://root:start123@rabbitmq`. server-core also accepts `true` for `amqp://root:start123@127.0.0.1`; the worker defaults to that value. Without it server-core builds and distributes nothing, and storage creates no analysis buckets |
 | `TRUST_PROXY` | No | Which `X-Forwarded-For` hops core, storage, telemetry and messenger trust when they derive the client address (audit trail, rate-limit key): `true` (every hop, the default), `false` (the socket address), a hop count (`1` for one reverse proxy) or a comma list of IPs, CIDRs or `loopback` / `linklocal` / `uniquelocal`. See [Client addresses and rate limiting](#client-addresses-and-rate-limiting). |
+| `NODE_EXTRA_CA_CERTS` | No | Path to a PEM file of extra CA certificates (Node.js built-in, read at startup: set it in the container environment, not in `.env`), for an Authup, RabbitMQ or other HTTPS endpoint signed by a private CA. Every service verifies TLS certificates; see [TLS certificates are verified](#tls-certificates-are-verified). |
 | `SHUTDOWN_DELAY` | No | Seconds core, storage, telemetry and messenger keep serving after `SIGTERM`/`SIGINT` while `GET /readyz` already answers 503, so a load balancer stops routing to them first (0 to 3600, default `0`). The worker ignores it. See [Graceful shutdown](#graceful-shutdown). |
 
 ## Graceful shutdown
@@ -355,6 +356,23 @@ pins database timestamps to UTC. Follow the
 for existing databases that used local time. Beta.68 quotes newly serialized
 strings; Hub's text transformer reads both these and legacy unquoted messenger
 payloads, so no Hub data migration is needed.
+
+## TLS certificates are verified
+
+**Breaking for deployments with a private CA.** server-core, server-storage and
+server-messenger turned off TLS certificate verification for the whole process
+(`NODE_TLS_REJECT_UNAUTHORIZED=0`), so every outbound HTTPS request, including
+the bearer tokens it carried, accepted any certificate. They now verify
+certificates like the other services, unless the deployment itself sets
+`NODE_TLS_REJECT_UNAUTHORIZED=0`: remove that variable from every service's
+environment.
+
+If Authup or another endpoint a service calls presents a certificate signed by
+a private CA, mount the CA certificate (PEM) into the container and set
+`NODE_EXTRA_CA_CERTS=/path/to/ca.pem` in the container or process environment.
+Node.js reads it once, at startup, so a value in the service's `.env` file
+(loaded after startup) has no effect. Without it the calls fail with a certificate error (e.g.
+`UNABLE_TO_VERIFY_LEAF_SIGNATURE` or `SELF_SIGNED_CERT_IN_CHAIN`).
 
 ## server-messenger authenticates against Authup
 
