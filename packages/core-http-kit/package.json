@@ -39,7 +39,7 @@
         "@privateaim/core-kit": "^0.23.0",
         "@privateaim/kit": "^0.23.0",
         "@privateaim/telemetry-kit": "^0.23.0",
-        "@rapiq/codec-url": "^2.5.1",
+        "@rapiq/codec-url": "^2.9.0",
         "@rapiq/core": "^2.5.1",
         "hapic": "^3.4.0",
         "vitest": "^5.1.2"
@@ -51,7 +51,7 @@
         "@privateaim/core-kit": "^0.23.0",
         "@privateaim/kit": "^0.23.0",
         "@privateaim/telemetry-kit": "^0.23.0",
-        "@rapiq/codec-url": "^2.5.1",
+        "@rapiq/codec-url": "^2.9.0",
         "@rapiq/core": "^2.5.1",
         "hapic": "^3.4.0"
     },
