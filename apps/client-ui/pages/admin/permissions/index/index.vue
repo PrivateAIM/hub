@@ -27,7 +27,7 @@ import { PermissionName } from '@authup/core-kit';
 
 import { FDisplayName } from '@privateaim/client-vue';
 import type { EntityListQueryInput } from '@authup/client-web-kit';
-import { resolveComponent } from 'vue';
+import { computed, resolveComponent } from 'vue';
 import { defineNuxtComponent } from '#app';
 
 export default defineNuxtComponent({
@@ -53,7 +53,7 @@ export default defineNuxtComponent({
         const store = injectStore();
         const { realmManagementId } = storeToRefs(store);
 
-        const query : EntityListQueryInput<Permission> = { filters: { realmId: [realmManagementId.value, null] } };
+        const query = computed<EntityListQueryInput<Permission>>(() => ({ filters: { realmId: [realmManagementId.value, null] } }));
 
         const hasEditPermission = usePermissionCheck({ name: PermissionName.PERMISSION_UPDATE });
         const hasDropPermission = usePermissionCheck({ name: PermissionName.PERMISSION_DELETE });
@@ -102,6 +102,7 @@ export default defineNuxtComponent({
             hasDropPermission,
             handleDeleted,
             query,
+            realmManagementId,
             NuxtLink,
         };
     },
@@ -109,6 +110,7 @@ export default defineNuxtComponent({
 </script>
 <template>
     <APermissions
+        :key="realmManagementId"
         :query="query"
         @deleted="handleDeleted"
     >

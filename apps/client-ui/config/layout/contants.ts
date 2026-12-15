@@ -43,6 +43,13 @@ export enum LayoutTopNavigationName {
 export const LayoutTopNavigationRegistryId = 'top';
 
 /**
+ * The same for the top items inside the navigation drawer. A separate id:
+ * the header's nav stays mounted (hidden) on small screens, and a second
+ * occupant of its id would evict it.
+ */
+export const LayoutDrawerNavigationRegistryId = 'top-drawer';
+
+/**
  * The top items are url-less section switchers: clicking one selects it
  * (the shared navigation registry republishes the active trail) instead
  * of navigating, which is what drives the sidebar. `activeMatch` keeps

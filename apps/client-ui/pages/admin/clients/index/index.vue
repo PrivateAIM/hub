@@ -20,7 +20,7 @@ import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 
 import type { EntityListQueryInput } from '@authup/client-web-kit';
-import { defineComponent, resolveComponent } from 'vue';
+import { computed, defineComponent, resolveComponent } from 'vue';
 
 export default defineComponent({
     components: {
@@ -44,7 +44,7 @@ export default defineComponent({
         const store = injectStore();
         const { realmManagementId } = storeToRefs(store);
 
-        const query : EntityListQueryInput<Client> = { filters: { realmId: [realmManagementId.value, null] } };
+        const query = computed<EntityListQueryInput<Client>>(() => ({ filters: { realmId: [realmManagementId.value, null] } }));
 
         const hasEditPermission = usePermissionCheck({ name: PermissionName.CLIENT_UPDATE });
         const hasDropPermission = usePermissionCheck({ name: PermissionName.CLIENT_DELETE });
@@ -113,6 +113,7 @@ export default defineComponent({
             handleDeleted,
             authMethodLabel,
             query,
+            realmManagementId,
             NuxtLink,
         };
     },
@@ -120,6 +121,7 @@ export default defineComponent({
 </script>
 <template>
     <AClients
+        :key="realmManagementId"
         :query="query"
         @deleted="handleDeleted"
     >

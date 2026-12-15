@@ -20,11 +20,7 @@ import {
     ASearch,
     ATitle,
 } from '@authup/client-web-components';
-import {
-    injectStore,
-    storeToRefs,
-    usePermissionCheck,
-} from '@authup/client-web-kit';
+import { usePermissionCheck } from '@authup/client-web-kit';
 import { resolveComponent } from 'vue';
 import { defineNuxtComponent } from '#imports';
 
@@ -42,9 +38,6 @@ export default defineNuxtComponent({
     },
     emits: ['deleted'],
     setup(props, { emit }) {
-        const store = injectStore();
-        const { realmManagementId } = storeToRefs(store);
-
         const handleDeleted = (e: Realm) => {
             emit('deleted', e);
         };
@@ -85,8 +78,6 @@ export default defineNuxtComponent({
             hasEditPermission,
             hasDropPermission,
             handleDeleted,
-            realmManagementId,
-            setRealmManagement: store.setRealmManagement,
             NuxtLink,
         };
     },
@@ -130,15 +121,6 @@ export default defineNuxtComponent({
                 </template>
                 <template #cell-options="{ row }">
                     <div class="flex items-center">
-                        <VCButton
-                            v-if="realmManagementId !== row.id"
-                            size="xs"
-                            color="primary"
-                            class="me-1"
-                            @click.prevent="setRealmManagement(row)"
-                        >
-                            <VCIcon name="fa6-solid:check" />
-                        </VCButton>
                         <VCButton
                             :as="NuxtLink"
                             :to="'/admin/realms/'+ row.id"

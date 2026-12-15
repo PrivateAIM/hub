@@ -260,22 +260,6 @@
     border-left-color: transparent;
 }
 
-@media (max-width: 768px) {
-    .page-sidebar .vc-nav-link-text {
-        display: none;
-    }
-
-    .page-sidebar .vc-nav-separator {
-        display: none;
-    }
-
-    .page-sidebar .vc-nav-items .vc-nav-link {
-        text-align: center;
-        align-items: center;
-        justify-content: center;
-    }
-}
-
 /*
  * Breadcrumb (<VCBreadcrumb>).
  *

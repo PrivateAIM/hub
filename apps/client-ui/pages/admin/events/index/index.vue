@@ -128,6 +128,7 @@ export default defineComponent({
 </script>
 <template>
     <FEvents
+        :key="realmManagementId"
         :query="query"
         :load-on-init="true"
         @deleted="handleDeleted"

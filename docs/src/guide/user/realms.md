@@ -8,6 +8,10 @@ Realms are organizational containers in FLAME Hub that group identity providers,
 
 Each realm is an isolated organizational unit. Resources created within a realm (projects, analyses, nodes) are scoped to that realm. Which realms a user or client reaches is decided per permission by the grant's **realm scope**, not by the realm they belong to — the master realm is not special.
 
+## Switching the Realm
+
+The switcher at the top of the sidebar shows the realm you are managing. If you can read more than one realm, select it to search and switch. The admin pages then list and create records in the selected realm.
+
 ## Managing Realms
 
 ### Creating a Realm

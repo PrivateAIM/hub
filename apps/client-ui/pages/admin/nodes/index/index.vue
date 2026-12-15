@@ -101,6 +101,7 @@ export default defineNuxtComponent({
 </script>
 <template>
     <FNodes
+        :key="realmManagementId"
         :query="query"
         :load-on-init="true"
         @deleted="handleDeleted"

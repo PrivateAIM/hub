@@ -62,7 +62,9 @@ All tokens are CSS custom properties; overriding them reskins the UI without tou
 | `--privateaim-chrome-bg` / `-bg-elevated` | Chrome surfaces (light: aliases `--vc-color-*`; dark: hub's warm dark grey) |
 | `--privateaim-chrome-fg` / `-fg-muted` | Chrome text |
 | `--privateaim-chrome-border` | Chrome borders |
-| `--privateaim-chrome-edge-shadow-bottom` / `-top` / `-right` | Edge where chrome meets content (header/sidebar-header, footer, sidebar). Light: soft drop shadows; dark: recessed bands |
+| `--privateaim-chrome-edge-shadow-bottom` / `-top` / `-right` | Edge where chrome meets content (header/realm switcher, footer, sidebar). Light: soft drop shadows; dark: recessed bands |
+| `--privateaim-chrome-edge-inset` | Height of the dark mode's inset edge band (0 in light mode) |
+| `--privateaim-page-inset` | Inset of the page content, shared by the header's right end |
 
 ### Cards
 

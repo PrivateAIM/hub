@@ -1,6 +1,6 @@
 <script lang="ts">
 
-import { defineComponent, resolveComponent } from 'vue';
+import { computed, defineComponent, resolveComponent } from 'vue';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import { VCTimeago } from '@vuecs/timeago';
@@ -45,7 +45,7 @@ export default defineComponent({
         const store = injectStore();
         const { realmManagementId } = storeToRefs(store);
 
-        const query : EntityListQueryInput<Policy> = { filters: { realmId: [realmManagementId.value, null] } };
+        const query = computed<EntityListQueryInput<Policy>>(() => ({ filters: { realmId: [realmManagementId.value, null] } }));
 
         const hasEditPermission = usePermissionCheck({ name: PermissionName.PERMISSION_UPDATE });
         const hasDropPermission = usePermissionCheck({ name: PermissionName.PERMISSION_DELETE });
@@ -88,6 +88,7 @@ export default defineComponent({
             hasDropPermission,
             handleDeleted,
             query,
+            realmManagementId,
             NuxtLink,
         };
     },
@@ -95,6 +96,7 @@ export default defineComponent({
 </script>
 <template>
     <APolicies
+        :key="realmManagementId"
         :query="query"
         @deleted="handleDeleted"
     >

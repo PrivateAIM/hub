@@ -31,36 +31,6 @@
     display: inline-block;
 }
 
-/* The navigation drawer's Menu button (mobile only, md = 48rem). Here, not
-   as `md:hidden`: the rule above is unlayered and beats the utilities layer. */
-@media (min-width: 48rem) {
-    .page-header .header-title > .drawer-box {
-        display: none;
-    }
-}
-
-.page-header .toggle-box {
-    color: var(--privateaim-chrome-fg-muted);
-    margin: 0px 10px 0px 10px;
-}
-
-.page-header .toggle-box .toggle-trigger {
-    cursor: pointer;
-    padding: 9px 10px;
-    background-color: transparent;
-    border: 1px solid var(--privateaim-chrome-border);
-    border-radius: .25rem;
-}
-
-.page-header .toggle-box .toggle-trigger .icon-bar {
-    display: block;
-    width: 22px;
-    height: 2px;
-    border-radius: 1px;
-    margin-top: 4px;
-    background: var(--privateaim-chrome-fg);
-}
-
 .page-header .logo {
     font-size: 1.8rem;
     color: var(--privateaim-chrome-fg);
@@ -83,12 +53,60 @@
 }
 
 @media (min-width: 768px) {
-    .page-header .header-title {
-        min-width: 270px;
-        text-align: center;
+    .page-header {
+        padding-right: var(--privateaim-page-inset);
     }
 
-    .page-header .toggle-box .toggle-trigger {
+    .page-header .header-title {
+        min-width: 270px;
+    }
+}
+
+/*
+ * Small screens: the header holds the navigation trigger and the logo
+ * only. The top navbar (top items, gadgets) moves into the
+ * navigation drawer.
+ */
+.page-header .navigation-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0 6px;
+    cursor: pointer;
+    background-color: transparent;
+    border: 0;
+    border-radius: .25rem;
+    color: var(--privateaim-chrome-fg);
+}
+
+.page-header .navigation-trigger:hover {
+    background-color: var(--privateaim-chrome-bg-elevated);
+}
+
+.page-header .navigation-trigger svg.iconify {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+@media (max-width: 767.98px) {
+    .page-header .header-title {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+    }
+
+    .page-header .header-title .logo {
+        justify-content: flex-start;
+    }
+
+    .page-header .page-navbar {
+        display: none;
+    }
+}
+
+@media (min-width: 768px) {
+    .page-header .navigation-trigger {
         display: none;
     }
 }

@@ -156,7 +156,7 @@ body
 }
 
 .page-content {
-    padding: 15px 15px 40px;
+    padding: var(--privateaim-page-inset) var(--privateaim-page-inset) 40px;
     position: relative;
     overflow-x: hidden;
     width: 100%;

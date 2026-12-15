@@ -29,7 +29,7 @@ import {
 } from '@privateaim/client-vue';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
-import { resolveComponent } from 'vue';
+import { computed, resolveComponent } from 'vue';
 import { defineNuxtComponent } from '#app';
 
 export default defineNuxtComponent({
@@ -54,7 +54,7 @@ export default defineNuxtComponent({
         const store = injectStore();
         const { realmManagementId } = storeToRefs(store);
 
-        const query : EntityListQueryInput<User> = { filters: { realmId: [realmManagementId.value, null] } };
+        const query = computed<EntityListQueryInput<User>>(() => ({ filters: { realmId: [realmManagementId.value, null] } }));
 
         const hasEditPermission = usePermissionCheck({ name: PermissionName.USER_UPDATE });
         const hasDropPermission = usePermissionCheck({ name: PermissionName.USER_DELETE });
@@ -91,6 +91,7 @@ export default defineNuxtComponent({
             hasDropPermission,
             handleDeleted,
             query,
+            realmManagementId,
             NuxtLink,
         };
     },
@@ -98,6 +99,7 @@ export default defineNuxtComponent({
 </script>
 <template>
     <AUsers
+        :key="realmManagementId"
         :query="query"
         @deleted="handleDeleted"
     >

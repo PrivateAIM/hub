@@ -10,6 +10,7 @@ import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
 import { VCAlertDialogProvider, VCToastProvider } from '@vuecs/overlays';
 import PageHeader from '../components/layout/header.vue';
+import PageNavigationDrawer from '../components/layout/navigation-drawer.vue';
 import PageSidebar from '../components/layout/sidebar.vue';
 import PageFooter from '../components/layout/footer.vue';
 import { defineNuxtComponent } from '#app';
@@ -18,6 +19,7 @@ import { ref, useRoute, watch } from '#imports';
 export default defineNuxtComponent({
     components: {
         PageHeader,
+        PageNavigationDrawer,
         PageSidebar,
         PageFooter,
         VCAlert,
@@ -36,7 +38,9 @@ export default defineNuxtComponent({
             boundary.value?.clearBoundaryError();
         });
 
-        return { boundary };
+        const navigationOpen = ref(false);
+
+        return { boundary, navigationOpen };
     },
 });
 </script>
@@ -44,7 +48,15 @@ export default defineNuxtComponent({
 <template>
     <VCToastProvider>
         <div id="app">
-            <PageHeader />
+            <PageHeader
+                :navigation-open="navigationOpen"
+                @open-navigation="navigationOpen = true"
+            />
+            <!--
+                Small screens navigate through this drawer (the header's
+                trigger opens it); from 768px the sidebar is in flow.
+            -->
+            <PageNavigationDrawer v-model:open="navigationOpen" />
             <div class="page-wrapper">
                 <PageSidebar />
                 <div class="page-content">

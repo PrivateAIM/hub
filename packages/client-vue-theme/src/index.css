@@ -85,6 +85,14 @@
         --privateaim-chrome-edge-shadow-bottom: 0 2px 8px 0 rgba(0, 0, 0, 0.06);
         --privateaim-chrome-edge-shadow-top:    0 -2px 8px 0 rgba(0, 0, 0, 0.06);
         --privateaim-chrome-edge-shadow-right:  2px 0 8px 0 rgba(0, 0, 0, 0.06);
+        /* Height of the band an inset edge shadow paints inside its element
+           (0 for the light-mode drop shadow): content that changes its
+           background, like a hover, keeps clear of it. */
+        --privateaim-chrome-edge-inset:     0px;
+
+        /* Inset of the page content from its edges; the header's right end
+           shares it, so its last control lines up with the content. */
+        --privateaim-page-inset:            15px;
 
         /* Brand accents — unchanged across modes */
         --privateaim-brand-coral:           #FF5B5B;
@@ -139,6 +147,7 @@
         --privateaim-chrome-edge-shadow-bottom: 0 -6px 0 0 rgba(0, 0, 0, 0.3) inset;
         --privateaim-chrome-edge-shadow-top:    0 6px 0 0 rgba(0, 0, 0, 0.3) inset;
         --privateaim-chrome-edge-shadow-right:  none;
+        --privateaim-chrome-edge-inset:     6px;
 
         /*
          * Content surface — soft dark that pairs with the warm chrome
