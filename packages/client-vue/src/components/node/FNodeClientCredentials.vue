@@ -9,6 +9,7 @@ import type { Node } from '@privateaim/core-kit';
 import type { NodeClientCredentialsUpdate } from '@privateaim/core-http-kit';
 import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
+import { VCFormGroup, VCFormInput } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import { useClipboard } from '@vueuse/core';
 import {
@@ -25,6 +26,8 @@ export default defineComponent({
         VCAlert,
         VCButton,
         VCIcon,
+        VCFormGroup,
+        VCFormInput,
     },
     props: {
         entity: {
@@ -210,25 +213,25 @@ export default defineComponent({
         >
             <VCFormGroup :label-class="'w-full mb-1'">
                 <template #label>
-                    <div class="flex flex-row">
-                        <div>Client ID</div>
-                        <div class="ms-auto">
-                            <VCButton
-                                size="xs"
-                                color="neutral"
-                                :disabled="!clientId"
-                                @click.prevent="copy(clientId)"
-                            >
-                                <VCIcon name="fa6-solid:copy" /> Copy
-                            </VCButton>
-                        </div>
-                    </div>
+                    Client ID
                 </template>
                 <template #default>
-                    <VCFormInput
-                        :model-value="clientId"
-                        :readonly="true"
-                    />
+                    <!-- The actions stay outside the label: it names the input. -->
+                    <div class="flex flex-row items-center gap-1">
+                        <VCFormInput
+                            class="min-w-0 flex-1"
+                            :model-value="clientId"
+                            :readonly="true"
+                        />
+                        <VCButton
+                            size="xs"
+                            color="neutral"
+                            :disabled="!clientId"
+                            @click.prevent="copy(clientId)"
+                        >
+                            <VCIcon name="fa6-solid:copy" /> Copy
+                        </VCButton>
+                    </div>
                 </template>
             </VCFormGroup>
 
@@ -252,34 +255,35 @@ export default defineComponent({
 
             <VCFormGroup :label-class="'w-full mb-1'">
                 <template #label>
-                    <div class="flex flex-row">
-                        <div>Secret</div>
-                        <div class="ms-auto flex flex-row gap-1">
-                            <VCButton
-                                size="xs"
-                                color="neutral"
-                                @click.prevent="toggleReveal"
-                            >
-                                <VCIcon :name="revealed ? 'fa6-solid:eye-slash' : 'fa6-solid:eye'" />
-                                {{ revealed ? 'Hide' : 'Reveal' }}
-                            </VCButton>
-                            <VCButton
-                                size="xs"
-                                color="neutral"
-                                :disabled="!secret"
-                                @click.prevent="copy(secret)"
-                            >
-                                <VCIcon name="fa6-solid:copy" /> Copy
-                            </VCButton>
-                        </div>
-                    </div>
+                    Secret
                 </template>
                 <template #default>
-                    <VCFormInput
-                        v-model="secret"
-                        :type="revealed ? 'text' : 'password'"
-                    />
-                    <small class="text-fg-muted">Leave empty to generate a new secret.</small>
+                    <div class="flex flex-row items-center gap-1">
+                        <VCFormInput
+                            v-model="secret"
+                            class="min-w-0 flex-1"
+                            :type="revealed ? 'text' : 'password'"
+                        />
+                        <VCButton
+                            size="xs"
+                            color="neutral"
+                            @click.prevent="toggleReveal"
+                        >
+                            <VCIcon :name="revealed ? 'fa6-solid:eye-slash' : 'fa6-solid:eye'" />
+                            {{ revealed ? 'Hide' : 'Reveal' }}
+                        </VCButton>
+                        <VCButton
+                            size="xs"
+                            color="neutral"
+                            :disabled="!secret"
+                            @click.prevent="copy(secret)"
+                        >
+                            <VCIcon name="fa6-solid:copy" /> Copy
+                        </VCButton>
+                    </div>
+                </template>
+                <template #hint>
+                    Leave empty to generate a new secret.
                 </template>
             </VCFormGroup>
 

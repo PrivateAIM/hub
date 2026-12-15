@@ -22,7 +22,7 @@ import {
 } from 'vue';
 import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
-import { VCFormInput } from '@vuecs/forms';
+import { VCFormGroup, VCFormInput, VCFormTextarea } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import { useUpdatedAt } from '../../composables';
 import {
@@ -43,6 +43,8 @@ export default defineComponent({
         VCFormInput,
         VCIcon,
         FProjects,
+        VCFormGroup,
+        VCFormTextarea,
     },
     props: {
         entity: { type: Object as PropType<Analysis> },
@@ -173,10 +175,10 @@ export default defineComponent({
                             :model-value="v.fields.name.$model.value ?? ''"
                             @update:model-value="(next: string) => { v.fields.name.$model.value = next; }"
                         />
-                        <small class="text-fg-muted">
+                        <template #hint>
                             URL-friendly identifier (letters, numbers, - _ .).
                             A suggestion is filled in automatically — edit it if you like.
-                        </small>
+                        </template>
                     </VCFormGroup>
                 </IFieldValidation>
 
