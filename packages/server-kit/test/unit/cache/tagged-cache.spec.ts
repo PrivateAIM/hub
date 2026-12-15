@@ -108,7 +108,28 @@ describe('src/cache', () => {
         expect(options.port).toEqual(1);
         expect(options.retryStrategy?.(1)).toEqual(50);
         expect(options.retryStrategy?.(1_000)).toEqual(2_000);
+        expect(options.maintNotifications).toEqual('disabled');
         expect(client.status).toEqual('wait');
+
+        client.disconnect();
+        source.disconnect();
+    });
+
+    it('should not relax the command timeout of a RESP3 source with maintenance notifications', () => {
+        const source = createRedisClient({
+            url: UNREACHABLE_REDIS_URL,
+            options: {
+                lazyConnect: true,
+                protocol: 3,
+                maintNotifications: 'enabled',
+            },
+        });
+        const { client } = createTaggedCacheClient(source, 'hub-core');
+
+        expect(client.options.protocol).toEqual(3);
+        expect(client.options.maintNotifications).toEqual('disabled');
+        expect(client.options.commandTimeout).toEqual(500);
+        expect(source.options.maintNotifications).toEqual('enabled');
 
         client.disconnect();
         source.disconnect();

@@ -30,4 +30,6 @@ export const TAGGED_CACHE_REDIS_OPTIONS = {
     commandTimeout: 500,
     // ioredis 6 backs off to 5 s by default; a recovered cache should be picked up sooner.
     retryStrategy: (times: number) => Math.min(times * 50, 2_000),
+    // on RESP3, maintenance handling relaxes commandTimeout to 10 s.
+    maintNotifications: 'disabled',
 } satisfies ClientOptions;
