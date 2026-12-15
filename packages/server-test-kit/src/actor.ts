@@ -9,21 +9,8 @@ import { randomUUID } from 'node:crypto';
 import type { PermissionCompileResult } from '@authup/access';
 import { BuiltInPolicyType, PermissionError, realmScopeMatches } from '@authup/access';
 import { eq, or } from '@rapiq/core';
-import { FakePermissionEvaluator } from '@authup/server-test-kit';
+import { FakePermissionEvaluator, createDenyAllActor as createAuthupDenyAllActor } from '@authup/server-test-kit';
 import type { FakeActorContext, ScopedActorOptions } from './types.ts';
-
-/**
- * Denies with authup's `PermissionError`, the error the production evaluator
- * throws, so code that tells a denial apart from other failures (authup's
- * `reachesRecord`, which reads only `isPermissionError`) sees the real thing.
- */
-function createDenyingEvaluator(): FakePermissionEvaluator {
-    const evaluator = new FakePermissionEvaluator();
-
-    evaluator.denyAll();
-
-    return evaluator;
-}
 
 export function createAllowAllActor(realmId?: string): FakeActorContext {
     const id = realmId ?? randomUUID();
@@ -36,13 +23,17 @@ export function createAllowAllActor(realmId?: string): FakeActorContext {
     };
 }
 
+/**
+ * Denies with authup's `PermissionError`, the error the production evaluator
+ * throws, so code that tells a denial apart from other failures (authup's
+ * `reachesRecord`, which reads only `isPermissionError`) sees the real thing.
+ */
 export function createDenyAllActor(realmId?: string): FakeActorContext {
     const id = realmId ?? randomUUID();
 
     return {
-        permissionEvaluator: createDenyingEvaluator(),
+        ...createAuthupDenyAllActor<FakeActorContext['identity']>({ id: randomUUID(), type: 'user' }),
         realm: { id, name: 'test-realm' },
-        identity: { id: randomUUID(), type: 'user' },
         metadata: {},
     };
 }
