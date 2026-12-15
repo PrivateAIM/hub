@@ -1,37 +1,25 @@
 <script lang="ts">
-import { APagination, APermissionPolicyAssignments, ASearch } from '@authup/client-web-kit';
+import { AJunctionAssignments, PERMISSION_POLICY_JUNCTION } from '@authup/client-web-components';
 import type { Permission } from '@authup/core-kit';
 import type { PropType } from 'vue';
-import { defineNuxtComponent } from '#imports';
+import { defineNuxtComponent } from '#app';
 
 export default defineNuxtComponent({
-    components: {
-        ASearch,
-        APagination,
-        APermissionPolicyAssignments,
-    },
+    components: { AJunctionAssignments },
     props: {
         entity: {
             type: Object as PropType<Permission>,
             required: true,
         },
     },
+    setup() {
+        return { definition: PERMISSION_POLICY_JUNCTION };
+    },
 });
 </script>
 <template>
-    <APermissionPolicyAssignments :entity-id="entity.id">
-        <template #header="props">
-            <ASearch
-                :load="props.load"
-                :meta="props.meta"
-            />
-        </template>
-        <template #footer="props">
-            <APagination
-                :busy="props.busy"
-                :meta="props.meta"
-                :load="props.load"
-            />
-        </template>
-    </APermissionPolicyAssignments>
+    <AJunctionAssignments
+        :entity="entity"
+        :definition="definition"
+    />
 </template>

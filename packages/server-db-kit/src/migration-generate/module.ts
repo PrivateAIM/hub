@@ -76,6 +76,10 @@ export function readMigrationGenerateConnections(
             username: decodeURIComponent(url.username),
             password: decodeURIComponent(url.password),
             database,
+            // A local MySQL reached without TLS: mysql2 fetches the server's
+            // RSA key (caching_sha2_password) only when allowed. The command
+            // drops this database anyway, so it never targets a shared server.
+            ...(dialect.type === 'mysql' ? { extra: { allowPublicKeyRetrieval: true } } : {}),
         });
     }
 

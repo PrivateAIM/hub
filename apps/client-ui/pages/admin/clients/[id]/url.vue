@@ -1,5 +1,5 @@
 <script lang="ts">
-import { AClientScopes } from '@authup/client-web-kit';
+import { AClientScopes } from '@authup/client-web-components';
 import type { Client, ClientScope } from '@authup/core-kit';
 import { FDisplayName } from '@privateaim/client-vue';
 import {

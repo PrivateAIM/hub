@@ -194,7 +194,7 @@ export function createListRaw<
                 !!input.filters && (isCondition(input.filters) || Object.keys(input.filters).length > 0);
 
             if (context.queryFilters) {
-                const filters = (input.filters || {}) as FiltersBuildInput<Entity<RECORD>>;
+                const filters = (input.filters || {}) as FiltersBuildInput<Entity<RECORD>, 3>;
 
                 context.queryFilters(filters);
 

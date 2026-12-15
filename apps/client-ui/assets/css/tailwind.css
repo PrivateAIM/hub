@@ -66,9 +66,10 @@
 @source "../../../../node_modules/@vuecs";
 
 /*
- * @authup/client-web-kit ships compiled component class strings under
- * its dist tree. The kit theme covers its own dist via a relative glob,
- * but re-anchor from hub's hoist layout (app-local and root) to be safe.
+ * @authup/client-web-components ships compiled component class strings
+ * under its dist tree. The components theme covers its own dist via a
+ * relative glob, but re-anchor from hub's hoist layout (app-local and
+ * root) to be safe.
  */
-@source "../../node_modules/@authup/client-web-kit/dist";
-@source "../../../../node_modules/@authup/client-web-kit/dist";
+@source "../../node_modules/@authup/client-web-components/dist";
+@source "../../../../node_modules/@authup/client-web-components/dist";

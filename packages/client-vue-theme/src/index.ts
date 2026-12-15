@@ -15,11 +15,11 @@ import { defineTheme, extend } from '@vuecs/core';
  * first so its element class strings are the baseline, then the app
  * theme so its overrides win:
  *
- *     import clientWebKitTheme from '@authup/client-web-kit-theme';
+ *     import clientWebComponentsTheme from '@authup/client-web-components-theme';
  *     import clientVueTheme from '@privateaim/client-vue-theme';
  *
  *     app.use(vuecs, {
- *         themes: [clientWebKitTheme(), clientVueTheme()],
+ *         themes: [clientWebComponentsTheme(), clientVueTheme()],
  *     });
  *
  * Reskinning (palette swap, dark mode) is handled by redefining

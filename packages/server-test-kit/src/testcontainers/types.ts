@@ -86,4 +86,6 @@ export type DatabaseConnection = {
     username: string,
     password: string,
     database: string,
+    /** Driver options (`DataSourceOptions.extra`), from `DB_DRIVER_EXTRA`. */
+    extra?: Record<string, unknown>,
 };

@@ -5,13 +5,14 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { injectTranslatorLocale } from '@authup/client-web-kit';
+import { buildAssignmentDefaults } from '@authup/client-web-components';
+import { injectTranslatorLocale, runInAppScope } from '@authup/client-web-kit';
 import { createValidup } from '@validup/vue';
 import { OptionalValue } from 'validup';
 import { de } from 'date-fns/locale/de';
 
 import vuecs from '@vuecs/core';
-import clientWebKitTheme from '@authup/client-web-kit-theme';
+import clientWebComponentsTheme from '@authup/client-web-components-theme';
 import clientVueTheme from '@privateaim/client-vue-theme';
 import fontAwesome from '@vuecs/icons-font-awesome';
 // Registers the build-time icon subset (see `NuxtIconBundle` in
@@ -65,10 +66,15 @@ export default defineNuxtPlugin({
         } satisfies SubmitButtonDefaults;
 
         ctx.vueApp.use(vuecs, {
-            themes: [clientWebKitTheme(), clientVueTheme()],
+            themes: [clientWebComponentsTheme(), clientVueTheme()],
             icons: [fontAwesome()],
             config: { locale },
-            defaults: { submitButton },
+            defaults: {
+                submitButton,
+                // Labels of the assign dialog of `AJunctionAssignments` (admin
+                // pages). The scope stops its translator subscriptions on unmount.
+                ...runInAppScope(ctx.vueApp, () => buildAssignmentDefaults()),
+            },
         });
 
         ctx.vueApp.use(createValidup({

@@ -1,6 +1,6 @@
 /*!
  * @privateaim/client-vue-theme — app-level layer on top of
- * `@authup/client-web-kit-theme`.
+ * `@authup/client-web-components-theme`.
  *
  * Cascade order (apps consume this file; the kit theme's cascade
  * is included transitively):
@@ -17,7 +17,7 @@
 /*
  * Kit-theme CSS cascade — consumed from npm.
  *
- * `@authup/client-web-kit-theme` 1.0.0-beta.48 fixed the beta.44
+ * The authup kit theme (now `@authup/client-web-components-theme`) fixed the beta.44
  * packaging bug (published `src/index.css` imported stylesheets missing
  * from the tarball) that previously forced hub to inline this cascade.
  * The published `index.css` brings tailwindcss + @vuecs/design +
@@ -33,7 +33,7 @@
  */
 @layer theme, vuecs, authup, base, components, utilities;
 
-@import "@authup/client-web-kit-theme/index.css";
+@import "@authup/client-web-components-theme/index.css";
 
 /*
  * Only the theme's own sources are scanned here. Dependency trees

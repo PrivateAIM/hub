@@ -12,4 +12,6 @@ export type MigrationGenerateConnection = {
     username: string,
     password: string,
     database: string,
+    /** Driver options (`DataSourceOptions.extra`). */
+    extra?: Record<string, unknown>,
 };

@@ -6,6 +6,7 @@
  */
 
 import { createValidator } from '@validup/zod';
+import { arrayOf, compose } from 'validup';
 import { z } from 'zod';
 import { TypedContainer } from '@privateaim/kit';
 import { NODE_COMPONENTS_REPORT_MAX } from './constants.ts';
@@ -18,16 +19,17 @@ export class NodeComponentsReportValidator extends TypedContainer<NodeComponents
 
         this.mount('version', { optional: true }, createValidator(z.string().min(1).max(64)));
 
-        this.mount('components', createValidator(
-            z.array(z.object({ name: z.unknown() }))
-                .min(1)
-                .max(NODE_COMPONENTS_REPORT_MAX)
-                .refine(
-                    (list) => new Set(list.map((c) => c.name)).size === list.length,
-                    { message: 'component names must be unique' },
-                ),
-        ));
-
-        this.mount('components.*', new NodeComponentReportValidator());
+        this.mount('components', compose([
+            createValidator(
+                z.array(z.object({ name: z.unknown() }).loose())
+                    .min(1)
+                    .max(NODE_COMPONENTS_REPORT_MAX)
+                    .refine(
+                        (list) => new Set(list.map((c) => c.name)).size === list.length,
+                        { message: 'component names must be unique' },
+                    ),
+            ),
+            arrayOf(new NodeComponentReportValidator()),
+        ]));
     }
 }

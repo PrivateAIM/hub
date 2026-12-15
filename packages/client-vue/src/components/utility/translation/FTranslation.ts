@@ -5,7 +5,8 @@
  *  view the LICENSE file that was distributed with this source code.
  */
 
-import { SlotName, useTranslation  } from '@authup/client-web-kit';
+import { SlotName } from '@authup/client-web-components';
+import { useTranslation } from '@authup/client-web-kit';
 import { defineComponent } from 'vue';
 import { hasNormalizedSlot, normalizeSlot } from '../../../core';
 

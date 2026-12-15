@@ -63,6 +63,7 @@ export function readDatabaseConnectionEnv(): DatabaseConnection | undefined {
         username: process.env.DB_USERNAME || (type === 'mysql' ? 'root' : 'postgres'),
         password: process.env.DB_PASSWORD || '',
         database: process.env.DB_DATABASE || DEFAULT_DATABASE,
+        ...(process.env.DB_DRIVER_EXTRA ? { extra: JSON.parse(process.env.DB_DRIVER_EXTRA) } : {}),
     };
 }
 
@@ -81,6 +82,7 @@ export async function recreateDatabase(connection: DatabaseConnection): Promise<
         username: connection.username,
         password: connection.password,
         database: connection.database,
+        extra: connection.extra,
     };
 
     await dropDatabase({ options, ifExist: true });

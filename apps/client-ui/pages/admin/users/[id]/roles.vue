@@ -6,40 +6,27 @@
   -->
 
 <script lang="ts">
-
-import { APagination, ASearch, AUserRoleAssignments } from '@authup/client-web-kit';
+import { AJunctionAssignments, USER_ROLE_JUNCTION } from '@authup/client-web-components';
 import type { User } from '@authup/core-kit';
 import type { PropType } from 'vue';
 import { defineNuxtComponent } from '#app';
 
 export default defineNuxtComponent({
-    components: {
-        ASearch,
-        APagination,
-        AUserRoleAssignments,
-    },
+    components: { AJunctionAssignments },
     props: {
         entity: {
             type: Object as PropType<User>,
             required: true,
         },
     },
+    setup() {
+        return { definition: USER_ROLE_JUNCTION };
+    },
 });
 </script>
 <template>
-    <AUserRoleAssignments :entity-id="entity.id">
-        <template #header="props">
-            <ASearch
-                :load="props.load"
-                :meta="props.meta"
-            />
-        </template>
-        <template #footer="props">
-            <APagination
-                :busy="props.busy"
-                :meta="props.meta"
-                :load="props.load"
-            />
-        </template>
-    </AUserRoleAssignments>
+    <AJunctionAssignments
+        :entity="entity"
+        :definition="definition"
+    />
 </template>

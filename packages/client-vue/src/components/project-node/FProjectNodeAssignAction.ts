@@ -11,7 +11,7 @@ import {
     DomainType,
 } from '@privateaim/core-kit';
 import { createEntityManager, defineEntityManagerEvents } from '../../core';
-import { AToggleButton } from '@authup/client-web-kit';
+import { AToggleButton } from '@authup/client-web-components';
 
 export default defineComponent({
     props: {

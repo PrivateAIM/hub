@@ -6,7 +6,8 @@
   -->
 
 <script lang="ts">
-import { ARoleForm, injectStore, storeToRefs } from '@authup/client-web-kit';
+import { ARoleForm } from '@authup/client-web-components';
+import { injectStore, storeToRefs } from '@authup/client-web-kit';
 import type { Role } from '@authup/core-kit';
 import { PermissionName } from '@authup/core-kit';
 import { defineNuxtComponent, navigateTo } from '#app';

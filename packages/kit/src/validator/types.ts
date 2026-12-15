@@ -9,15 +9,14 @@ import type { Path } from 'pathtrace';
 import type {
     IContainer,
     MountOptions,
-    Validator,
-    ValidatorDescriptor,
+    MountTarget,
 } from 'validup';
 
 /**
  * Everything `Container.mount()` accepts as the mounted value: a nested
- * container, a bare validator function, or a validator descriptor.
+ * container, a bare validator function, a validator object or a builder.
  */
-export type MountData<C> = IContainer<any, any> | Validator<C> | ValidatorDescriptor<C>;
+export type MountData<C> = MountTarget<C>;
 
 /**
  * `Container`'s mount surface with the key escape hatch closed.
@@ -27,8 +26,8 @@ export type MountData<C> = IContainer<any, any> | Validator<C> | ValidatorDescri
  * the value is then dropped from the write — the request still returns `200`.
  *
  * These overloads are validup's own, minus that second arm. `Path<T>` still
- * admits the nested and wildcard forms (`registry.accountSecret`, `registry.*`),
- * so nothing legitimate is lost.
+ * admits the nested form (`registry.accountSecret`), so nothing legitimate is
+ * lost; a collection is mounted on its own key with `arrayOf()` / `recordOf()`.
  */
 export interface ITypedContainer<T extends Record<string, any>, C = unknown> {
     mount(container: IContainer<any, any>): void;
