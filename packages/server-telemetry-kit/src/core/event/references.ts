@@ -14,6 +14,10 @@ import { isObject } from '@privateaim/kit';
  * literals: this kit depends on neither core-kit nor storage-kit, and the
  * completeness specs of server-core and server-storage hold them to the real
  * entity metadata.
+ *
+ * Deliberately unmapped: the storage ids (`bucketId`, `bucketFileId`) of
+ * `analysisBucket` and `analysisBucketFile`. The analysis and its bucket find
+ * these events, and file events are too frequent to double their rows.
  */
 export const EVENT_REFERENCE_KEYS : Record<string, Record<string, string>> = {
     projectNode: { projectId: 'project', nodeId: 'node' },
