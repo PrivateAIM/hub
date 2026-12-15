@@ -25,6 +25,11 @@ import { EventRepositoryAdapter } from '../../../../src/app/modules/database/rep
  */
 describe('event reference case sensitivity', () => {
     const statements: string[] = [];
+
+    function record(sql: string): void {
+        statements.push(sql);
+    }
+
     let dataSource: DataSource;
     let repository: EventRepositoryAdapter;
 
@@ -39,9 +44,7 @@ describe('event reference case sensitivity', () => {
 
         Object.assign(dataSource, {
             logger: {
-                logQuery: (sql: string) => {
-                    statements.push(sql); 
-                },
+                logQuery: record,
                 logQueryError() {},
                 logQuerySlow() {},
                 logSchemaBuild() {},
