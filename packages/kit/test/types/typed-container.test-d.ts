@@ -7,7 +7,7 @@
 
 // eslint-disable-next-line max-classes-per-file
 import { describe, it } from 'vitest';
-import type { Validator } from 'validup';
+import type { ValidatorFn } from 'validup';
 import { TypedContainer } from '../../src';
 
 /**
@@ -34,7 +34,7 @@ type WithRelation = {
     registry: Registry;
 };
 
-const validator = (() => undefined) as unknown as Validator;
+const validator = (() => undefined) as unknown as ValidatorFn;
 
 describe('TypedContainer', () => {
     it('accepts a key that exists on T', () => {
