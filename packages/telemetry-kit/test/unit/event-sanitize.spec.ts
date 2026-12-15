@@ -113,6 +113,8 @@ describe('EventValidator references', () => {
                 valid,
                 { refType: 'node', refId: 'foo' },
                 { refType: 'x', refId: randomUUID() },
+                { refType: 'nöde', refId: valid.refId },
+                { refType: 'node ', refId: valid.refId },
                 { refType: 'node' },
                 'foo',
                 null,

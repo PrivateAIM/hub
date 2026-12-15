@@ -96,8 +96,21 @@ describe('event references', () => {
 
     it('should match type and id on one reference', async () => {
         const projectId = randomUUID();
+        const nodeId = randomUUID();
 
-        await createEvent({ refType: 'project', refId: projectId });
+        // carries `node` and the project's id, but on two different references
+        const event = await createEvent({
+            refType: 'projectNode',
+            refId: randomUUID(),
+            references: [
+                { refType: 'project', refId: projectId },
+                { refType: 'node', refId: nodeId },
+            ],
+        });
+
+        const found = await (await getEvents(referenceFilter('node', nodeId))).json();
+
+        expect(found.data.map((entry: { id: string }) => entry.id)).toEqual([event.id]);
 
         const response = await getEvents(referenceFilter('node', projectId));
 

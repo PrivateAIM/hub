@@ -22,7 +22,8 @@ const DAY_IN_MS = 86_400_000;
 const DATE_COLUMN = 'createdAt';
 
 const LOWER_BOUND_OPERATORS = ['gte', 'gt'];
-const UPPER_BOUND_OPERATORS = ['lte', 'lt'];
+const EXCLUSIVE_UPPER_BOUND_OPERATORS = ['lt'];
+const UPPER_BOUND_OPERATORS = ['lte', ...EXCLUSIVE_UPPER_BOUND_OPERATORS];
 
 /**
  * The top-level AND conjuncts of a filter tree: nested `and` groups are
@@ -131,9 +132,17 @@ export function resolveStatsWindow(query: IQuery, options: EventStatsWindowOptio
         new Date(Math.min(...upperBounds)) :
         options.now;
 
+    // an `lte` on a bucket start admits that bucket too, unless an `lt` ends there
+    const isInclusive = upperBounds.length > 0 &&
+        !readBounds(conjuncts, EXCLUSIVE_UPPER_BOUND_OPERATORS).includes(to.getTime());
+
     let buckets = 0;
 
-    for (let start = from; start < to; start = advance(start, unit)) {
+    for (
+        let start = from;
+        start < to || (isInclusive && start.getTime() === to.getTime());
+        start = advance(start, unit)
+    ) {
         buckets++;
 
         if (buckets > STATS_MAX_BUCKETS) {

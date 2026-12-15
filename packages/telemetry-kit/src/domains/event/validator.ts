@@ -86,7 +86,9 @@ export function sanitizeEventData(input: unknown): EventData | null {
 }
 
 const eventReferenceSchema = zod.object({
-    refType: zod.string().min(3).max(64),
+    // ASCII only: MySQL's default collation also folds accents, so `node` and
+    // `nöde` would collide in the unique index and lose the whole event.
+    refType: zod.string().min(3).max(64).regex(/^[\w.-]+$/),
     refId: zod.uuid(),
 });
 

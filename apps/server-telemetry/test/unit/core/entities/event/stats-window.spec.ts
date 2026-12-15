@@ -154,6 +154,21 @@ describe('resolveStatsWindow', () => {
         expectRefusal(() => resolve(span(745), unit), RULE_CEILING);
     });
 
+    it('should count the bucket an inclusive upper bound opens', () => {
+        const to = new Date('2026-09-23T00:00:00.000Z');
+        const span = (count: number, ...upper: ICondition[]) => and(
+            gte('createdAt', new Date(to.getTime() - (count * HOUR_IN_MS)).toISOString()),
+            ...upper,
+        );
+        const inclusive = lte('createdAt', to.toISOString());
+        const exclusive = lt('createdAt', to.toISOString());
+
+        expect(resolve(span(743, inclusive), 'hour').unit).toEqual('hour');
+        expectRefusal(() => resolve(span(744, inclusive), 'hour'), RULE_CEILING);
+        // the exclusive bound at the same instant wins
+        expect(resolve(span(744, inclusive, exclusive), 'hour').unit).toEqual('hour');
+    });
+
     it('should refuse an hour window past the retention', () => {
         expect(resolve(gte('createdAt', ago((7 * DAY_IN_MS) - HOUR_IN_MS)), 'hour', 7).unit).toEqual('hour');
         expectRefusal(() => resolve(gte('createdAt', ago((7 * DAY_IN_MS) + HOUR_IN_MS)), 'hour', 7), RULE_RETENTION);

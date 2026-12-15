@@ -74,7 +74,7 @@ filterable nor sortable.
 
 ### Find the events of an entity
 
-Every event carries a `references` list: one `{ refType, refId }` row per entity it touches,
+An event carries a `references` list: one `{ refType, refId }` row per entity it touches,
 including the event's own `refType` / `refId`. `GET /events` leaves the list out unless asked for with
 `include=references`. Filter across it with the `references.` prefix. Both keys of one `and` must
 match the **same** reference, so a node id never matches as a project:
@@ -86,7 +86,8 @@ GET /events?include=references&filter=eq(references.refId,'<analysis id>')
 
 An event with several matching references is listed once and counted once in `meta.total`. The
 read scope still applies first: a reader only ever finds events of the realms their `event_read`
-grant reaches, whatever the filter names. The event of a node joining a project belongs to the
+grant reaches, whatever the filter names. Events stored before references existed have none, so a
+`references.` filter does not find them; use `refType` and `refId` there. The event of a node joining a project belongs to the
 project's realm, so the node's own realm does not find it when the project is another realm's.
 
 ### Filter by time
