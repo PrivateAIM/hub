@@ -20,6 +20,13 @@ export const masterImageGroupSchema = defineSchema<MasterImageGroup>({
         ['createdAt'],
         ['updatedAt'],
     ],
+    // a filter value is cast by its column's type, never guessed from its text. uuid
+    // keys stay undeclared: a malformed id must keep answering 400 (sanitizeError).
+    types: {
+        name: 'string',
+        path: 'string',
+        virtualPath: 'string',
+    },
     fields: {
         default: [
             'id',

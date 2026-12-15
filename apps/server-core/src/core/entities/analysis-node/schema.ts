@@ -32,6 +32,12 @@ export const analysisNodeSchema = defineSchema<AnalysisNode>({
         ['createdAt'],
         ['updatedAt'],
     ],
+    // a filter value is cast by its column's type, never guessed from its text. uuid
+    // keys stay undeclared: a malformed id must keep answering 400 (sanitizeError).
+    types: {
+        executionStatus: 'string',
+        approvalStatus: 'string',
+    },
     fields: {
         default: [
             'id',
