@@ -18,12 +18,11 @@ import {
 } from 'vitest';
 import { createTestApplication } from '../../app';
 
-// Wire-level half of the key-path guard added in @rapiq/core 2.0.0-beta.17
-// (the decode seam itself is pinned by
-// `test/unit/core/query/decode-key-path-guard.spec.ts`): a query smuggling a
-// `__proto__`/`constructor`/`prototype` path segment must come back as a 400 —
-// the guard's ParseError routed through `sanitizeError` — never a 500, and
-// never a 200 that silently accepted the key.
+// Wire-level half of the key-path guard (the decode seam itself is pinned by
+// `test/unit/core/query/decode-key-path-guard.spec.ts`). Since @rapiq/core 2.6
+// a `__proto__`/`constructor`/`prototype` path segment is refused like any
+// other disallowed key: the legacy bracket dialect prunes it (200, the key
+// never reaches the query), the strict v2 dialect answers 400. Never a 500.
 describe('src/adapters/http (query decode guard)', () => {
     const suite = createTestApplication();
 
@@ -48,20 +47,24 @@ describe('src/adapters/http (query decode guard)', () => {
             (error) => error.response.data,
         );
 
-    it('rejects a prototype-polluting sort path with 400', async () => {
-        expect(await requestStatus('nodes?sort=__proto__.x')).toEqual(400);
+    it('prunes a prototype-polluting sort path', async () => {
+        expect(await requestStatus('nodes?sort=__proto__.x')).toEqual(200);
     });
 
-    it('rejects a prototype-polluting fields selection with 400', async () => {
-        expect(await requestStatus('nodes?fields=__proto__')).toEqual(400);
+    it('prunes a prototype-polluting fields selection', async () => {
+        expect(await requestStatus('nodes?fields=__proto__')).toEqual(200);
     });
 
-    it('rejects a prototype-polluting filter key with 400', async () => {
-        expect(await requestStatus('nodes?filter[__proto__.x]=1')).toEqual(400);
+    it('prunes a prototype-polluting filter key', async () => {
+        expect(await requestStatus('nodes?filter[__proto__.x]=1')).toEqual(200);
     });
 
-    it('rejects a prototype-polluting include path with 400', async () => {
-        expect(await requestStatus('nodes?include=__proto__.x')).toEqual(400);
+    it('prunes a prototype-polluting include path', async () => {
+        expect(await requestStatus('nodes?include=__proto__.x')).toEqual(200);
+    });
+
+    it('leaves Object.prototype untouched by the requests', () => {
+        expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'x')).toBe(false);
     });
 
     // The v2 expression dialect is what the HTTP kits emit (`buildQueryString`),

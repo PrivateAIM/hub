@@ -5,7 +5,8 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { AClientForm, injectHTTPClient } from '@authup/client-web-kit';
+import { AClientForm } from '@authup/client-web-components';
+import { injectHTTPClient } from '@authup/client-web-kit';
 import type { Client } from '@authup/core-kit';
 import { h, ref } from 'vue';
 import { ServiceID } from '@privateaim/core-kit';

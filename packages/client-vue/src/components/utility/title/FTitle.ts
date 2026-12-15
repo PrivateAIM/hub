@@ -7,7 +7,7 @@
 
 import type { PropType, SlotsType } from 'vue';
 import { defineComponent, h } from 'vue';
-import { ATitle } from '@authup/client-web-kit';
+import { ATitle } from '@authup/client-web-components';
 
 export const FTitle = defineComponent({
     props: {

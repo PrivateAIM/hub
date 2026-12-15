@@ -6,7 +6,7 @@
  */
 import {
     ARealms,
-} from '@authup/client-web-kit';
+} from '@authup/client-web-components';
 import { useFieldValidation } from '@ilingo/validup-vue';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';

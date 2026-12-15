@@ -135,6 +135,10 @@ async function startAuthupDatabaseContainer(
             DB_USERNAME: 'root',
             DB_PASSWORD: DATABASE_PASSWORD,
             DB_DATABASE: AUTHUP_DATABASE_NAME,
+            // The container network carries no TLS, and Authup's MySQL driver
+            // fetches the server's RSA key (caching_sha2_password) only when
+            // allowed. Read only together with DB_TYPE.
+            DB_DRIVER_EXTRA: JSON.stringify({ allowPublicKeyRetrieval: true }),
         };
     }
 

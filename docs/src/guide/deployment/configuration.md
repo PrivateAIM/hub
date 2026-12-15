@@ -957,6 +957,32 @@ Used by `server-core`, `server-storage`, `server-telemetry`, and `server-messeng
 
 *Not required for SQLite.
 
+`DB_DRIVER_EXTRA` takes driver options as JSON (`DataSourceOptions.extra`); it is
+read only when `DB_TYPE` is set.
+
+### MySQL without TLS must allow RSA key retrieval
+
+<!-- Upstream: tada5hi/typeorm-extension#1538 (the closed-state message masks the driver's own error) -->
+
+The MySQL driver no longer fetches the server's RSA public key over a connection
+without TLS, since anyone on the network path could substitute their own key and
+recover the password. MySQL 8 and 9 authenticate with `caching_sha2_password`:
+until the server has cached a user's login (after every server restart, and on a
+fresh server), a client on a plain connection needs that key. Without it the first
+connection after such a restart fails, which can surface as
+`Can't add new command when connection is in closed state`.
+
+**Action required** for a MySQL database reached without TLS: connect over TLS
+(the `ssl` driver option), hand the driver the server's key (`serverPublicKey`),
+or accept the risk on a trusted network:
+
+```dotenv
+DB_DRIVER_EXTRA={"allowPublicKeyRetrieval":true}
+```
+
+The same applies to Authup when it runs on MySQL (its own `DB_DRIVER_EXTRA`).
+PostgreSQL is not affected.
+
 ### SQLite has no upgrade path
 
 Migrations only run for `mysql` and `postgres`. On SQLite the schema is built from

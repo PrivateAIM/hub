@@ -9,6 +9,8 @@ import type { Realm } from '@authup/core-kit';
 import { CLIENT_ADMIN_CONSOLE_NAME } from '@authup/core-kit';
 import {
     ARealmPicker,
+} from '@authup/client-web-components';
+import {
     buildAuthorizeURL,
     createPKCE,
     createState,

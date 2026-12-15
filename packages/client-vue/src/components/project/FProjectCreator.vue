@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { AClient, AUser } from '@authup/client-web-kit';
+import { AClient, AUser } from '@authup/client-web-components';
 import type { Project } from '@privateaim/core-kit';
 import type { PropType } from 'vue';
 import { defineComponent } from 'vue';

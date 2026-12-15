@@ -51,6 +51,7 @@ describe('src/adapters/http/controllers/entities (query schema meta)', () => {
         // deep-equal pins the referenced-not-expanded relation contract
         expect(meta.schema.relations).toEqual({
             allowed: ['registryProject', 'registry'],
+            default: null,
             schemas: { registryProject: 'registryProject', registry: 'registry' },
         });
     });
@@ -79,6 +80,7 @@ describe('src/adapters/http/controllers/entities (query schema meta)', () => {
 
         expect(meta.schema.relations).toEqual({
             allowed: ['node', 'project'],
+            default: null,
             schemas: { node: 'node', project: 'project' },
         });
         // the junction's own vocabulary stays flat — no dotted keys leak in
@@ -91,7 +93,11 @@ describe('src/adapters/http/controllers/entities (query schema meta)', () => {
         // registrySchema omits `relations` entirely, so the normalized shape
         // reports nulls — the key itself is still present. No hub schema pins an
         // explicitly empty allow-list, which would read `{ allowed: [], schemas: {} }`.
-        expect(meta.schema.relations).toEqual({ allowed: null, schemas: null });
+        expect(meta.schema.relations).toEqual({
+            allowed: null, 
+            default: null, 
+            schemas: null, 
+        });
     });
 
     it('should report an undeclared field allow-list as null and describe the indexed sorts', async () => {

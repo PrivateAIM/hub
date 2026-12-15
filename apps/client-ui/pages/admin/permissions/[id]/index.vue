@@ -6,7 +6,7 @@
   -->
 
 <script lang="ts">
-import { APermissionForm } from '@authup/client-web-kit';
+import { APermissionForm } from '@authup/client-web-components';
 import type { Permission } from '@authup/core-kit';
 import type { PropType } from 'vue';
 import { defineNuxtComponent, definePageMeta } from '#imports';

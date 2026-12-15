@@ -7,7 +7,7 @@
 
 <script lang="ts">
 
-import { ARoleForm } from '@authup/client-web-kit';
+import { ARoleForm } from '@authup/client-web-components';
 import type { Role } from '@authup/core-kit';
 import type { PropType } from 'vue';
 import { defineNuxtComponent, definePageMeta } from '#imports';

@@ -1,4 +1,4 @@
-import vue from '@vitejs/plugin-vue';
+import vue from 'unplugin-vue/rolldown';
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({

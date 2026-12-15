@@ -7,6 +7,8 @@
 <script lang="ts">
 import {
     ARealm,
+} from '@authup/client-web-components';
+import {
     injectStore,
     storeToRefs,
     usePermissionCheck,

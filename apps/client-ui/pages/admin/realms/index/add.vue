@@ -7,7 +7,7 @@
 
 <script lang="ts">
 
-import { ARealmForm } from '@authup/client-web-kit';
+import { ARealmForm } from '@authup/client-web-components';
 import type { Realm } from '@authup/core-kit';
 import { PermissionName } from '@authup/core-kit';
 import { defineNuxtComponent, navigateTo } from '#app';

@@ -31,6 +31,8 @@ describe('readMigrationGenerateConnections', () => {
                 username: 'root',
                 password: 'secret',
                 database: 'hub_migrations',
+                // A plain local MySQL: mysql2 needs the RSA key retrieval opt-in.
+                extra: { allowPublicKeyRetrieval: true },
             },
         ]);
     });

@@ -1,37 +1,26 @@
 <script lang="ts">
-import { AClientPermissionAssignments, APagination, ASearch } from '@authup/client-web-kit';
+import { AJunctionAssignments, CLIENT_PERMISSION_JUNCTION } from '@authup/client-web-components';
 import type { Client } from '@authup/core-kit';
 import type { PropType } from 'vue';
-import { defineNuxtComponent } from '#imports';
+import { defineNuxtComponent } from '#app';
 
 export default defineNuxtComponent({
-    components: {
-        ASearch,
-        APagination,
-        AClientPermissionAssignments,
-    },
+    components: { AJunctionAssignments },
     props: {
         entity: {
             type: Object as PropType<Client>,
             required: true,
         },
     },
+    setup() {
+        return { definition: CLIENT_PERMISSION_JUNCTION };
+    },
 });
 </script>
 <template>
-    <AClientPermissionAssignments :entity-id="entity.id">
-        <template #header="props">
-            <ASearch
-                :load="props.load"
-                :meta="props.meta"
-            />
-        </template>
-        <template #footer="props">
-            <APagination
-                :busy="props.busy"
-                :meta="props.meta"
-                :load="props.load"
-            />
-        </template>
-    </AClientPermissionAssignments>
+    <AJunctionAssignments
+        :entity="entity"
+        :definition="definition"
+        check-subject="client"
+    />
 </template>

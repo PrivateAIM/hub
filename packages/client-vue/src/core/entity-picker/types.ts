@@ -10,7 +10,7 @@ import type {
     EntityCollectionVEmitOptions,
     EntityCollectionVProps,
     EntityCollectionVSlots,
-} from '@authup/client-web-kit';
+} from '@authup/client-web-components';
 
 export type RecordWithID = {
     id: string,

@@ -105,6 +105,8 @@ jobs:
                         echo "DB_USERNAME=root" >> $GITHUB_ENV
                         echo "DB_PASSWORD=start123" >> $GITHUB_ENV
                         echo "DB_DATABASE=app" >> $GITHUB_ENV
+                        # mysql2 fetches the RSA key over a non-TLS connection only when allowed.
+                        echo 'DB_DRIVER_EXTRA={"allowPublicKeyRetrieval":true}' >> $GITHUB_ENV
                     else
                         echo "DB_TYPE=postgres" >> $GITHUB_ENV
                         echo "DB_HOST=127.0.0.1" >> $GITHUB_ENV
@@ -147,6 +149,8 @@ jobs:
             DB_USERNAME: ${{ matrix.user }}
             DB_PASSWORD: start123
             DB_DATABASE: app
+            # mysql2 fetches the RSA key over a non-TLS connection only when allowed.
+            DB_DRIVER_EXTRA: ${{ matrix.db == 'mysql' && '{"allowPublicKeyRetrieval":true}' || '' }}
 
         services:
             mysql:

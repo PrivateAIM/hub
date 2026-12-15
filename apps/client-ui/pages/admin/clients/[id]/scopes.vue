@@ -1,38 +1,25 @@
 <script lang="ts">
-import { AClientScopeAssignments, APagination, ASearch } from '@authup/client-web-kit';
+import { AJunctionAssignments, CLIENT_SCOPE_JUNCTION } from '@authup/client-web-components';
 import type { Client } from '@authup/core-kit';
 import type { PropType } from 'vue';
-import { defineNuxtComponent } from '#imports';
+import { defineNuxtComponent } from '#app';
 
 export default defineNuxtComponent({
-    components: {
-        ASearch,
-        APagination,
-        AClientScopeAssignments,
-    },
+    components: { AJunctionAssignments },
     props: {
         entity: {
             type: Object as PropType<Client>,
             required: true,
         },
     },
-    emits: ['updated', 'failed'],
+    setup() {
+        return { definition: CLIENT_SCOPE_JUNCTION };
+    },
 });
 </script>
 <template>
-    <AClientScopeAssignments :entity-id="entity.id">
-        <template #header="props">
-            <ASearch
-                :load="props.load"
-                :meta="props.meta"
-            />
-        </template>
-        <template #footer="props">
-            <APagination
-                :busy="props.busy"
-                :meta="props.meta"
-                :load="props.load"
-            />
-        </template>
-    </AClientScopeAssignments>
+    <AJunctionAssignments
+        :entity="entity"
+        :definition="definition"
+    />
 </template>

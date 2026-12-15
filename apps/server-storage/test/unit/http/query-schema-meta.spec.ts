@@ -52,7 +52,11 @@ describe('src/adapters/http/controllers (query schema meta)', () => {
         expect(meta.schema.pagination.maxLimit).toEqual(50);
         // bucketSchema omits `relations` entirely, so the normalized shape
         // reports nulls — the key itself is still present.
-        expect(meta.schema.relations).toEqual({ allowed: null, schemas: null });
+        expect(meta.schema.relations).toEqual({
+            allowed: null, 
+            default: null, 
+            schemas: null, 
+        });
     });
 
     it('should report an undeclared field allow-list as null', async () => {
@@ -75,6 +79,7 @@ describe('src/adapters/http/controllers (query schema meta)', () => {
         expect(meta.schema.name).toEqual('bucketFile');
         expect(meta.schema.relations).toEqual({
             allowed: ['bucket'],
+            default: null,
             schemas: { bucket: 'bucket' },
         });
         // the file's own vocabulary stays flat — no dotted keys leak in

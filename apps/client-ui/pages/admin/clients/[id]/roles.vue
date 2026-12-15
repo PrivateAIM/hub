@@ -1,37 +1,25 @@
 <script lang="ts">
-import { AClientRoleAssignments, APagination, ASearch } from '@authup/client-web-kit';
+import { AJunctionAssignments, CLIENT_ROLE_JUNCTION } from '@authup/client-web-components';
 import type { Client } from '@authup/core-kit';
 import type { PropType } from 'vue';
-import { defineNuxtComponent } from '#imports';
+import { defineNuxtComponent } from '#app';
 
 export default defineNuxtComponent({
-    components: {
-        ASearch,
-        APagination,
-        AClientRoleAssignments,
-    },
+    components: { AJunctionAssignments },
     props: {
         entity: {
             type: Object as PropType<Client>,
             required: true,
         },
     },
+    setup() {
+        return { definition: CLIENT_ROLE_JUNCTION };
+    },
 });
 </script>
 <template>
-    <AClientRoleAssignments :entity-id="entity.id">
-        <template #header="props">
-            <ASearch
-                :load="props.load"
-                :meta="props.meta"
-            />
-        </template>
-        <template #footer="props">
-            <APagination
-                :busy="props.busy"
-                :meta="props.meta"
-                :load="props.load"
-            />
-        </template>
-    </AClientRoleAssignments>
+    <AJunctionAssignments
+        :entity="entity"
+        :definition="definition"
+    />
 </template>

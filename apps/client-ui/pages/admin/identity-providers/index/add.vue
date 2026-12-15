@@ -6,7 +6,8 @@
   -->
 
 <script lang="ts">
-import { AIdentityProviderForm, injectStore, storeToRefs } from '@authup/client-web-kit';
+import { AIdentityProviderForm } from '@authup/client-web-components';
+import { injectStore, storeToRefs } from '@authup/client-web-kit';
 import type { IdentityProvider } from '@authup/core-kit';
 import { IdentityProviderProtocol, PermissionName } from '@authup/core-kit';
 import { ref } from 'vue';

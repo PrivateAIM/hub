@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { ARealm } from '@authup/client-web-kit';
+import { ARealm } from '@authup/client-web-components';
 import {
     FDisplayName,
     FMasterImage,

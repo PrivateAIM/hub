@@ -12,7 +12,7 @@ import {
     defineEntityCollectionVEmitOptions,
     defineEntityCollectionVProps,
     renderToggleButton,
-} from '@authup/client-web-kit';
+} from '@authup/client-web-components';
 import type {
     PropType,
     Ref,
@@ -26,7 +26,7 @@ import {
     toRef,
     watch,
 } from 'vue';
-import type { EntityCollectionVSlots } from '@authup/client-web-kit';
+import type { EntityCollectionVSlots } from '@authup/client-web-components';
 import {
     hasNormalizedSlot,
     normalizeSlot,
