@@ -5,6 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
+import { AFormSubmit } from '@authup/client-web-components';
 import { IFieldValidation } from '@ilingo/validup-vue';
 import type { Analysis, Project } from '@privateaim/core-kit';
 import { AnalysisValidator, DomainType } from '@privateaim/core-kit';
@@ -22,7 +23,12 @@ import {
 } from 'vue';
 import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
-import { VCFormGroup, VCFormInput, VCFormTextarea } from '@vuecs/forms';
+import {
+    VCFormGroup,
+    VCFormInput,
+    VCFormSection,
+    VCFormTextarea,
+} from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import { useUpdatedAt } from '../../composables';
 import {
@@ -36,11 +42,13 @@ import { FSearch } from '../utility';
 
 export default defineComponent({
     components: {
+        AFormSubmit,
         FSearch,
         IFieldValidation,
         VCAlert,
         VCButton,
         VCFormInput,
+        VCFormSection,
         VCIcon,
         FProjects,
         VCFormGroup,
@@ -143,47 +151,53 @@ export default defineComponent({
 });
 </script>
 <template>
-    <form @submit.prevent="add">
-        <div class="flex flex-wrap -mx-2">
-            <div class="flex-1 basis-0 px-2">
-                <IFieldValidation
-                    v-slot="{ value }"
-                    :field="v.fields.displayName"
-                >
-                    <VCFormGroup :validation="value">
-                        <template #label>
-                            Display Name
-                        </template>
-                        <VCFormInput
-                            :model-value="v.fields.displayName.$model.value ?? ''"
-                            @update:model-value="(next: string) => { v.fields.displayName.$model.value = next; }"
-                        />
-                    </VCFormGroup>
-                </IFieldValidation>
+    <!--
+        `w-full` gives the sections a definite width: each one is its own size
+        container and collapses in a shrink-to-fit parent.
+    -->
+    <form
+        class="flex w-full flex-col gap-6"
+        @submit.prevent="add"
+    >
+        <VCFormSection
+            title="Analysis"
+            description="Name and description of the analysis."
+        >
+            <IFieldValidation
+                v-slot="{ value }"
+                :field="v.fields.displayName"
+            >
+                <VCFormGroup :validation="value">
+                    <template #label>
+                        Display Name
+                    </template>
+                    <VCFormInput
+                        :model-value="v.fields.displayName.$model.value ?? ''"
+                        @update:model-value="(next: string) => { v.fields.displayName.$model.value = next; }"
+                    />
+                </VCFormGroup>
+            </IFieldValidation>
 
-                <hr>
+            <IFieldValidation
+                v-slot="{ value }"
+                :field="v.fields.name"
+            >
+                <VCFormGroup :validation="value">
+                    <template #label>
+                        Name
+                    </template>
+                    <VCFormInput
+                        :model-value="v.fields.name.$model.value ?? ''"
+                        @update:model-value="(next: string) => { v.fields.name.$model.value = next; }"
+                    />
+                    <template #hint>
+                        URL-friendly identifier (letters, numbers, - _ .).
+                        A suggestion is filled in automatically — edit it if you like.
+                    </template>
+                </VCFormGroup>
+            </IFieldValidation>
 
-                <IFieldValidation
-                    v-slot="{ value }"
-                    :field="v.fields.name"
-                >
-                    <VCFormGroup :validation="value">
-                        <template #label>
-                            Name
-                        </template>
-                        <VCFormInput
-                            :model-value="v.fields.name.$model.value ?? ''"
-                            @update:model-value="(next: string) => { v.fields.name.$model.value = next; }"
-                        />
-                        <template #hint>
-                            URL-friendly identifier (letters, numbers, - _ .).
-                            A suggestion is filled in automatically — edit it if you like.
-                        </template>
-                    </VCFormGroup>
-                </IFieldValidation>
-
-                <hr>
-
+            <div class="vc-form-section-full">
                 <IFieldValidation
                     v-slot="{ value }"
                     :field="v.fields.description"
@@ -199,59 +213,53 @@ export default defineComponent({
                         />
                     </VCFormGroup>
                 </IFieldValidation>
+            </div>
+        </VCFormSection>
 
-                <div>
+        <VCFormSection
+            v-if="!projectId && !isEditing"
+            title="Project"
+            description="The project the analysis belongs to."
+            :columns="1"
+        >
+            <FProjects :query="proposalQuery">
+                <template #header="props">
+                    <FSearch
+                        :load="props.load"
+                        :meta="props.meta"
+                    />
+                </template>
+                <template #itemActions="props">
                     <VCButton
-                        type="submit"
+                        :disabled="props.busy"
                         size="xs"
-                        color="primary"
-                        :disabled="v.$invalid.value || busy"
-                        @click.prevent="add"
+                        :color="form.projectId !== props.data.id ? 'neutral' : 'warning'"
+                        @click.prevent="toggle('projectId', props.data.id)"
                     >
-                        <template v-if="isEditing">
-                            <VCIcon name="fa6-solid:floppy-disk" /> update
-                        </template>
-                        <template v-else>
-                            <VCIcon name="fa6-solid:plus" /> create
-                        </template>
+                        <VCIcon :name="form.projectId !== props.data.id ? 'fa6-solid:plus' : 'fa6-solid:minus'" />
                     </VCButton>
-                </div>
-            </div>
-            <div
-                v-if="!projectId && !isEditing"
-                class="flex-1 basis-0 px-2"
+                </template>
+            </FProjects>
+
+            <VCAlert
+                v-if="!v.fields.projectId.$model.value"
+                color="warning"
+                variant="soft"
+                size="sm"
+                class="mb-3"
             >
-                <FProjects :query="proposalQuery">
-                    <template #header="props">
-                        <label>Projects</label>
+                Choose a project as base of your analysis
+            </VCAlert>
+        </VCFormSection>
 
-                        <FSearch
-                            :load="props.load"
-                            :meta="props.meta"
-                        />
-                    </template>
-                    <template #itemActions="props">
-                        <VCButton
-                            :disabled="props.busy"
-                            size="xs"
-                            :color="form.projectId !== props.data.id ? 'neutral' : 'warning'"
-                            @click.prevent="toggle('projectId', props.data.id)"
-                        >
-                            <VCIcon :name="form.projectId !== props.data.id ? 'fa6-solid:plus' : 'fa6-solid:minus'" />
-                        </VCButton>
-                    </template>
-                </FProjects>
-
-                <VCAlert
-                    v-if="!v.fields.projectId.$model.value"
-                    color="warning"
-                    variant="soft"
-                    size="sm"
-                    class="mb-3"
-                >
-                    Choose a project as base of your analysis
-                </VCAlert>
-            </div>
+        <!-- type="submit": the form's own handler saves, on Enter as well -->
+        <div>
+            <AFormSubmit
+                size="xs"
+                :is-busy="busy"
+                :is-editing="isEditing"
+                :is-invalid="v.$invalid.value"
+            />
         </div>
     </form>
 </template>

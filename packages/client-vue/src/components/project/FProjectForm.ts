@@ -318,7 +318,8 @@ const FProjectForm = defineComponent({
                     description: 'The nodes taking part in the project.',
                     columns: 1,
                 }, () => [nodeVNode]),
-                submitNode,
+                // wrapped: the column would stretch the button to full width
+                h('div', [submitNode]),
             ]);
         };
     },

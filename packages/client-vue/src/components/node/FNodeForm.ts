@@ -4,9 +4,7 @@
  * For the full copyright and license information,
  * view the LICENSE file that was distributed with this source code.
  */
-import {
-    ARealms,
-} from '@authup/client-web-components';
+import { AFormRealmPicker } from '@authup/client-web-components';
 import { useFieldValidation } from '@ilingo/validup-vue';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';
@@ -19,17 +17,14 @@ import {
     NodeValidator,
 } from '@privateaim/core-kit';
 import { ValidatorGroup } from '@privateaim/kit';
-import { extend } from '@vuecs/core';
 import {
-    VCFormCheckbox,
     VCFormGroup,
     VCFormInput,
+    VCFormSection,
     VCFormSelect,
+    VCFormSwitchRow,
 } from '@vuecs/forms';
-import type {
-    PropType,
-    VNodeArrayChildren,
-} from 'vue';
+import type { PropType, VNodeChild } from 'vue';
 import {
     computed,
     defineComponent,
@@ -39,9 +34,7 @@ import {
     watch,
 } from 'vue';
 import { useUpdatedAt } from '../../composables';
-import type { ListBodySlotProps } from '../../core';
 import {
-    EntityListSlotName,
     buildFormSubmit,
     createEntityManager,
     defineEntityManagerEvents,
@@ -115,7 +108,6 @@ export default defineComponent({
         const realmValidation = useFieldValidation($v.fields.realmId);
         const typeValidation = useFieldValidation($v.fields.type);
         const externalNameValidation = useFieldValidation($v.fields.externalName);
-        const hiddenValidation = useFieldValidation($v.fields.hidden);
 
         const toSeverity = (input: Severity) => (input === 'error' || input === 'warning' ? input : undefined);
 
@@ -156,39 +148,26 @@ export default defineComponent({
         });
 
         return () => {
-            let realm : VNodeArrayChildren = [];
+            let realm : VNodeChild = null;
 
             if (!isRealmLocked.value) {
-                realm = [
-                    h(
-                        ARealms,
-                        {},
-                        {
-                            [EntityListSlotName.BODY]: (props: ListBodySlotProps<Node>) => h(
-                                VCFormGroup,
-                                {
-                                    label: true,
-                                    labelContent: 'Realms',
-                                    validationMessages: realmValidation.messages,
-                                    validationSeverity: toSeverity(realmValidation.severity),
-                                },
-                                {
-                                    default: () => h(VCFormSelect, {
-                                        modelValue: form.realmId,
-                                        'onUpdate:modelValue': (input: unknown) => {
-                                            form.realmId = input as string;
-                                        },
-                                        options: props.data.map((item) => ({
-                                            value: item.id,
-                                            label: item.name ?? String(item.id),
-                                        })),
-                                    }),
-                                },
-                            ),
-                        },
-                    ),
-                    h('hr'),
-                ];
+                realm = h(
+                    VCFormGroup,
+                    {
+                        label: true,
+                        labelContent: 'Realm',
+                        validationMessages: realmValidation.messages,
+                        validationSeverity: toSeverity(realmValidation.severity),
+                    },
+                    {
+                        default: () => h(AFormRealmPicker, {
+                            value: form.realmId,
+                            onChange: (input: string[]) => {
+                                form.realmId = input[0] ?? '';
+                            },
+                        }),
+                    },
+                );
             }
 
             const name = h(
@@ -249,25 +228,14 @@ export default defineComponent({
                 },
             );
 
-            const hidden = h(
-                VCFormGroup,
-                {
-                    label: true,
-                    labelContent: 'Visibility',
-                    validationMessages: hiddenValidation.messages,
-                    validationSeverity: toSeverity(hiddenValidation.severity),
+            const hidden = h(VCFormSwitchRow, {
+                modelValue: !!form.hidden,
+                'onUpdate:modelValue': (input: boolean | null | undefined) => {
+                    form.hidden = !!input;
                 },
-                {
-                    default: () => h(VCFormCheckbox, {
-                        modelValue: !!form.hidden,
-                        'onUpdate:modelValue': (input: boolean) => {
-                            form.hidden = input;
-                        },
-                        labelContent: 'Hide for project/analysis selection?',
-                        themeClass: { group: extend('inline-flex items-center gap-2') },
-                    }),
-                },
-            );
+                label: 'Hidden',
+                hint: 'Leave the node out when nodes are selected for a project or an analysis.',
+            });
 
             const submitNode = buildFormSubmit({
                 submit,
@@ -276,22 +244,21 @@ export default defineComponent({
                 invalid: $v.$invalid.value,
             });
 
-            return h('div', [
-                h('div', { class: 'flex flex-wrap -mx-2' }, [
-                    h('div', { class: 'flex-1 basis-0 px-2' }, [
-                        realm,
-                        name,
-                        h('hr'),
-                        externalName,
-                    ]),
-                    h('div', { class: 'flex-1 basis-0 px-2' }, [
-                        type,
-                        h('hr'),
-                        hidden,
-                        h('hr'),
-                        submitNode,
-                    ]),
+            // `w-full` gives the section a definite width: it is its own size
+            // container and collapses in a shrink-to-fit parent.
+            return h('div', { class: 'flex w-full flex-col gap-6' }, [
+                h(VCFormSection, {
+                    title: 'Node',
+                    description: 'Name, type and visibility of the node.',
+                }, () => [
+                    name,
+                    externalName,
+                    type,
+                    realm,
+                    hidden,
                 ]),
+                // wrapped: the column would stretch the button to full width
+                h('div', [submitNode]),
             ]);
         };
     },
