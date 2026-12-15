@@ -6,6 +6,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import type { MessageParty } from '@privateaim/messenger-kit';
 import {
     afterAll,
     beforeAll,
@@ -15,7 +16,7 @@ import {
     vi,
 } from 'vitest';
 import { MESSAGE_SWEEP_BATCH_SIZE } from '../../../../../src/core/entities/message/constants.ts';
-import type { IMessageRepository, MessagePersistInput } from '../../../../../src/core/entities/message/types.ts';
+import type { IMessageRepository, MessagePersistInput, MessagePosition } from '../../../../../src/core/entities/message/types.ts';
 import { MessageEntity } from '../../../../../src/adapters/database/entities/message.ts';
 import { MessageRepositoryAdapter } from '../../../../../src/app/modules/database/repositories/message/repository.ts';
 import { createTestDatabaseApplication } from '../../../../app/factory.ts';
@@ -73,17 +74,17 @@ describe('database/message-repository', () => {
             persistInput(recipientB, 'z'),
         ]);
 
-        const forA = await repository.findManyForRecipient({ type: 'client', id: recipientA }, 50, new Date());
+        const { messages: forA } = await repository.findManyForRecipient({ type: 'client', id: recipientA }, 50, new Date());
 
         expect(forA.map((m) => m.data).sort()).toEqual(['x', 'y']);
 
-        const forB = await repository.findManyForRecipient({ type: 'client', id: recipientB }, 50, new Date());
+        const { messages: forB } = await repository.findManyForRecipient({ type: 'client', id: recipientB }, 50, new Date());
 
         expect(forB).toHaveLength(1);
 
         await repository.ackByIds({ type: 'client', id: recipientA }, [forA[0].id]);
 
-        const afterAck = await repository.findManyForRecipient({ type: 'client', id: recipientA }, 50, new Date());
+        const { messages: afterAck } = await repository.findManyForRecipient({ type: 'client', id: recipientA }, 50, new Date());
 
         expect(afterAck).toHaveLength(1);
         expect(afterAck[0].id).toBe(forA[1].id);
@@ -98,7 +99,7 @@ describe('database/message-repository', () => {
             persistInput(recipient, '3'),
         ]);
 
-        const limited = await repository.findManyForRecipient({ type: 'client', id: recipient }, 2, new Date());
+        const { messages: limited } = await repository.findManyForRecipient({ type: 'client', id: recipient }, 2, new Date());
 
         expect(limited).toHaveLength(2);
     });
@@ -111,7 +112,7 @@ describe('database/message-repository', () => {
             persistInput(recipient, 'fresh', Date.now() + 60_000),
         ]);
 
-        const pulled = await repository.findManyForRecipient({ type: 'client', id: recipient }, 50, new Date());
+        const { messages: pulled } = await repository.findManyForRecipient({ type: 'client', id: recipient }, 50, new Date());
 
         expect(pulled.map((m) => m.data)).toEqual(['fresh']);
     });
@@ -128,9 +129,116 @@ describe('database/message-repository', () => {
 
         expect(removed).toBeGreaterThanOrEqual(1);
 
-        const remaining = await repository.findManyForRecipient({ type: 'client', id: recipient }, 50, new Date());
+        const { messages: remaining } = await repository.findManyForRecipient({ type: 'client', id: recipient }, 50, new Date());
 
         expect(remaining.map((m) => m.data)).toEqual(['fresh']);
+    });
+
+    describe('cursor', () => {
+        // Written as each driver stores it: a generated created_at has
+        // microseconds on MySQL and Postgres, while a JS Date holds milliseconds.
+        const setCreatedAt = (id: string, value: string) => app.dataSource
+            .createQueryBuilder()
+            .update(MessageEntity)
+            .set({ createdAt: () => `'${value}'` })
+            .where('id = :id', { id })
+            .execute();
+
+        const walk = async (recipient: MessageParty, limit: number): Promise<string[]> => {
+            const ids: string[] = [];
+            let after: MessagePosition | undefined;
+
+            // bounded, so a cursor that does not advance fails instead of hanging
+            for (let i = 0; i < 20; i++) {
+                const page = await repository.findManyForRecipient(recipient, limit, new Date(), after);
+
+                if (page.messages.length === 0) {
+                    expect(page.last).toBeUndefined();
+
+                    break;
+                }
+
+                ids.push(...page.messages.map((message) => message.id));
+                after = page.last;
+            }
+
+            return ids;
+        };
+
+        const seed = async (recipient: MessageParty, timestamps: string[]) => {
+            const created = await repository.createMany(timestamps.map((_, i) => persistInput(recipient.id, `${i}`)));
+
+            for (const [i, timestamp] of timestamps.entries()) {
+                await setCreatedAt(created[i].id, timestamp);
+            }
+
+            return created.map((message) => message.id);
+        };
+
+        it.each([1, 2, 3])('should return each message sharing a timestamp once (limit %i)', async (limit) => {
+            const recipient: MessageParty = { type: 'client', id: randomUUID() };
+            const ids = await seed(recipient, Array.from({ length: 5 }, () => '2026-01-02 03:04:05.123456'));
+
+            expect(await walk(recipient, limit)).toEqual([...ids].sort());
+        });
+
+        it('should keep the order of messages within one millisecond', async () => {
+            const recipient: MessageParty = { type: 'client', id: randomUUID() };
+            const ids = await seed(recipient, [
+                '2026-01-02 03:04:05.123999',
+                '2026-01-02 03:04:05.123001',
+                '2026-01-02 03:04:05.123500',
+                '2026-01-02 03:04:05.123000',
+            ]);
+
+            expect(await walk(recipient, 1)).toEqual([ids[3], ids[1], ids[2], ids[0]]);
+        });
+
+        it('should walk messages with the timestamp the database generated', async () => {
+            const recipient: MessageParty = { type: 'client', id: randomUUID() };
+            const ids: string[] = [];
+
+            for (let i = 0; i < 3; i++) {
+                const created = await repository.createMany([persistInput(recipient.id, 'a'), persistInput(recipient.id, 'b')]);
+
+                ids.push(...created.map((message) => message.id));
+            }
+
+            const walked = await walk(recipient, 1);
+
+            expect(walked).toHaveLength(6);
+            expect([...walked].sort()).toEqual([...ids].sort());
+        });
+
+        it('should stay valid after its message was acknowledged', async () => {
+            const recipient: MessageParty = { type: 'client', id: randomUUID() };
+            const ids = await seed(recipient, [
+                '2026-01-02 03:04:05.000001',
+                '2026-01-02 03:04:05.000002',
+                '2026-01-02 03:04:05.000003',
+            ]);
+
+            const first = await repository.findManyForRecipient(recipient, 2, new Date());
+
+            await repository.ackByIds(recipient, [ids[1]]);
+
+            const second = await repository.findManyForRecipient(recipient, 2, new Date(), first.last);
+
+            expect(second.messages.map((message) => message.id)).toEqual([ids[2]]);
+        });
+
+        it('should never return another recipient\'s messages', async () => {
+            const own: MessageParty = { type: 'client', id: randomUUID() };
+            const other: MessageParty = { type: 'client', id: randomUUID() };
+
+            await seed(own, ['2026-01-02 03:04:05.000001']);
+            await seed(other, ['2026-01-02 03:04:05.000002', '2026-01-02 03:04:05.000003']);
+
+            const { last } = await repository.findManyForRecipient(other, 1, new Date());
+            const page = await repository.findManyForRecipient(own, 50, new Date(), last);
+
+            expect(page.messages).toEqual([]);
+        });
     });
 
     describe('deleteExpired batching', () => {
@@ -149,7 +257,7 @@ describe('database/message-repository', () => {
 
             await repository.deleteExpired(new Date(), { batchSize: 2 });
 
-            const remaining = await repository.findManyForRecipient({ type: 'client', id: recipient }, 50, new Date());
+            const { messages: remaining } = await repository.findManyForRecipient({ type: 'client', id: recipient }, 50, new Date());
 
             expect(remaining).toHaveLength(0);
         });

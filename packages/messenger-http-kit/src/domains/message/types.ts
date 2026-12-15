@@ -37,7 +37,7 @@ export type MessageSubscribeOptions = APIRequestOptions;
 /**
  * NOT an entity API: the broker surface is a protocol, not a CRUD resource.
  * Nothing here carries the `{ data, meta }` envelope, and the pull query is
- * plain `limit` / `wait` parameters rather than rapiq.
+ * plain `limit` / `wait` / `after` parameters rather than rapiq.
  */
 export interface IMessageAPI {
     send(data: SendMessageRequest, options?: APIRequestOptions) : Promise<string[]>;

@@ -74,6 +74,31 @@ describe('adapters/http/message', () => {
         expect(after.messages).toHaveLength(0);
     });
 
+    it('should pull past un-acked messages with the cursor', async () => {
+        const { client } = app;
+
+        for (const data of ['1', '2', '3']) {
+            await client.message.send({ recipients: [{ type: 'user', id: SELF_ID }], data });
+        }
+
+        const all = await client.message.pull();
+        const first = await client.message.pull({ limit: 2 });
+        const second = await client.message.pull({ limit: 2, after: first.cursor });
+        const third = await client.message.pull({ limit: 2, after: second.cursor });
+
+        expect([...first.messages, ...second.messages]).toEqual(all.messages);
+        expect(second.messages).toHaveLength(1);
+        expect(third).toEqual({ messages: [] });
+
+        await client.message.ack({ ids: all.messages.map((m) => m.id) });
+    });
+
+    it.each(['after=nope', 'after=', 'after=a&after=b'])('should answer 400 for a malformed cursor (%s)', async (query) => {
+        const res = await fetch(`${app.baseURL}messages?${query}`, { headers: { authorization: `Bearer ${adminToken}` } });
+
+        expect(res.status).toBe(400);
+    });
+
     it('should store and return data of exactly 65535 serialized bytes', async () => {
         const { client } = app;
         // a string serializes with its two quotes: the full MySQL TEXT capacity

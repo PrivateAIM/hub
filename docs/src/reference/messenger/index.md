@@ -39,13 +39,26 @@ Authenticated as the calling identity (e.g. a node's `client_credentials` token)
 | Method | Route | Purpose |
 |--------|-------|---------|
 | `POST` | `/messages` | Send `{ recipients: MessageParty[], data?, metadata? }`. Sender = the authenticated identity; recipients are any kind (`user` / `robot` / `client`). One stored row per recipient. At most 100 recipients; `data` and `metadata` each at most 65535 bytes as serialized JSON (UTF-8), else `413 payload_too_large`. Bulk data goes to an analysis bucket, not into a message. Returns the created message ids. |
-| `GET`  | `/messages?limit=<n>&wait=<ms>` | Pull the caller's pending messages, oldest first. `wait` enables long-poll: park up to `wait` ms (capped at 30s) for a pending message before returning empty. |
+| `GET`  | `/messages?limit=<n>&wait=<ms>&after=<cursor>` | Pull the caller's pending messages, oldest first. `limit` defaults to 50 and is capped at 100. `wait` enables long-poll: park up to `wait` ms (capped at 30s) for a pending message before returning empty. `after` continues behind an earlier pull, see [Pull cursor](#pull-cursor). Returns `{ messages, cursor? }`. |
 | `POST` | `/messages/ack` `{ ids }` | Acknowledge messages by id — the broker deletes them (delete-on-ack). |
 | `GET`  | `/messages/stream` | Server-Sent Events stream of payload-free `messagePending` wakeups for the caller (and one on connect), kept alive by comment lines. The client pulls via `GET /messages` on each event. See [SSE stream format](#sse-stream-format). |
 
 `GET`/`HEAD` `/livez` and `/readyz` are anonymous liveness and readiness probes (see [Health endpoints](/guide/deployment/configuration#health-endpoints)).
 
 Messages carry a uniform TTL (24h). A pull never returns an expired message, and a background sweep reaps expired rows in bounded batches, so a backlog never becomes one long-running delete. Contract types live in `@privateaim/messenger-kit`; the Hapic client is `@privateaim/messenger-http-kit`.
+
+### Pull cursor
+
+Without `after`, a pull always starts at the oldest pending message. A client that leaves messages un-acked (for example because it cannot deliver them yet) gets the same ones again, and a long-poll never parks while they are pending. The cursor lets it read on behind them:
+
+- A non-empty response carries `cursor`, the position of its last message. Pass it as `after` to get only messages behind that position. An empty response has no `cursor`: keep the previous one.
+- With `after` and `wait`, the long-poll parks when nothing is behind the cursor, even if older messages are pending.
+- The order is `createdAt`, then `id`. The cursor holds that position, so it stays valid after its message was acknowledged or expired. Treat it as opaque; a malformed one answers `400`.
+- A cursor only ever selects within the caller's own mailbox.
+
+::: warning Pull from the start periodically
+A message committed late (a slow transaction, or another message with the same timestamp) can sort **before** a cursor that was already handed out. Pulls with that cursor never return it. Pull without `after` at regular intervals, well within the 24h TTL, to pick up such messages and to retry the ones left un-acked.
+:::
 
 ## Wakeup (`messagePending`)
 

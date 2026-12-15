@@ -32,6 +32,15 @@ coexistence until decommission.
   the trailing `Z` when casting it
 - `HTTPModule` — HTTP server + Socket.io server with Authup auth middleware
 
+## Pull cursor
+
+- The cursor holds the last message's `(created_at, id)`. Read `created_at` as text from the
+  database (`MessagePosition`), never from `Message.createdAt`: the drivers' `Date` drops the
+  microseconds MySQL and Postgres store, so a cursor built from it repeats or skips messages within
+  one millisecond (PrivateAIM/node#60).
+- Keep the predicate as `created_at >= x AND (created_at > x OR id > y)`. Rejected: the row
+  comparison `(created_at, id) > (x, y)`, because MySQL runs no index range scan over it.
+
 ## Directory layout
 
 ```

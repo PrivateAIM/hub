@@ -7,7 +7,12 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Message, MessageParty } from '@privateaim/messenger-kit';
-import type { IMessageRepository, MessagePersistInput } from '../../../../../src/core/entities/message/types.ts';
+import type {
+    IMessageRepository,
+    MessagePage,
+    MessagePersistInput,
+    MessagePosition,
+} from '../../../../../src/core/entities/message/types.ts';
 
 type StoredMessage = Message & { expiresAt: string };
 
@@ -33,12 +38,28 @@ export class FakeMessageRepository implements IMessageRepository {
         });
     }
 
-    async findManyForRecipient(recipient: MessageParty, limit: number, now: Date): Promise<Message[]> {
-        return this.messages
+    async findManyForRecipient(
+        recipient: MessageParty,
+        limit: number,
+        now: Date,
+        after?: MessagePosition,
+    ): Promise<MessagePage> {
+        const compare = (a: MessagePosition, b: MessagePosition) => a.createdAt.localeCompare(b.createdAt) ||
+            a.id.localeCompare(b.id);
+
+        const messages = this.messages
             .filter((message) => message.recipientType === recipient.type && message.recipientId === recipient.id)
             .filter((message) => new Date(message.expiresAt).getTime() >= now.getTime())
-            .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+            .filter((message) => !after || compare(message, after) > 0)
+            .sort(compare)
             .slice(0, limit);
+
+        const last = messages.at(-1);
+
+        return {
+            messages,
+            ...(last ? { last: { createdAt: last.createdAt, id: last.id } } : {}),
+        };
     }
 
     async ackByIds(recipient: MessageParty, ids: string[]): Promise<void> {

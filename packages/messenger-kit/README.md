@@ -60,8 +60,8 @@ per recipient, and the recipient pulls and acknowledges it.
 | `MessageParty` | `{ type: 'user' \| 'robot' \| 'client', id }` | Sender or recipient; `id` is the Authup subject id |
 | `MessagePartyKind` | `USER`, `ROBOT`, `CLIENT` | The `type` values |
 | `SendMessageRequest` | `{ recipients, data?, metadata? }` | `POST /messages` body; the sender is the authenticated identity |
-| `MessagePullQuery` | `{ limit?, wait? }` | `GET /messages` query; `wait` is a long-poll budget in milliseconds |
-| `MessagePullResponse` | `{ messages: Message[] }` | Pending (un-acked) messages, oldest first |
+| `MessagePullQuery` | `{ limit?, wait?, after? }` | `GET /messages` query; `wait` is a long-poll budget in milliseconds, `after` the `cursor` of an earlier pull |
+| `MessagePullResponse` | `{ messages: Message[], cursor? }` | Pending (un-acked) messages, oldest first; `cursor` is the position of the last one, absent when empty |
 | `MessageAckRequest` | `{ ids }` | `POST /messages/ack` body; acknowledged messages are deleted |
 | `Message` | `id`, `senderType`, `senderId`, `recipientType`, `recipientId`, `data`, `metadata`, `createdAt` | A stored message; identities are flat columns, `createdAt` is an ISO-8601 string |
 | `MessageData` | `Record<string, any> \| string \| null` | Opaque payload |
@@ -139,6 +139,8 @@ error naming the failing path (for example `to.type`).
 
 - **Delivery is at least once.** A message stays in the mailbox until it is acknowledged, so a pull can return it
   again after a crash; deduplicate on `Message.id`.
+- **A pull cursor is no substitute for pulling from the start.** A message committed late can sort before a cursor
+  already handed out; pull without `after` periodically.
 - **The Socket.IO relay and presence events are legacy.** The durable mailbox replaces them, and they are retired
   together with the legacy relay. New consumers use the REST API and its wakeups.
 - **The `send` and `messagePending` keys of the event maps are enum members.** With Socket.IO's typed `on()` /

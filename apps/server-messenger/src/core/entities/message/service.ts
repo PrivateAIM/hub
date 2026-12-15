@@ -18,6 +18,7 @@ import { MessagePartyKind } from '@privateaim/messenger-kit';
 import type { ActorContext } from '@privateaim/server-kit';
 import { MemoryMessageWakeup } from '../../services/wakeup/index.ts';
 import type { IMessageWakeup } from '../../services/wakeup/index.ts';
+import { decodeMessageCursor, encodeMessageCursor } from './cursor.ts';
 import type {
     IMessageRepository,
     IMessageService,
@@ -106,6 +107,7 @@ export class MessageService implements IMessageService {
 
         const limit = this.resolveLimit(query.limit);
         const waitMs = this.resolveWait(query.wait);
+        const after = typeof query.after === 'undefined' ? undefined : decodeMessageCursor(query.after);
 
         // Register the wakeup listener *before* the first query so a notify that commits
         // during the query window is not lost (subscribe registers synchronously). The
@@ -114,10 +116,10 @@ export class MessageService implements IMessageService {
         const unsubscribe = this.wakeup.subscribe(recipient, () => signal());
 
         try {
-            let messages = await this.repository.findManyForRecipient(recipient, limit, new Date());
+            let page = await this.repository.findManyForRecipient(recipient, limit, new Date(), after);
 
-            if (messages.length === 0 && waitMs > 0 && !abortSignal?.aborted) {
-                // long-poll: park until a message is pending for this recipient, the
+            if (page.messages.length === 0 && waitMs > 0 && !abortSignal?.aborted) {
+                // long-poll: park until a message is sent to this recipient, the
                 // budget elapses or the caller leaves, then re-query once.
                 let timer: ReturnType<typeof setTimeout> | undefined;
                 const timeout = new Promise<void>((resolve) => {
@@ -144,11 +146,14 @@ export class MessageService implements IMessageService {
                 }
 
                 if (!abortSignal?.aborted) {
-                    messages = await this.repository.findManyForRecipient(recipient, limit, new Date());
+                    page = await this.repository.findManyForRecipient(recipient, limit, new Date(), after);
                 }
             }
 
-            return { messages };
+            return {
+                messages: page.messages,
+                ...(page.last ? { cursor: encodeMessageCursor(page.last) } : {}),
+            };
         } finally {
             unsubscribe();
         }

@@ -179,6 +179,12 @@ export class MessageController {
             }
         }
 
+        // Passed on as is: the service rejects a malformed one. Dropping it
+        // here would silently restart the caller at the oldest message.
+        if (typeof query.after !== 'undefined') {
+            result.after = query.after;
+        }
+
         return result;
     }
 }

@@ -79,7 +79,13 @@ export type SendMessageRequest = {
  * acks their ids, which deletes them.
  */
 export type MessagePullResponse = {
-    messages: Message[]
+    messages: Message[],
+    /**
+     * Opaque position of the last returned message, to pass as `after`. Absent
+     * when `messages` is empty: keep the previous cursor then. It stays valid
+     * after its message was acknowledged or expired.
+     */
+    cursor?: string
 };
 
 /** Query params for the pull. */
@@ -87,7 +93,16 @@ export type MessagePullQuery = {
     /** maximum number of messages to return */
     limit?: number,
     /** long-poll budget in milliseconds — park up to this long for a pending message before returning empty */
-    wait?: number
+    wait?: number,
+    /**
+     * Cursor of an earlier pull: only messages after that position are
+     * returned, and `wait` parks when there are none, even if older messages
+     * are pending. A malformed cursor is a 400.
+     *
+     * A message committed late can sort before a cursor already handed out, and
+     * no pull with that cursor returns it. Pull without `after` periodically.
+     */
+    after?: string
 };
 
 /** Ack request — deletes the named messages for the caller (delete-on-ack). */
