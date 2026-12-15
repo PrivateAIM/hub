@@ -229,105 +229,73 @@ describe('core/entities/message/service', () => {
         expect(repository.messages).toHaveLength(1);
     });
 
-    describe('pull cursor', () => {
-        const sendTo = async (service: MessageService, recipientId: string, ...data: string[]) => {
-            for (const item of data) {
-                await service.send({ recipients: [{ type: 'client', id: recipientId }], data: item }, actorFor(randomUUID(), 'user'));
-            }
-        };
-
-        const setup = () => {
+    describe('pull after', () => {
+        const setup = async (...data: string[]) => {
+            const service = new MessageService({ repository: new FakeMessageRepository() });
             const recipientId = randomUUID();
+            const send = (item: string, id: string = recipientId) => service.send(
+                { recipients: [{ type: 'client', id }], data: item },
+                actorFor(randomUUID(), 'user'),
+            );
+
+            for (const item of data) {
+                await send(item);
+            }
 
             return {
-                service: new MessageService({ repository: new FakeMessageRepository() }),
-                recipientId,
+                service,
+                send,
                 recipient: actorFor(recipientId),
             };
         };
 
-        const encode = (input: string) => Buffer.from(input, 'utf8').toString('base64url');
-
-        it('should page past un-acked messages', async () => {
-            const {
-                service, 
-                recipient, 
-                recipientId, 
-            } = setup();
-
-            await sendTo(service, recipientId, 'a', 'b', 'c');
+        it('should page past un-acked messages and start over without after', async () => {
+            const { service, recipient } = await setup('a', 'b', 'c');
 
             const first = await service.pull({ limit: 2 }, recipient);
-            const second = await service.pull({ limit: 2, after: first.cursor }, recipient);
-            const third = await service.pull({ limit: 2, after: second.cursor }, recipient);
+            const second = await service.pull({ limit: 2, after: first.messages[1].id }, recipient);
+            const again = await service.pull({ limit: 2 }, recipient);
 
             expect(first.messages.map((m) => m.data)).toEqual(['a', 'b']);
             expect(second.messages.map((m) => m.data)).toEqual(['c']);
-            expect(third).toEqual({ messages: [] });
+            expect(again).toEqual(first);
         });
 
-        it('should return the oldest messages again without a cursor', async () => {
-            const {
-                service, 
-                recipient, 
-                recipientId, 
-            } = setup();
+        it('should accept an upper-case id', async () => {
+            const { service, recipient } = await setup('a', 'b');
+            const { messages } = await service.pull({}, recipient);
 
-            await sendTo(service, recipientId, 'a', 'b');
-            await service.pull({}, recipient);
+            const result = await service.pull({ after: messages[0].id.toUpperCase() }, recipient);
 
-            const again = await service.pull({}, recipient);
-
-            expect(again.messages.map((m) => m.data)).toEqual(['a', 'b']);
+            expect(result.messages.map((m) => m.data)).toEqual(['b']);
         });
 
-        it('should keep the cursor valid after its message was acknowledged', async () => {
-            const {
-                service, 
-                recipient, 
-                recipientId, 
-            } = setup();
-
-            await sendTo(service, recipientId, 'a', 'b');
-
-            const first = await service.pull({ limit: 1 }, recipient);
-
-            await service.ack({ ids: [first.messages[0].id] }, recipient);
-
-            const second = await service.pull({ after: first.cursor }, recipient);
-
-            expect(second.messages.map((m) => m.data)).toEqual(['b']);
-        });
-
-        it('should not read another mailbox with a foreign cursor', async () => {
-            const {
-                service, 
-                recipient, 
-                recipientId, 
-            } = setup();
+        it('should not read another mailbox with a foreign id', async () => {
             const otherId = randomUUID();
+            const {
+                service,
+                send,
+                recipient,
+            } = await setup('own');
 
-            await sendTo(service, recipientId, 'own');
-            await sendTo(service, otherId, 'x', 'y');
+            await send('x', otherId);
+            await send('y', otherId);
 
             const foreign = await service.pull({ limit: 1 }, actorFor(otherId));
 
-            await expect(service.pull({ after: foreign.cursor }, recipient)).resolves.toEqual({ messages: [] });
+            await expect(service.pull({ after: foreign.messages[0].id }, recipient)).resolves.toEqual({ messages: [] });
         });
 
-        it('should park behind the cursor and deliver only the new message', async () => {
+        it('should park behind the id and deliver only the new message', async () => {
             const {
-                service, 
-                recipient, 
-                recipientId, 
-            } = setup();
-
-            await sendTo(service, recipientId, 'stuck');
-
-            const { cursor } = await service.pull({}, recipient);
+                service,
+                send,
+                recipient,
+            } = await setup('stuck');
+            const { messages } = await service.pull({}, recipient);
 
             let settled = false;
-            const parked = service.pull({ after: cursor, wait: 5000 }, recipient).finally(() => {
+            const parked = service.pull({ after: messages[0].id, wait: 5000 }, recipient).finally(() => {
                 settled = true;
             });
 
@@ -337,29 +305,19 @@ describe('core/entities/message/service', () => {
 
             expect(settled).toBe(false);
 
-            await sendTo(service, recipientId, 'new');
+            await send('new');
 
-            const result = await parked;
-
-            expect(result.messages.map((m) => m.data)).toEqual(['new']);
-            expect(result.cursor).toBeDefined();
-            expect(result.cursor).not.toBe(cursor);
+            expect((await parked).messages.map((m) => m.data)).toEqual(['new']);
         });
 
         it.each([
             ['an empty string', ''],
-            ['no base64url', '%%%'],
-            ['a missing id', encode('2026-01-02T03:04:05.123456Z')],
-            ['an id that is no uuid', encode('2026-01-02T03:04:05.123456Z|1')],
-            ['a timestamp that is none', encode(`now()|${randomUUID()}`)],
-            ['a date that does not exist', encode(`2026-02-30T03:04:05Z|${randomUUID()}`)],
-            ['a year the databases reject', encode(`0000-01-02T03:04:05Z|${randomUUID()}`)],
-            ['an hour out of range', encode(`2026-01-02T24:00:00Z|${randomUUID()}`)],
-            ['trailing garbage', `${encode(`2026-01-02T03:04:05Z|${randomUUID()}`)}!`],
+            ['no uuid', 'nope'],
+            ['trailing garbage', `${randomUUID()}!`],
             // a repeated query parameter arrives as an array
             ['a list', ['a', 'b'] as unknown as string],
-        ])('should reject a cursor with %s', async (_name, after) => {
-            const { service, recipient } = setup();
+        ])('should reject %s', async (_name, after) => {
+            const { service, recipient } = await setup();
 
             await expect(service.pull({ after }, recipient)).rejects.toThrow(BadRequestError);
         });

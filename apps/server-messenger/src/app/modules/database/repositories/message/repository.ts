@@ -12,12 +12,8 @@ import { MessageEntity } from '../../../../../adapters/database/entities/message
 import { MESSAGE_SWEEP_BATCH_SIZE } from '../../../../../core/entities/message/constants.ts';
 import type {
     IMessageRepository,
-    MessagePage,
     MessagePersistInput,
-    MessagePosition,
 } from '../../../../../core/entities/message/types.ts';
-
-const POSITION_ALIAS = 'position_created_at';
 
 export class MessageRepositoryAdapter implements IMessageRepository {
     protected repository: Repository<MessageEntity>;
@@ -32,12 +28,7 @@ export class MessageRepositoryAdapter implements IMessageRepository {
         return this.repository.save(entities);
     }
 
-    async findManyForRecipient(
-        recipient: MessageParty,
-        limit: number,
-        now: Date,
-        after?: MessagePosition,
-    ): Promise<MessagePage> {
+    async findManyForRecipient(recipient: MessageParty, limit: number, now: Date, after?: string): Promise<Message[]> {
         // select only the public Message fields — `expiresAt` is internal (TTL)
         const query = this.repository.createQueryBuilder('message')
             .select([
@@ -50,59 +41,18 @@ export class MessageRepositoryAdapter implements IMessageRepository {
                 'message.metadata',
                 'message.createdAt',
             ])
-            .addSelect(this.buildPositionExpression('message.createdAt'), POSITION_ALIAS)
             .where('message.recipientType = :recipientType', { recipientType: recipient.type })
             .andWhere('message.recipientId = :recipientId', { recipientId: recipient.id })
             // `now` stays a bound Date, as in deleteExpired().
             .andWhere('message.expiresAt >= :now', { now })
-            .orderBy('message.createdAt', 'ASC')
-            .addOrderBy('message.id', 'ASC')
+            .orderBy('message.id', 'ASC')
             .limit(limit);
 
         if (after) {
-            // Not a row comparison: MySQL runs no index range scan over one.
-            query
-                .andWhere('message.createdAt >= :afterCreatedAt')
-                .andWhere('(message.createdAt > :afterCreatedAt OR message.id > :afterId)')
-                .setParameters({
-                    // the column's own zone-less form; it holds UTC (#1900)
-                    afterCreatedAt: after.createdAt.replace('T', ' ').replace('Z', ''),
-                    afterId: after.id,
-                });
+            query.andWhere('message.id > :after', { after });
         }
 
-        const { entities, raw } = await query.getRawAndEntities<Record<string, string>>();
-        const last = entities.at(-1);
-        const lastRaw = raw.at(-1);
-
-        if (!last || !lastRaw) {
-            return { messages: [] };
-        }
-
-        return {
-            messages: entities,
-            last: {
-                createdAt: `${lastRaw[POSITION_ALIAS].replace(' ', 'T')}Z`,
-                id: last.id,
-            },
-        };
-    }
-
-    /**
-     * The stored timestamp as text. The drivers hand out a `Date`, which drops
-     * the microseconds MySQL and Postgres store, so a cursor built from it
-     * would repeat or skip messages within one millisecond.
-     */
-    protected buildPositionExpression(column: string): string {
-        switch (this.repository.manager.connection.options.type) {
-            case 'postgres':
-                // a plain cast would depend on the server's DateStyle
-                return `to_char(${column}, 'YYYY-MM-DD HH24:MI:SS.US')`;
-            case 'mysql':
-                return `CAST(${column} AS CHAR)`;
-            default:
-                return `CAST(${column} AS TEXT)`;
-        }
+        return query.getMany();
     }
 
     async ackByIds(recipient: MessageParty, ids: string[]): Promise<void> {

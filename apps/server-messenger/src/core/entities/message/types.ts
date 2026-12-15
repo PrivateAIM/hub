@@ -23,23 +23,6 @@ export type MessagePersistInput = Omit<Message, 'id' | 'createdAt'> & {
     expiresAt: string;
 };
 
-/**
- * The place of a message in the mailbox order (`createdAt`, then `id`).
- * `createdAt` is ISO-8601 in UTC with exactly the fraction digits the database
- * stores. `Message.createdAt` cannot stand in: it went through a `Date`, which
- * drops the microseconds.
- */
-export type MessagePosition = {
-    createdAt: string,
-    id: string,
-};
-
-export type MessagePage = {
-    messages: Message[],
-    /** position of the last message; absent when the page is empty */
-    last?: MessagePosition,
-};
-
 export interface IMessageRepository {
     /** Persist one row per recipient and return the stored messages. */
     createMany(input: MessagePersistInput[]): Promise<Message[]>;
@@ -47,16 +30,11 @@ export interface IMessageRepository {
     /**
      * Pending messages addressed to `recipient` (type + id) that have not
      * expired at `now`, oldest first, up to `limit`. Expiry is checked here as
-     * well as by the sweep, which only runs periodically. `after` skips every
-     * message up to and including that position; it never replaces the
-     * recipient filter.
+     * well as by the sweep, which only runs periodically. The order is the id's
+     * (UUIDv7). `after` skips every id up to and including it, whether or not
+     * that message still exists; it never replaces the recipient filter.
      */
-    findManyForRecipient(
-        recipient: MessageParty,
-        limit: number,
-        now: Date,
-        after?: MessagePosition,
-    ): Promise<MessagePage>;
+    findManyForRecipient(recipient: MessageParty, limit: number, now: Date, after?: string): Promise<Message[]>;
 
     /** Delete the named messages for `recipient` (type + id) — delete-on-ack. */
     ackByIds(recipient: MessageParty, ids: string[]): Promise<void>;

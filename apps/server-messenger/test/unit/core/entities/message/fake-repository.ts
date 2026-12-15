@@ -5,14 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { randomUUID } from 'node:crypto';
+import { createUUIDv7 } from '@authup/kit';
 import type { Message, MessageParty } from '@privateaim/messenger-kit';
-import type {
-    IMessageRepository,
-    MessagePage,
-    MessagePersistInput,
-    MessagePosition,
-} from '../../../../../src/core/entities/message/types.ts';
+import type { IMessageRepository, MessagePersistInput } from '../../../../../src/core/entities/message/types.ts';
 
 type StoredMessage = Message & { expiresAt: string };
 
@@ -27,7 +22,7 @@ export class FakeMessageRepository implements IMessageRepository {
 
             const message: StoredMessage = {
                 ...item,
-                id: randomUUID(),
+                id: createUUIDv7(),
                 // monotonic ISO timestamp so ordering is deterministic in tests
                 createdAt: new Date(Date.now() + this.counter).toISOString(),
             };
@@ -38,28 +33,13 @@ export class FakeMessageRepository implements IMessageRepository {
         });
     }
 
-    async findManyForRecipient(
-        recipient: MessageParty,
-        limit: number,
-        now: Date,
-        after?: MessagePosition,
-    ): Promise<MessagePage> {
-        const compare = (a: MessagePosition, b: MessagePosition) => a.createdAt.localeCompare(b.createdAt) ||
-            a.id.localeCompare(b.id);
-
-        const messages = this.messages
+    async findManyForRecipient(recipient: MessageParty, limit: number, now: Date, after?: string): Promise<Message[]> {
+        return this.messages
             .filter((message) => message.recipientType === recipient.type && message.recipientId === recipient.id)
             .filter((message) => new Date(message.expiresAt).getTime() >= now.getTime())
-            .filter((message) => !after || compare(message, after) > 0)
-            .sort(compare)
+            .filter((message) => !after || message.id > after)
+            .sort((a, b) => a.id.localeCompare(b.id))
             .slice(0, limit);
-
-        const last = messages.at(-1);
-
-        return {
-            messages,
-            ...(last ? { last: { createdAt: last.createdAt, id: last.id } } : {}),
-        };
     }
 
     async ackByIds(recipient: MessageParty, ids: string[]): Promise<void> {

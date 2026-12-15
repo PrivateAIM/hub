@@ -27,18 +27,17 @@ const ids = await client.message.send({ /* … */ });
 
 // Pull pending (un-acked) messages, oldest first. `wait` is a long-poll budget
 // in milliseconds; the hub caps it at 30 000.
-const { messages, cursor } = await client.message.pull({ limit: 50, wait: 30_000 });
+const { messages } = await client.message.pull({ limit: 50, wait: 30_000 });
 
 // Read on behind messages left un-acked; without `after` a pull starts at the oldest again.
-const next = await client.message.pull({ limit: 50, wait: 30_000, after: cursor });
+const next = await client.message.pull({ limit: 50, wait: 30_000, after: messages.at(-1)?.id });
 
 // Acknowledge by id — the hub deletes them for the caller (delete-on-ack).
 await client.message.ack({ ids: messages.map((message) => message.id) });
 ```
 
-`cursor` is absent when `messages` is empty: keep the previous one. A message committed late can
-sort before a cursor, so pull without `after` periodically
-([Pull cursor](/reference/messenger/#pull-cursor)).
+A message can be stored late with an id smaller than one already pulled, so pull without `after`
+periodically ([Reading on with `after`](/reference/messenger/#reading-on-with-after)).
 
 ### Cancellation & Per-Call Timeouts
 

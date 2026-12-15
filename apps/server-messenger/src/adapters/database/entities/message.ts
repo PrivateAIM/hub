@@ -17,11 +17,11 @@ import {
 
 /**
  * The durable mailbox. Append-only: one row per recipient, delivered delete-on-ack.
- * Pulls are ordered by `createdAt` (relative ordering is timezone-independent) and
- * scoped to `recipientId`; `data` is opaque to the hub (base64 E2E ciphertext for
+ * Pulls are ordered by `id` (a UUIDv7, so by creation time) and scoped to
+ * `recipientId`; `data` is opaque to the hub (base64 E2E ciphertext for
  * analysis messaging). `expiresAt` is an absolute datetime used by the TTL sweep.
  */
-@Index(['recipientId', 'createdAt', 'id'])
+@Index(['recipientId', 'id'])
 @Index(['expiresAt'])
 @Entity({ name: 'messages' })
 export class MessageEntity implements Message {

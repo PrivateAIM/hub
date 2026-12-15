@@ -39,7 +39,7 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
     /**
      * Pull the calling identity's pending (un-acked) messages, oldest first.
      * Process them and `ack` their ids to delete them (delete-on-ack). Pass the
-     * returned `cursor` as `after` to read on past messages left un-acked, and
+     * last message's id as `after` to read on past messages left un-acked, and
      * pull without it periodically (see `MessagePullQuery.after`).
      */
     async pull(query?: MessagePullQuery, options?: APIRequestOptions): Promise<MessagePullResponse> {
@@ -70,10 +70,7 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
             },
         });
 
-        return {
-            messages: Array.isArray(data.messages) ? data.messages : [],
-            ...(typeof data.cursor === 'string' ? { cursor: data.cursor } : {}),
-        };
+        return { messages: Array.isArray(data.messages) ? data.messages : [] };
     }
 
     /**

@@ -45,19 +45,12 @@ describe('FakeClient', () => {
         expect(client.requests[0].url).toContain('wait=10');
     });
 
-    it('should send the pull cursor and return the next one', async () => {
-        const client = createFakeClient({ handlers: { 'GET /messages': () => ({ messages: [{ id: 'm2' }], cursor: 'c2' }) } });
+    it('should send the message id to read on from', async () => {
+        const client = createFakeClient({ handlers: { 'GET /messages': () => ({ messages: [{ id: 'm2' }] }) } });
 
-        const response = await client.message.pull({ after: 'c1' });
+        await client.message.pull({ after: 'm1' });
 
-        expect(response).toEqual({ messages: [{ id: 'm2' }], cursor: 'c2' });
-        expect(client.requests[0].url).toBe('http://fake.test/messages?after=c1');
-    });
-
-    it('should omit the cursor when the hub sends none', async () => {
-        const client = createFakeClient({ handlers: { 'GET /messages': () => ({ messages: [] }) } });
-
-        expect(await client.message.pull({ after: 'c1' })).not.toHaveProperty('cursor');
+        expect(client.requests[0].url).toBe('http://fake.test/messages?after=m1');
     });
 
     it('should extend the client deadline by a long-poll wait', async () => {

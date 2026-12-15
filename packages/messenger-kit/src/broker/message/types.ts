@@ -79,13 +79,7 @@ export type SendMessageRequest = {
  * acks their ids, which deletes them.
  */
 export type MessagePullResponse = {
-    messages: Message[],
-    /**
-     * Opaque position of the last returned message, to pass as `after`. Absent
-     * when `messages` is empty: keep the previous cursor then. It stays valid
-     * after its message was acknowledged or expired.
-     */
-    cursor?: string
+    messages: Message[]
 };
 
 /** Query params for the pull. */
@@ -95,12 +89,13 @@ export type MessagePullQuery = {
     /** long-poll budget in milliseconds — park up to this long for a pending message before returning empty */
     wait?: number,
     /**
-     * Cursor of an earlier pull: only messages after that position are
+     * Id of the last message of an earlier pull: only messages behind it are
      * returned, and `wait` parks when there are none, even if older messages
-     * are pending. A malformed cursor is a 400.
+     * are pending. It stays valid after its message was acknowledged or
+     * expired. Anything but a uuid is a 400.
      *
-     * A message committed late can sort before a cursor already handed out, and
-     * no pull with that cursor returns it. Pull without `after` periodically.
+     * A message can be stored late with a smaller id, and no pull with `after`
+     * returns it. Pull without `after` periodically.
      */
     after?: string
 };

@@ -32,14 +32,13 @@ coexistence until decommission.
   the trailing `Z` when casting it
 - `HTTPModule` — HTTP server + Socket.io server with Authup auth middleware
 
-## Pull cursor
+## Pull order
 
-- The cursor holds the last message's `(created_at, id)`. Read `created_at` as text from the
-  database (`MessagePosition`), never from `Message.createdAt`: the drivers' `Date` drops the
-  microseconds MySQL and Postgres store, so a cursor built from it repeats or skips messages within
-  one millisecond (PrivateAIM/node#60).
-- Keep the predicate as `created_at >= x AND (created_at > x OR id > y)`. Rejected: the row
-  comparison `(created_at, id) > (x, y)`, because MySQL runs no index range scan over it.
+- A pull orders and pages by message `id` (`after`), never by `created_at`: the drivers' `Date` drops
+  the microseconds MySQL and Postgres store, so a timestamp cursor repeats or skips messages within
+  one millisecond. This relies on every id being a UUIDv7 ([database](database.md#primary-keys)).
+- `after` may miss a message stored late with a smaller id (slow transaction, clock skew between
+  replicas), so the contract requires periodic pulls without it.
 
 ## Directory layout
 
