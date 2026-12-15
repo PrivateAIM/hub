@@ -33,6 +33,29 @@ const { data: event } = await client.event.create({
 const { data: entity } = await client.event.getOne(eventId);
 ```
 
+### Event Statistics
+
+`event.getStats` reads [`GET /events/@stats`](/reference/telemetry/#event-statistics): event counts per
+hour, day or month. The query needs a lower bound on `createdAt`, a time bucket as the first group,
+and the `count` aggregate.
+
+```typescript
+import { and, eq, gte } from '@rapiq/core';
+
+const { data, meta } = await client.event.getStats({
+    filters: and(gte('createdAt', '2026-12-09T00:00:00.000Z'), eq('references.refId', nodeId)),
+    groups: [{ name: 'bucket', params: ['createdAt', 'day'] }, 'scope'],
+    aggregates: ['count'],
+});
+
+// data: [{ createdAt: '2026-12-11T00:00:00.000Z', scope: 'entity', count: 1 }]
+// meta: { from, to, bucket: 'day', total, retentionDays, schema }
+```
+
+The types are `EventStatsQuery`, `EventStatsRow`, `EventStatsMeta` and `EventStatsResponse`.
+
+### Timeouts
+
 `timeout` (milliseconds) bounds each request; none is set by default. A timed-out request
 rejects with a hapic client error whose `code` is `ETIMEDOUT`.
 
@@ -115,7 +138,7 @@ function doWork(client: ITelemetryClient) { /* … */ }
 
 | Sub-API | Contract |
 |---|---|
-| `event` | `IEventAPI` (append-only audit records: no `update`) |
+| `event` | `IEventAPI` (append-only audit records: no `update`; `getStats` for grouped counts) |
 | `log` | `ILogAPI` (append-and-query only: no `getOne`/`update`, and a query-keyed `deleteMany`) |
 
 ## Testing

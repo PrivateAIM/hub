@@ -49,6 +49,7 @@ See [Shared Configuration](/reference/#shared-configuration) and [Database Confi
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/events` | List events |
+| `GET` | `/events/@stats` | Count events per time bucket, see [Event statistics](#event-statistics) |
 | `GET` | `/events/:id` | Get event |
 | `POST` | `/events` | Create event |
 | `DELETE` | `/events/:id` | Delete event |
@@ -61,7 +62,7 @@ See [Shared Configuration](/reference/#shared-configuration) and [Database Confi
 ## Response Shapes
 
 Event and log endpoints answer with a `{ data, meta }` envelope — the record (or the record array)
-under `data`. `GET /events` and `GET /events/:id` advertise the endpoint's queryable vocabulary at
+under `data`. `GET /events`, `GET /events/@stats` and `GET /events/:id` advertise the endpoint's queryable vocabulary at
 `meta.schema`; `POST /events`, `DELETE /events/:id` and `POST /logs` carry `meta: {}`.
 
 The event vocabulary is deliberately narrow: filterable on `scope`, `name`, `refType`, `refId`,
@@ -100,6 +101,64 @@ range in the expression dialect (`not(gt(createdAt,...))`); the bracket form `!>
 ```
 GET /events?filter=and(gte(createdAt,'2026-12-01T00:00:00.000Z'),lt(createdAt,'2026-12-02T00:00:00.000Z'))
 ```
+
+### Event statistics
+
+`GET /events/@stats` answers grouped counts instead of rows. It takes three parameters and ignores
+every other one:
+
+| Parameter | Value |
+|-----------|-------|
+| `filter` | The same filter as `GET /events`, `references.` keys included. It must carry a lower bound on `createdAt` (`gte` or `gt`) that is not nested in an `or` or a `not`. Without an upper bound the window ends now. |
+| `group` | First `bucket(createdAt,hour)`, `bucket(createdAt,day)` or `bucket(createdAt,month)`, then any of `scope`, `name` and `refType`. Buckets are UTC. |
+| `aggregate` | `count` |
+
+```
+GET /events/@stats?filter=and(gte(createdAt,'2026-12-09T00:00:00.000Z'),eq(references.refType,'node'),eq(references.refId,'<node id>'))&group=bucket(createdAt,day),scope,name&aggregate=count
+```
+
+```json
+{
+    "data": [
+        { "createdAt": "2026-12-11T00:00:00.000Z", "scope": "entity", "name": "updated", "count": 1 }
+    ],
+    "meta": {
+        "from": "2026-12-09T00:00:00.000Z",
+        "to": "2026-12-15T10:30:00.000Z",
+        "bucket": "day",
+        "total": 1,
+        "retentionDays": 7,
+        "schema": {}
+    }
+}
+```
+
+- `createdAt` of a row is the start of its bucket. Only buckets that hold events are listed, so a
+  chart fills the gaps between `meta.from` and `meta.to` with zeros.
+- `meta.from` is the lower bound moved back to the start of its bucket. The filter itself is not
+  moved: a lower bound inside a bucket leaves that bucket partly counted.
+- `meta.total` counts every event the filter admits **without** its `createdAt` window.
+- `meta.retentionDays` is `EVENT_RETENTION_DAYS` (`0` for forever).
+- `meta.schema` (shortened above) describes the filters, groups and aggregates.
+
+These requests answer 400, the message names the rule:
+
+| Request | Message |
+|---------|---------|
+| The first group is not a time bucket | `The first group must be bucket(createdAt, hour\|day\|month).` |
+| No lower bound on `createdAt` | `The filter must carry a lower bound on createdAt.` |
+| No `aggregate=count` | `The query must aggregate count.` |
+| More than 744 buckets (31 days of hours) | `The window spans more than 744 buckets.` |
+| A window past the retention | `The window reaches back past the event retention of 7 days.` |
+
+With a retention of 7 days, hour buckets may start up to 7 x 24 hours back, day buckets on the day
+7 days back. The retention sweep may already have removed part of that first day. A month bucket
+starts on the first of its month, so that day has to be inside the retention as well.
+
+The read needs the same permission as the list (`event_read` or `event_delete`) and counts only the
+events its caller can list. The one exception is a grant whose policy has to be checked event by
+event: the list applies it, the statistic then counts nothing. An answer is kept for up to a minute
+per caller and replica.
 
 Two surfaces stay outside the `{ data, meta }` contract:
 

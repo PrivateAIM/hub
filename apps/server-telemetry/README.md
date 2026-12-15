@@ -51,7 +51,7 @@ docker run \
 
 ### What it serves
 
-- **Events**: `GET`, `POST` and `DELETE` on `/events`, the audit trail of entity changes, filterable on `scope`, `name`, `refType`, `refId` and `realmId`.
+- **Events**: `GET`, `POST` and `DELETE` on `/events`, the audit trail of entity changes, filterable on `scope`, `name`, `refType`, `refId` and `realmId`. `GET /events/@stats` counts them per hour, day or month.
 - **Logs**: `GET`, `POST` and `DELETE` on `/logs`, queried against VictoriaLogs by label ([endpoints](https://hub.docs.privateaim.net/reference/telemetry/#key-endpoints)).
 - **Bus ingestion**: log lines and entity events published by core, storage, messenger and the worker over RabbitMQ.
 - **Health**: anonymous `/livez` and `/readyz` probes; OpenAPI documentation at `/docs`.

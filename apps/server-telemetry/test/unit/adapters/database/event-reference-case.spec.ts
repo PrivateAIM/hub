@@ -59,16 +59,31 @@ describe('event reference case sensitivity', () => {
         await dataSource.destroy();
     });
 
-    const sqlOf = async (filter: string) => {
+    const reads = {
+        findMany: (filter: string) => repository.findMany(decodeQuery({ filter }, { schema: eventSchema })),
+        count: (filter: string) => repository.count(decodeQuery({ filter }, { schema: eventSchema })),
+        aggregate: (filter: string) => repository.aggregate(decodeQuery(
+            {
+                filter,
+                group: 'bucket(createdAt,day)',
+                aggregate: 'count',
+            },
+            { schema: eventSchema, parameters: ['filters', 'groups', 'aggregates'] },
+        )),
+    };
+
+    const READS = ['findMany', 'count', 'aggregate'] as const;
+
+    const sqlOf = async (filter: string, read: typeof READS[number]) => {
         statements.length = 0;
 
-        await repository.findMany(decodeQuery({ filter }, { schema: eventSchema }));
+        await reads[read](filter);
 
         return statements.find((sql) => sql.startsWith('SELECT') && sql.includes('WHERE')) ?? '';
     };
 
-    it('should compare a reference type and id without lower()', async () => {
-        const sql = await sqlOf("and(eq(references.refType,'node'),eq(references.refId,'abc'))");
+    it.each(READS)('should compare a reference type and id without lower() in %s', async (read) => {
+        const sql = await sqlOf("and(eq(references.refType,'node'),eq(references.refId,'abc'))", read);
 
         expect(sql).toContain('EXISTS');
         expect(sql).toMatch(/"ref_type" = \?/);
@@ -76,8 +91,8 @@ describe('event reference case sensitivity', () => {
         expect(sql).not.toMatch(/lower\([^)]*ref_(type|id)/i);
     });
 
-    it('should keep the folding default for the event\'s own refId', async () => {
-        const sql = await sqlOf("eq(refId,'abc')");
+    it.each(READS)('should keep the folding default for the event\'s own refId in %s', async (read) => {
+        const sql = await sqlOf("eq(refId,'abc')", read);
 
         expect(sql).toMatch(/lower\("ev"\."ref_id"\)/);
     });

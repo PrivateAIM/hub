@@ -364,6 +364,7 @@ Base URL: `http://localhost:<PORT>`
 | Method | Endpoint | Description | Shape |
 |--------|----------|-------------|-------|
 | `GET` | `/events` | List events | collection + `schema` |
+| `GET` | `/events/@stats` | [Event counts](/reference/telemetry/#event-statistics) per time bucket | `{ data: rows, meta }` + `schema` |
 | `GET` | `/events/:id` | Get event by ID | record + `schema` |
 | `POST` | `/events` | Create event | record, `meta: {}` |
 | `DELETE` | `/events/:id` | Delete event | record, `meta: {}` |

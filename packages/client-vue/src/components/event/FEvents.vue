@@ -10,7 +10,7 @@ import type {
     Event,
 } from '@privateaim/telemetry-kit';
 import type { QueryBuildInput } from '@rapiq/core';
-import type { PropType } from 'vue';
+import type { PropType, Ref } from 'vue';
 import {
     defineComponent,
     ref,
@@ -33,7 +33,7 @@ export default defineComponent({
     setup(props, { emit }) {
         const httpClient = injectTelemetryHTTPClient();
 
-        const meta = ref<ListMeta<Event>>({
+        const meta: Ref<ListMeta<Event>> = ref({
             pagination: {
                 limit: 50,
                 offset: 0,

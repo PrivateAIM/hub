@@ -7,6 +7,7 @@
 
 import type { Event, EventInput } from '@privateaim/telemetry-kit';
 import type { ActorContext, EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
+import type { IQuery } from '@rapiq/core';
 
 export type EventDeleteExpiredOptions = {
     /**
@@ -24,6 +25,17 @@ export interface IEventRepository extends IEntityRepository<Event> {
     create(data: Partial<EventInput>): Event;
 
     validateJoinColumns(data: Partial<EventInput>): Promise<void>;
+
+    /**
+     * The rows of a grouped query, ordered by its groups: one per group,
+     * keyed by the group and aggregate output keys.
+     */
+    aggregate(query: IQuery): Promise<Record<string, unknown>[]>;
+
+    /**
+     * How many events the query admits.
+     */
+    count(query: IQuery): Promise<number>;
 
     /**
      * Retention sweep: drop every expiring row whose expiresAt lies before the

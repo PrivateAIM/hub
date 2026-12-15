@@ -19,7 +19,7 @@ import type {
 } from '@privateaim/server-kit';
 import type { EventDeleteExpiredOptions, IEventRepository } from '../../../../../core/entities/index.ts';
 import { EVENT_RETENTION_SWEEP_BATCH_SIZE } from '../../../../../core/entities/index.ts';
-import { applyQuery } from '../query.ts';
+import { applyGroupedQuery, applyQuery } from '../query.ts';
 
 /**
  * A reference is a machine identifier (a `DomainType` value, a uuid as the
@@ -52,6 +52,22 @@ export class EventRepositoryAdapter implements IEventRepository {
                 ...pagination,
             },
         };
+    }
+
+    async aggregate(query: IQuery): Promise<Record<string, unknown>[]> {
+        const qb = this.repository.createQueryBuilder('ev');
+
+        const { normalize } = applyGroupedQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
+
+        return normalize(await qb.getRawMany());
+    }
+
+    async count(query: IQuery): Promise<number> {
+        const qb = this.repository.createQueryBuilder('ev');
+
+        applyQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
+
+        return qb.getCount();
     }
 
     async findOneById(id: string): Promise<Event | null> {

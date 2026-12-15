@@ -101,5 +101,12 @@ export const eventSchema = defineSchema<Event>({
         default: { createdAt: 'DESC' },
         indexed: true,
     },
+    // read by `GET /events/@stats` only: a decode that does not name these two parameters,
+    // the list's included, leaves them unread.
+    groups: {
+        allowed: ['scope', 'name', 'refType'],
+        functions: { bucket: { allowed: ['createdAt'] } },
+    },
+    aggregates: { functions: { count: {} } },
     pagination: { maxLimit: 50 },
 });

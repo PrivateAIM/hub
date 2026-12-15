@@ -10,14 +10,20 @@ import { EventController } from '../../../adapters/http/controllers/event/module
 import { LogController } from '../../../adapters/http/controllers/log/module.ts';
 import { RootController } from '../../../adapters/http/controllers/root/index.ts';
 import { EventService } from '../../../core/entities/event/service.ts';
+import { EventStatsService } from '../../../core/entities/event/stats/index.ts';
 import { LogService } from '../../../core/services/log/service.ts';
 import type { LogStore } from '../../../core/services/log-store/types.ts';
+import { ConfigInjectionKey } from '../config/constants.ts';
 import { DatabaseInjectionKey } from '../database/constants.ts';
 import { LogStoreInjectionKey } from '../victoria-logs/constants.ts';
 
 export function createControllers(container: IContainer): Record<string, any>[] {
     const eventRepository = container.resolve(DatabaseInjectionKey.EventRepository);
     const eventService = new EventService({ repository: eventRepository });
+    const eventStatsService = new EventStatsService({
+        repository: eventRepository,
+        retentionDays: container.resolve(ConfigInjectionKey).eventRetentionDays,
+    });
 
     const logStoreResult = container.tryResolve(LogStoreInjectionKey);
     let logStore: LogStore | undefined;
@@ -27,7 +33,7 @@ export function createControllers(container: IContainer): Record<string, any>[] 
     }
 
     const controllers: Record<string, any>[] = [
-        new EventController({ service: eventService }),
+        new EventController({ service: eventService, statsService: eventStatsService }),
         new RootController(),
     ];
 
