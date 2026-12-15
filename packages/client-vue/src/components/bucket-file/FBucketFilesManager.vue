@@ -6,17 +6,15 @@
   -->
 
 <script lang="ts">
-import { provide } from '@authup/client-web-kit';
 import { VCButton } from '@vuecs/button';
 import { VCEmptyState } from '@vuecs/elements';
-import { VCFormCheckbox } from '@vuecs/forms';
+import { VCFormCheckbox, VCFormCheckboxGroup } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import {
     computed,
     defineComponent,
     ref,
     useTemplateRef,
-    watch,
 } from 'vue';
 import type { QueryBuildInput } from '@rapiq/core';
 import type { BucketFile, StorageCapabilityTokenMintInput } from '@privateaim/storage-kit';
@@ -40,6 +38,7 @@ export default defineComponent({
         VCEmptyState,
         VCButton,
         VCFormCheckbox,
+        VCFormCheckboxGroup,
         VCIcon,
     },
     props: {
@@ -112,10 +111,7 @@ export default defineComponent({
         expose({ add });
 
         const selected = ref<string[]>([]);
-        const allSelected = ref<boolean>(false);
         const busy = ref<boolean>(false);
-
-        provide('files', selected);
 
         const vNode = useTemplateRef<typeof FBucketFiles>('bucketFiles');
         const query = computed<QueryBuildInput<BucketFile, 3>>(() => ({ filters: { bucketId: props.entityId } }));
@@ -156,20 +152,7 @@ export default defineComponent({
             }
         };
 
-        const selectAll = () => {
-            if (!vNode.value) {
-                return;
-            }
-
-            const ids = (vNode.value.data as unknown as BucketFile[])
-                .map((file) => file.id);
-
-            selected.value.push(...ids);
-        };
-
-        const unselectAll = () => {
-            selected.value.length = 0;
-        };
+        const toIds = (files: BucketFile[]) => files.map((file) => file.id);
 
         const dropSelected = wrapFnWithBusyState(busy, async () => {
             if (selected.value.length === 0 || !vNode.value) {
@@ -182,40 +165,14 @@ export default defineComponent({
                 await Promise.all(promises);
             } catch (e) {
                 emit('failed', e);
-            } finally {
-                allSelected.value = false;
             }
         });
-
-        watch(allSelected, (value, oldValue) => {
-            if (value === oldValue) {
-                return;
-            }
-
-            unselectAll();
-
-            if (value) {
-                selectAll();
-            }
-        });
-
-        const toggleFile = (file: BucketFile) => {
-            const index = selected.value.findIndex((el) => el === file.id);
-
-            if (index === -1) {
-                selected.value.push(file.id);
-            } else {
-                selected.value.splice(index, 1);
-
-                allSelected.value = false;
-            }
-        };
 
         return {
             busy,
 
             selected,
-            allSelected,
+            toIds,
             dropSelected,
 
             handleCreated,
@@ -223,8 +180,6 @@ export default defineComponent({
             handleUpdated,
             handleFailed,
             handleUploaded,
-
-            toggleFile,
 
             query,
 
@@ -237,26 +192,6 @@ export default defineComponent({
 <template>
     <div>
         <div class="flex flex-col gap-2">
-            <template v-if="!readonly">
-                <VCFormCheckbox
-                    v-model="allSelected"
-                    :disabled="busy"
-                    :label="true"
-                    :group-class="'inline-flex items-center gap-2 mb-0'"
-                >
-                    <template #label="props">
-                        <label :for="props.id">
-                            Select all?
-                        </label>
-                    </template>
-                </VCFormCheckbox>
-            </template>
-
-            <hr
-                v-if="!readonly"
-                class="text-sm"
-            >
-
             <FBucketFiles
                 ref="bucketFiles"
                 :query="query"
@@ -267,29 +202,49 @@ export default defineComponent({
                         <VCEmptyState title="No files in this bucket yet" />
                     </template>
                     <template v-else>
-                        <div class="flex flex-col">
-                            <template
-                                v-for="file in data"
-                                :key="file.id"
-                            >
-                                <FBucketFile
-                                    :readonly="readonly"
-                                    class="me-1"
-                                    :entity="file"
-                                    :files-selected="selected"
-                                    @toggle="toggleFile"
-                                    @deleted="deleted"
-                                    @failed="handleFailed"
-                                >
-                                    <template #actions="actionProps">
-                                        <slot
-                                            name="itemActions"
-                                            v-bind="actionProps"
-                                        />
-                                    </template>
-                                </FBucketFile>
+                        <!-- The parent box selects the listed files only;
+                             a selection outside them is kept. -->
+                        <VCFormCheckboxGroup
+                            v-model="selected"
+                            :all-values="toIds(data)"
+                            :roving-focus="false"
+                            class="flex flex-col gap-2"
+                        >
+                            <template v-if="!readonly">
+                                <VCFormCheckbox
+                                    :parent="true"
+                                    :disabled="busy"
+                                    :label="true"
+                                    label-content="Select all?"
+                                    :theme-class="{ group: 'inline-flex items-center gap-2 mb-0' }"
+                                />
+
+                                <hr class="text-sm">
                             </template>
-                        </div>
+
+                            <div class="flex flex-col">
+                                <template
+                                    v-for="file in data"
+                                    :key="file.id"
+                                >
+                                    <FBucketFile
+                                        :readonly="readonly"
+                                        class="me-1"
+                                        :entity="file"
+                                        :selected="selected.includes(file.id)"
+                                        @deleted="deleted"
+                                        @failed="handleFailed"
+                                    >
+                                        <template #actions="actionProps">
+                                            <slot
+                                                name="itemActions"
+                                                v-bind="actionProps"
+                                            />
+                                        </template>
+                                    </FBucketFile>
+                                </template>
+                            </div>
+                        </VCFormCheckboxGroup>
                     </template>
                 </template>
             </FBucketFiles>

@@ -174,4 +174,104 @@ describe('FBucketFilesManager', () => {
         expect(deletes).toBe(2);
         expect(deleteMints()).toHaveLength(2);
     });
+
+    describe('selection', () => {
+        const FILES = ['F1', 'F2', 'F3'].map((id) => ({
+            id,
+            path: `${id}.txt`,
+            size: 1,
+            bucketId: BUCKET_ID,
+        }));
+
+        function mountWithFiles(props: { readonly?: boolean } = {}) {
+            return mountClientVueComponent(
+                FBucketFilesManager,
+                {
+                    entityId: BUCKET_ID, 
+                    analysisId: ANALYSIS_ID, 
+                    ...props, 
+                },
+                {
+                    core: {
+                        'POST /analyses/:id/storage/token': () => ({
+                            token: 'tok',
+                            expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
+                        }),
+                    },
+                    // More files on the server than the listed page.
+                    storage: { 'GET /bucket-files': () => ({ data: FILES, meta: { total: 120 } }) },
+                },
+            );
+        }
+
+        type Mounted = ReturnType<typeof mountWithFiles>['wrapper'];
+
+        const boxes = (wrapper: Mounted) => wrapper.findAll('[role="checkbox"]');
+        const states = (wrapper: Mounted) => boxes(wrapper).map((box) => box.attributes('aria-checked'));
+
+        it('keeps the other files selected when one is deselected', async () => {
+            const { wrapper } = mountWithFiles();
+
+            await flushPromises();
+
+            // [parent, F1, F2, F3]
+            await boxes(wrapper)[1].trigger('click');
+            await boxes(wrapper)[2].trigger('click');
+            expect(states(wrapper)).toEqual(['mixed', 'true', 'true', 'false']);
+
+            await boxes(wrapper)[1].trigger('click');
+            expect(states(wrapper)).toEqual(['mixed', 'false', 'true', 'false']);
+            expect(wrapper.vm.selected).toEqual(['F2']);
+        });
+
+        it('checks the parent once every listed file is selected', async () => {
+            const { wrapper } = mountWithFiles();
+
+            await flushPromises();
+
+            for (const index of [1, 2, 3]) {
+                await boxes(wrapper)[index].trigger('click');
+            }
+
+            expect(states(wrapper)[0]).toBe('true');
+        });
+
+        it('selects and clears the listed files only through the parent', async () => {
+            const { wrapper, storageClient } = mountWithFiles();
+
+            await flushPromises();
+
+            const listRequests = storageClient.requests.filter((r) => r.method === 'GET').length;
+
+            await boxes(wrapper)[0].trigger('click');
+            expect(states(wrapper)).toEqual(['true', 'true', 'true', 'true']);
+            expect([...wrapper.vm.selected].sort()).toEqual(['F1', 'F2', 'F3']);
+            // The parent does not reach for the other 117 files on the server.
+            expect(storageClient.requests.filter((r) => r.method === 'GET')).toHaveLength(listRequests);
+
+            await boxes(wrapper)[0].trigger('click');
+            expect(states(wrapper)).toEqual(['false', 'false', 'false', 'false']);
+        });
+
+        it('highlights a selected row', async () => {
+            const { wrapper } = mountWithFiles();
+
+            await flushPromises();
+
+            await boxes(wrapper)[2].trigger('click');
+
+            const rows = wrapper.findAll('.bucket-file');
+
+            expect(rows.map((row) => row.classes('checked'))).toEqual([false, true, false]);
+        });
+
+        it('offers no parent box when readonly', async () => {
+            const { wrapper } = mountWithFiles({ readonly: true });
+
+            await flushPromises();
+
+            expect(boxes(wrapper)).toHaveLength(3);
+            expect(wrapper.text()).not.toContain('Select all?');
+        });
+    });
 });
