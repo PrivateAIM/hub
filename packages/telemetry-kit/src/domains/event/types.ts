@@ -16,7 +16,7 @@ import type { EventScope } from './constants';
  * exposes no PATCH/POST `/events/:id` route and no EVENT_UPDATE permission —
  * `IEntityAPI` would have promised a method that always 404s.
  */
-export interface IEventAPI extends IEntityAPISlim<Event, Partial<Event>> {
+export interface IEventAPI extends IEntityAPISlim<Event, Partial<EventInput>> {
     /**
      * Grouped counts (`GET /events/@stats`).
      */

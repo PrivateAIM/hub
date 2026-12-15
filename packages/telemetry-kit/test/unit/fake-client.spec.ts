@@ -79,6 +79,20 @@ describe('FakeClient', () => {
         expect(url.searchParams.get('aggregate')).toBe('count');
     });
 
+    it('should create an event with references as a producer sends them', async () => {
+        const client = createFakeClient({ handlers: { 'POST /events': () => ({ data: { id: 'new' }, meta: {} }) } });
+        const references = [{ refType: 'node', refId: 'n1' }];
+
+        await client.event.create({
+            scope: 'entity',
+            name: 'created',
+            refType: 'projectNode',
+            references,
+        });
+
+        expect(client.requests[0].body).toMatchObject({ references });
+    });
+
     it('should parse a JSON request body back into an object', async () => {
         const client = createFakeClient({ handlers: { 'POST /logs': () => ({ data: { id: 'new' }, meta: {} }) } });
 

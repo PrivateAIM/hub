@@ -9,6 +9,7 @@ import type { EntityQueryInput } from '../../utils';
 import { buildQueryString } from '../../utils';
 import type {
     Event,
+    EventInput,
     EventStatsQuery,
     EventStatsResponse,
     IEventAPI,
@@ -62,7 +63,7 @@ export class EventAPI extends BaseAPI implements IEventAPI {
         return response;
     }
 
-    async create(data: Partial<Event>, options?: APIRequestOptions): Promise<EntityRecordResponse<Event>> {
+    async create(data: Partial<EventInput>, options?: APIRequestOptions): Promise<EntityRecordResponse<Event>> {
         const { data: response } = await this.call({
             method: 'POST',
             url: 'events',
