@@ -19,7 +19,7 @@ export class AnalysisNodeLogValidator extends TypedContainer<AnalysisNodeLog> {
             'nodeId',
             createValidator(
                 zod
-                    .uuidv4(),
+                    .uuid(),
             ),
         );
 
@@ -27,7 +27,7 @@ export class AnalysisNodeLogValidator extends TypedContainer<AnalysisNodeLog> {
             'analysisId',
             createValidator(
                 zod
-                    .uuidv4(),
+                    .uuid(),
             ),
         );
 

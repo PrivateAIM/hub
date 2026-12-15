@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { PrimaryKeySubscriber } from '../subscriber/primary-key.ts';
 import type { DataSourceOptionsEntities, DataSourceOptionsSubscribers } from './types.ts';
 
 import type { DataSourceOptions } from 'typeorm';
@@ -93,6 +94,7 @@ export class DataSourceOptionsBuilder {
             migrationsTransactionMode: 'each',
             subscribers: [
                 ...(options.subscribers || []) as string[],
+                PrimaryKeySubscriber,
                 ...this.subscribers as string[],
             ],
         };

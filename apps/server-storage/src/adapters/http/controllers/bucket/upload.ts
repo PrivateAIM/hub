@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { createUUIDv7 } from '@authup/kit';
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -71,7 +72,7 @@ export async function uploadRequestFilesToBucket(
                         BucketFileCommand.CREATE,
                         {
                             meta: {
-                                id: randomUUID(),
+                                id: createUUIDv7(),
                                 actorType: uploader.type,
                                 actorId: uploader.id,
                                 // checked and normalized by the create handler,

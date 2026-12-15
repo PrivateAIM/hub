@@ -8,6 +8,7 @@
 import { OptionsError } from 'typeorm-extension';
 import { describe, expect, it } from 'vitest';
 import { DataSourceOptionsBuilder } from '../../src/data-source/options.ts';
+import { PrimaryKeySubscriber } from '../../src/subscriber/primary-key.ts';
 
 describe('DataSourceOptionsBuilder (timezone pin)', () => {
     it('pins a postgres session, reader and Date writer to UTC', () => {
@@ -52,5 +53,13 @@ describe('DataSourceOptionsBuilder (timezone pin)', () => {
 
         expect(() => builder.buildWith(builder.buildWith({ type: 'postgres' }))).not.toThrow();
         expect(() => builder.buildWith(builder.buildWith({ type: 'mysql' }))).not.toThrow();
+    });
+});
+
+describe('DataSourceOptionsBuilder (subscribers)', () => {
+    it.each(['postgres', 'mysql'] as const)('registers the UUIDv7 primary key subscriber on %s', (type) => {
+        const options = new DataSourceOptionsBuilder().buildWith({ type });
+
+        expect(options.subscribers).toContain(PrimaryKeySubscriber);
     });
 });

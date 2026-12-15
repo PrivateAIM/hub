@@ -126,7 +126,7 @@ export class EventValidator extends TypedContainer<Event> {
             { optional: true },
             createValidator(
                 zod
-                    .uuidv4()
+                    .uuid()
                     .nullable(),
             ),
         );
@@ -218,7 +218,7 @@ export class EventValidator extends TypedContainer<Event> {
         this.mount(
             'actorId',
             { optional: true },
-            createValidator(zod.uuidv4().nullable()),
+            createValidator(zod.uuid().nullable()),
         );
 
         this.mount(
@@ -232,7 +232,7 @@ export class EventValidator extends TypedContainer<Event> {
         this.mount(
             'realmId',
             { optional: true },
-            createValidator(zod.uuidv4().nullable()),
+            createValidator(zod.uuid().nullable()),
         );
 
         // ----------------------------------------------

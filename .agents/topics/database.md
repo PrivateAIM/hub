@@ -71,6 +71,13 @@ under other users. Do not replace the helper with a bare `withDatabaseLock` call
 is a different mutex, so old and new replicas would not wait for each other during a
 rolling upgrade.
 
+#### Primary Keys
+
+Ids are UUIDv7, minted by `PrimaryKeySubscriber` (server-db-kit), which `DataSourceOptionsBuilder`
+registers. Keep `@PrimaryGeneratedColumn('uuid')`: a plain uuid column changes the mysql column type.
+Rows older than the subscriber keep v4 ids, so validate an id with `z.uuid()`, never `uuidv4()` or
+`uuidv7()`: a rejected id discards the whole audit event or node log.
+
 #### Table Naming
 
 Table names are **plural** snake_case (`nodes`, `registry_projects`, `analyses`,
