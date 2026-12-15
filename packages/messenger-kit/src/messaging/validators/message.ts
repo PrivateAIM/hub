@@ -7,6 +7,7 @@
 
 import { z } from 'zod';
 import { createValidator } from '@validup/zod';
+import { arrayOf, compose } from 'validup';
 import { TypedContainer } from '@privateaim/kit';
 import type { CTSMessagingMessage } from '../types';
 import { CTSMessagingPartyValidator } from './to';
@@ -36,22 +37,9 @@ export class CTSMessagingMessageValidator extends TypedContainer<CTSMessagingMes
             ),
         );
 
-        const partyValidator = new CTSMessagingPartyValidator();
-
-        this.mount('to', async (ctx) => {
-            // @validup/zod 0.3 returns a ValidatorDescriptor ({ run }) —
-            // mount() normalises those, but manual invocation must call
-            // `.run()` instead of the descriptor itself.
-            const validator = createValidator(
-                z.array(z.looseObject({})),
-            );
-
-            const output = (await validator.run(ctx)) as unknown[];
-
-            return Promise.all(output.map((el) => partyValidator.run(el, {
-                path: ctx.path,
-                group: ctx.group,
-            })));
-        });
+        this.mount('to', compose([
+            createValidator(z.array(z.looseObject({}))),
+            arrayOf(new CTSMessagingPartyValidator()),
+        ]));
     }
 }

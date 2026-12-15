@@ -8,6 +8,7 @@
 import {
     Client,
     HookName,
+    createBearerTokenHook,
     isClientError,
     isClientErrorWithStatusCode,
 } from 'hapic';
@@ -18,6 +19,7 @@ import type {
     StorageAuthorizationOptions,
     StorageAuthorizationResolver,
 } from './types';
+import { transformClientError } from './error';
 
 export class APIClient extends Client implements IStorageClient {
     public readonly bucket : BucketAPI;
@@ -25,7 +27,13 @@ export class APIClient extends Client implements IStorageClient {
     public readonly bucketFile : BucketFileAPI;
 
     constructor(config: ClientOptions = {}) {
-        super(config);
+        super({
+            // a redirect is refused (BaseAPI.call), never followed with the
+            // request's credentials and body
+            redirect: 'manual',
+            ...config,
+            errorTransform: config.errorTransform ?? transformClientError,
+        });
 
         this.bucket = new BucketAPI({ client: this });
         this.bucketFile = new BucketFileAPI({ client: this });
@@ -50,18 +58,24 @@ export class APIClient extends Client implements IStorageClient {
     ) : IStorageClient {
         const client = this.createScopedClient();
 
-        client.on(HookName.REQUEST, async (options) => {
+        // the scoped client authorizes with the resolved capability only,
+        // never with an Authorization header inherited from this client
+        client.unsetAuthorizationHeader();
+
+        client.on(HookName.REQUEST, (options) => {
             // a stream request dispatches without a method, which means GET
             const method = (options.method ?? 'GET').toUpperCase();
-            const token = await resolve({ method });
 
-            const headers = new Headers(options.headers);
-
-            headers.set('Authorization', `Bearer ${token}`);
-            options.headers = headers;
+            options.bearerToken = () => resolve({ method });
 
             return options;
         });
+
+        // sends the token only to the storage origin and resolves it again on a retry
+        client.on(HookName.REQUEST, createBearerTokenHook({
+            options: {},
+            origins: () => [client.getBaseURL()],
+        }));
 
         if (options.onRefused) {
             const { onRefused } = options;

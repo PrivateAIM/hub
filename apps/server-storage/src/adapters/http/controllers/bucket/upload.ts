@@ -17,7 +17,7 @@ import {
 } from '@privateaim/server-storage-kit';
 import Busboy from 'busboy';
 import type { IAppEvent } from 'routup';
-import { assertRequestContentType } from 'routup';
+import { assertRequestContentType, hasRequestBody } from 'routup';
 import { BadRequestError } from '@privateaim/errors';
 import type { BucketFileComponent } from '../../../../app/components/bucket-file/module.ts';
 import type { BucketEntity } from '../../../database/index.ts';
@@ -36,7 +36,8 @@ export async function uploadRequestFilesToBucket(
     // the full header: Busboy reads the boundary parameter.
     const contentType = event.headers.get('content-type') ?? '';
 
-    if (!event.request.body) {
+    // behind the Node.js listener even a bodyless POST has a body stream
+    if (!hasRequestBody(event) || !event.request.body) {
         throw new BadRequestError('The request body is empty.');
     }
 

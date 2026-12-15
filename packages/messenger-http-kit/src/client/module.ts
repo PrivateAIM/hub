@@ -8,12 +8,19 @@
 import { Client as BaseClient, HookName, isClientError } from 'hapic';
 import { MessageAPI } from '../domains';
 import type { ClientOptions, IMessengerClient } from './types';
+import { transformClientError } from './error';
 
 export class Client extends BaseClient implements IMessengerClient {
     public readonly message : MessageAPI;
 
     constructor(config: ClientOptions = {}) {
-        super(config);
+        super({
+            // a redirect is refused (BaseAPI.call), never followed with the
+            // request's credentials and body
+            redirect: 'manual',
+            ...config,
+            errorTransform: config.errorTransform ?? transformClientError,
+        });
 
         this.message = new MessageAPI({ client: this });
 

@@ -9,7 +9,7 @@ import { createValidator } from '@validup/zod';
 import { arrayOf, compose } from 'validup';
 import { z } from 'zod';
 import { TypedContainer } from '@privateaim/kit';
-import { NODE_COMPONENTS_REPORT_MAX } from './constants.ts';
+import { NODE_COMPONENTS_REPORT_MAX, NodeComponentIssueCode } from './constants.ts';
 import type { NodeComponentsReport } from './types.ts';
 import { NodeComponentReportValidator } from './validator.ts';
 
@@ -24,10 +24,18 @@ export class NodeComponentsReportValidator extends TypedContainer<NodeComponents
                 z.array(z.object({ name: z.unknown() }).loose())
                     .min(1)
                     .max(NODE_COMPONENTS_REPORT_MAX)
-                    .refine(
-                        (list) => new Set(list.map((c) => c.name)).size === list.length,
-                        { message: 'component names must be unique' },
-                    ),
+                    .superRefine((list, ctx) => {
+                        const names = list.map((c) => c.name);
+                        const duplicates = [...new Set(names.filter((name, index) => names.indexOf(name) !== index))];
+
+                        if (duplicates.length > 0) {
+                            ctx.addIssue({
+                                code: 'custom',
+                                message: 'component names must be unique',
+                                params: { code: NodeComponentIssueCode.NAME_DUPLICATE, data: { names: duplicates } },
+                            });
+                        }
+                    }),
             ),
             arrayOf(new NodeComponentReportValidator()),
         ]));

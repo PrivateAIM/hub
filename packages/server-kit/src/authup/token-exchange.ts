@@ -5,6 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { OAuth2TokenExchangeExtensionParameters } from '@authup/core-http-kit';
+import { getOAuth2TokenGrantExpiresIn } from '@authup/specs';
 import { OAuth2Client, TokenTypeIdentifier } from '@hapic/oauth2';
 import type { TokenGrantResponse } from '@hapic/oauth2';
 import { ErrorCode, HubError } from '@privateaim/errors';
@@ -39,7 +41,7 @@ export async function exchangeAuthupToken(
     try {
         // OAuth2 token-request parameters — spec-frozen, snake_case forever.
         // `cap` and `expires_in` are Authup extension parameters.
-        data = await client.token.createWithTokenExchange({
+        data = await client.token.createWithTokenExchange<OAuth2TokenExchangeExtensionParameters>({
             subject_token: input.subjectToken,
             subject_token_type: TokenTypeIdentifier.ACCESS_TOKEN,
             audience: input.audience,
@@ -88,6 +90,7 @@ export async function exchangeAuthupToken(
 
     return {
         token: data.access_token,
-        expiresIn: data.expires_in ?? 0,
+        // without `expires_in` the token's own `exp` tells the lifetime
+        expiresIn: getOAuth2TokenGrantExpiresIn(data) ?? 0,
     };
 }

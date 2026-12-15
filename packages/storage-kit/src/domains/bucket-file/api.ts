@@ -9,8 +9,7 @@ import type { EntityQueryInput } from '../../utils';
 import { buildQueryString } from '../../utils';
 import { nullifyEmptyObjectProperties } from '@privateaim/kit';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
-import { buildRequestConfig } from '../utils';
-import { encodePathSegment } from '@authup/core-http-kit';
+import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type { BucketFile, IBucketFileAPI } from './types';
 import { StorageBaseAPI } from '../base';
 
@@ -19,7 +18,11 @@ export class BucketFileAPI extends StorageBaseAPI implements IBucketFileAPI {
         record?: EntityQueryInput<BucketFile>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<BucketFile>> {
-        const response = await this.client.get(`bucket-files${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `bucket-files${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -29,22 +32,32 @@ export class BucketFileAPI extends StorageBaseAPI implements IBucketFileAPI {
         record?: EntityQueryInput<BucketFile>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<BucketFile>> {
-        const response = await this.client.get(
-            `bucket-files/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `bucket-files/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async create(data: Record<string, any>, options?: APIRequestOptions): Promise<EntityRecordResponse<BucketFile>> {
-        const response = await this.client.post('bucket-files', nullifyEmptyObjectProperties(data), buildRequestConfig(options));
+        const response = await this.call({
+            method: 'POST',
+            url: 'bucket-files',
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async delete(id: BucketFile['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<BucketFile>> {
-        const response = await this.client.delete(`bucket-files/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `bucket-files/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -54,11 +67,12 @@ export class BucketFileAPI extends StorageBaseAPI implements IBucketFileAPI {
         data: Record<string, any>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<BucketFile>> {
-        const response = await this.client.post(
-            `bucket-files/${encodePathSegment(id)}`,
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'POST',
+            url: `bucket-files/${encodePathSegment(id)}`,
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -72,7 +86,7 @@ export class BucketFileAPI extends StorageBaseAPI implements IBucketFileAPI {
     }
 
     async stream(id: BucketFile['id'], options?: APIRequestOptions) : Promise<ReadableStream<any>> {
-        const response = await this.client.request({
+        const response = await this.call({
             url: this.getStreamPath(id),
             responseType: 'stream',
             // the timer would keep running while the body is read

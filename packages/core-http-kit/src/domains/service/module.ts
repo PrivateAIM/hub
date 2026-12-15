@@ -10,8 +10,7 @@ import { ServiceID } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import { nullifyEmptyObjectProperties } from '../../utils';
 import type { APIRequestOptions } from '../types';
-import { buildRequestConfig } from '../utils';
-import { encodePathSegment } from '@authup/core-http-kit';
+import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type { IServiceAPI } from './types';
 
 export class ServiceAPI extends BaseAPI implements IServiceAPI {
@@ -28,11 +27,12 @@ export class ServiceAPI extends BaseAPI implements IServiceAPI {
     ): Promise<void> {
         data = data || {};
 
-        await this.client.post(
-            `services/${encodePathSegment(id)}/command`,
-            nullifyEmptyObjectProperties({ command, ...data }),
-            buildRequestConfig(options),
-        );
+        await this.call({
+            method: 'POST',
+            url: `services/${encodePathSegment(id)}/command`,
+            body: nullifyEmptyObjectProperties({ command, ...data }),
+            ...buildRequestConfig(options),
+        });
     }
 
     async runRegistryCommand(

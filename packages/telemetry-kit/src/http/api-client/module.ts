@@ -8,6 +8,7 @@
 import { Client, HookName, isClientError } from 'hapic';
 import { EventAPI, LogAPI } from '../../domains';
 import type { ClientOptions, ITelemetryClient } from './types';
+import { transformClientError } from './error';
 
 export class APIClient extends Client implements ITelemetryClient {
     public readonly event : EventAPI;
@@ -15,7 +16,13 @@ export class APIClient extends Client implements ITelemetryClient {
     public readonly log : LogAPI;
 
     constructor(config: ClientOptions = {}) {
-        super(config);
+        super({
+            // a redirect is refused (BaseAPI.call), never followed with the
+            // request's credentials and body
+            redirect: 'manual',
+            ...config,
+            errorTransform: config.errorTransform ?? transformClientError,
+        });
 
         this.event = new EventAPI({ client: this });
         this.log = new LogAPI({ client: this });

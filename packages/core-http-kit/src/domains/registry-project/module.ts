@@ -10,8 +10,7 @@ import { buildQueryString, nullifyEmptyObjectProperties } from '../../utils';
 import type { RegistryProject } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
-import { buildRequestConfig } from '../utils';
-import { encodePathSegment } from '@authup/core-http-kit';
+import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type { IRegistryProjectAPI, RegistryProjectCreatePayload, RegistryProjectUpdatePayload } from './types';
 
 export class RegistryProjectAPI extends BaseAPI implements IRegistryProjectAPI {
@@ -19,7 +18,11 @@ export class RegistryProjectAPI extends BaseAPI implements IRegistryProjectAPI {
         record?: EntityQueryInput<RegistryProject>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<RegistryProject>> {
-        const response = await this.client.get(`registry-projects${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `registry-projects${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -29,10 +32,11 @@ export class RegistryProjectAPI extends BaseAPI implements IRegistryProjectAPI {
         record?: EntityQueryInput<RegistryProject>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<RegistryProject>> {
-        const response = await this.client.get(
-            `registry-projects/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `registry-projects/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -41,11 +45,12 @@ export class RegistryProjectAPI extends BaseAPI implements IRegistryProjectAPI {
         data: RegistryProjectCreatePayload,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<RegistryProject>> {
-        const response = await this.client.post(
-            'registry-projects',
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'POST',
+            url: 'registry-projects',
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -55,17 +60,22 @@ export class RegistryProjectAPI extends BaseAPI implements IRegistryProjectAPI {
         data: RegistryProjectUpdatePayload,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<RegistryProject>> {
-        const response = await this.client.post(
-            `registry-projects/${encodePathSegment(id)}`,
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'POST',
+            url: `registry-projects/${encodePathSegment(id)}`,
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async delete(id: RegistryProject['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<RegistryProject>> {
-        const response = await this.client.delete(`registry-projects/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `registry-projects/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }

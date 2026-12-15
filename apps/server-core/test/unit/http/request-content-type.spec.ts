@@ -73,6 +73,52 @@ describe('request content type of JSON-body routes', () => {
         await suite.client.node.delete(data.id);
     });
 
+    describe('client credential rotation', () => {
+        const paths = () => [
+            `/nodes/${faker.string.uuid()}/client/credentials`,
+            `/analyses/${faker.string.uuid()}/client/credentials`,
+        ];
+
+        const send = async (path: string, headers: Record<string, string>, body?: BodyInit) => fetch(`${baseURL}${path}`, {
+            method: 'POST',
+            headers: { authorization: `Bearer ${token}`, ...headers },
+            body,
+        });
+
+        it('accepts a bodyless rotation', async () => {
+            for (const path of paths()) {
+                const response = await send(path, { 'content-length': '0' });
+
+                // the unknown id answers 404 from the handler, not 415 before it
+                expect(response.status).toEqual(404);
+            }
+        });
+
+        it('accepts a JSON credential update', async () => {
+            for (const path of paths()) {
+                const response = await send(path, { 'content-type': 'application/json' }, JSON.stringify({ secret: 'a'.repeat(32) }));
+
+                expect(response.status).toEqual(404);
+            }
+        });
+
+        it('refuses a non-JSON body with 415', async () => {
+            for (const path of paths()) {
+                const response = await send(path, { 'content-type': 'text/plain' }, 'secret');
+
+                expect(response.status).toEqual(415);
+            }
+        });
+
+        it('refuses a body without content type with 415', async () => {
+            for (const path of paths()) {
+                const response = await send(path, {}, new Blob([JSON.stringify({ secret: 'a'.repeat(32) })]));
+
+                expect(response.status).toEqual(415);
+            }
+        });
+    });
+
     it('accepts a JSON body through the HTTP client', async () => {
         const { data } = await suite.client.node.create(createPayload());
 

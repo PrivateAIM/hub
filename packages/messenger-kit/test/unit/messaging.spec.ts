@@ -51,7 +51,7 @@ describe('messaging > validator', () => {
             ],
         };
 
-        await expect(validator.run(message)).rejects.toThrow(buildErrorMessageForAttribute('to.type'));
+        await expect(validator.run(message)).rejects.toThrow(buildErrorMessageForAttribute('to[0].type'));
     });
 
     it('should not validate message due invalid recipient format (id)', async () => {
@@ -64,6 +64,29 @@ describe('messaging > validator', () => {
             ],
         };
 
-        await expect(validator.run(message)).rejects.toThrow(buildErrorMessageForAttribute('to.id'));
+        await expect(validator.run(message)).rejects.toThrow(buildErrorMessageForAttribute('to[0].id'));
+    });
+
+    it('should report every invalid recipient under its index', async () => {
+        const validator = new CTSMessagingMessageValidator();
+
+        const message : CTSMessagingMessage = {
+            data: 'xxx',
+            to: [
+                { type: 'boxer' as 'user', id: '92b27b20-4c24-4897-ac68-daba7f306a08' },
+                { type: 'user', id: '92b27b20-4c24-4897-ac68-daba7f306a08' },
+                { type: 'user', id: '1' },
+            ],
+        };
+
+        await expect(validator.run(message)).rejects.toMatchObject({
+            issues: [{
+                path: ['to'],
+                issues: [
+                    { path: ['to', 0, 'type'] },
+                    { path: ['to', 2, 'id'] },
+                ],
+            }],
+        });
     });
 });

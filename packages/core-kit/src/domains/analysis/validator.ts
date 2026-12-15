@@ -5,9 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { BadRequestError } from '@privateaim/errors';
 import { isNameValid } from '@authup/core-kit';
 import { createValidator } from '@validup/zod';
+import { arrayOf } from 'validup';
 import { z } from 'zod';
 import type { Analysis } from './types.ts';
 import { TypedContainer, ValidatorGroup } from '@privateaim/kit';
@@ -69,25 +69,14 @@ export class AnalysisValidator extends TypedContainer<Analysis> {
             createValidator(z.uuid().nullable()),
         );
 
-        const commandArgumentValidator = new ImageAttributeCommandArgumentsValidator();
+        // image_command_executable; null clears the arguments, so it is written through
+        // (an optionalValue skip would drop the key instead)
+        const commandArguments = arrayOf(new ImageAttributeCommandArgumentsValidator());
 
-        // image_command_executable
-        this.mount('imageCommandArguments', { optional: true }, (ctx) => {
-            if (ctx.value == null) {
-                return ctx.value;
-            }
-
-            if (!Array.isArray(ctx.value)) {
-                throw new BadRequestError('imageCommandArguments must be an array.');
-            }
-
-            const promises = ctx.value.map((child) => commandArgumentValidator.run(child, {
-                group: ctx.group,
-                flat: false,
-                path: ctx.path,
-            }));
-
-            return Promise.all(promises);
-        });
+        this.mount(
+            'imageCommandArguments',
+            { optional: true },
+            (ctx) => (ctx.value === null ? null : commandArguments.run(ctx)),
+        );
     }
 }

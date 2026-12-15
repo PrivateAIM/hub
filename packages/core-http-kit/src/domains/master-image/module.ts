@@ -11,8 +11,7 @@ import { buildQueryString } from '../../utils';
 import type { MasterImage, MasterImageCommand } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
-import { buildRequestConfig } from '../utils';
-import { encodePathSegment } from '@authup/core-http-kit';
+import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type { IMasterImageAPI } from './types';
 
 export class MasterImageAPI extends BaseAPI implements IMasterImageAPI {
@@ -20,7 +19,11 @@ export class MasterImageAPI extends BaseAPI implements IMasterImageAPI {
         record?: EntityQueryInput<MasterImage>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<MasterImage>> {
-        const response = await this.client.get(`master-images${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `master-images${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -30,16 +33,21 @@ export class MasterImageAPI extends BaseAPI implements IMasterImageAPI {
         record?: EntityQueryInput<MasterImage>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<MasterImage>> {
-        const response = await this.client.get(
-            `master-images/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `master-images/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async delete(id: MasterImage['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<MasterImage>> {
-        const response = await this.client.delete(`master-images/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `master-images/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -58,11 +66,12 @@ export class MasterImageAPI extends BaseAPI implements IMasterImageAPI {
             ...data,
         };
 
-        const { data: response } = await this.client.post(
-            'master-images/command',
-            actionData,
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: 'master-images/command',
+            body: actionData,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }

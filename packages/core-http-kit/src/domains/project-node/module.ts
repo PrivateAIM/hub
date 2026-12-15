@@ -10,8 +10,7 @@ import { buildQueryString, nullifyEmptyObjectProperties } from '../../utils';
 import type { ProjectNode } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
-import { buildRequestConfig } from '../utils';
-import { encodePathSegment } from '@authup/core-http-kit';
+import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type { IProjectNodeAPI, ProjectNodeCreatePayload, ProjectNodeUpdatePayload } from './types';
 
 export class ProjectNodeAPI extends BaseAPI implements IProjectNodeAPI {
@@ -19,7 +18,11 @@ export class ProjectNodeAPI extends BaseAPI implements IProjectNodeAPI {
         record?: EntityQueryInput<ProjectNode>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<ProjectNode>> {
-        const response = await this.client.get(`project-nodes${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `project-nodes${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -29,16 +32,22 @@ export class ProjectNodeAPI extends BaseAPI implements IProjectNodeAPI {
         record?: EntityQueryInput<ProjectNode>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<ProjectNode>> {
-        const response = await this.client.get(
-            `project-nodes/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `project-nodes/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async create(data: ProjectNodeCreatePayload, options?: APIRequestOptions): Promise<EntityRecordResponse<ProjectNode>> {
-        const response = await this.client.post('project-nodes', data, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'POST',
+            url: 'project-nodes',
+            body: data,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -48,17 +57,22 @@ export class ProjectNodeAPI extends BaseAPI implements IProjectNodeAPI {
         data: ProjectNodeUpdatePayload,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<ProjectNode>> {
-        const response = await this.client.post(
-            `project-nodes/${encodePathSegment(id)}`,
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'POST',
+            url: `project-nodes/${encodePathSegment(id)}`,
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async delete(id: ProjectNode['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<ProjectNode>> {
-        const response = await this.client.delete(`project-nodes/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `project-nodes/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }

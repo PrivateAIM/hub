@@ -26,7 +26,12 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
      * persisted messages.
      */
     async send(data: SendMessageRequest, options?: APIRequestOptions): Promise<string[]> {
-        const { data: response } = await this.client.post('messages', data, buildRequestConfig(options));
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: 'messages',
+            body: data,
+            ...buildRequestConfig(options),
+        });
 
         return response.data ?? [];
     }
@@ -52,7 +57,9 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
         }
 
         // hapic serializes `query` and drops an undefined `limit` / `wait`.
-        const { data } = await this.client.get('messages', {
+        const { data } = await this.call({
+            method: 'GET',
+            url: 'messages',
             ...config,
             query: {
                 limit: query?.limit,
@@ -67,7 +74,12 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
      * Acknowledge messages by id — the hub deletes them for the caller.
      */
     async ack(data: MessageAckRequest, options?: APIRequestOptions): Promise<void> {
-        await this.client.post('messages/ack', data, buildRequestConfig(options));
+        await this.call({
+            method: 'POST',
+            url: 'messages/ack',
+            body: data,
+            ...buildRequestConfig(options),
+        });
     }
 
     /**
@@ -88,7 +100,9 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
         let body : ReadableStream<Uint8Array>;
 
         try {
-            const response = await this.client.get('messages/stream', {
+            const response = await this.call({
+                method: 'GET',
+                url: 'messages/stream',
                 responseType: 'stream',
                 headers: { accept: 'text/event-stream' },
                 // LOAD-BEARING: hapic's deadline keeps running while a stream

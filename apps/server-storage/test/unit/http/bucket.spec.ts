@@ -407,6 +407,23 @@ describe('bucket HTTP endpoints', () => {
             expect(body.meta).toBeDefined();
             expect(body.meta.total).toBeGreaterThanOrEqual(1);
         });
+
+        it('should refuse a multipart upload without a body with 400', async () => {
+            const response = await fetch(`${getBaseURL()}/buckets/${bucketId}/upload`, {
+                method: 'POST',
+                headers: {
+                    Authorization: authorization,
+                    'Content-Type': 'multipart/form-data; boundary=empty',
+                    'Content-Length': '0',
+                },
+            });
+
+            expect(response.status).toBe(400);
+
+            const body = await response.json();
+
+            expect(body.message).toEqual('The request body is empty.');
+        });
     });
 
     describe('POST /buckets/:id (update)', () => {

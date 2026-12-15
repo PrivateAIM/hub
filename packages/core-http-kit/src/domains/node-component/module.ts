@@ -10,7 +10,7 @@ import { BaseAPI } from 'hapic';
 import type { EntityQueryInput } from '../../utils';
 import { buildQueryString } from '../../utils';
 import type { APIRequestOptions, EntityCollectionResponse } from '../types';
-import { buildRequestConfig } from '../utils';
+import { buildRequestConfig } from '@authup/core-http-kit';
 import type { INodeComponentAPI } from './types';
 
 export class NodeComponentAPI extends BaseAPI implements INodeComponentAPI {
@@ -18,7 +18,11 @@ export class NodeComponentAPI extends BaseAPI implements INodeComponentAPI {
         record?: EntityQueryInput<NodeComponent>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<NodeComponent>> {
-        const response = await this.client.get(`node-components${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `node-components${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }

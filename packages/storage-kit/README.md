@@ -115,8 +115,9 @@ const stream = await scoped.bucket.stream(bucketId);
 
 - `getToken(cap)` re-mints within `refreshMargin` seconds (default 60) of the token's expiry, shares one mint between concurrent callers, and never caches a failed mint. The cache key ignores the order of the entries.
 - `invalidate(cap?)` drops the token of one cap set, or every token.
-- `withAuthorization(resolve, { onRefused? })` calls `resolve({ method })` before each request and sends `Authorization: Bearer <token>`. `onRefused` runs when storage answers 401 or 403; the error still propagates.
-- The scoped client copies the parent's base URL, timeout, headers and transport, but none of its hooks.
+- `withAuthorization(resolve, { onRefused? })` calls `resolve({ method })` for each request to the storage origin (the base URL's) and sends `Authorization: Bearer <token>`; a request to any other origin gets no token. `onRefused` runs when storage answers 401 or 403; the error still propagates.
+- The scoped client copies the parent's base URL, timeout, headers and transport, but none of its hooks and not its `Authorization` header.
+- Every client refuses a redirect (`redirect: 'manual'`, a 3xx rejects) and throws errors without request headers, body or URL query (`errorTransform`, hapic's `redactClientError`; the server's `message` is kept). An `errorTransform` passed to the constructor replaces it.
 
 The vocabulary for checking entries:
 

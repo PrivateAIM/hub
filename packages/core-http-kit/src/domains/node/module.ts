@@ -15,8 +15,7 @@ import type {
 } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
-import { buildRequestConfig } from '../utils';
-import { encodePathSegment } from '@authup/core-http-kit';
+import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type {
     INodeAPI,
     NodeClientCredentials,
@@ -28,7 +27,11 @@ import type {
 
 export class NodeAPI extends BaseAPI implements INodeAPI {
     async getMany(record?: EntityQueryInput<Node>, options?: APIRequestOptions): Promise<EntityCollectionResponse<Node>> {
-        const response = await this.client.get(`nodes${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `nodes${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -38,29 +41,43 @@ export class NodeAPI extends BaseAPI implements INodeAPI {
         record?: EntityQueryInput<Node>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<Node>> {
-        const response = await this.client.get(`nodes/${encodePathSegment(id)}${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `nodes/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async create(data: NodeCreatePayload, options?: APIRequestOptions): Promise<EntityRecordResponse<Node>> {
-        const response = await this.client.post('nodes', nullifyEmptyObjectProperties(data), buildRequestConfig(options));
+        const response = await this.call({
+            method: 'POST',
+            url: 'nodes',
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async update(id: Node['id'], data: NodeUpdatePayload, options?: APIRequestOptions): Promise<EntityRecordResponse<Node>> {
-        const response = await this.client.post(
-            `nodes/${encodePathSegment(id)}`,
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'POST',
+            url: `nodes/${encodePathSegment(id)}`,
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async delete(id: Node['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<Node>> {
-        const response = await this.client.delete(`nodes/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `nodes/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -71,13 +88,22 @@ export class NodeAPI extends BaseAPI implements INodeAPI {
         data: Record<string, any>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<Node>> {
-        const response = await this.client.post(`nodes/${encodePathSegment(id)}/task`, { task, ...data }, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'POST',
+            url: `nodes/${encodePathSegment(id)}/task`,
+            body: { task, ...data },
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async getClientCredentials(id: Node['id'], options?: APIRequestOptions): Promise<NodeClientCredentials> {
-        const response = await this.client.get(`nodes/${encodePathSegment(id)}/client/credentials`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `nodes/${encodePathSegment(id)}/client/credentials`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -92,11 +118,12 @@ export class NodeAPI extends BaseAPI implements INodeAPI {
         data?: NodeClientCredentialsUpdate,
         options?: APIRequestOptions,
     ): Promise<NodeClientCredentials> {
-        const response = await this.client.post(
-            `nodes/${encodePathSegment(id)}/client/credentials`,
-            data ?? {},
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'POST',
+            url: `nodes/${encodePathSegment(id)}/client/credentials`,
+            body: data ?? {},
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -107,7 +134,11 @@ export class NodeAPI extends BaseAPI implements INodeAPI {
      * node's own client without holding any management permission.
      */
     async getRegistryCredentials(id: Node['id'], options?: APIRequestOptions): Promise<NodeRegistryCredentials> {
-        const response = await this.client.get(`nodes/${encodePathSegment(id)}/registry/credentials`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `nodes/${encodePathSegment(id)}/registry/credentials`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -117,7 +148,12 @@ export class NodeAPI extends BaseAPI implements INodeAPI {
         data: NodeComponentsReport,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<NodeComponent>> {
-        const response = await this.client.put(`nodes/${encodePathSegment(id)}/status`, data, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'PUT',
+            url: `nodes/${encodePathSegment(id)}/status`,
+            body: data,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -128,11 +164,12 @@ export class NodeAPI extends BaseAPI implements INodeAPI {
         data: Omit<NodeComponentReport, 'name'>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<NodeComponent>> {
-        const response = await this.client.put(
-            `nodes/${encodePathSegment(id)}/components/${encodePathSegment(name)}/status`,
-            data,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'PUT',
+            url: `nodes/${encodePathSegment(id)}/components/${encodePathSegment(name)}/status`,
+            body: data,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
