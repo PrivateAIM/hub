@@ -5,9 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Event } from '@privateaim/telemetry-kit';
+import type { Event, EventInput } from '@privateaim/telemetry-kit';
 
-export type EventCreateCommandPayload = Partial<Event>;
+export type EventCreateCommandPayload = Partial<EventInput>;
 
 export type EventCreateFailedEventPayload = {
     id: string,

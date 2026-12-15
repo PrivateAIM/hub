@@ -16,6 +16,7 @@ import {
     expect,
     it,
 } from 'vitest';
+import { EventReferenceEntity } from '../../../../src/adapters/database/entities/event-reference.ts';
 import { EventEntity } from '../../../../src/adapters/database/entities/event.ts';
 import { DataSourceOptionsBuilder } from '../../../../src/app/modules/database/index.ts';
 
@@ -136,7 +137,7 @@ describe.skipIf(type !== 'mysql' && type !== 'postgres')('adapters/database (utc
 
         // what the builder produced before the pin: the raw env options
         const before = Date.now();
-        const { read, bracketed } = await stamp({ ...env, entities: [EventEntity] });
+        const { read, bracketed } = await stamp({ ...env, entities: [EventEntity, EventReferenceEntity] });
 
         expect(Math.abs(read - before)).toBeGreaterThan(3_600_000);
         expect(bracketed).toBe(false);

@@ -7,5 +7,6 @@
 
 export enum DomainType {
     EVENT = 'event',
+    EVENT_REFERENCE = 'eventReference',
     LOG = 'log',
 }

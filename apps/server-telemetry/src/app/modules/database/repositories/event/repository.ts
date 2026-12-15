@@ -6,7 +6,7 @@
  */
 
 import type { IQuery } from '@rapiq/core';
-import type { Event } from '@privateaim/telemetry-kit';
+import type { Event, EventInput } from '@privateaim/telemetry-kit';
 import type { DataSource, Repository } from 'typeorm';
 import { In, LessThan } from 'typeorm';
 import {
@@ -59,8 +59,8 @@ export class EventRepositoryAdapter implements IEventRepository {
         return this.repository.findBy(where);
     }
 
-    create(data: Partial<Event>): Event {
-        return this.repository.create(data) as Event;
+    create(data: Partial<EventInput>): Event {
+        return this.repository.create(data);
     }
 
     merge(entity: Event, data: Partial<Event>): Event {
@@ -121,7 +121,7 @@ export class EventRepositoryAdapter implements IEventRepository {
         return total;
     }
 
-    async validateJoinColumns(data: Partial<Event>): Promise<void> {
+    async validateJoinColumns(data: Partial<EventInput>): Promise<void> {
         await validateEntityJoinColumns(data, {
             dataSource: this.dataSource,
             entityTarget: EventEntity,

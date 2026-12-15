@@ -14,6 +14,7 @@ import {
     it,
     vi,
 } from 'vitest';
+import { EventReferenceEntity } from '../../../../../src/adapters/database/entities/event-reference.ts';
 import { EventEntity } from '../../../../../src/adapters/database/entities/event.ts';
 import { EVENT_RETENTION_SWEEP_BATCH_SIZE } from '../../../../../src/core/entities/index.ts';
 import { EventRepositoryAdapter } from '../../../../../src/app/modules/database/repositories/event/repository.ts';
@@ -47,6 +48,28 @@ describe('app/modules/database/repositories/event', () => {
             expiresAt: options.expiresAt ?? null,
         }));
     };
+
+    const recordWithReferences = async (
+        refId: string,
+        references: { refType: string, refId: string }[],
+        options: { expiring: boolean, expiresAt?: string },
+    ) => {
+        const repository = app.dataSource.getRepository(EventEntity);
+
+        return repository.save(repository.create({
+            scope: 'entity',
+            name: 'created',
+            refType: 'project',
+            refId,
+            expiring: options.expiring,
+            expiresAt: options.expiresAt ?? null,
+            references,
+        }));
+    };
+
+    const countReferences = async (eventId: string) => app.dataSource
+        .getRepository(EventReferenceEntity)
+        .countBy({ eventId });
 
     const countByRef = async (refId: string) => app.dataSource
         .getRepository(EventEntity)
@@ -145,6 +168,58 @@ describe('app/modules/database/repositories/event', () => {
             // global deleted-count assertion would couple this to whatever
             // other specs happen to leave behind.
             expect(await countByRef(refId)).toEqual(2);
+        });
+    });
+
+    describe('references', () => {
+        const references = () => [
+            { refType: 'project', refId: randomUUID() },
+            { refType: 'node', refId: randomUUID() },
+        ];
+
+        it('should read the references of a saved event', async () => {
+            const expected = references();
+            const saved = await recordWithReferences(randomUUID(), expected, { expiring: false });
+
+            const found = await app.dataSource.getRepository(EventEntity).findOne({
+                where: { id: saved.id },
+                relations: { references: true },
+            });
+
+            expect(found?.references?.map(({
+                refType, 
+                refId, 
+                eventId, 
+            }) => ({
+                refType, 
+                refId, 
+                eventId, 
+            })))
+                .toEqual(expect.arrayContaining(expected.map((reference) => ({ ...reference, eventId: saved.id }))));
+            expect(found?.references).toHaveLength(2);
+
+            // every row, the cascaded children included, got a UUIDv7
+            for (const reference of found?.references ?? []) {
+                expect(reference.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/);
+            }
+        });
+
+        it('should remove references with deleteExpired', async () => {
+            const expired = await recordWithReferences(randomUUID(), references(), { expiring: true, expiresAt: past() });
+            const kept = await recordWithReferences(randomUUID(), references(), { expiring: false });
+
+            await adapter.deleteExpired(new Date().toISOString());
+
+            expect(await countReferences(expired.id)).toEqual(0);
+            expect(await countReferences(kept.id)).toEqual(2);
+        });
+
+        it('should remove references with the event', async () => {
+            const saved = await recordWithReferences(randomUUID(), references(), { expiring: false });
+
+            await app.dataSource.getRepository(EventEntity).delete({ id: saved.id });
+
+            expect(await countReferences(saved.id)).toEqual(0);
         });
     });
 });

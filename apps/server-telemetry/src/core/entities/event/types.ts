@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Event } from '@privateaim/telemetry-kit';
+import type { Event, EventInput } from '@privateaim/telemetry-kit';
 import type { ActorContext, EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
 
 export type EventDeleteExpiredOptions = {
@@ -19,6 +19,13 @@ export type EventDeleteExpiredOptions = {
 
 export interface IEventRepository extends IEntityRepository<Event> {
     /**
+     * Takes the validated input: its references carry no row fields yet.
+     */
+    create(data: Partial<EventInput>): Event;
+
+    validateJoinColumns(data: Partial<EventInput>): Promise<void>;
+
+    /**
      * Retention sweep: drop every expiring row whose expiresAt lies before the
      * given instant (non-expiring rows are kept forever). Returns the number of
      * removed rows. Removal is batched (see EVENT_RETENTION_SWEEP_BATCH_SIZE).
@@ -29,6 +36,6 @@ export interface IEventRepository extends IEntityRepository<Event> {
 export interface IEventService {
     getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Event>>;
     getOne(id: string, actor: ActorContext): Promise<Event>;
-    create(data: Partial<Event>, actor: ActorContext): Promise<Event>;
+    create(data: Partial<EventInput>, actor: ActorContext): Promise<Event>;
     delete(id: string, actor: ActorContext): Promise<Event>;
 }

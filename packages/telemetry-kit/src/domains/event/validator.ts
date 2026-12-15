@@ -8,8 +8,8 @@
 import { createValidator } from '@validup/zod';
 import { TypedContainer, isObject } from '@privateaim/kit';
 import zod from 'zod';
-import { EventScope } from './constants';
-import type { Event, EventData } from './types';
+import { EVENT_REFERENCES_MAX, EventScope } from './constants';
+import type { EventData, EventInput, EventReferenceInput } from './types';
 
 /**
  * Secret denylist for event `data` keys, applied at BOTH ends of the audit
@@ -85,6 +85,50 @@ export function sanitizeEventData(input: unknown): EventData | null {
     return output;
 }
 
+const eventReferenceSchema = zod.object({
+    refType: zod.string().min(3).max(64),
+    refId: zod.uuid(),
+});
+
+/**
+ * Keeps the first {@link EVENT_REFERENCES_MAX} valid, distinct references.
+ * Like `sanitizeEventData` it never throws: an invalid or surplus entry is
+ * dropped and a non-array reads as none, so a malformed reference cannot
+ * discard the audit record it rides on.
+ */
+export function sanitizeEventReferences(input: unknown): EventReferenceInput[] {
+    if (!Array.isArray(input)) {
+        return [];
+    }
+
+    const output: EventReferenceInput[] = [];
+    const seen = new Set<string>();
+
+    for (const entry of input) {
+        if (output.length >= EVENT_REFERENCES_MAX) {
+            break;
+        }
+
+        const parsed = eventReferenceSchema.safeParse(entry);
+
+        if (!parsed.success) {
+            continue;
+        }
+
+        const { refType, refId } = parsed.data;
+        const key = `${refType}\0${refId}`;
+
+        if (seen.has(key)) {
+            continue;
+        }
+
+        seen.add(key);
+        output.push({ refType, refId });
+    }
+
+    return output;
+}
+
 /**
  * A client-controlled string bounded by TRUNCATION rather than rejection.
  *
@@ -107,7 +151,7 @@ function truncated(max: number) {
         .transform((value) => (value ? value.slice(0, max) : value));
 }
 
-export class EventValidator extends TypedContainer<Event> {
+export class EventValidator extends TypedContainer<EventInput> {
     protected override initialize() {
         super.initialize();
 
@@ -233,6 +277,14 @@ export class EventValidator extends TypedContainer<Event> {
             'realmId',
             { optional: true },
             createValidator(zod.uuid().nullable()),
+        );
+
+        // ----------------------------------------------
+
+        this.mount(
+            'references',
+            { optional: true },
+            createValidator(zod.unknown().transform(sanitizeEventReferences)),
         );
 
         // ----------------------------------------------

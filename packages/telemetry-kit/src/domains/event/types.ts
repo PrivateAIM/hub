@@ -22,6 +22,23 @@ export type EventData = {
     [key: string]: any
 };
 
+/**
+ * An entity an event touches, as a producer sends it.
+ */
+export type EventReferenceInput = {
+    refType: string,
+    refId: string,
+};
+
+/**
+ * A stored reference: one row per entity an event touches.
+ */
+export type EventReference = EventReferenceInput & {
+    id: string,
+    eventId: string,
+    event?: Event,
+};
+
 export type Event = {
     id: string;
 
@@ -90,6 +107,12 @@ export type Event = {
 
     realmId: Realm['id'] | null;
 
+    /**
+     * The entities the event touches, its own `refType`/`refId` first.
+     * Present only when the read loads the relation.
+     */
+    references?: EventReference[];
+
     // ------------------------------------------------------------------
 
     expiresAt: string | null;
@@ -102,4 +125,12 @@ export type Event = {
      * only because the column ships in the released 1771519574696 migration.
      */
     updatedAt: string;
+};
+
+/**
+ * What `EventValidator` accepts and returns: `references` carries no stored
+ * row fields yet.
+ */
+export type EventInput = Omit<Event, 'references'> & {
+    references?: EventReferenceInput[],
 };

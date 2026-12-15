@@ -22,6 +22,7 @@ import type {
     EntityCollectionResponse,
     EntityRecordResponse,
     Event,
+    EventInput,
 } from '@privateaim/telemetry-kit';
 import { ForceLoggedInMiddleware, buildActorContext } from '@privateaim/server-http-kit';
 import { RECORD_QUERY_PARAMETERS, describeQuerySchema } from '@privateaim/server-kit';
@@ -46,7 +47,7 @@ export class EventController {
     @DConsumes('application/json')
     @DStatus(201)
     async create(
-        @DBody() data: Partial<Event>,
+        @DBody() data: Partial<EventInput>,
         @DContext() event: IAppEvent,
     ): Promise<EntityRecordResponse<Event>> {
         const actor = buildActorContext(event);

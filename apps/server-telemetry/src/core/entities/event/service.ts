@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Event } from '@privateaim/telemetry-kit';
+import type { Event, EventInput } from '@privateaim/telemetry-kit';
 import { EventValidator } from '@privateaim/telemetry-kit';
 import { PermissionName } from '@privateaim/kit';
 import { EntityNotFoundError } from '@privateaim/errors';
@@ -19,6 +19,7 @@ import { appendQueryConditions, evaluateRecord } from '@authup/access';
 import type { IQuery } from '@rapiq/core';
 import { Query, eq } from '@rapiq/core';
 import { decodeQuery } from '../../query/index.ts';
+import { withOwnReference } from './references.ts';
 import { eventSchema } from './schema.ts';
 import type { IEventRepository, IEventService } from './types.ts';
 
@@ -74,7 +75,7 @@ export class EventService extends AbstractEntityService implements IEventService
         return scopeReadQuery(query, actor, { names: READ_PERMISSIONS, schema: eventSchema });
     }
 
-    async create(data: Partial<Event>, actor: ActorContext): Promise<Event> {
+    async create(data: Partial<EventInput>, actor: ActorContext): Promise<Event> {
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.EVENT_CREATE });
 
         const validated = await this.validator.run(data);
@@ -91,6 +92,8 @@ export class EventService extends AbstractEntityService implements IEventService
             realm: validated.realmId ?? null,
             data: { attributes: validated },
         });
+
+        validated.references = withOwnReference(validated.references, validated);
 
         const entity = this.repository.create(validated);
 
