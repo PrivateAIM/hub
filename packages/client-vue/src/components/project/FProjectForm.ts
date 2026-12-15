@@ -305,7 +305,7 @@ const FProjectForm = defineComponent({
             // own size container and collapses in a shrink-to-fit parent.
             return h('div', { class: 'flex w-full flex-col gap-6' }, [
                 h(VCFormSection, {
-                    title: 'Project',
+                    title: 'General',
                     description: 'Name, description and the master image of the analyses.',
                 }, () => [
                     displayName,

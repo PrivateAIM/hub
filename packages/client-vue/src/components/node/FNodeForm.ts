@@ -248,8 +248,8 @@ export default defineComponent({
             // container and collapses in a shrink-to-fit parent.
             return h('div', { class: 'flex w-full flex-col gap-6' }, [
                 h(VCFormSection, {
-                    title: 'Node',
-                    description: 'Name, type and visibility of the node.',
+                    title: 'General',
+                    description: 'Name, type and visibility.',
                 }, () => [
                     name,
                     externalName,

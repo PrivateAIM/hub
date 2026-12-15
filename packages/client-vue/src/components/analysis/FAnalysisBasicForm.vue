@@ -160,8 +160,8 @@ export default defineComponent({
         @submit.prevent="add"
     >
         <VCFormSection
-            title="Analysis"
-            description="Name and description of the analysis."
+            title="General"
+            description="Name and description."
         >
             <IFieldValidation
                 v-slot="{ value }"

@@ -47,7 +47,7 @@ describe('FProjectForm', () => {
 
         const [details, nodes] = sections;
 
-        expect(details.find('.vc-form-section-title').text()).toBe('Project');
+        expect(details.find('.vc-form-section-title').text()).toBe('General');
         expect(details.attributes('data-columns')).toBe('2');
         expect(details.findAll('input').length).toBeGreaterThanOrEqual(2);
         expect(details.find('textarea').exists()).toBe(true);
