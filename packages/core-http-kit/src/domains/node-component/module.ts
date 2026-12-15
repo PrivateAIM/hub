@@ -10,7 +10,7 @@ import { BaseAPI } from 'hapic';
 import type { EntityQueryInput } from '../../utils';
 import { buildQueryString } from '../../utils';
 import type { APIRequestOptions, EntityCollectionResponse } from '../types';
-import { buildRequestConfig } from '../utils';
+import { buildRequestConfig } from '@authup/core-http-kit';
 import type { INodeComponentAPI } from './types';
 
 export class NodeComponentAPI extends BaseAPI implements INodeComponentAPI {

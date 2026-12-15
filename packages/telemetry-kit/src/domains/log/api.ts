@@ -9,7 +9,7 @@ import type { EntityQueryInput } from '../../utils';
 import { buildQueryString } from '../../utils';
 import type { ILogAPI, Log, LogInput } from './types';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
-import { buildRequestConfig } from '../utils';
+import { buildRequestConfig } from '@authup/core-http-kit';
 import { BaseAPI } from 'hapic';
 
 export class LogAPI extends BaseAPI implements ILogAPI {

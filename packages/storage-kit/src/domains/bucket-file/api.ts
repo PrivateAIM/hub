@@ -9,8 +9,7 @@ import type { EntityQueryInput } from '../../utils';
 import { buildQueryString } from '../../utils';
 import { nullifyEmptyObjectProperties } from '@privateaim/kit';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
-import { buildRequestConfig } from '../utils';
-import { encodePathSegment } from '@authup/core-http-kit';
+import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type { BucketFile, IBucketFileAPI } from './types';
 import { StorageBaseAPI } from '../base';
 

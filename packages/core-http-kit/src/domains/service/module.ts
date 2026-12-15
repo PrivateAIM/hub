@@ -10,8 +10,7 @@ import { ServiceID } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import { nullifyEmptyObjectProperties } from '../../utils';
 import type { APIRequestOptions } from '../types';
-import { buildRequestConfig } from '../utils';
-import { encodePathSegment } from '@authup/core-http-kit';
+import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type { IServiceAPI } from './types';
 
 export class ServiceAPI extends BaseAPI implements IServiceAPI {

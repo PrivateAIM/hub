@@ -11,7 +11,7 @@ import type { AnalysisNodeLog } from '@privateaim/core-kit';
 import type { Log } from '@privateaim/telemetry-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
-import { buildRequestConfig } from '../utils';
+import { buildRequestConfig } from '@authup/core-http-kit';
 import type { IAnalysisNodeLogAPI } from './types';
 
 export class AnalysisNodeLogAPI extends BaseAPI implements IAnalysisNodeLogAPI {

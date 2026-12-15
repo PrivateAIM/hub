@@ -11,7 +11,7 @@ import { buildQueryString } from '../../utils';
 import type { AnalysisLog } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse } from '../types';
-import { buildRequestConfig } from '../utils';
+import { buildRequestConfig } from '@authup/core-http-kit';
 import type { IAnalysisLogAPI } from './types';
 
 export class AnalysisLogAPI extends BaseAPI implements IAnalysisLogAPI {
