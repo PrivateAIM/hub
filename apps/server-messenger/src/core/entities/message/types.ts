@@ -30,9 +30,11 @@ export interface IMessageRepository {
     /**
      * Pending messages addressed to `recipient` (type + id) that have not
      * expired at `now`, oldest first, up to `limit`. Expiry is checked here as
-     * well as by the sweep, which only runs periodically.
+     * well as by the sweep, which only runs periodically. The order is the id's
+     * (UUIDv7). `after` skips every id up to and including it, whether or not
+     * that message still exists; it never replaces the recipient filter.
      */
-    findManyForRecipient(recipient: MessageParty, limit: number, now: Date): Promise<Message[]>;
+    findManyForRecipient(recipient: MessageParty, limit: number, now: Date, after?: string): Promise<Message[]>;
 
     /** Delete the named messages for `recipient` (type + id) — delete-on-ack. */
     ackByIds(recipient: MessageParty, ids: string[]): Promise<void>;

@@ -4,8 +4,8 @@ HTTP client for the Hub messenger's durable store-and-forward broker surface.
 
 Unlike the other Hub HTTP kits this is **not** an entity API: the messenger
 exposes a protocol (send / pull / acknowledge), so nothing here carries the
-`{ data, meta }` envelope and the pull query is plain `limit` / `wait`
-parameters rather than rapiq (an unset one is not sent).
+`{ data, meta }` envelope and the pull query is plain `limit` / `wait` /
+`after` parameters rather than rapiq (an unset one is not sent).
 
 ## Installation
 
@@ -29,9 +29,15 @@ const ids = await client.message.send({ /* … */ });
 // in milliseconds; the hub caps it at 30 000.
 const { messages } = await client.message.pull({ limit: 50, wait: 30_000 });
 
+// Read on behind messages left un-acked; without `after` a pull starts at the oldest again.
+const next = await client.message.pull({ limit: 50, wait: 30_000, after: messages.at(-1)?.id });
+
 // Acknowledge by id — the hub deletes them for the caller (delete-on-ack).
 await client.message.ack({ ids: messages.map((message) => message.id) });
 ```
+
+A message can be stored late with an id smaller than one already pulled, so pull without `after`
+periodically ([Reading on with `after`](/reference/messenger/#reading-on-with-after)).
 
 ### Cancellation & Per-Call Timeouts
 

@@ -56,11 +56,12 @@ Every route acts as the authenticated identity (a user, robot or client, e.g. a 
 | Method | Route | Purpose |
 |--------|-------|---------|
 | `POST` | `/messages` | Send `{ recipients, data?, metadata? }`; one stored row per recipient |
-| `GET` | `/messages?limit=<n>&wait=<ms>` | Pull pending messages, oldest first; `wait` long-polls for up to 30 seconds |
+| `GET` | `/messages?limit=<n>&wait=<ms>&after=<id>` | Pull pending messages, oldest first; `wait` long-polls for up to 30 seconds; `after` continues behind that message |
 | `POST` | `/messages/ack` | Acknowledge `{ ids }`; acknowledged messages are deleted |
 | `GET` | `/messages/stream` | Server-Sent Events stream of `messagePending` wakeups, with a `: ping` comment every 15 seconds |
 
 - A wakeup carries only the recipient, never the payload: the recipient pulls with `GET /messages` on each event, and once after reconnecting.
+- A message can be stored late with a smaller id, so a client using `after` must also pull without it periodically ([details](https://hub.docs.privateaim.net/reference/messenger/#reading-on-with-after)).
 - Wakeups reach every instance through Redis pub/sub, then each instance notifies its own SSE streams, Socket.IO connections and parked long-polls.
 - Messages expire after 24 hours; a pull never returns an expired message and a sweep removes them every minute.
 - Contract types live in [`@privateaim/messenger-kit`](https://hub.docs.privateaim.net/reference/messenger/messenger-kit.html), the HTTP client in [`@privateaim/messenger-http-kit`](https://hub.docs.privateaim.net/reference/messenger/messenger-http-kit.html).

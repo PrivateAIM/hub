@@ -28,9 +28,9 @@ export class MessageRepositoryAdapter implements IMessageRepository {
         return this.repository.save(entities);
     }
 
-    async findManyForRecipient(recipient: MessageParty, limit: number, now: Date): Promise<Message[]> {
+    async findManyForRecipient(recipient: MessageParty, limit: number, now: Date, after?: string): Promise<Message[]> {
         // select only the public Message fields — `expiresAt` is internal (TTL)
-        return this.repository.createQueryBuilder('message')
+        const query = this.repository.createQueryBuilder('message')
             .select([
                 'message.id',
                 'message.senderType',
@@ -45,10 +45,14 @@ export class MessageRepositoryAdapter implements IMessageRepository {
             .andWhere('message.recipientId = :recipientId', { recipientId: recipient.id })
             // `now` stays a bound Date, as in deleteExpired().
             .andWhere('message.expiresAt >= :now', { now })
-            .orderBy('message.createdAt', 'ASC')
-            .addOrderBy('message.id', 'ASC')
-            .limit(limit)
-            .getMany();
+            .orderBy('message.id', 'ASC')
+            .limit(limit);
+
+        if (after) {
+            query.andWhere('message.id > :after', { after });
+        }
+
+        return query.getMany();
     }
 
     async ackByIds(recipient: MessageParty, ids: string[]): Promise<void> {

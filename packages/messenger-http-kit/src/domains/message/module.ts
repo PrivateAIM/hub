@@ -38,7 +38,9 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
 
     /**
      * Pull the calling identity's pending (un-acked) messages, oldest first.
-     * Process them and `ack` their ids to delete them (delete-on-ack).
+     * Process them and `ack` their ids to delete them (delete-on-ack). Pass the
+     * last message's id as `after` to read on past messages left un-acked, and
+     * pull without it periodically (see `MessagePullQuery.after`).
      */
     async pull(query?: MessagePullQuery, options?: APIRequestOptions): Promise<MessagePullResponse> {
         const config = buildRequestConfig(options) ?? {};
@@ -56,7 +58,7 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
             config.timeout = timeout + query.wait;
         }
 
-        // hapic serializes `query` and drops an undefined `limit` / `wait`.
+        // hapic serializes `query` and drops an undefined value.
         const { data } = await this.call({
             method: 'GET',
             url: 'messages',
@@ -64,6 +66,7 @@ export class MessageAPI extends BaseAPI implements IMessageAPI {
             query: {
                 limit: query?.limit,
                 wait: query?.wait,
+                after: query?.after,
             },
         });
 

@@ -45,6 +45,14 @@ describe('FakeClient', () => {
         expect(client.requests[0].url).toContain('wait=10');
     });
 
+    it('should send the message id to read on from', async () => {
+        const client = createFakeClient({ handlers: { 'GET /messages': () => ({ messages: [{ id: 'm2' }] }) } });
+
+        await client.message.pull({ after: 'm1' });
+
+        expect(client.requests[0].url).toBe('http://fake.test/messages?after=m1');
+    });
+
     it('should extend the client deadline by a long-poll wait', async () => {
         // the body arrives after 120 ms, past the client's 50 ms deadline
         const respondLate = () => {

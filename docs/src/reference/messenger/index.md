@@ -39,13 +39,26 @@ Authenticated as the calling identity (e.g. a node's `client_credentials` token)
 | Method | Route | Purpose |
 |--------|-------|---------|
 | `POST` | `/messages` | Send `{ recipients: MessageParty[], data?, metadata? }`. Sender = the authenticated identity; recipients are any kind (`user` / `robot` / `client`). One stored row per recipient. At most 100 recipients; `data` and `metadata` each at most 65535 bytes as serialized JSON (UTF-8), else `413 payload_too_large`. Bulk data goes to an analysis bucket, not into a message. Returns the created message ids. |
-| `GET`  | `/messages?limit=<n>&wait=<ms>` | Pull the caller's pending messages, oldest first. `wait` enables long-poll: park up to `wait` ms (capped at 30s) for a pending message before returning empty. |
+| `GET`  | `/messages?limit=<n>&wait=<ms>&after=<id>` | Pull the caller's pending messages, oldest first. `limit` defaults to 50 and is capped at 100. `wait` enables long-poll: park up to `wait` ms (capped at 30s) for a pending message before returning empty. `after` continues behind an earlier pull, see [Reading on with `after`](#reading-on-with-after). |
 | `POST` | `/messages/ack` `{ ids }` | Acknowledge messages by id — the broker deletes them (delete-on-ack). |
 | `GET`  | `/messages/stream` | Server-Sent Events stream of payload-free `messagePending` wakeups for the caller (and one on connect), kept alive by comment lines. The client pulls via `GET /messages` on each event. See [SSE stream format](#sse-stream-format). |
 
 `GET`/`HEAD` `/livez` and `/readyz` are anonymous liveness and readiness probes (see [Health endpoints](/guide/deployment/configuration#health-endpoints)).
 
 Messages carry a uniform TTL (24h). A pull never returns an expired message, and a background sweep reaps expired rows in bounded batches, so a backlog never becomes one long-running delete. Contract types live in `@privateaim/messenger-kit`; the Hapic client is `@privateaim/messenger-http-kit`.
+
+### Reading on with `after`
+
+Without `after`, a pull always starts at the oldest pending message. A client that leaves messages un-acked (for example because it cannot deliver them yet) gets the same ones again, and a long-poll never parks while they are pending. With `after` it reads on behind them:
+
+- Pass the `id` of the last message you pulled to get only messages behind it. When a pull returns none, keep the id you have.
+- With `after` and `wait`, the long-poll parks when nothing is behind that message, even if older messages are pending.
+- Messages are ordered by `id`, a UUIDv7, so by creation time. The id stays valid after its message was acknowledged or expired. A value that is not a uuid answers `400`.
+- `after` only ever selects within the caller's own mailbox.
+
+::: warning Pull from the start periodically
+A message can be stored with an id **smaller** than one you already pulled: after a slow transaction, or when the clocks of two messenger instances differ. Pulls with `after` never return it. Pull without `after` at regular intervals, well within the 24h TTL, to pick up such messages and to retry the ones left un-acked.
+:::
 
 ## Wakeup (`messagePending`)
 
@@ -101,7 +114,7 @@ data: {"recipient":{"type":"client","id":"<subject id>"}}
 
 Hexagonal, like the other Hub services:
 
-- **`adapters/database/`** — single `message` TypeORM entity (uuid pk, `createdAt` ordering, bigint-epoch `expiresAt`), PostgreSQL + MySQL migrations
+- **`adapters/database/`** — single `message` TypeORM entity (UUIDv7 pk, which is the pull order, bigint-epoch `expiresAt`), PostgreSQL + MySQL migrations
 - **`adapters/http/`** — thin REST controllers (`/messages` send/pull/ack) + the SSE wakeup stream (`/messages/stream`, via `routup.createEventStream`)
 - **`adapters/socket/`** — connection room-join (keyed by identity) + the legacy `messagePending` socket emit; the legacy relay/presence handlers (and this socket wakeup) retire at decommission
 - **`core/`** — `MessageService` (send/pull/ack + long-poll), `IMessageRepository` port, `IMessageWakeup` port (in-memory + redis implementations)

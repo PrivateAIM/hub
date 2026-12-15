@@ -6,6 +6,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import type { MessageParty } from '@privateaim/messenger-kit';
 import {
     afterAll,
     beforeAll,
@@ -131,6 +132,60 @@ describe('database/message-repository', () => {
         const remaining = await repository.findManyForRecipient({ type: 'client', id: recipient }, 50, new Date());
 
         expect(remaining.map((m) => m.data)).toEqual(['fresh']);
+    });
+
+    describe('after', () => {
+        const pullIds = async (recipient: MessageParty, limit: number, after?: string) => {
+            const messages = await repository.findManyForRecipient(recipient, limit, new Date(), after);
+
+            return messages.map((message) => message.id);
+        };
+
+        const seed = async (recipient: MessageParty, count: number) => {
+            const created = await repository.createMany(
+                Array.from({ length: count }, (_, i) => persistInput(recipient.id, `${i}`)),
+            );
+
+            return created.map((message) => message.id);
+        };
+
+        it.each([1, 2, 3])('should return each message of one batch once, in the order sent (limit %i)', async (limit) => {
+            const recipient: MessageParty = { type: 'client', id: randomUUID() };
+            const ids = await seed(recipient, 5);
+            const walked: string[] = [];
+
+            // bounded, so an `after` that does not advance fails instead of hanging
+            for (let i = 0; i < 10; i++) {
+                const page = await pullIds(recipient, limit, walked.at(-1));
+
+                if (page.length === 0) {
+                    break;
+                }
+
+                walked.push(...page);
+            }
+
+            expect(walked).toEqual(ids);
+        });
+
+        it('should stay valid after its message was acknowledged', async () => {
+            const recipient: MessageParty = { type: 'client', id: randomUUID() };
+            const ids = await seed(recipient, 3);
+
+            await repository.ackByIds(recipient, [ids[1]]);
+
+            expect(await pullIds(recipient, 50, ids[1])).toEqual([ids[2]]);
+        });
+
+        it('should never return another recipient\'s messages', async () => {
+            const own: MessageParty = { type: 'client', id: randomUUID() };
+            const other: MessageParty = { type: 'client', id: randomUUID() };
+            const [ownId] = await seed(own, 1);
+            const [otherId] = await seed(other, 2);
+
+            expect(await pullIds(own, 50, otherId)).toEqual([]);
+            expect(await pullIds(own, 50)).toEqual([ownId]);
+        });
     });
 
     describe('deleteExpired batching', () => {

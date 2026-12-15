@@ -94,7 +94,7 @@ await client.message.ack({ ids: messages.map((message) => message.id) });
 | Method | Request | Resolves to |
 |---|---|---|
 | `send(data, options?)` | `POST /messages` | `string[]`, the ids of the stored messages |
-| `pull(query?, options?)` | `GET /messages?limit=&wait=` | `{ messages: Message[] }` |
+| `pull(query?, options?)` | `GET /messages?limit=&wait=&after=` | `{ messages: Message[] }` |
 | `ack(data, options?)` | `POST /messages/ack` | `void` |
 | `subscribe(options?)` | `GET /messages/stream` | `AsyncGenerator<MessageStreamEvent>` |
 
@@ -102,6 +102,8 @@ await client.message.ack({ ids: messages.map((message) => message.id) });
   call, `timeout` (milliseconds) overrides the client's for this call.
 - **Long-poll.** `wait` is in milliseconds. With `wait > 0` the call's deadline (its own `timeout`, else the client's)
   is extended by `wait`, so an empty mailbox does not time out.
+- **Reading on.** Pass the id of the last message as `after` to read on behind messages left un-acked. A message can be
+  stored late with a smaller id, so pull without `after` periodically.
 - **Unset query values are not sent.** The server defaults `limit` to 50 and caps it at 100, and caps `wait` at
   30 000 ms.
 - **Errors.** A non-2xx answer rejects with hapic's `HttpResponseError` (a `ClientError`, so `isClientError()` matches);
@@ -243,7 +245,7 @@ and cancels the source. Serve one `FakeEventStream` per request: a body is read 
 ## Notes
 
 - **Not an entity API.** Unlike the core, storage and telemetry clients, nothing here carries the `{ data, meta }`
-  envelope, and `pull` takes plain `limit` / `wait` parameters rather than a rapiq query. `send` unwraps the server's
+  envelope, and `pull` takes plain `limit` / `wait` / `after` parameters rather than a rapiq query. `send` unwraps the server's
   `{ data: ids }` into a plain array.
 - **Delivery is at least once.** A message is deleted only by `ack`; a crash between pull and ack returns it again.
   Deduplicate on `message.id`.

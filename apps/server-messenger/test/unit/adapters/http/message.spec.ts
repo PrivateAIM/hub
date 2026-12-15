@@ -74,6 +74,31 @@ describe('adapters/http/message', () => {
         expect(after.messages).toHaveLength(0);
     });
 
+    it('should pull past un-acked messages with after', async () => {
+        const { client } = app;
+
+        for (const data of ['1', '2', '3']) {
+            await client.message.send({ recipients: [{ type: 'user', id: SELF_ID }], data });
+        }
+
+        const all = await client.message.pull();
+        const first = await client.message.pull({ limit: 2 });
+        const second = await client.message.pull({ limit: 2, after: first.messages[1].id });
+        const third = await client.message.pull({ limit: 2, after: second.messages[0].id });
+
+        expect(all.messages.map((m) => m.data)).toEqual(['1', '2', '3']);
+        expect([...first.messages, ...second.messages]).toEqual(all.messages);
+        expect(third.messages).toEqual([]);
+
+        await client.message.ack({ ids: all.messages.map((m) => m.id) });
+    });
+
+    it.each(['after=nope', 'after=', 'after=a&after=b'])('should answer 400 for a malformed after (%s)', async (query) => {
+        const res = await fetch(`${app.baseURL}messages?${query}`, { headers: { authorization: `Bearer ${adminToken}` } });
+
+        expect(res.status).toBe(400);
+    });
+
     it('should store and return data of exactly 65535 serialized bytes', async () => {
         const { client } = app;
         // a string serializes with its two quotes: the full MySQL TEXT capacity

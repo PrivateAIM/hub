@@ -32,6 +32,14 @@ coexistence until decommission.
   the trailing `Z` when casting it
 - `HTTPModule` — HTTP server + Socket.io server with Authup auth middleware
 
+## Pull order
+
+- A pull orders and pages by message `id` (`after`), never by `created_at`: the drivers' `Date` drops
+  the microseconds MySQL and Postgres store, so a timestamp cursor repeats or skips messages within
+  one millisecond. This relies on every id being a UUIDv7 ([database](database.md#primary-keys)).
+- `after` may miss a message stored late with a smaller id (slow transaction, clock skew between
+  replicas), so the contract requires periodic pulls without it.
+
 ## Directory layout
 
 ```

@@ -106,6 +106,7 @@ export class MessageService implements IMessageService {
 
         const limit = this.resolveLimit(query.limit);
         const waitMs = this.resolveWait(query.wait);
+        const after = this.resolveAfter(query.after);
 
         // Register the wakeup listener *before* the first query so a notify that commits
         // during the query window is not lost (subscribe registers synchronously). The
@@ -114,10 +115,10 @@ export class MessageService implements IMessageService {
         const unsubscribe = this.wakeup.subscribe(recipient, () => signal());
 
         try {
-            let messages = await this.repository.findManyForRecipient(recipient, limit, new Date());
+            let messages = await this.repository.findManyForRecipient(recipient, limit, new Date(), after);
 
             if (messages.length === 0 && waitMs > 0 && !abortSignal?.aborted) {
-                // long-poll: park until a message is pending for this recipient, the
+                // long-poll: park until a message is sent to this recipient, the
                 // budget elapses or the caller leaves, then re-query once.
                 let timer: ReturnType<typeof setTimeout> | undefined;
                 const timeout = new Promise<void>((resolve) => {
@@ -144,7 +145,7 @@ export class MessageService implements IMessageService {
                 }
 
                 if (!abortSignal?.aborted) {
-                    messages = await this.repository.findManyForRecipient(recipient, limit, new Date());
+                    messages = await this.repository.findManyForRecipient(recipient, limit, new Date(), after);
                 }
             }
 
@@ -184,6 +185,23 @@ export class MessageService implements IMessageService {
         }
 
         return Math.min(Math.floor(wait), MAX_PULL_WAIT_MS);
+    }
+
+    /**
+     * The id reaches a uuid column, so a malformed one must fail here as a 400,
+     * not in the database as a 500. Lower-cased, as ids are stored: sqlite
+     * compares them as case-sensitive text.
+     */
+    protected resolveAfter(after: unknown): string | undefined {
+        if (typeof after === 'undefined') {
+            return undefined;
+        }
+
+        if (typeof after !== 'string' || !UUID_PATTERN.test(after)) {
+            throw new BadRequestError('The after parameter must be a message id.');
+        }
+
+        return after.toLowerCase();
     }
 
     protected requireIdentity(actor: ActorContext): MessageParty {
