@@ -132,61 +132,36 @@
 }
 
 /*
- * The management realm (`<ARealmSwitcher>`), pinned to the sidebar's top
- * above a line like the separators'. Its list renders in the sidebar's
- * chrome, in the popover (portaled to <body>) as well.
- */
-/*
- * The toggle stops above the edge band (dark mode's inset shadow), so its
- * hover never lightens the separator, which then matches the header's.
+ * The managed realm at the foot of the admin sidebar, above the session row
+ * and in its columns.
  */
 .sidebar-realm {
+    display: flex;
     flex: none;
-    padding-bottom: var(--privateaim-chrome-edge-inset);
-    box-shadow: var(--privateaim-chrome-edge-shadow-bottom);
-}
-
-/*
- * The toggle takes the nav link's geometry (1.25rem inline padding, `gap-2`,
- * a 1rem icon, 1rem block padding around a 1rem line), so its
- * icon and label sit in the same columns as the nav icons and labels below,
- * and its hover fills the row edge to edge like theirs.
- */
-.sidebar-realm .a-realm-switcher-toggle {
+    align-items: center;
     gap: 0.5rem;
-    min-height: 3rem;
-    padding-inline: 1.25rem;
-    border-radius: 0;
+    padding: 0.5rem 1.25rem;
+    border-top: 1px solid color-mix(in oklab, var(--privateaim-chrome-fg-muted) 30%, transparent);
 }
 
-/*
- * The icon renders like a nav icon: 1em tall at the nav links' 0.875rem,
- * its own width, centred in a 1rem column.
- */
-.sidebar-realm .a-realm-switcher-tile {
-    width: 1rem;
-    height: 1rem;
-    background-color: transparent;
-    font-size: 0.875rem;
+.sidebar-realm-label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
 }
 
-.page-sidebar,
-.page-sidebar-drawer,
-.a-realm-switcher-popover {
-    --authup-realm-switcher-color: var(--privateaim-chrome-fg);
-    --authup-realm-switcher-color-muted: var(--privateaim-chrome-fg-muted);
-    --authup-realm-switcher-hover-background: var(--privateaim-chrome-bg-elevated);
-    --authup-realm-switcher-border-color: var(--privateaim-chrome-border);
-    --authup-realm-switcher-popover-background: var(--privateaim-chrome-bg);
+.sidebar-realm-caption {
+    font-size: 0.75rem;
+    color: var(--privateaim-chrome-fg-muted);
 }
 
-/* touch targets in the drawer */
-.page-sidebar-drawer {
-    --authup-realm-switcher-list-max-height: calc(8 * 44px);
-}
-
-.page-sidebar-drawer .a-realm-switcher-option {
-    min-height: 44px;
+.sidebar-realm-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
 }
 
 /*

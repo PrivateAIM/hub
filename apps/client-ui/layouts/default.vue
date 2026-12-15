@@ -11,6 +11,7 @@ import { VCAlert } from '@vuecs/elements';
 import { VCAlertDialogProvider, VCToastProvider } from '@vuecs/overlays';
 import PageHeader from '../components/layout/header.vue';
 import PageNavigationDrawer from '../components/layout/navigation-drawer.vue';
+import PageRealmNotice from '../components/layout/realm-notice.vue';
 import PageSidebar from '../components/layout/sidebar.vue';
 import PageFooter from '../components/layout/footer.vue';
 import { defineNuxtComponent } from '#app';
@@ -20,6 +21,7 @@ export default defineNuxtComponent({
     components: {
         PageHeader,
         PageNavigationDrawer,
+        PageRealmNotice,
         PageSidebar,
         PageFooter,
         VCAlert,
@@ -60,6 +62,7 @@ export default defineNuxtComponent({
             <div class="page-wrapper">
                 <PageSidebar />
                 <div class="page-content">
+                    <PageRealmNotice />
                     <!--
                         A page that throws while rendering (on the server too,
                         `experimental.ssrErrorBoundary`) keeps the header and

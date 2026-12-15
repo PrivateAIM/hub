@@ -6,25 +6,59 @@
   -->
 <script lang="ts">
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
-import { PermissionName } from '@privateaim/kit';
-import type { AnalysisNode, Project, ProjectNode } from '@privateaim/core-kit';
-import type { QueryBuildInput } from '@rapiq/core';
-import { type PropType, defineComponent, useTemplateRef } from 'vue';
 import {
-    FAnalysisNodeInCard,
-    FAnalysisNodes,
-    FPagination,
-    FTitle,
-} from '@privateaim/client-vue';
+    APagination,
+    buildFilterValueCondition,
+    composeFilters,
+} from '@authup/client-web-components';
+import { PermissionName, ProcessStatus } from '@privateaim/kit';
+import type { Project, ProjectNode } from '@privateaim/core-kit';
+import {
+    VCFilterField,
+    VCFilterLayout,
+    VCFilterPanel,
+    VCFilterSelect,
+} from '@vuecs/filters';
+import type { TableColumn } from '@vuecs/table';
+import {
+    type PropType,
+    computed,
+    defineComponent,
+    useTemplateRef,
+} from 'vue';
+import { FAnalysisNodeInCard, FAnalysisNodes } from '@privateaim/client-vue';
 import { definePageMeta } from '#imports';
+import SortBar from '../../../../components/data-view/SortBar.vue';
+import { useApprovalFilter, useDataView, useDataViewList } from '../../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { buildEnumOptions } from '../../../../utils';
+
+// The list renders cards; these feed the sort bar only.
+const SORT_COLUMNS: TableColumn[] = [
+    {
+        key: 'createdAt', 
+        label: 'Received', 
+        sortable: true, 
+        initialSortDirection: 'desc', 
+    },
+    {
+        key: 'updatedAt', 
+        label: 'Updated', 
+        sortable: true, 
+        initialSortDirection: 'desc', 
+    },
+];
 
 export default defineComponent({
     components: {
-        ListPagination: FPagination,
-        ListTitle: FTitle,
+        SortBar,
+        APagination,
         FAnalysisNodeInCard,
         FAnalysisNodes,
+        VCFilterField,
+        VCFilterLayout,
+        VCFilterPanel,
+        VCFilterSelect,
     },
     props: {
         entity: {
@@ -45,35 +79,59 @@ export default defineComponent({
             ],
         });
 
-
         const store = injectStore();
         const { realmId } = storeToRefs(store);
 
         const canManage = usePermissionCheck({ name: PermissionName.ANALYSIS_APPROVE });
 
-        const query : QueryBuildInput<AnalysisNode, 3> = {
-            relations: {
-                node: true,
-                analysis: true,
+        const view = useDataView({
+            filters: ['approval', 'execution'],
+            sort: {
+                allowed: SORT_COLUMNS.map((column) => column.key),
+                fallback: [{ key: 'updatedAt', direction: 'desc' }],
+                multiple: true,
             },
-            filters: { analysis: { projectId: props.entity.id } },
-            sorts: { updatedAt: 'DESC' },
-        };
+        });
+
+        const approval = useApprovalFilter(view.filter, 'approval');
+
+        const query = computed(() => {
+            const { execution } = view.filter.values.value;
+
+            return {
+                relations: {
+                    node: true,
+                    analysis: true,
+                },
+                filters: composeFilters({ analysis: { projectId: props.entity.id } }, [
+                    approval.condition.value,
+                    buildFilterValueCondition('executionStatus', execution),
+                ]) as Record<string, any>,
+                sorts: view.sorts.value,
+            };
+        });
 
         const listNode = useTemplateRef<typeof FAnalysisNodes>('listNode');
+        const { loadOnSetup, reload } = useDataViewList(view, query, listNode);
 
-        const handleUpdated = (item: AnalysisNode) => {
-            if (listNode.value) {
-                listNode.value.handleUpdated(item);
-            }
-        };
+        // a decision moves the request to another status
+        const handleUpdated = () => reload();
 
         return {
-            realmId,
+            approval: approval.value,
+            approvalOptions: approval.options,
             canManage,
-            query,
+            filter: view.filter,
+            filterActive: view.filter.active,
             handleUpdated,
             listNode,
+            loadOnSetup,
+            pagination: view.pagination,
+            query,
+            realmId,
+            sort: view.sort,
+            sortColumns: SORT_COLUMNS,
+            statusOptions: buildEnumOptions(ProcessStatus),
         };
     },
 });
@@ -81,30 +139,60 @@ export default defineComponent({
 <template>
     <div>
         <div class="m-t-10">
-            <FAnalysisNodes
-                ref="listNode"
-                :target="'analysis'"
-                :realm-id="realmId"
-                :direction="'in'"
-                :query="query"
-            >
-                <template #header>
-                    <ListTitle />
+            <VCFilterLayout placement="right">
+                <FAnalysisNodes
+                    ref="listNode"
+                    :target="'analysis'"
+                    :realm-id="realmId"
+                    :direction="'in'"
+                    :query="query"
+                    :load-on-setup="loadOnSetup"
+                    :no-more="{ content: 'No pending requests' }"
+                >
+                    <template #header>
+                        <SortBar
+                            v-model:sort="sort"
+                            :columns="sortColumns"
+                        />
+                    </template>
+                    <template #footer="props">
+                        <APagination
+                            :busy="props.busy"
+                            :meta="props.meta"
+                            :state="pagination"
+                            :clamp-page="true"
+                        />
+                    </template>
+                    <template #item="props">
+                        <FAnalysisNodeInCard
+                            :key="props.data.id"
+                            :entity="props.data"
+                            @updated="handleUpdated"
+                        />
+                    </template>
+                </FAnalysisNodes>
+                <template #filters>
+                    <VCFilterPanel
+                        :active="filterActive"
+                        @reset="filter.reset"
+                    >
+                        <VCFilterField label="Approval">
+                            <VCFilterSelect
+                                v-model="approval"
+                                :options="approvalOptions"
+                                label="Approval"
+                            />
+                        </VCFilterField>
+                        <VCFilterField label="Execution status">
+                            <VCFilterSelect
+                                v-bind="filter.bind('execution')"
+                                :options="statusOptions"
+                                label="Execution status"
+                            />
+                        </VCFilterField>
+                    </VCFilterPanel>
                 </template>
-                <template #footer="props">
-                    <ListPagination
-                        :load="props.load"
-                        :meta="props.meta"
-                    />
-                </template>
-                <template #item="props">
-                    <FAnalysisNodeInCard
-                        :key="props.data.id"
-                        :entity="props.data"
-                        @updated="props.updated"
-                    />
-                </template>
-            </FAnalysisNodes>
+            </VCFilterLayout>
         </div>
     </div>
 </template>

@@ -7,7 +7,7 @@
 
 import { SlotName } from '@authup/client-web-components';
 import type { InjectionKey } from 'vue';
-import type { ListSearchContext } from './types';
+import type { ListFilterContext, ListSearchContext } from './types';
 
 export enum EntityListSlotName {
     DEFAULT = SlotName.DEFAULT,
@@ -27,3 +27,10 @@ export enum EntityListSlotName {
  * text and reloads through the same `load` it searches with.
  */
 export const ListSearchInjectionKey : InjectionKey<ListSearchContext> = Symbol.for('FListSearch');
+
+/**
+ * Filters a page holds outside its list and sends through `query` (a filter
+ * panel): the list cannot tell them from the page's scoping, so the page
+ * says whether any is active and how to reset them.
+ */
+export const ListFilterInjectionKey : InjectionKey<ListFilterContext | undefined> = Symbol.for('FListFilter');

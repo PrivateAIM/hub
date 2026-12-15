@@ -9,7 +9,14 @@ import { contains } from '@rapiq/core';
 import { VCEmptyState } from '@vuecs/elements';
 import { describe, expect, it } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
+import { 
+    defineComponent, 
+    h, 
+    provide, 
+    ref, 
+} from 'vue';
 import FAnalyses from '../../../src/components/analysis/FAnalyses';
+import { ListFilterInjectionKey } from '../../../src/core';
 import { mountClientVueComponent } from '../../utils';
 
 describe('core/list empty state', () => {
@@ -37,5 +44,38 @@ describe('core/list empty state', () => {
 
         expect(wrapper.text()).toContain('No analyses yet');
         expect(variant()).toBe('empty');
+    });
+
+    it('should read the filters a page holds outside the list, and reset them', async () => {
+        const active = ref(true);
+        let resets = 0;
+
+        const host = defineComponent({
+            setup() {
+                provide(ListFilterInjectionKey, {
+                    active,
+                    reset: () => {
+                        resets += 1;
+                        active.value = false;
+                    },
+                });
+
+                return () => h(FAnalyses, { query: { filters: { name: 'nothing-matches' } } });
+            },
+        });
+
+        const { wrapper } = mountClientVueComponent(host, {}, { core: { 'GET /analyses': () => ({ data: [], meta: { total: 0 } }) } });
+
+        await flushPromises();
+
+        const state = () => wrapper.findComponent(VCEmptyState);
+
+        expect(state().props('variant')).toBe('noResults');
+
+        await state().find('button').trigger('click');
+        await flushPromises();
+
+        expect(resets).toBe(1);
+        expect(state().props('variant')).toBe('empty');
     });
 });

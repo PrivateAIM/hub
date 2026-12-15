@@ -15,9 +15,10 @@ const TOTALS: Record<string, number> = {
     built: 8,
     building: 1,
     failed: 2,
+    notBuilt: 3,
 };
 
-/** Which tile a request counts for, read from its encoded filter. */
+/** Which status a request counts for, read from its encoded filter. */
 function resolveBucket(url: string) : string {
     const decoded = decodeURIComponent(url);
 
@@ -33,7 +34,7 @@ function resolveBucket(url: string) : string {
         return 'building';
     }
 
-    return 'all';
+    return decoded.includes('buildStatus') ? 'notBuilt' : 'all';
 }
 
 describe('FMasterImageStatusSummary', () => {
@@ -53,7 +54,7 @@ describe('FMasterImageStatusSummary', () => {
 
         await flushPromises();
 
-        expect(coreClient.requests).toHaveLength(4);
+        expect(coreClient.requests).toHaveLength(5);
 
         for (const [status, total] of Object.entries(TOTALS)) {
             expect(wrapper.find(`[data-status="${status}"]`).text()).toContain(String(total));

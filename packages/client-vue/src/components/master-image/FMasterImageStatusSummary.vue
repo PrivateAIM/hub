@@ -12,39 +12,44 @@ import { injectCoreHTTPClient } from '../../core';
 import { MasterImageStatusFilter } from './constants';
 import { buildMasterImageStatusFilters } from './utils';
 
-type Tile = {
+type Option = {
     key: `${MasterImageStatusFilter}`,
     label: string,
-    colorClass: string,
+    dotClass: string,
 };
 
-const TILES: Tile[] = [
+const OPTIONS: Option[] = [
     {
-        key: MasterImageStatusFilter.ALL, 
-        label: 'Images', 
-        colorClass: 'text-fg', 
+        key: MasterImageStatusFilter.ALL,
+        label: 'All',
+        dotClass: 'bg-fg-muted',
     },
     {
-        key: MasterImageStatusFilter.BUILT, 
-        label: 'Built', 
-        colorClass: 'text-success-600', 
+        key: MasterImageStatusFilter.BUILT,
+        label: 'Built',
+        dotClass: 'bg-success-600',
     },
     {
-        key: MasterImageStatusFilter.BUILDING, 
-        label: 'Building', 
-        colorClass: 'text-info-600', 
+        key: MasterImageStatusFilter.BUILDING,
+        label: 'Building',
+        dotClass: 'bg-info-600',
     },
     {
-        key: MasterImageStatusFilter.FAILED, 
-        label: 'Failed', 
-        colorClass: 'text-error-600', 
+        key: MasterImageStatusFilter.FAILED,
+        label: 'Failed',
+        dotClass: 'bg-error-600',
+    },
+    {
+        key: MasterImageStatusFilter.NOT_BUILT,
+        label: 'Not built',
+        dotClass: 'bg-border',
     },
 ];
 
 /**
- * Counts of master images per build status, one `limit: 1` request per tile
- * read through `meta.total`. A tile is a button: selecting it emits the
- * status filter, so the page can narrow its list to that bucket.
+ * Counts of master images per build status, one `limit: 1` request per
+ * status read through `meta.total`. Each is a button for the filter panel:
+ * selecting it emits the status filter, so the page can narrow its list.
  */
 export default defineComponent({
     props: {
@@ -64,15 +69,15 @@ export default defineComponent({
             busy.value = true;
 
             try {
-                const totals = await Promise.all(TILES.map(async (tile) => {
-                    const filters = buildMasterImageStatusFilters(tile.key);
+                const totals = await Promise.all(OPTIONS.map(async (option) => {
+                    const filters = buildMasterImageStatusFilters(option.key);
                     const response = await client.masterImage.getMany({
                         ...(filters ? { filters } : {}),
                         fields: ['id'],
                         pagination: { limit: 1 },
                     });
 
-                    return [tile.key, response.meta.total] as const;
+                    return [option.key, response.meta.total] as const;
                 }));
 
                 counts.value = Object.fromEntries(totals);
@@ -92,33 +97,40 @@ export default defineComponent({
         return {
             busy,
             counts,
-            tiles: TILES,
+            options: OPTIONS,
             reload,
         };
     },
 });
 </script>
 <template>
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div
+        role="group"
+        aria-label="Build status"
+        class="-mx-2 flex flex-col"
+    >
         <button
-            v-for="tile in tiles"
-            :key="tile.key"
+            v-for="option in options"
+            :key="option.key"
             type="button"
-            class="flex cursor-pointer flex-col items-start rounded-md border px-3 py-2 text-left transition-colors"
-            :class="modelValue === tile.key ?
-                'border-primary-600 bg-bg-muted' :
-                'border-border bg-bg hover:bg-bg-muted'"
-            :aria-pressed="modelValue === tile.key"
-            :data-status="tile.key"
-            @click="$emit('update:modelValue', tile.key)"
+            class="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm transition-colors"
+            :class="modelValue === option.key ? 'bg-bg-muted font-semibold' : 'hover:bg-bg-muted'"
+            :aria-pressed="modelValue === option.key"
+            :data-status="option.key"
+            @click="$emit('update:modelValue', option.key)"
         >
             <span
-                class="text-2xl font-bold tabular-nums"
-                :class="tile.colorClass"
+                aria-hidden="true"
+                class="size-2 shrink-0 rounded-full"
+                :class="option.dotClass"
+            />
+            <span class="grow">{{ option.label }}</span>
+            <span
+                class="tabular-nums"
+                :class="option.key === 'failed' && counts.failed ? 'font-semibold text-error-600' : 'text-fg-muted'"
             >
-                {{ typeof counts[tile.key] === 'number' ? counts[tile.key] : '–' }}
+                {{ typeof counts[option.key] === 'number' ? counts[option.key] : '–' }}
             </span>
-            <span class="text-xs uppercase tracking-wide text-fg-muted">{{ tile.label }}</span>
         </button>
     </div>
 </template>

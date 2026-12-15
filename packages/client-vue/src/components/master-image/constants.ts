@@ -16,4 +16,5 @@ export enum MasterImageStatusFilter {
     BUILT = 'built',
     BUILDING = 'building',
     FAILED = 'failed',
+    NOT_BUILT = 'notBuilt',
 }

@@ -18,7 +18,7 @@ import {
     useRoute,
     useToast,
 } from '#imports';
-import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 export default defineComponent({
     components: { VCIcon },
@@ -32,7 +32,7 @@ export default defineComponent({
         });
 
         const toast = useToast();
-        const route = useRoute('admin-services-registry-id');
+        const route = useRoute('admin-registry-id');
 
         const manager = createEntityManager({
             type: DomainType.REGISTRY,
@@ -52,26 +52,26 @@ export default defineComponent({
                     toast.show({ variant: 'success', body: 'The registry was successfully deleted.' });
                 }
 
-                return navigateTo('/admin/services/registry');
+                return navigateTo('/admin/registry');
             },
         });
 
         await manager.resolve({ query: { fields: ['+accountSecret'] } });
 
         if (!manager.data.value) {
-            await navigateTo({ path: '/admin/services/registry' });
+            await navigateTo({ path: '/admin/registry' });
 
             throw createError({});
         }
 
         const tabs = computed<NavigationItem[]>(() => {
-            const base = `/admin/services/registry/${manager.data.value?.id}`;
+            const base = `/admin/registry/${manager.data.value?.id}`;
 
             return [
                 {
                     name: '',
                     icon: 'fa6-solid:arrow-left',
-                    url: '/admin/services/registry',
+                    url: '/admin/registry',
                 },
                 {
                     name: 'General',

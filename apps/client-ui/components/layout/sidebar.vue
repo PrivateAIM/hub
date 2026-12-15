@@ -5,24 +5,26 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { ARealmSwitcher } from '@authup/client-web-components';
 import { StoreAuthStatus, injectStore, storeToRefs } from '@authup/client-web-kit';
 import { VCCountdown } from '@vuecs/countdown';
 import { VCIcon } from '@vuecs/icon';
 import type { NavigationResolverContext } from '@vuecs/navigation';
-import { VCNavItems } from '@vuecs/navigation';
+import { VCNavItems, injectNavigationRegistry } from '@vuecs/navigation';
 import { defineNuxtComponent } from '#app';
-import { computed } from '#imports';
+import { computed, useRoute } from '#imports';
 import {
     LayoutDrawerNavigationRegistryId,
+    LayoutTopNavigationName,
     LayoutTopNavigationRegistryId,
     Navigation,
+    isAdminPath,
 } from '../../config/layout';
+import PageRealmSwitcher from './realm-switcher.vue';
 import PageSessionRow from './session-row.vue';
 
 export default defineNuxtComponent({
     components: {
-        ARealmSwitcher,
+        PageRealmSwitcher,
         PageSessionRow,
         VCCountdown,
         VCIcon,
@@ -41,6 +43,7 @@ export default defineNuxtComponent({
         const {
             status,
             accessTokenExpireDate: tokenExpireDate,
+            realmManagement,
         } = storeToRefs(store);
 
         const authenticated = computed(() => status.value === StoreAuthStatus.AUTHENTICATED);
@@ -63,10 +66,10 @@ export default defineNuxtComponent({
         // `/admin` boundary. The `:watch` list covers session transitions read
         // only after the first `await` inside the resolver.
         const navigation = new Navigation(store);
+        const registryId = props.drawer ?
+            LayoutDrawerNavigationRegistryId :
+            LayoutTopNavigationRegistryId;
         const sideItems = (ctx: NavigationResolverContext) => {
-            const registryId = props.drawer ?
-                LayoutDrawerNavigationRegistryId :
-                LayoutTopNavigationRegistryId;
             const activeTopName = ctx.registry(registryId)
                 .activeTrail.value[0]?.name;
 
@@ -79,8 +82,22 @@ export default defineNuxtComponent({
             () => store.permissionRevision,
         ];
 
+        // Only the admin pages read the managed realm; projects and analyses
+        // always use the session's own. The top nav registers once mounted,
+        // so the server render and the hydration decide by the path.
+        const registry = injectNavigationRegistry();
+        const route = useRoute();
+        const managesRealm = computed(() => {
+            const top = registry.get(registryId).activeTrail.value[0];
+
+            return !!realmManagement.value && (top ?
+                top.name === LayoutTopNavigationName.ADMIN :
+                isAdminPath(route.path));
+        });
+
         return {
             authenticated,
+            managesRealm,
             sideItems,
             sideItemsWatch,
             tokenExpiresIn,
@@ -92,16 +109,11 @@ export default defineNuxtComponent({
     <div :class="{ 'page-sidebar-column': !drawer }">
         <div :class="drawer ? 'page-sidebar-drawer' : 'page-sidebar'">
             <!--
-                The list scrolls between the realm switcher pinned to the
-                sidebar's top and the session row pinned to its foot. The
-                drawer adds its top items above the list (`top`) and its
-                preferences above the session row (`bottom`).
+                The list scrolls; the managed realm (admin only) and the
+                session row stay pinned to the sidebar's foot. The drawer adds
+                its top items above the list (`top`) and its preferences above
+                the pinned rows (`bottom`).
             -->
-            <ARealmSwitcher
-                class="sidebar-realm"
-                :mode="drawer ? 'inline' : 'popover'"
-            />
-
             <div class="sidebar-body">
                 <slot name="top" />
 
@@ -132,6 +144,8 @@ export default defineNuxtComponent({
             </div>
 
             <slot name="bottom" />
+
+            <PageRealmSwitcher v-if="managesRealm" />
 
             <PageSessionRow />
         </div>

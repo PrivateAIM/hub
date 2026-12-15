@@ -11,7 +11,7 @@ import type { PropType } from 'vue';
 import { RegistryProjectForm } from '@privateaim/client-vue';
 import { definePageMeta, useToast } from '#imports';
 import { defineNuxtComponent } from '#app';
-import { LayoutKey, LayoutNavigationID } from '../../../../../../config/layout';
+import { LayoutKey, LayoutNavigationID } from '../../../../../config/layout';
 
 export default defineNuxtComponent({
     components: { RegistryProjectForm },

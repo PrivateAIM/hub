@@ -5,8 +5,10 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import {
-    ARealm,
+import { 
+    APagination, 
+    ARealm, 
+    composeFilters,
 } from '@authup/client-web-components';
 import {
     injectStore,
@@ -15,37 +17,50 @@ import {
 } from '@authup/client-web-kit';
 import { PermissionName } from '@privateaim/kit';
 import type { ProjectNode } from '@privateaim/core-kit';
-import { NodeType, ProjectNodeApprovalStatus } from '@privateaim/core-kit';
-import type { QueryBuildInput } from '@rapiq/core';
+import { NodeType } from '@privateaim/core-kit';
 import type { Ref } from 'vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import {
     FDisplayName,
     FNodeAvatar,
-    FPagination,
     FProjectNodeInActions,
     FProjectNodes,
-    FTitle,
     injectCoreHTTPClient,
     toProjectNodeApprovalState,
-    toQuerySorts,
 } from '@privateaim/client-vue';
-import type { TableColumn, TableSortState } from '@vuecs/table';
+import {
+    VCFilterField,
+    VCFilterLayout,
+    VCFilterPanel,
+    VCFilterSelect,
+} from '@vuecs/filters';
+import type { TableColumn } from '@vuecs/table';
+import { withSortableColumns } from '@vuecs/table';
 import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
+import SortBar from '../../../components/data-view/SortBar.vue';
+import { useApprovalFilter, useDataView, useDataViewList } from '../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
+
+// Only keys the project-node endpoint allows (and indexes) are sortable; the
+// project and node are relations.
+const SORT_KEYS = ['createdAt', 'updatedAt'];
 
 export default defineNuxtComponent({
     components: {
+        SortBar,
+        APagination,
         ARealm,
         FDisplayName,
         FNodeAvatar,
-        FPagination,
         FProjectNodeInActions,
         FProjectNodes,
-        FTitle,
+        VCFilterField,
+        VCFilterLayout,
+        VCFilterPanel,
+        VCFilterSelect,
         VCLink,
         VCTimeago,
     },
@@ -66,38 +81,26 @@ export default defineNuxtComponent({
 
         const nodeId : Ref<string | null> = ref(null);
 
-        const segment : Ref<string> = ref('pending');
-        const segments = [
-            { value: 'pending', label: 'Pending' },
-            { value: 'approved', label: 'Approved' },
-            { value: 'rejected', label: 'Rejected' },
-        ];
-
-        // Only keys the project-node endpoint allows (and indexes) are
-        // sortable: createdAt and updatedAt; the project and node are
-        // relations. Newest change first, as on the outgoing list.
-        const sort : Ref<TableSortState> = ref([{ key: 'updatedAt', direction: 'desc' }]);
-
-        const query = computed<QueryBuildInput<ProjectNode, 3>>(() => ({
-            filters: {
-                approvalStatus: segment.value === 'pending' ?
-                    null :
-                    segment.value as ProjectNodeApprovalStatus,
+        const view = useDataView({
+            filters: ['status'],
+            sort: {
+                allowed: SORT_KEYS,
+                fallback: [{ key: 'updatedAt', direction: 'desc' }],
+                multiple: true,
             },
-            sorts: toQuerySorts(sort.value),
+        });
+
+        const approval = useApprovalFilter(view.filter, 'status');
+
+        const query = computed(() => ({
+            filters: composeFilters(undefined, [approval.condition.value]) as Record<string, any> | undefined,
+            sorts: view.sorts.value,
         }));
 
         const listNode = ref<null | typeof FProjectNodes>(null);
 
-        // Registered before the await below — vue/no-watch-after-await.
-        // flush: 'post' — the list re-reads its `query` prop inside load();
-        // with the default pre-render flush the new segment filter has not
-        // been pushed into the child yet (stale-filter reload).
-        watch([segment, sort], () => {
-            if (listNode.value) {
-                listNode.value.reload({ pagination: { offset: 0 } });
-            }
-        }, { flush: 'post' });
+        // before the await below: it registers hooks and a watcher
+        const { loadOnSetup, reload } = useDataViewList(view, query, listNode);
 
         try {
             const response = await api.node.getMany({ filters: { realmId: realmId.value } });
@@ -111,17 +114,14 @@ export default defineNuxtComponent({
             // do nothing :)
         }
 
-        const handleUpdated = (item: ProjectNode) => {
-            if (listNode.value) {
-                listNode.value.handleUpdated(item);
-            }
-        };
+        // a decision moves the request to another status
+        const handleUpdated = () => reload();
 
         const handleFailed = () => {
             // todo: handle error
         };
 
-        const columns: TableColumn<ProjectNode>[] = [
+        const columns: TableColumn<ProjectNode>[] = withSortableColumns([
             {
                 key: 'project',
                 label: 'Project',
@@ -137,7 +137,6 @@ export default defineNuxtComponent({
             {
                 key: 'createdAt',
                 label: 'Received',
-                sortable: true,
                 initialSortDirection: 'desc',
                 headerClass: 'text-right',
                 cellClass: 'text-right',
@@ -145,7 +144,6 @@ export default defineNuxtComponent({
             {
                 key: 'updatedAt',
                 label: 'Updated',
-                sortable: true,
                 initialSortDirection: 'desc',
                 headerClass: 'text-right',
                 cellClass: 'text-right',
@@ -156,7 +154,7 @@ export default defineNuxtComponent({
                 headerClass: 'text-right',
                 cellClass: 'text-right',
             },
-        ];
+        ], SORT_KEYS);
 
         return {
             NodeType,
@@ -164,9 +162,13 @@ export default defineNuxtComponent({
             toProjectNodeApprovalState,
             realmId,
             nodeId,
-            segment,
-            segments,
-            sort,
+            filterActive: view.filter.active,
+            filterReset: view.filter.reset,
+            status: approval.value,
+            statusOptions: approval.options,
+            sort: view.sort,
+            pagination: view.pagination,
+            loadOnSetup,
             query,
             handleFailed,
             handleUpdated,
@@ -177,7 +179,7 @@ export default defineNuxtComponent({
 });
 </script>
 <template>
-    <div>
+    <VCFilterLayout placement="right">
         <FProjectNodes
             ref="listNode"
             :direction="'in'"
@@ -187,23 +189,21 @@ export default defineNuxtComponent({
             :include-project="true"
             :include-node="true"
             :query="query"
+            :load-on-setup="loadOnSetup"
+            :no-more="{ content: 'No pending requests' }"
         >
             <template #header>
-                <FTitle />
-                <div class="mb-3 mt-1">
-                    <VCFormRadioGroup
-                        v-model="segment"
-                        segmented
-                        aria-label="Approval status"
-                        :theme-variant="{ size: 'sm' }"
-                        :options="segments"
-                    />
-                </div>
+                <SortBar
+                    v-model:sort="sort"
+                    :columns="columns"
+                />
             </template>
             <template #footer="props">
-                <FPagination
-                    :load="props.load"
+                <APagination
+                    :busy="props.busy"
                     :meta="props.meta"
+                    :state="pagination"
+                    :clamp-page="true"
                 />
             </template>
             <template #body="props">
@@ -215,6 +215,7 @@ export default defineNuxtComponent({
                     :columns="columns"
                     :busy="props.busy"
                     must-sort
+                    multi-sort
                 >
                     <template #cell-project="{ row }">
                         <div class="flex min-w-0 flex-col">
@@ -282,5 +283,19 @@ export default defineNuxtComponent({
                 </VCTable>
             </template>
         </FProjectNodes>
-    </div>
+        <template #filters>
+            <VCFilterPanel
+                :active="filterActive"
+                @reset="filterReset"
+            >
+                <VCFilterField label="Status">
+                    <VCFilterSelect
+                        v-model="status"
+                        :options="statusOptions"
+                        label="Status"
+                    />
+                </VCFilterField>
+            </VCFilterPanel>
+        </template>
+    </VCFilterLayout>
 </template>

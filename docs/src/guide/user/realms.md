@@ -10,7 +10,7 @@ Each realm is an isolated organizational unit. Resources created within a realm 
 
 ## Switching the Realm
 
-The switcher at the top of the sidebar shows the realm you are managing. If you can read more than one realm, select it to search and switch. The admin pages then list and create records in the selected realm.
+In the **Admin** section, the foot of the sidebar shows the realm you are managing. If you can read more than one realm, **Switch** opens a dialog with the realms you used last and a search over all others. The admin pages then list and create records in the selected realm, and a notice above them says when it is not your own. Projects and analyses always use your own realm.
 
 ## Managing Realms
 

@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { AFormSubmit } from '@authup/client-web-components';
 import { useFieldValidation } from '@ilingo/validup-vue';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';
@@ -12,14 +13,13 @@ import type { Registry } from '@privateaim/core-kit';
 import { DomainType, RegistryValidator } from '@privateaim/core-kit';
 import { ValidatorGroup } from '@privateaim/kit';
 import { VCAlert } from '@vuecs/elements';
-import { VCFormGroup, VCFormInput } from '@vuecs/forms';
+import { VCFormGroup, VCFormInput, VCFormSection } from '@vuecs/forms';
 import {
     computed,
     defineComponent,
     h,
     reactive,
     ref,
-    resolveComponent,
     watch,
 } from 'vue';
 import type {
@@ -27,7 +27,6 @@ import type {
 } from 'vue';
 import { useUpdatedAt } from '../../composables';
 import {
-    buildFormSubmit,
     createEntityManager,
     defineEntityManagerEvents,
     initFormAttributesFromSource,
@@ -98,7 +97,6 @@ export default defineComponent({
 
 
         return () => {
-            const VCIcon = resolveComponent('VCIcon');
             const name = h(
                 VCFormGroup,
                 {
@@ -175,46 +173,47 @@ export default defineComponent({
                 },
             );
 
-            const submitNode = buildFormSubmit({
-                submit,
-                busy: busy.value,
-                isEditing: !!manager.data.value,
-                invalid: $v.$invalid.value,
-            });
+            // The button submits the form natively, so the handler sits on the
+            // form alone. `w-full` gives the sections a definite width: each
+            // one is its own size container and collapses in a shrink-to-fit
+            // parent.
+            return h('form', {
+                class: 'flex w-full flex-col gap-6',
+                onSubmit(event: Event) {
+                    event.preventDefault();
 
-            return h('form', [
-                h('div', { class: 'flex flex-wrap -mx-2' }, [
-                    h('div', { class: 'flex-1 basis-0 px-2' }, [
-                        h('h6', [
-                            h(VCIcon, { name: 'fa6-solid:infinity', class: 'pe-1' }),
-                            'General',
-                        ]),
-                        name,
-                        host,
-                    ]),
-                    h('div', { class: 'flex-1 basis-0 px-2' }, [
-                        h('h6', [
-                            h(VCIcon, { name: 'fa6-solid:robot', class: 'pe-1' }),
-                            'Robot',
-                        ]),
-                        accountName,
-                        accountSecret,
+                    return submit();
+                },
+            }, [
+                h(VCFormSection, {
+                    title: 'General',
+                    description: 'Name and address.',
+                }, () => [
+                    name,
+                    host,
+                    h('div', { class: 'vc-form-section-full' }, [
+                        h(VCAlert, {
+                            color: 'info',
+                            variant: 'soft',
+                            size: 'sm',
+                        }, () => ['It is only possible to register harbor registries > v2.3.0']),
                     ]),
                 ]),
-                h(
-                    VCAlert,
-                    {
-                        color: 'error', 
-                        variant: 'soft', 
-                        size: 'sm', 
-                        class: 'mb-3', 
-                    },
-                    () => [
-                        'It is only possible to register harbor registries > v2.3.0',
-                    ],
-                ),
-                h('hr'),
-                submitNode,
+                h(VCFormSection, {
+                    title: 'Robot account',
+                    description: 'The Harbor account used to access the registry.',
+                }, () => [
+                    accountName,
+                    accountSecret,
+                ]),
+                h('div', [
+                    h(AFormSubmit, {
+                        size: 'xs',
+                        isBusy: busy.value,
+                        isEditing: !!manager.data.value,
+                        isInvalid: $v.$invalid.value,
+                    }),
+                ]),
             ]);
         };
     },

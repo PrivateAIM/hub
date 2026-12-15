@@ -33,7 +33,7 @@ export default defineNuxtComponent({
 
             entity.value = client;
         } catch {
-            await navigateTo({ path: '/admin/services' });
+            await navigateTo({ path: '/admin/registry' });
 
             throw createError({});
         }
