@@ -7,7 +7,7 @@
 
 import type { Logger } from '@privateaim/server-kit';
 
-import type { Event } from '@privateaim/telemetry-kit';
+import type { EventInput } from '@privateaim/telemetry-kit';
 
 /**
  * The only thing {@link EntityEventHandler} needs from the event component: a way
@@ -16,7 +16,7 @@ import type { Event } from '@privateaim/telemetry-kit';
  * message bus — `EventComponentDispatcher` satisfies it structurally.
  */
 export interface IEventPublisher {
-    dispatchCreate(payload: Partial<Event>): Promise<unknown>;
+    dispatchCreate(payload: Partial<EventInput>): Promise<unknown>;
 }
 
 export type EntityEventHandlerContext = {

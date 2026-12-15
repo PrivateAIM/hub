@@ -5,5 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+export * from './references.ts';
 export * from './subscriber';
 export * from './types.ts';

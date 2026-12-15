@@ -89,6 +89,106 @@ describe('core/event (EntityEventHandler)', () => {
         expect(publisher.last.realmId).toBeUndefined();
     });
 
+    it('should dispatch both references of a deleted project node', async () => {
+        await handler.handle(buildContext({
+            metadata: {
+                refType: 'projectNode', 
+                refId: 'pn-1', 
+                event: 'deleted', 
+            },
+            data: { id: 'pn-1' },
+            dataPrevious: {
+                id: 'pn-1', 
+                projectId: 'project-1', 
+                nodeId: 'node-1', 
+            },
+        }));
+
+        expect(publisher.last.references).toEqual([
+            { refType: 'project', refId: 'project-1' },
+            { refType: 'node', refId: 'node-1' },
+        ]);
+    });
+
+    it('should store the project realm of a project node', async () => {
+        await handler.handle(buildContext({
+            metadata: {
+                refType: 'projectNode', 
+                refId: 'pn-1', 
+                event: 'created', 
+            },
+            data: {
+                id: 'pn-1', 
+                projectRealmId: 'realm-p', 
+                nodeRealmId: 'realm-n', 
+            },
+        }));
+
+        expect(publisher.last.realmId).toBe('realm-p');
+    });
+
+    it('should store the analysis realm of an analysis node', async () => {
+        await handler.handle(buildContext({
+            metadata: {
+                refType: 'analysisNode', 
+                refId: 'an-1', 
+                event: 'updated', 
+            },
+            data: { id: 'an-1' },
+            dataPrevious: {
+                id: 'an-1', 
+                analysisRealmId: 'realm-a', 
+                nodeRealmId: 'realm-n', 
+            },
+        }));
+
+        expect(publisher.last.realmId).toBe('realm-a');
+    });
+
+    it('should keep realmId for other entities', async () => {
+        await handler.handle(buildContext({
+            metadata: {
+                refType: 'analysis', 
+                refId: 'a-1', 
+                event: 'created', 
+            },
+            data: {
+                id: 'a-1', 
+                realmId: 'realm-1', 
+                projectRealmId: 'realm-x', 
+            },
+        }));
+
+        expect(publisher.last.realmId).toBe('realm-1');
+    });
+
+    it('should leave a row without any realm realm-less', async () => {
+        await handler.handle(buildContext({
+            metadata: {
+                refType: 'projectNode', 
+                refId: 'pn-1', 
+                event: 'created', 
+            },
+            data: { id: 'pn-1', realmId: 'ignored' },
+        }));
+
+        expect(publisher.last.realmId).toBeUndefined();
+    });
+
+    it('should prefer a null realm in the save payload over the previous row', async () => {
+        await handler.handle(buildContext({
+            metadata: {
+                refType: 'analysis', 
+                refId: 'a-1', 
+                event: 'updated', 
+            },
+            data: { id: 'a-1', realmId: null },
+            dataPrevious: { id: 'a-1', realmId: 'realm-1' },
+        }));
+
+        expect(publisher.last.realmId).toBeUndefined();
+    });
+
     it('should carry an IPv6 request address through unrewritten', async () => {
         await handler.handle(buildContext({
             metadata: {
