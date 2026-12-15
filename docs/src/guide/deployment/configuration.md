@@ -1166,3 +1166,7 @@ the consoles scope their own cookies to that sub-path automatically.
 
 The layout matrix and the upgrade caveat are documented under
 [Session cookies](/reference/frontend/#session-cookies).
+
+## Entity ids are UUIDv7
+
+New rows of every Hub service get a UUIDv7 id; existing rows keep their id and no migration runs. Roll out **server-telemetry before the other services**: an instance older than this change accepts only UUIDv4 and drops every audit event that refers to a newer id.

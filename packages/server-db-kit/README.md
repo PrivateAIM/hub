@@ -47,6 +47,7 @@ const dataSource = new DataSource(builder.buildWithEnv());
 - Only `mysql`, `postgres` and `better-sqlite3` are accepted; any other type throws.
 - `logging` and TypeORM's own result cache (`cache`, env `DB_CACHE`) are always off. Use the [read cache](#read-cache) instead.
 - `setEntities()` and `setSubscribers()` are appended to the entities and subscribers already in the options.
+- `PrimaryKeySubscriber` is always registered: it mints every empty uuid primary key as a UUIDv7 and keeps an id you set.
 - For MySQL and PostgreSQL, migrations load from `<migrationDirectory>/<type>/*.{ts,js,mjs}` (default directory
   `src/database/migrations`, mapped from `src` to `dist` outside just-in-time transpilation) with `migrationsTransactionMode: 'each'`.
   better-sqlite3 gets no migrations.
@@ -149,6 +150,7 @@ class NodeEntity {
 | `withDataSourceLock`, `DATA_SOURCE_LOCK_TIMEOUT` | function, constant | Named advisory lock around boot passes |
 | `QueryCache` (`IQueryCache`), `QUERY_CACHE_SCOPED_VALUE_NORMALIZER` | class, constant | Tag-invalidated read cache and its invalidation subscriber |
 | `BaseSubscriber` | class | Entity subscriber publishing domain events |
+| `PrimaryKeySubscriber` | class | Mints empty uuid primary keys as UUIDv7; registered by `DataSourceOptionsBuilder` |
 | `dateToISOStringTransformer`, `bigintNumberTransformer`, `serializedTextTransformer` | constants | TypeORM value transformers |
 
 ## Notes

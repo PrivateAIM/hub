@@ -42,6 +42,9 @@ and `Date` writer); a setting contradicting the pin throws an `OptionsError`.
 TypeORM's own query result cache is always off (`cache: false`, whatever
 `DB_CACHE` says): use the read cache below instead.
 
+The builder always registers `PrimaryKeySubscriber`, which mints every empty uuid
+primary key as a UUIDv7 on insert. An id you set is kept.
+
 ### Database Locks
 
 ```typescript
