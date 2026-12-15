@@ -21,8 +21,16 @@ import FEvent from './FEvent';
 
 export default defineComponent({
     components: { FEvent },
-    props: { query: { type: Object as PropType<QueryBuildInput<Event, 3>> } },
-    setup(props) {
+    props: {
+        query: { type: Object as PropType<QueryBuildInput<Event, 3>> },
+        loadOnSetup: {
+            type: Boolean,
+            default: true,
+        },
+    },
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    emits: { deleted: (_item: Event) => true },
+    setup(props, { emit }) {
         const httpClient = injectTelemetryHTTPClient();
 
         const meta = ref<ListMeta<Event>>({
@@ -49,6 +57,7 @@ export default defineComponent({
                     ...meta.value.pagination,
                     ...response.meta,
                 };
+                meta.value.total = response.meta.total;
             } finally {
                 busy.value = false;
             }
@@ -69,11 +78,13 @@ export default defineComponent({
             if (index !== -1) {
                 data.value.splice(index, 1);
             }
+
+            emit('deleted', input);
         };
 
         // Client only: the server render does not await this fetch, so
         // its result would never reach the HTML.
-        if (!isServerRuntime()) {
+        if (props.loadOnSetup && !isServerRuntime()) {
             Promise.resolve().then(() => resolve(props.query));
         }
 

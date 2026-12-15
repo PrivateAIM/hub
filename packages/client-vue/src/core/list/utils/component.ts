@@ -48,6 +48,11 @@ export function defineListProps<T extends Record<string, any>>() {
             type: Boolean,
             default: true,
         },
+        /** Live socket inserts, updates and removals. */
+        realtime: {
+            type: Boolean,
+            default: true,
+        },
         loading: {
             type: [Boolean, Object] as PropType<boolean | ListLoadingOptions<T>>,
             default: true,

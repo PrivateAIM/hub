@@ -693,6 +693,7 @@ export function createListRaw<
         load,
         reload,
         data,
+        busy,
     });
 
     let loadOnSetup = true;
@@ -800,11 +801,7 @@ export function createListRaw<
             .catch((e) => console.log(e));
     }
 
-    if (
-        typeof context.socket !== 'boolean' ||
-        typeof context.socket === 'undefined' ||
-        context.socket
-    ) {
+    if (context.socket !== false && context.props.realtime !== false) {
         const socketContext : EntitySocketContext<TYPE, RECORD> = {
             type: context.type,
             ...(isObject(context.socket) ? context.socket : {}),

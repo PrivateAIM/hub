@@ -1,52 +1,90 @@
 <!--
-  - Copyright (c) 2021-2024.
+  - Copyright (c) 2021-2026.
   - Author Peter Placzek (tada5hi)
   - For the full copyright and license information,
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
+import {
+    AEntityDataView,
+    DATA_VIEW_PAGE_LIMIT,
+    buildFilterValueCondition,
+    composeFilters,
+    useEntityDataView,
+} from '@authup/client-web-components';
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
-import { PermissionName } from '@privateaim/kit';
-import { VCButton } from '@vuecs/button';
-import { VCIcon } from '@vuecs/icon';
-import { VCTimeago } from '@vuecs/timeago';
-import type { TableColumn } from '@vuecs/table';
-import type { Event } from '@privateaim/telemetry-kit';
-import type { QueryBuildInput } from '@rapiq/core';
-import { computed, defineComponent, resolveComponent } from 'vue';
 import {
     FEntityDelete,
     FEventActor,
     FEventExpiring,
     FEvents,
-    FPagination,
-    FSearch,
-    FTitle,
 } from '@privateaim/client-vue';
+import { PermissionName } from '@privateaim/kit';
+import type { Event } from '@privateaim/telemetry-kit';
+import { EventScope } from '@privateaim/telemetry-kit';
+import { VCButton } from '@vuecs/button';
+import { VCFilterField, VCFilterSearch, VCFilterSelect } from '@vuecs/filters';
+import { VCIcon } from '@vuecs/icon';
+import { VCLink } from '@vuecs/link';
+import type { TableColumn } from '@vuecs/table';
+import { withSortableColumns } from '@vuecs/table';
+import { VCTimeago } from '@vuecs/timeago';
+import { computed, defineComponent } from 'vue';
 import { definePageMeta } from '#imports';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { buildEnumOptions, buildSearchCondition } from '../../../../utils';
+
+// the only sort key the telemetry service allows
+const SORT_KEYS = ['createdAt'];
 
 export default defineComponent({
     components: {
+        AEntityDataView,
+        FEntityDelete,
         FEventActor,
         FEventExpiring,
-        FPagination,
-        FSearch,
-        FTitle,
-        FEntityDelete,
-        FEvents,
         VCButton,
+        VCFilterField,
+        VCFilterSearch,
+        VCFilterSelect,
         VCIcon,
         VCTimeago,
     },
     emits: ['deleted'],
-    setup(props, { emit }) {
+    setup(_props, { emit }) {
         definePageMeta({
             [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
             [LayoutKey.REQUIRED_LOGGED_IN]: true,
         });
 
-        const columns: TableColumn<Event>[] = [
+        const store = injectStore();
+        const { realmManagementId } = storeToRefs(store);
+
+        const canView = usePermissionCheck({ name: PermissionName.EVENT_READ });
+        const canDrop = usePermissionCheck({ name: PermissionName.EVENT_DELETE });
+
+        const view = useEntityDataView({
+            filters: ['q', 'in', 'scope'],
+            sort: {
+                allowed: SORT_KEYS,
+                fallback: [{ key: 'createdAt', direction: 'desc' }],
+            },
+        });
+
+        const query = computed(() => {
+            const values = view.filter.values.value;
+
+            return {
+                filters: composeFilters({ realmId: [realmManagementId.value ?? null, null] }, [
+                    buildSearchCondition(values.q, values.in, ['name', 'refType']),
+                    buildFilterValueCondition('scope', values.scope),
+                ]),
+                sorts: view.sorts.value,
+                pagination: { limit: DATA_VIEW_PAGE_LIMIT },
+            };
+        });
+
+        const columns: TableColumn<Event>[] = withSortableColumns([
             {
                 key: 'name',
                 label: 'Name',
@@ -86,6 +124,7 @@ export default defineComponent({
             {
                 key: 'createdAt',
                 label: 'Created At',
+                initialSortDirection: 'desc',
                 headerClass: 'text-center',
                 cellClass: 'text-center',
             },
@@ -94,113 +133,96 @@ export default defineComponent({
                 label: '',
                 cellClass: 'text-left',
             },
-        ];
-
-        const store = injectStore();
-        const { realmManagementId } = storeToRefs(store);
-
-        const canView = usePermissionCheck({ name: PermissionName.EVENT_READ });
-        const canDrop = usePermissionCheck({ name: PermissionName.EVENT_DELETE });
-
-        const query = computed<QueryBuildInput<Event, 3>>(() => ({
-            filters: { realmId: [realmManagementId.value, null] },
-            sorts: { createdAt: 'DESC' },
-            pagination: { limit: 50 },
-        }));
-
-        const handleDeleted = async (item: Event) => {
-            emit('deleted', item);
-        };
-
-        const NuxtLink = resolveComponent('NuxtLink');
+        ], SORT_KEYS);
 
         return {
-            columns,
-            realmManagementId,
-            canView,
+            FEvents,
+            VCLink,
             canDrop,
+            canView,
+            columns,
+            handleDeleted: (item: Event) => emit('deleted', item),
             query,
-            handleDeleted,
-            NuxtLink,
+            scopeOptions: buildEnumOptions(EventScope),
+            searchFields: [
+                { value: 'name', label: 'Name' },
+                { value: 'refType', label: 'Ref type' },
+            ],
+            set: view.filter.set,
+            values: view.filter.values,
+            view,
         };
     },
 });
 </script>
 <template>
-    <FEvents
-        :key="realmManagementId"
+    <AEntityDataView
+        :view="view"
+        :component="FEvents"
         :query="query"
-        :load-on-init="true"
+        :columns="columns"
         @deleted="handleDeleted"
     >
-        <template #header="props">
-            <FTitle />
-            <FSearch
-                :load="props.load"
-                :meta="props.meta"
-                :fields="['name']"
+        <template #cell-scope="{ row }">
+            {{ row.scope || '-' }}
+        </template>
+        <template #cell-actor="{ row }">
+            <FEventActor
+                :key="row.id"
+                :entity="row"
             />
         </template>
-        <template #footer="props">
-            <FPagination
-                :total="props.meta.pagination?.total"
-                :load="props.load"
-                :meta="props.meta"
+        <template #cell-expiring="{ row }">
+            <FEventExpiring
+                :key="row.id"
+                :entity="row"
+                direction="row"
             />
         </template>
-        <template #body="props">
-            <VCTable
-                :data="props.data"
-                :columns="columns"
-                :busy="props.busy"
-            >
-                <template #cell-scope="{ row }">
-                    <template v-if="row.scope">
-                        {{ row.scope }}
-                    </template>
-                    <template v-else>
-                        -
-                    </template>
-                </template>
-                <template #cell-actor="{ row }">
-                    <FEventActor :entity="row" />
-                </template>
-                <template #cell-expiring="{ row }">
-                    <FEventExpiring
-                        :entity="row"
-                        :direction="'row'"
-                    />
-                </template>
-                <template #cell-options="{ row }">
-                    <div class="flex items-center">
-                        <VCButton
-                            v-if="canView"
-                            :as="NuxtLink"
-                            size="xs"
-                            color="primary"
-                            variant="outline"
-                            :to="'/admin/events/'+row.id"
-                        >
-                            <VCIcon name="fa6-solid:share-from-square" />
-                        </VCButton>
-                        <FEntityDelete
-                            v-if="canDrop"
-                            service="telemetry"
-                            size="sm"
-                            class="ms-1"
-                            :entity-id="row.id"
-                            :entity-type="'event'"
-                            :with-text="false"
-                            @deleted="props.deleted"
-                        />
-                    </div>
-                </template>
-                <template #cell-createdAt="{ row }">
-                    <VCTimeago :datetime="row.createdAt" />
-                </template>
-                <VCTableLoading />
-                <VCTableEmpty />
-            </VCTable>
+        <template #cell-createdAt="{ row }">
+            <VCTimeago :datetime="row.createdAt" />
         </template>
-    </FEvents>
+        <template #cell-options="{ row, deleted }">
+            <div class="flex items-center">
+                <VCButton
+                    v-if="canView"
+                    :as="VCLink"
+                    :to="'/admin/events/' + row.id"
+                    aria-label="Details"
+                    size="xs"
+                    color="primary"
+                    variant="outline"
+                >
+                    <VCIcon name="fa6-solid:share-from-square" />
+                </VCButton>
+                <FEntityDelete
+                    v-if="canDrop"
+                    :key="row.id"
+                    service="telemetry"
+                    size="sm"
+                    class="ms-1"
+                    :entity-id="row.id"
+                    entity-type="event"
+                    :with-text="false"
+                    @deleted="deleted"
+                />
+            </div>
+        </template>
+        <template #filters>
+            <VCFilterSearch
+                :model-value="values.q"
+                :field="values.in"
+                :fields="searchFields"
+                @update:model-value="set({ q: $event })"
+                @update:field="set({ in: $event })"
+            />
+            <VCFilterField label="Scope">
+                <VCFilterSelect
+                    v-bind="view.filter.bind('scope')"
+                    :options="scopeOptions"
+                    label="Scope"
+                />
+            </VCFilterField>
+        </template>
+    </AEntityDataView>
 </template>

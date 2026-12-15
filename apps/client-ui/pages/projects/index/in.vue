@@ -5,9 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import {
-    ARealm,
-} from '@authup/client-web-components';
+import { APagination, ARealm, useEntityDataView } from '@authup/client-web-components';
 import {
     injectStore,
     storeToRefs,
@@ -18,34 +16,38 @@ import type { ProjectNode } from '@privateaim/core-kit';
 import { NodeType, ProjectNodeApprovalStatus } from '@privateaim/core-kit';
 import type { QueryBuildInput } from '@rapiq/core';
 import type { Ref } from 'vue';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import {
     FDisplayName,
     FNodeAvatar,
-    FPagination,
     FProjectNodeInActions,
     FProjectNodes,
-    FTitle,
     injectCoreHTTPClient,
     toProjectNodeApprovalState,
-    toQuerySorts,
 } from '@privateaim/client-vue';
-import type { TableColumn, TableSortState } from '@vuecs/table';
+import type { TableColumn } from '@vuecs/table';
+import { withSortableColumns } from '@vuecs/table';
 import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
+import SortBar from '../../../components/data-view/SortBar.vue';
+import { useDataViewList } from '../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
+
+// Only keys the project-node endpoint allows (and indexes) are sortable; the
+// project and node are relations.
+const SORT_KEYS = ['createdAt', 'updatedAt'];
 
 export default defineNuxtComponent({
     components: {
+        SortBar,
+        APagination,
         ARealm,
         FDisplayName,
         FNodeAvatar,
-        FPagination,
         FProjectNodeInActions,
         FProjectNodes,
-        FTitle,
         VCLink,
         VCTimeago,
     },
@@ -66,17 +68,32 @@ export default defineNuxtComponent({
 
         const nodeId : Ref<string | null> = ref(null);
 
-        const segment : Ref<string> = ref('pending');
+        const view = useEntityDataView({
+            filters: ['status'],
+            sort: {
+                allowed: SORT_KEYS,
+                fallback: [{ key: 'updatedAt', direction: 'desc' }],
+                multiple: true,
+            },
+        });
+
         const segments = [
             { value: 'pending', label: 'Pending' },
             { value: 'approved', label: 'Approved' },
             { value: 'rejected', label: 'Rejected' },
         ];
 
-        // Only keys the project-node endpoint allows (and indexes) are
-        // sortable: createdAt and updatedAt; the project and node are
-        // relations. Newest change first, as on the outgoing list.
-        const sort : Ref<TableSortState> = ref([{ key: 'updatedAt', direction: 'desc' }]);
+        // "pending" is the absent value: the inbox opens on what needs a decision
+        const segment = computed<string>({
+            get: () => {
+                const current = segments.find((el) => el.value === view.filter.values.value.status);
+
+                return current?.value ?? 'pending';
+            },
+            set: (value) => {
+                void view.filter.set({ status: value === 'pending' ? '' : value });
+            },
+        });
 
         const query = computed<QueryBuildInput<ProjectNode, 3>>(() => ({
             filters: {
@@ -84,20 +101,13 @@ export default defineNuxtComponent({
                     null :
                     segment.value as ProjectNodeApprovalStatus,
             },
-            sorts: toQuerySorts(sort.value),
+            sorts: view.sorts.value,
         }));
 
         const listNode = ref<null | typeof FProjectNodes>(null);
 
-        // Registered before the await below — vue/no-watch-after-await.
-        // flush: 'post' — the list re-reads its `query` prop inside load();
-        // with the default pre-render flush the new segment filter has not
-        // been pushed into the child yet (stale-filter reload).
-        watch([segment, sort], () => {
-            if (listNode.value) {
-                listNode.value.reload({ pagination: { offset: 0 } });
-            }
-        }, { flush: 'post' });
+        // before the await below: it registers hooks and a watcher
+        const loadOnSetup = useDataViewList(view, query, listNode);
 
         try {
             const response = await api.node.getMany({ filters: { realmId: realmId.value } });
@@ -121,7 +131,7 @@ export default defineNuxtComponent({
             // todo: handle error
         };
 
-        const columns: TableColumn<ProjectNode>[] = [
+        const columns: TableColumn<ProjectNode>[] = withSortableColumns([
             {
                 key: 'project',
                 label: 'Project',
@@ -137,7 +147,6 @@ export default defineNuxtComponent({
             {
                 key: 'createdAt',
                 label: 'Received',
-                sortable: true,
                 initialSortDirection: 'desc',
                 headerClass: 'text-right',
                 cellClass: 'text-right',
@@ -145,7 +154,6 @@ export default defineNuxtComponent({
             {
                 key: 'updatedAt',
                 label: 'Updated',
-                sortable: true,
                 initialSortDirection: 'desc',
                 headerClass: 'text-right',
                 cellClass: 'text-right',
@@ -156,7 +164,7 @@ export default defineNuxtComponent({
                 headerClass: 'text-right',
                 cellClass: 'text-right',
             },
-        ];
+        ], SORT_KEYS);
 
         return {
             NodeType,
@@ -166,7 +174,9 @@ export default defineNuxtComponent({
             nodeId,
             segment,
             segments,
-            sort,
+            sort: view.sort,
+            pagination: view.pagination,
+            loadOnSetup,
             query,
             handleFailed,
             handleUpdated,
@@ -187,10 +197,10 @@ export default defineNuxtComponent({
             :include-project="true"
             :include-node="true"
             :query="query"
+            :load-on-setup="loadOnSetup"
         >
             <template #header>
-                <FTitle />
-                <div class="mb-3 mt-1">
+                <div class="mb-3">
                     <VCFormRadioGroup
                         v-model="segment"
                         segmented
@@ -201,12 +211,17 @@ export default defineNuxtComponent({
                 </div>
             </template>
             <template #footer="props">
-                <FPagination
-                    :load="props.load"
+                <APagination
+                    :busy="props.busy"
                     :meta="props.meta"
+                    :state="pagination"
                 />
             </template>
             <template #body="props">
+                <SortBar
+                    v-model:sort="sort"
+                    :columns="columns"
+                />
                 <!-- VCTable renders its rows without a key, so a re-ordered
                      page reuses each row's cells: stateful cells are keyed. -->
                 <VCTable
@@ -215,6 +230,7 @@ export default defineNuxtComponent({
                     :columns="columns"
                     :busy="props.busy"
                     must-sort
+                    multi-sort
                 >
                     <template #cell-project="{ row }">
                         <div class="flex min-w-0 flex-col">

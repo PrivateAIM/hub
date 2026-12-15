@@ -139,6 +139,7 @@ export type ListProps<T extends Record<string, any>> = {
     realmId?: string,
     query?: QueryBuildInput<Entity<T>, 3>,
     loadOnSetup?: boolean,
+    realtime?: boolean,
 } & ListRenderOptions<T>;
 
 export type List<T extends Record<string, any>> = {

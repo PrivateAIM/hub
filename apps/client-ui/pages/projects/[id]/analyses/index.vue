@@ -5,29 +5,65 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import type { Analysis, Project, ProjectNode } from '@privateaim/core-kit';
-import { PermissionName } from '@privateaim/kit';
-import type { QueryBuildInput } from '@rapiq/core';
-import { computed } from 'vue';
+import type { Project, ProjectNode } from '@privateaim/core-kit';
+import { PermissionName, ProcessStatus } from '@privateaim/kit';
+import { computed, useTemplateRef } from 'vue';
 import type { PropType } from 'vue';
 import {
-    FAnalyses,
-    FPagination as ListPagination,
-    FSearch as ListSearch,
-    FTitle as ListTitle,
-} from '@privateaim/client-vue';
+    APagination,
+    buildFilterValueCondition,
+    composeFilters,
+    useEntityDataView,
+} from '@authup/client-web-components';
+import { FAnalyses } from '@privateaim/client-vue';
 import { VCAlert } from '@vuecs/elements';
+import {
+    VCFilterField,
+    VCFilterLayout,
+    VCFilterPanel,
+    VCFilterSearch,
+    VCFilterSelect,
+} from '@vuecs/filters';
+import type { TableColumn } from '@vuecs/table';
 import { definePageMeta } from '#imports';
 import { defineNuxtComponent } from '#app';
+import SortBar from '../../../../components/data-view/SortBar.vue';
+import { useDataViewList } from '../../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { buildEnumOptions, buildSearchCondition } from '../../../../utils';
+
+// The list renders cards; these feed the sort bar only.
+const SORT_COLUMNS: TableColumn[] = [
+    {
+        key: 'displayName', 
+        label: 'Name', 
+        sortable: true, 
+    },
+    {
+        key: 'createdAt', 
+        label: 'Created', 
+        sortable: true, 
+        initialSortDirection: 'desc', 
+    },
+    {
+        key: 'updatedAt', 
+        label: 'Updated', 
+        sortable: true, 
+        initialSortDirection: 'desc', 
+    },
+];
 
 export default defineNuxtComponent({
     components: {
-        ListTitle,
-        ListSearch,
-        ListPagination,
+        SortBar,
+        APagination,
         FAnalyses,
         VCAlert,
+        VCFilterField,
+        VCFilterLayout,
+        VCFilterPanel,
+        VCFilterSearch,
+        VCFilterSelect,
     },
     props: {
         entity: {
@@ -56,9 +92,47 @@ export default defineNuxtComponent({
             ],
         });
 
-        const query = computed<QueryBuildInput<Analysis, 3>>(() => ({ filters: { projectId: props.entity.id } }));
+        const view = useEntityDataView({
+            filters: ['q', 'in', 'build', 'execution'],
+            sort: {
+                allowed: SORT_COLUMNS.map((column) => column.key),
+                fallback: [{ key: 'updatedAt', direction: 'desc' }],
+                multiple: true,
+            },
+        });
 
-        return { query };
+        const query = computed(() => {
+            const values = view.filter.values.value;
+
+            return {
+                filters: composeFilters({ projectId: props.entity.id }, [
+                    buildSearchCondition(values.q, values.in, ['name', 'displayName']),
+                    buildFilterValueCondition('buildStatus', values.build),
+                    buildFilterValueCondition('executionStatus', values.execution),
+                ]) as Record<string, any>,
+                sorts: view.sorts.value,
+            };
+        });
+
+        const list = useTemplateRef('list');
+        const loadOnSetup = useDataViewList(view, query, list);
+
+        return {
+            filter: view.filter,
+            filterActive: view.filter.active,
+            list,
+            loadOnSetup,
+            pagination: view.pagination,
+            query,
+            searchFields: [
+                { value: 'name', label: 'Name' },
+                { value: 'displayName', label: 'Display name' },
+            ],
+            sort: view.sort,
+            sortColumns: SORT_COLUMNS,
+            statusOptions: buildEnumOptions(ProcessStatus),
+            values: view.filter.values,
+        };
     },
 });
 </script>
@@ -76,21 +150,55 @@ export default defineNuxtComponent({
                 </VCAlert>
             </template>
             <template v-else>
-                <FAnalyses :query="query">
-                    <template #header="props">
-                        <ListTitle />
-                        <ListSearch
-                            :load="props.load"
-                            :meta="props.meta"
-                        />
+                <VCFilterLayout placement="right">
+                    <FAnalyses
+                        ref="list"
+                        :query="query"
+                        :load-on-setup="loadOnSetup"
+                    >
+                        <template #header>
+                            <SortBar
+                                v-model:sort="sort"
+                                :columns="sortColumns"
+                            />
+                        </template>
+                        <template #footer="props">
+                            <APagination
+                                :busy="props.busy"
+                                :meta="props.meta"
+                                :state="pagination"
+                            />
+                        </template>
+                    </FAnalyses>
+                    <template #filters>
+                        <VCFilterPanel
+                            :active="filterActive"
+                            @reset="filter.reset"
+                        >
+                            <VCFilterSearch
+                                :model-value="values.q"
+                                :field="values.in"
+                                :fields="searchFields"
+                                @update:model-value="filter.set({ q: $event })"
+                                @update:field="filter.set({ in: $event })"
+                            />
+                            <VCFilterField label="Build status">
+                                <VCFilterSelect
+                                    v-bind="filter.bind('build')"
+                                    :options="statusOptions"
+                                    label="Build status"
+                                />
+                            </VCFilterField>
+                            <VCFilterField label="Execution status">
+                                <VCFilterSelect
+                                    v-bind="filter.bind('execution')"
+                                    :options="statusOptions"
+                                    label="Execution status"
+                                />
+                            </VCFilterField>
+                        </VCFilterPanel>
                     </template>
-                    <template #footer="props">
-                        <ListPagination
-                            :load="props.load"
-                            :meta="props.meta"
-                        />
-                    </template>
-                </FAnalyses>
+                </VCFilterLayout>
             </template>
         </div>
     </div>

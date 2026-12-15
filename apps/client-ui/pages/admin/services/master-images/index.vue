@@ -6,52 +6,45 @@
   -->
 
 <script lang="ts">
+import { AEntityDataView, composeFilters, useEntityDataView } from '@authup/client-web-components';
 import {
     FMasterImageCommand,
     FMasterImageStatusSummary,
     FMasterImages,
-    FPagination,
     FProcessStatus,
-    FSearch,
-    FTitle,
     MASTER_IMAGE_SEARCH_FIELDS,
     MasterImageStatusFilter,
     buildMasterImageStatusFilters,
     resolveTextColorClass,
 } from '@privateaim/client-vue';
-import type { ListLoadFn, ListMeta } from '@privateaim/client-vue';
 import type { MasterImage } from '@privateaim/core-kit';
 import { PermissionName, humanFileSize } from '@privateaim/kit';
-import type { QueryBuildInput } from '@rapiq/core';
 import { VCButton } from '@vuecs/button';
+import { VCFilterSearch } from '@vuecs/filters';
 import { VCIcon } from '@vuecs/icon';
-import type { TableColumn } from '@vuecs/table';
-import { VCTimeago } from '@vuecs/timeago';
+import { VCLink } from '@vuecs/link';
 import type { NavigationItem } from '@vuecs/navigation';
-import {
-    computed,
-    defineComponent,
-    nextTick,
-    ref,
-    resolveComponent,
-    useTemplateRef,
-    watch,
-} from 'vue';
+import type { TableColumn } from '@vuecs/table';
+import { withSortableColumns } from '@vuecs/table';
+import { VCTimeago } from '@vuecs/timeago';
+import { computed, defineComponent, useTemplateRef } from 'vue';
 import { definePageMeta } from '#imports';
 import { useToast } from '../../../../composables/toast';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { buildSearchCondition } from '../../../../utils';
+
+const SORT_KEYS = ['virtualPath', 'updatedAt'];
 
 export default defineComponent({
     components: {
+        AEntityDataView,
         FMasterImageCommand,
         FMasterImageStatusSummary,
-        FMasterImages,
-        FPagination,
         FProcessStatus,
-        FSearch,
-        FTitle,
         VCButton,
+        VCFilterSearch,
         VCIcon,
+        VCLink,
         VCTimeago,
     },
     setup() {
@@ -78,7 +71,7 @@ export default defineComponent({
             },
         ];
 
-        const columns: TableColumn<MasterImage>[] = [
+        const columns: TableColumn<MasterImage>[] = withSortableColumns([
             {
                 key: 'buildStatus', 
                 label: 'Status', 
@@ -108,42 +101,38 @@ export default defineComponent({
                 label: '', 
                 cellClass: 'text-right', 
             },
-        ];
+        ], SORT_KEYS);
 
-        const status = ref<`${MasterImageStatusFilter}`>(MasterImageStatusFilter.ALL);
         const summary = useTemplateRef<{ reload: () => Promise<void> }>('summary');
-        const list = useTemplateRef<{ load: ListLoadFn<ListMeta<MasterImage>> }>('list');
 
-        // The list keeps only the combined filters, so the search FSearch
-        // last sent is remembered here and re-sent when the status changes.
-        let search: ListMeta<MasterImage>['filters'] = {};
-
-        const bindSearch = (load: ListLoadFn<ListMeta<MasterImage>>): ListLoadFn<ListMeta<MasterImage>> => (input) => {
-            search = input?.filters ?? {};
-
-            return load(input);
-        };
-
-        const query = computed<QueryBuildInput<MasterImage, 3>>(() => {
-            const filters = buildMasterImageStatusFilters(status.value);
-
-            return {
-                ...(filters ? { filters } : {}),
-                sorts: { virtualPath: 'ASC' },
-            };
+        const view = useEntityDataView({
+            filters: ['q', 'in', 'status'],
+            sort: {
+                allowed: SORT_KEYS,
+                fallback: [{ key: 'virtualPath', direction: 'asc' }],
+                multiple: true,
+            },
         });
 
-        // `flush: 'post'`: the list must have re-rendered with the new
-        // `:query` before load() reads it, or it reloads with the old filter.
-        // Offset 0: a load without one keeps the current page, which a
-        // narrower status bucket may not have.
-        watch(query, async () => {
-            await nextTick();
-            await list.value?.load({
-                filters: search,
-                pagination: { offset: 0 },
-            });
-        }, { flush: 'post' });
+        // The summary tiles are the status filter; "all" is the absent value.
+        const statuses = Object.values(MasterImageStatusFilter);
+        const status = computed<`${MasterImageStatusFilter}`>({
+            get: () => statuses.find((el) => el === view.filter.values.value.status) ?? MasterImageStatusFilter.ALL,
+            set: (value) => {
+                void view.filter.set({ status: value === MasterImageStatusFilter.ALL ? '' : value });
+            },
+        });
+
+        const query = computed(() => {
+            const values = view.filter.values.value;
+
+            return {
+                filters: composeFilters(buildMasterImageStatusFilters(status.value), [
+                    buildSearchCondition(values.q, values.in, MASTER_IMAGE_SEARCH_FIELDS),
+                ]),
+                sorts: view.sorts.value,
+            };
+        });
 
         const handleExecuted = () => {
             summary.value?.reload();
@@ -155,20 +144,25 @@ export default defineComponent({
 
         const formatSize = (value: number | null) => (typeof value === 'number' ? humanFileSize(value) : '–');
 
-        const NuxtLink = resolveComponent('NuxtLink');
-
         return {
-            MASTER_IMAGE_SEARCH_FIELDS,
-            NuxtLink,
-            bindSearch,
+            FMasterImages,
+            VCLink,
             columns,
             formatSize,
             handleExecuted,
             handleFailed,
             query,
             resolveTextColorClass,
+            searchFields: [
+                { value: 'name', label: 'Name' },
+                { value: 'virtualPath', label: 'Path' },
+            ],
+            set: view.filter.set,
             status,
+            summary,
             tabs,
+            values: view.filter.values,
+            view,
         };
     },
 });
@@ -220,83 +214,70 @@ export default defineComponent({
             v-model="status"
         />
 
-        <div class="min-w-0">
-            <FMasterImages
-                ref="list"
-                :query="query"
-            >
-                <template #header="props">
-                    <FTitle />
-                    <FSearch
-                        :fields="MASTER_IMAGE_SEARCH_FIELDS"
-                        :load="bindSearch(props.load)"
-                        :meta="props.meta"
+        <AEntityDataView
+            :view="view"
+            :component="FMasterImages"
+            :query="query"
+            :columns="columns"
+        >
+            <template #cell-buildStatus="{ row }">
+                <FProcessStatus :value="row.buildStatus">
+                    <template #default="{ value, iconName, iconClass, classSuffix }">
+                        <span class="whitespace-nowrap">
+                            <VCIcon
+                                :name="iconName"
+                                :class="[iconClass, resolveTextColorClass(classSuffix)]"
+                            /> <span class="ms-1">{{ value }}</span>
+                        </span>
+                    </template>
+                </FProcessStatus>
+            </template>
+            <template #cell-virtualPath="{ row }">
+                <VCLink
+                    :to="'/admin/services/master-images/' + row.id"
+                    class="font-mono text-sm"
+                >
+                    {{ row.virtualPath }}
+                </VCLink>
+            </template>
+            <template #cell-buildSize="{ row }">
+                <span class="tabular-nums">{{ formatSize(row.buildSize) }}</span>
+            </template>
+            <template #cell-updatedAt="{ row }">
+                <VCTimeago :datetime="row.updatedAt" />
+            </template>
+            <template #cell-options="{ row }">
+                <div class="flex items-center justify-end gap-1">
+                    <FMasterImageCommand
+                        :key="row.id"
+                        :command="'build'"
+                        :entity="row"
+                        :with-icon="true"
+                        :with-text="false"
+                        @executed="handleExecuted"
+                        @failed="handleFailed"
                     />
-                </template>
-                <template #footer="props">
-                    <FPagination
-                        :load="props.load"
-                        :meta="props.meta"
-                    />
-                </template>
-                <template #body="props">
-                    <VCTable
-                        :data="props.data"
-                        :columns="columns"
-                        :busy="props.busy"
+                    <VCButton
+                        :as="VCLink"
+                        aria-label="Details"
+                        size="xs"
+                        color="primary"
+                        variant="outline"
+                        :to="'/admin/services/master-images/' + row.id"
                     >
-                        <template #cell-buildStatus="{ row }">
-                            <FProcessStatus :value="row.buildStatus">
-                                <template #default="{ value, iconName, iconClass, classSuffix }">
-                                    <span class="whitespace-nowrap">
-                                        <VCIcon
-                                            :name="iconName"
-                                            :class="[iconClass, resolveTextColorClass(classSuffix)]"
-                                        /> <span class="ms-1">{{ value }}</span>
-                                    </span>
-                                </template>
-                            </FProcessStatus>
-                        </template>
-                        <template #cell-virtualPath="{ row }">
-                            <NuxtLink
-                                :to="'/admin/services/master-images/' + row.id"
-                                class="font-mono text-sm"
-                            >
-                                {{ row.virtualPath }}
-                            </NuxtLink>
-                        </template>
-                        <template #cell-buildSize="{ row }">
-                            <span class="tabular-nums">{{ formatSize(row.buildSize) }}</span>
-                        </template>
-                        <template #cell-updatedAt="{ row }">
-                            <VCTimeago :datetime="row.updatedAt" />
-                        </template>
-                        <template #cell-options="{ row }">
-                            <div class="flex items-center justify-end gap-1">
-                                <FMasterImageCommand
-                                    :command="'build'"
-                                    :entity="row"
-                                    :with-icon="true"
-                                    :with-text="false"
-                                    @executed="handleExecuted"
-                                    @failed="handleFailed"
-                                />
-                                <VCButton
-                                    :as="NuxtLink"
-                                    size="xs"
-                                    color="primary"
-                                    variant="outline"
-                                    :to="'/admin/services/master-images/' + row.id"
-                                >
-                                    <VCIcon name="fa6-solid:bars" />
-                                </VCButton>
-                            </div>
-                        </template>
-                        <VCTableLoading />
-                        <VCTableEmpty />
-                    </VCTable>
-                </template>
-            </FMasterImages>
-        </div>
+                        <VCIcon name="fa6-solid:bars" />
+                    </VCButton>
+                </div>
+            </template>
+            <template #filters>
+                <VCFilterSearch
+                    :model-value="values.q"
+                    :field="values.in"
+                    :fields="searchFields"
+                    @update:model-value="set({ q: $event })"
+                    @update:field="set({ in: $event })"
+                />
+            </template>
+        </AEntityDataView>
     </div>
 </template>
