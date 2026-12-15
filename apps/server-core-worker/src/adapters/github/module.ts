@@ -5,14 +5,10 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { createNanoID } from '@privateaim/kit';
 import { HTTPClientTimeout } from '@privateaim/server-kit';
 import { Client } from 'hapic';
-import type { RequestBaseOptions } from 'hapic';
+import type { ClientOptionsInput } from 'hapic';
 import fs from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { Readable } from 'node:stream';
 import { extract } from 'tar';
 import type {
     GitHubRepositoryBranch,
@@ -22,7 +18,7 @@ import type {
 } from './types.ts';
 
 export class GitHubClient extends Client {
-    constructor(options: RequestBaseOptions = {}) {
+    constructor(options: ClientOptionsInput = {}) {
         super({
             ...options,
             baseURL: options.baseURL || 'https://api.github.com/',
@@ -48,7 +44,7 @@ export class GitHubClient extends Client {
         return response.data;
     }
 
-    async getRepositoryTarball(options: GitHubRepositoryTarballOptions): Promise<ReadableStream<any>> {
+    async getRepositoryTarball(options: GitHubRepositoryTarballOptions): Promise<ReadableStream<Uint8Array>> {
         const response = await this.get(
             `repos/${options.owner}/${options.repository}/tarball/${options.branch}`,
             {
@@ -61,37 +57,27 @@ export class GitHubClient extends Client {
         return response.data;
     }
 
+    /**
+     * Extract the branch tarball into `destination`, replacing what is there.
+     *
+     * GitHub wraps the repository in one top-level directory
+     * (`<owner>-<repo>-<sha>/`), which `strip` removes. `strict` turns every
+     * entry problem into a rejection at the first one, so a partial checkout
+     * is never handed to the caller; a failing source stream rejects too.
+     */
     async cloneRepository(options: GitHubRepositoryCloneOptions) : Promise<string> {
-        const tmpFilePath = path.join(tmpdir(), `${createNanoID()}.tar.gz`);
-
         await fs.promises.rm(options.destination, { force: true, recursive: true });
         await fs.promises.mkdir(options.destination, { recursive: true });
 
         const stream = await this.getRepositoryTarball(options);
 
-        const writable = fs.createWriteStream(tmpFilePath);
-
-        return new Promise<string>((resolve, reject) => {
-            writable.on('error', (err) => {
-                reject(err);
-            });
-
-            writable.on('finish', () => {
-                Promise.try(() => extract({
-                    file: tmpFilePath,
-                    cwd: options.destination,
-                    onReadEntry(entry) {
-                        entry.path = entry.path.split('/').splice(1).join('/');
-                    },
-                }))
-                    .then(() => fs.promises.rm(tmpFilePath))
-                    .then(() => resolve(options.destination))
-                    .catch((e) => reject(e));
-            });
-
-            const readStream = Readable.fromWeb(stream as any);
-
-            readStream.pipe(writable);
+        await extract({
+            input: stream,
+            cwd: options.destination,
+            strip: 1,
+            strict: true,
         });
+
+        return options.destination;
     }
 }
