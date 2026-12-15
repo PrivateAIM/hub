@@ -22,6 +22,12 @@ export const STATS_CACHE_TTL = 60_000;
 export const STATS_CACHE_MAX_ENTRIES = 500;
 
 /**
+ * The most rows the cache holds over all answers. One answer has up to
+ * `STATS_MAX_BUCKETS` rows per group; a larger one than this is not cached.
+ */
+export const STATS_CACHE_MAX_ROWS = 50_000;
+
+/**
  * The parameters a statistic decodes and advertises.
  */
 export const EVENT_STATS_QUERY_PARAMETERS: QueryParameter[] = ['filters', 'groups', 'aggregates'];

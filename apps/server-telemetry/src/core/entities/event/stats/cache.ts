@@ -5,56 +5,39 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { STATS_CACHE_MAX_ENTRIES, STATS_CACHE_TTL } from './constants.ts';
+import { LRUCache } from 'lru-cache';
+import { STATS_CACHE_MAX_ENTRIES, STATS_CACHE_MAX_ROWS, STATS_CACHE_TTL } from './constants.ts';
 import type { EventStatsCacheOptions, EventStatsCacheValue, IEventStatsCache } from './types.ts';
 
 /**
  * In process on purpose: a replica answers at most a minute behind another
- * one, which is not worth a Redis round trip.
+ * one, which is not worth a Redis round trip. An expired answer is released
+ * when it is read again or pushed out by a limit, so the limits bound the
+ * memory, not the ttl.
  */
 export class EventStatsCache implements IEventStatsCache {
-    protected entries: Map<string, { value: EventStatsCacheValue, expiresAt: number }>;
-
-    protected now: () => Date;
-
-    protected maxEntries: number;
+    protected entries: LRUCache<string, EventStatsCacheValue>;
 
     constructor(options: EventStatsCacheOptions = {}) {
-        this.entries = new Map();
-        this.now = options.now ?? (() => new Date());
-        this.maxEntries = options.maxEntries ?? STATS_CACHE_MAX_ENTRIES;
+        const now = options.now ?? (() => new Date());
+
+        this.entries = new LRUCache({
+            max: options.maxEntries ?? STATS_CACHE_MAX_ENTRIES,
+            maxSize: options.maxRows ?? STATS_CACHE_MAX_ROWS,
+            // a size has to be positive: a total and an answer without rows count as one
+            sizeCalculation: (value) => (typeof value === 'number' ? 1 : Math.max(value.data.length, 1)),
+            ttl: STATS_CACHE_TTL,
+            // read the clock on every access instead of reusing it for a millisecond
+            ttlResolution: 0,
+            perf: { now: () => now().getTime() },
+        });
     }
 
     get(key: string): EventStatsCacheValue | undefined {
-        const entry = this.entries.get(key);
-
-        if (!entry) {
-            return undefined;
-        }
-
-        if (entry.expiresAt <= this.now().getTime()) {
-            this.entries.delete(key);
-
-            return undefined;
-        }
-
-        return entry.value;
+        return this.entries.get(key);
     }
 
     set(key: string, value: EventStatsCacheValue): void {
-        const now = this.now().getTime();
-
-        this.entries.delete(key);
-        this.entries.set(key, { value, expiresAt: now + STATS_CACHE_TTL });
-
-        // A Map iterates in insertion order, which is expiry order too. Expired
-        // entries go first: a caller with a moving window never reads them again.
-        for (const [oldest, entry] of this.entries) {
-            if (entry.expiresAt > now && this.entries.size <= this.maxEntries) {
-                break;
-            }
-
-            this.entries.delete(oldest);
-        }
+        this.entries.set(key, value);
     }
 }

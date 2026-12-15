@@ -59,6 +59,10 @@ export type EventStatsCacheOptions = {
      * Defaults to STATS_CACHE_MAX_ENTRIES.
      */
     maxEntries?: number,
+    /**
+     * Defaults to STATS_CACHE_MAX_ROWS.
+     */
+    maxRows?: number,
 };
 
 export type EventStatsServiceContext = {
