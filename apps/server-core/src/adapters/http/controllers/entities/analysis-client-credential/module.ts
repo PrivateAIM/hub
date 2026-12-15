@@ -7,6 +7,7 @@
 
 import {
     DBody,
+    DConsumes,
     DContext,
     DController,
     DGet,
@@ -45,6 +46,7 @@ export class AnalysisClientCredentialController {
     }
 
     @DPost('/:id/client/credentials', [ForceLoggedInMiddleware])
+    @DConsumes('application/json')
     async setCredentials(
         @DPath('id') id: string,
         @DBody() data: { secret?: string },
