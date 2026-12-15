@@ -16,6 +16,7 @@ import {
     HealthInjectionKey,
     LoggerInjectionKey,
     RedisClientInjectionKey,
+    TAGGED_CACHE_MODULE_NAME,
     createDatabaseHealthCheck,
     createHealthLogObserver,
 } from '@privateaim/server-kit';
@@ -49,6 +50,7 @@ export class HTTPModule implements IModule {
         'database',
         'victoriaLogs',
         { name: AUTHUP_CLIENT_MODULE_NAME, optional: true },
+        { name: TAGGED_CACHE_MODULE_NAME, optional: true },
     ];
 
     private instance: HTTPServer | undefined;

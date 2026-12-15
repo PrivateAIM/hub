@@ -17,7 +17,7 @@ These variables are shared across the services. The worker reads only `NODE_ENV`
 | `REALM` | No | Authup realm of the service client (default `master`) |
 | `CLIENT_ID` | No | Authup client the service authenticates as (default `system`) |
 | `CLIENT_SECRET` | No | Secret of that client (default `start123`) |
-| `REDIS_CONNECTION_STRING` | server-messenger only | Redis connection URL (realtime events, server-core's read cache, the messenger's wakeups). server-core also accepts `true` for `redis://127.0.0.1` |
+| `REDIS_CONNECTION_STRING` | server-messenger only | Redis connection URL (realtime events, server-core's read cache, server-telemetry's event statistics, the messenger's wakeups). server-core also accepts `true` for `redis://127.0.0.1` |
 | `RABBITMQ_CONNECTION_STRING` | No | RabbitMQ (AMQP) connection URL, e.g. `amqp://root:start123@rabbitmq`. server-core also accepts `true` for `amqp://root:start123@127.0.0.1`; the worker defaults to that value. Without it server-core builds and distributes nothing, and storage creates no analysis buckets |
 | `TRUST_PROXY` | No | Which `X-Forwarded-For` hops core, storage, telemetry and messenger trust when they derive the client address (audit trail, rate-limit key): `true` (every hop, the default), `false` (the socket address), a hop count (`1` for one reverse proxy) or a comma list of IPs, CIDRs or `loopback` / `linklocal` / `uniquelocal`. See [Client addresses and rate limiting](#client-addresses-and-rate-limiting). |
 | `NODE_EXTRA_CA_CERTS` | No | Path to a PEM file of extra CA certificates (Node.js built-in, read at startup: set it in the container environment, not in `.env`), for an Authup, RabbitMQ or other HTTPS endpoint signed by a private CA. Every service verifies TLS certificates; see [TLS certificates are verified](#tls-certificates-are-verified). |
@@ -58,6 +58,9 @@ under its own key prefix, and drop them by tag when a record changes.
 - Without Redis each process keeps an in-memory cache. Run more than one replica of a service only
   with Redis: otherwise a change written through one replica is answered stale by the others for up
   to 60 seconds.
+
+server-telemetry keeps the answers of `GET /events/@stats` the same way, under the prefix
+`hub-telemetry`. They are not dropped when an event is stored; they expire after 60 seconds.
 
 ## Client addresses and rate limiting
 

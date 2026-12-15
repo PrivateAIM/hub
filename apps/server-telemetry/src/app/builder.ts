@@ -5,15 +5,27 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { BaseApplicationBuilder } from '@privateaim/server-kit';
+import { BaseApplicationBuilder, TaggedCacheModule } from '@privateaim/server-kit';
 import type { IModule } from 'orkos';
 import { ConfigModule } from './modules/config/index.ts';
 import { DatabaseModule } from './modules/database/index.ts';
 import { HTTPModule } from './modules/http/index.ts';
 
+/**
+ * The key prefix in a Redis shared with the other services.
+ */
+const CACHE_PREFIX = 'hub-telemetry';
+
 export class ServerTelemetryApplicationBuilder extends BaseApplicationBuilder {
     withConfig(instance?: ConfigModule | false): this {
         return this.addModuleSlot('config', instance, () => new ConfigModule());
+    }
+
+    /**
+     * The store of the event statistics when the redis module registered a client.
+     */
+    withTaggedCache(instance?: TaggedCacheModule | false): this {
+        return this.addModuleSlot('taggedCache', instance, () => new TaggedCacheModule({ prefix: CACHE_PREFIX }));
     }
 
     withDatabase(instance?: DatabaseModule | false): this {

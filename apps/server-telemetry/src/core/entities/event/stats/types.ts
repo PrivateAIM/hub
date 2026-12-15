@@ -49,11 +49,14 @@ export type EventStatsResult = Pick<EventStatsResponse, 'data'> & {
 export type EventStatsCacheValue = EventStatsResult | number;
 
 export interface IEventStatsCache {
-    get(key: string): EventStatsCacheValue | undefined;
-    set(key: string, value: EventStatsCacheValue): void;
+    /**
+     * The value held for `key`, else the one `read` answers. A key must select
+     * everything its value depends on, the actor and its reach included.
+     */
+    remember<T extends EventStatsCacheValue>(key: string, read: () => Promise<T>): Promise<T>;
 }
 
-export type EventStatsCacheOptions = {
+export type LruEventStatsCacheOptions = {
     now?: () => Date,
     /**
      * Defaults to STATS_CACHE_MAX_ENTRIES.
@@ -71,6 +74,9 @@ export type EventStatsServiceContext = {
      * `EVENT_RETENTION_DAYS`, 0 = forever.
      */
     retentionDays: number,
+    /**
+     * Defaults to an `LruEventStatsCache`.
+     */
     cache?: IEventStatsCache,
     now?: () => Date,
 };

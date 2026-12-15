@@ -71,7 +71,7 @@ docker run \
 | `VICTORIA_LOGS_INGESTOR_URL` | none | VictoriaLogs ingest endpoint, overrides the base URL for writes |
 | `VICTORIA_LOGS_QUERIER_URL` | none | VictoriaLogs query endpoint, overrides the base URL for reads |
 | `EVENT_RETENTION_DAYS` | `7` | Days a bus-ingested event is kept before the daily sweep drops it; `0` keeps events forever |
-| `REDIS_CONNECTION_STRING` | none | Redis for realtime entity events |
+| `REDIS_CONNECTION_STRING` | none | Redis for realtime entity events and the cached event statistics |
 | `RABBITMQ_CONNECTION_STRING` | none | RabbitMQ to ingest logs and events from the other services |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs and CIDRs |
 | `SHUTDOWN_DELAY` | `0` | Seconds to keep serving after a stop signal while `/readyz` answers 503 (0 to 3600) |
