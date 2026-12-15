@@ -8,7 +8,12 @@
 import { createValidator } from '@validup/zod';
 import { z } from 'zod';
 import { TypedContainer } from '@privateaim/kit';
-import { NODE_COMPONENT_INTEGER_MAX, NodeComponentName, NodeComponentStatus } from './constants.ts';
+import {
+    NODE_COMPONENT_INTEGER_MAX,
+    NodeComponentIssueCode,
+    NodeComponentName,
+    NodeComponentStatus,
+} from './constants.ts';
 import type { NodeComponentReport } from './types.ts';
 
 const count = () => z.number().int().min(0).max(NODE_COMPONENT_INTEGER_MAX).nullish();
@@ -24,9 +29,16 @@ export class NodeComponentReportValidator extends TypedContainer<NodeComponentRe
         this.mount('latency', { optional: true }, createValidator(z.number().min(0).nullish()));
         this.mount('uptime', { optional: true }, createValidator(count()));
         this.mount('checksTotal', { optional: true }, createValidator(count()));
-        this.mount('checksSuccessful', { optional: true }, createValidator((ctx) => count().refine(
-            (value) => value == null || ctx.data.checksTotal == null || value <= ctx.data.checksTotal,
-            { message: 'checksSuccessful must not exceed checksTotal' },
-        )));
+        this.mount('checksSuccessful', { optional: true }, createValidator((ctx) => count().superRefine((value, zodCtx) => {
+            const { checksTotal } = ctx.data;
+
+            if (value != null && checksTotal != null && value > checksTotal) {
+                zodCtx.addIssue({
+                    code: 'custom',
+                    message: 'checksSuccessful must not exceed checksTotal',
+                    params: { code: NodeComponentIssueCode.CHECKS_SUCCESSFUL_EXCEEDED, data: { checksTotal } },
+                });
+            }
+        })));
     }
 }

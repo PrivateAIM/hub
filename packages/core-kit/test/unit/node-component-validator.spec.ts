@@ -7,7 +7,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { isValidupError } from 'validup';
-import { NodeComponentName, NodeComponentReportValidator, NodeComponentsReportValidator } from '../../src';
+import {
+    NodeComponentIssueCode,
+    NodeComponentName,
+    NodeComponentReportValidator,
+    NodeComponentsReportValidator,
+} from '../../src';
 
 describe('NodeComponentsReportValidator', () => {
     const validator = new NodeComponentsReportValidator();
@@ -103,6 +108,35 @@ describe('NodeComponentsReportValidator', () => {
         { components: Array.from({ length: 65 }, (_, i) => ({ name: `c${i}`, status: 'ok' })) },
     ] as Record<string, any>[])('rejects %#', async (input) => {
         await expect(validator.run(input)).rejects.toSatisfy(isValidupError);
+    });
+});
+
+describe('node component issue codes', () => {
+    it('reports duplicate component names with their own code', async () => {
+        const component = { name: 'storage' as const, status: 'ok' as const };
+
+        await expect(new NodeComponentsReportValidator().run({ components: [component, { ...component }] })).rejects.toMatchObject({
+            issues: [{
+                path: ['components'],
+                code: NodeComponentIssueCode.NAME_DUPLICATE,
+                data: { names: ['storage'] },
+            }],
+        });
+    });
+
+    it('reports more successful checks than checks with their own code', async () => {
+        await expect(new NodeComponentReportValidator().run({
+            name: 'storage',
+            status: 'ok',
+            checksTotal: 2,
+            checksSuccessful: 3,
+        })).rejects.toMatchObject({
+            issues: [{
+                path: ['checksSuccessful'],
+                code: NodeComponentIssueCode.CHECKS_SUCCESSFUL_EXCEEDED,
+                data: { checksTotal: 2 },
+            }],
+        });
     });
 });
 

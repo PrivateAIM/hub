@@ -31,3 +31,9 @@ export const NODE_COMPONENT_INTEGER_MAX = 2147483647;
 
 /** The most components one status snapshot may carry; bounds the work before the uniqueness check. */
 export const NODE_COMPONENTS_REPORT_MAX = 64;
+
+/** The issue codes of the cross-field checks, so a client tells them apart without parsing the message. */
+export enum NodeComponentIssueCode {
+    NAME_DUPLICATE = 'node_component_name_duplicate',
+    CHECKS_SUCCESSFUL_EXCEEDED = 'node_component_checks_successful_exceeded',
+}
