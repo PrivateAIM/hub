@@ -15,8 +15,8 @@ import type { NavigationItem } from '@vuecs/navigation';
 import { VCIcon } from '@vuecs/icon';
 import { definePageMeta, useToast } from '#imports';
 import { defineNuxtComponent } from '#app';
-import { useSectionBreadcrumb } from '../../../../composables/breadcrumb';
-import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { useSectionBreadcrumb } from '../../../composables/breadcrumb';
+import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 export default defineNuxtComponent({
     components: {
@@ -42,18 +42,18 @@ export default defineNuxtComponent({
                 icon: 'fa6-solid:gear', 
             },
             section: {
-                label: 'Registry', 
-                url: '/admin/services/registry', 
+                label: 'Image Registry', 
+                url: '/admin/registry', 
                 icon: 'fa6-brands:docker', 
             },
             children: [
                 {
-                    url: '/admin/services/registry/add', 
+                    url: '/admin/registry/add', 
                     label: 'Add', 
                     icon: 'fa6-solid:plus', 
                 },
                 {
-                    url: '/admin/services/registry/client', 
+                    url: '/admin/registry/client', 
                     label: 'Client', 
                     icon: 'fa6-solid:ghost', 
                 },
@@ -67,12 +67,12 @@ export default defineNuxtComponent({
         const tabs: NavigationItem[] = [
             {
                 name: 'Overview',
-                url: '/admin/services/registry',
+                url: '/admin/registry',
                 icon: 'fa6-solid:bars',
             },
             {
                 name: 'Client',
-                url: '/admin/services/registry/client',
+                url: '/admin/registry/client',
                 icon: 'fa6-solid:ghost',
             },
         ];
@@ -102,7 +102,7 @@ export default defineNuxtComponent({
                     <VCIcon
                         name="fa6-brands:docker"
                         class="me-1"
-                    /> Registry
+                    /> Image Registry
                 </h1>
                 <p class="mt-1 text-sm text-fg-muted">
                     Docker registries analysis images are built into
@@ -110,8 +110,8 @@ export default defineNuxtComponent({
             </div>
 
             <FContentAction
-                overview-url="/admin/services/registry"
-                add-url="/admin/services/registry/add"
+                overview-url="/admin/registry"
+                add-url="/admin/registry/add"
                 :add-disabled="!canCreate"
             />
         </div>

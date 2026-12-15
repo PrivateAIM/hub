@@ -121,7 +121,11 @@ export default defineNuxtConfig({
     // can exchange the code, bouncing the user back to /login. Render the
     // callback client-only so the interceptor handles the code. (Mirrors
     // authup's client-web.)
-    routeRules: { '/login/callback': { ssr: false } },
+    routeRules: {
+        '/login/callback': { ssr: false },
+        // The pages of the former "Services" section live one level up.
+        '/admin/services/**': { redirect: '/admin/**' },
+    },
 
     alias: {
         '@privateaim/core-kit': path.join(import.meta.dirname, '..', '..', 'packages', 'core-kit', 'src'),

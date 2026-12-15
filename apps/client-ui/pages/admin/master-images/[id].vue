@@ -30,8 +30,8 @@ import {
     useRoute,
     useToast,
 } from '#imports';
-import { useRefreshKey } from '../../../../composables/refresh-key';
-import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { useRefreshKey } from '../../../composables/refresh-key';
+import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 /**
  * One master image: what it is and the build logs recorded against its id
@@ -57,7 +57,7 @@ export default defineComponent({
         });
 
         const toast = useToast();
-        const route = useRoute('admin-services-master-images-id');
+        const route = useRoute('admin-master-images-id');
 
         const manager = createEntityManager({
             type: DomainType.MASTER_IMAGE,
@@ -90,7 +90,7 @@ export default defineComponent({
         await manager.resolve();
 
         if (!manager.data.value) {
-            await navigateTo({ path: '/admin/services/master-images' });
+            await navigateTo({ path: '/admin/master-images' });
 
             throw createError({});
         }
@@ -102,12 +102,12 @@ export default defineComponent({
             {
                 name: '',
                 icon: 'fa6-solid:arrow-left',
-                url: '/admin/services/master-images',
+                url: '/admin/master-images',
             },
             {
                 name: 'Overview',
                 icon: 'fa6-solid:bars',
-                url: `/admin/services/master-images/${id}`,
+                url: `/admin/master-images/${id}`,
             },
         ];
 

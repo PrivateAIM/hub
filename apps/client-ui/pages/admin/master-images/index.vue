@@ -23,15 +23,16 @@ import { VCButton } from '@vuecs/button';
 import { VCFilterField, VCFilterSearch } from '@vuecs/filters';
 import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
-import type { NavigationItem } from '@vuecs/navigation';
+import { VCBreadcrumb } from '@vuecs/navigation';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
 import { computed, defineComponent, useTemplateRef } from 'vue';
 import { definePageMeta } from '#imports';
-import { useToast } from '../../../../composables/toast';
-import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
-import { buildSearchCondition } from '../../../../utils';
+import { useSectionBreadcrumb } from '../../../composables/breadcrumb';
+import { useToast } from '../../../composables/toast';
+import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
+import { buildSearchCondition } from '../../../utils';
 
 const SORT_KEYS = ['virtualPath', 'updatedAt'];
 
@@ -41,6 +42,7 @@ export default defineComponent({
         FMasterImageCommand,
         FMasterImageStatusSummary,
         FProcessStatus,
+        VCBreadcrumb,
         VCButton,
         VCFilterField,
         VCFilterSearch,
@@ -59,18 +61,18 @@ export default defineComponent({
 
         const toast = useToast();
 
-        const tabs: NavigationItem[] = [
-            {
-                name: '',
-                icon: 'fa6-solid:arrow-left',
-                url: '/admin/services',
+        const breadcrumbItems = useSectionBreadcrumb({
+            root: {
+                label: 'Admin',
+                url: '/admin',
+                icon: 'fa6-solid:gear',
             },
-            {
-                name: 'overview',
-                url: '/admin/services/master-images',
-                icon: 'fa6-solid:bars',
+            section: {
+                label: 'Master Images',
+                url: '/admin/master-images',
+                icon: 'fa6-solid:atom',
             },
-        ];
+        });
 
         const columns: TableColumn<MasterImage>[] = withSortableColumns([
             {
@@ -161,7 +163,7 @@ export default defineComponent({
             set: view.filter.set,
             status,
             summary,
-            tabs,
+            breadcrumbItems,
             values: view.filter.values,
             view,
         };
@@ -169,8 +171,12 @@ export default defineComponent({
 });
 </script>
 <template>
-    <div class="flex flex-col gap-3">
-        <div class="flex flex-row flex-wrap items-start gap-3">
+    <div>
+        <VCBreadcrumb
+            :items="breadcrumbItems"
+        />
+
+        <div class="mb-2 flex flex-row flex-wrap items-start gap-3">
             <div>
                 <h1 class="title no-border mb-0">
                     <VCIcon
@@ -203,13 +209,6 @@ export default defineComponent({
                 </FMasterImageCommand>
             </div>
         </div>
-        <div>
-            <VCNavItems
-                :data="tabs"
-                variant="pills"
-            />
-        </div>
-
         <AEntityDataView
             :view="view"
             :component="FMasterImages"
@@ -230,7 +229,7 @@ export default defineComponent({
             </template>
             <template #cell-virtualPath="{ row }">
                 <VCLink
-                    :to="'/admin/services/master-images/' + row.id"
+                    :to="'/admin/master-images/' + row.id"
                     class="font-mono text-sm"
                 >
                     {{ row.virtualPath }}
@@ -259,7 +258,7 @@ export default defineComponent({
                         size="xs"
                         color="primary"
                         variant="outline"
-                        :to="'/admin/services/master-images/' + row.id"
+                        :to="'/admin/master-images/' + row.id"
                     >
                         <VCIcon name="fa6-solid:bars" />
                     </VCButton>

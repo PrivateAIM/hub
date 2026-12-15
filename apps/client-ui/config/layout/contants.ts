@@ -343,7 +343,8 @@ export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
                 PermissionName.NODE_DELETE,
                 PermissionName.NODE_UPDATE,
 
-                PermissionName.SERVICE_MANAGE,
+                PermissionName.MASTER_IMAGE_MANAGE,
+                PermissionName.REGISTRY_MANAGE,
             ],
         },
         children: [
@@ -375,14 +376,26 @@ export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
                 },
             },
             {
-                name: 'Services',
+                name: 'Master Images',
                 type: 'link',
-                url: '/admin/services',
-                icon: 'fa6-solid:signs-post',
+                url: '/admin/master-images',
+                icon: 'fa6-solid:atom',
                 meta: {
                     [LayoutKey.REQUIRED_LOGGED_IN]: true,
                     [LayoutKey.REQUIRED_PERMISSIONS]: [
-                        PermissionName.SERVICE_MANAGE,
+                        PermissionName.MASTER_IMAGE_MANAGE,
+                    ],
+                },
+            },
+            {
+                name: 'Image Registry',
+                type: 'link',
+                url: '/admin/registry',
+                icon: 'fa6-brands:docker',
+                meta: {
+                    [LayoutKey.REQUIRED_LOGGED_IN]: true,
+                    [LayoutKey.REQUIRED_PERMISSIONS]: [
+                        PermissionName.REGISTRY_MANAGE,
                     ],
                 },
             },

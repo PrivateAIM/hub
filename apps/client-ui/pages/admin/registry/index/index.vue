@@ -117,7 +117,7 @@ export default defineNuxtComponent({
             >
                 <VCButton
                     :as="VCLink"
-                    :to="'/admin/services/registry/' + row.id"
+                    :to="'/admin/registry/' + row.id"
                     aria-label="Overview"
                     title="Overview"
                     size="xs"

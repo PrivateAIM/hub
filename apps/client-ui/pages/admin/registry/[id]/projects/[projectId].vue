@@ -31,7 +31,7 @@ export default defineNuxtComponent({
     },
     async setup(props) {
         const toast = useToast();
-        const route = useRoute('admin-services-registry-id-projects-projectId');
+        const route = useRoute('admin-registry-id-projects-projectId');
 
         const manager = createEntityManager({
             type: DomainType.REGISTRY_PROJECT,
@@ -62,14 +62,14 @@ export default defineNuxtComponent({
                     toast.show({ variant: 'success', body: 'The project was successfully deleted.' });
                 }
 
-                return navigateTo(`/admin/services/registry/${props.entity.id}/projects`);
+                return navigateTo(`/admin/registry/${props.entity.id}/projects`);
             },
         });
 
         await manager.resolve();
 
         if (!manager.data.value) {
-            await navigateTo({ path: `/admin/services/registry/${route.params.id}/projects` });
+            await navigateTo({ path: `/admin/registry/${route.params.id}/projects` });
 
             throw createError({});
         }

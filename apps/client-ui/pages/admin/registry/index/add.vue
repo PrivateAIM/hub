@@ -28,7 +28,7 @@ export default defineNuxtComponent({
         });
 
         const handleCreated = async (e: Registry) => {
-            await navigateTo(`/admin/services/registry/${e.id}`);
+            await navigateTo(`/admin/registry/${e.id}`);
         };
 
         return { handleCreated };

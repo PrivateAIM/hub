@@ -27,8 +27,8 @@ import { VCTimeago } from '@vuecs/timeago';
 import type { PropType, Ref } from 'vue';
 import { computed, defineComponent, ref } from 'vue';
 import { definePageMeta, useToast } from '#imports';
-import { LayoutKey, LayoutNavigationID } from '../../../../../../config/layout';
-import { buildEnumOptions, buildSearchCondition } from '../../../../../../utils';
+import { LayoutKey, LayoutNavigationID } from '../../../../../config/layout';
+import { buildEnumOptions, buildSearchCondition } from '../../../../../utils';
 
 // `name` is not in the registry project endpoint's sort allow-list
 const SORT_KEYS = ['createdAt', 'updatedAt'];
@@ -193,7 +193,7 @@ export default defineComponent({
                     <VCButton
                         v-if="canView"
                         :as="VCLink"
-                        :to="'/admin/services/registry/' + entity.id + '/projects/' + row.id"
+                        :to="'/admin/registry/' + entity.id + '/projects/' + row.id"
                         aria-label="Open project"
                         size="xs"
                         color="primary"

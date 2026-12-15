@@ -14,7 +14,7 @@ import { computed, toRef } from 'vue';
 import type { PropType } from 'vue';
 import { definePageMeta } from '#imports';
 import { defineNuxtComponent } from '#app';
-import { LayoutKey, LayoutNavigationID } from '../../../../../config/layout';
+import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 
 export default defineNuxtComponent({
     components: { FContentAction },
@@ -39,7 +39,7 @@ export default defineNuxtComponent({
 
         // Only "overview" and "add" existed here, so nothing is left to tab
         // between — the action alone replaces the rail.
-        const overviewUrl = computed(() => `/admin/services/registry/${entity.value.id}/projects`);
+        const overviewUrl = computed(() => `/admin/registry/${entity.value.id}/projects`);
 
         return {
             addUrl: computed(() => `${overviewUrl.value}/add`),
