@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
+
+
+### Features
+
+* add ValidationError, show stopped nodes, escalate stuck TEMP sweeps ([#2137](https://github.com/PrivateAIM/hub/issues/2137)) ([e74239f](https://github.com/PrivateAIM/hub/commit/e74239f8b9404ade62bac166912defe1368df9c3)), refs [#2136](https://github.com/PrivateAIM/hub/issues/2136)
+* adopt tar, typeorm-extension, envix, authup, rapiq, nuxt and vuecs features ([#2150](https://github.com/PrivateAIM/hub/issues/2150)) ([afccfb0](https://github.com/PrivateAIM/hub/commit/afccfb0f972707e1efa44a2b230aa1a7f27f4add))
+
+
+### Bug Fixes
+
+* **deps:** bump dependencies to authup beta.79, vuecs 4, validup 3 and rapiq 2.12 ([#2147](https://github.com/PrivateAIM/hub/issues/2147)) ([25e5184](https://github.com/PrivateAIM/hub/commit/25e5184925db5ceab37bca42f1585590b96aede4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/core-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/core-realtime-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/storage-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/telemetry-kit bumped from ^0.23.0 to ^0.24.0
+  * peerDependencies
+    * @privateaim/core-http-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/core-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/storage-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/telemetry-kit bumped from ^0.23.0 to ^0.24.0
+
 ## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.23.0) (2026-12-09)
 
 
