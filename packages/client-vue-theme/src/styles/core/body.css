@@ -66,3 +66,14 @@ Content
 .vc-list-no-more {
     margin: 1rem 0;
 }
+
+/*
+ * `.page-content` hides its horizontal overflow, so on small screens a table
+ * scrolls in its own container; its last columns (the actions) would be cut
+ * off otherwise.
+ */
+@media (max-width: 767.98px) {
+    .page-content :has(> .vc-table) {
+        overflow-x: auto;
+    }
+}
