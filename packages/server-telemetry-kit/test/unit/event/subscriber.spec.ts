@@ -7,11 +7,11 @@
 
 import type { EntityEventHandleOptions } from '@privateaim/server-kit';
 import { DomainType } from '@privateaim/telemetry-kit';
-import { 
-    beforeEach, 
-    describe, 
-    expect, 
-    it, 
+import {
+    beforeEach,
+    describe,
+    expect,
+    it,
 } from 'vitest';
 import { EntityEventHandler } from '../../../src/core';
 import { FakeEventPublisher } from './fake-dispatcher.ts';

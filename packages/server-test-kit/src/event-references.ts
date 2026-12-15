@@ -19,7 +19,7 @@ function toEntityType(name: string): string {
  * entity metadata of a service, which the maps cannot import. The maps arrive
  * as arguments, so this kit needs no dependency on server-telemetry-kit.
  *
- * Reports: a foreign key neither mapped nor excluded; a mapped key, target,
+ * Reports: no checked foreign key at all (a vacuous pass); a foreign key neither mapped nor excluded; a mapped key, target,
  * excluded key or realm key that does not exist; a type of the maps that no
  * service knows (`knownTypes`, when given), since a misspelled realm type
  * silently falls back to `realmId` and leaves its events realm-less; and an
@@ -27,7 +27,7 @@ function toEntityType(name: string): string {
  * realm key.
  */
 export function collectEventReferenceViolations(
-    dataSource: DataSource,
+    dataSource: Pick<DataSource, 'entityMetadatas'>,
     options: {
         /** Entity types of this service. */
         ownTypes: readonly string[],
@@ -36,6 +36,7 @@ export function collectEventReferenceViolations(
     } & EventReferenceMaps,
 ): string[] {
     const violations: string[] = [];
+    let checked = 0;
     const own = new Set<string>(options.ownTypes);
     const known = new Set<string>(options.knownTypes ?? options.ownTypes);
 
@@ -60,6 +61,8 @@ export function collectEventReferenceViolations(
 
     for (const [type, metadata] of entities) {
         for (const relation of metadata.manyToOneRelations) {
+            checked += 1;
+
             const key = relation.joinColumns[0].propertyName;
             const target = toEntityType(relation.inverseEntityMetadata.name);
             const mapped = options.referenceKeys[type]?.[key];
@@ -105,6 +108,10 @@ export function collectEventReferenceViolations(
         if (own.has(type) && !properties(type).has(key)) {
             violations.push(`realm key ${type}.${key} is no property`);
         }
+    }
+
+    if (checked === 0) {
+        violations.push('no foreign key was checked');
     }
 
     return violations;
