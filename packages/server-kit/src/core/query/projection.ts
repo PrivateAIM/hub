@@ -34,10 +34,15 @@ export function readDefaultFieldNames(schema: Schema<any>): string[] {
 
 /**
  * The root fields a per-row decision on rows of the schema reads: the
- * schema's defaults, the realm column and the key.
+ * schema's defaults, the realm column and the key. `false` names rows of
+ * no realm, which have no realm column to read.
  */
-export function buildCheckFields(schema: Schema<any>, realmAttributeName = 'realmId'): string[] {
-    return [...new Set([KEY_FIELD, ...readDefaultFieldNames(schema), realmAttributeName])];
+export function buildCheckFields(schema: Schema<any>, realmAttributeName: string | false = 'realmId'): string[] {
+    return [...new Set([
+        KEY_FIELD,
+        ...readDefaultFieldNames(schema),
+        ...(realmAttributeName === false ? [] : [realmAttributeName]),
+    ])];
 }
 
 /**

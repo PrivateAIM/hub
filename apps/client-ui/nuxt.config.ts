@@ -44,6 +44,9 @@ export default defineNuxtConfig({
 
     experimental: {
         appManifest: false,
+        // `<NuxtErrorBoundary>` (layouts/default.vue) also catches errors of
+        // the server render, so a failing page keeps the shell.
+        ssrErrorBoundary: true,
         scanPageMeta: false,
         // Generates a `RouteNamedMap` from the `pages/` tree, so `useRoute(name)`
         // narrows `params` to that route's own segments. Without it a mistyped or
@@ -107,6 +110,10 @@ export default defineNuxtConfig({
     telemetry: false,
     ssr: true,
 
+    // Type errors show in the dev server's problems drawer while editing.
+    // Builds already run `nuxi typecheck` (`build:types`), so not twice.
+    typescript: { typeCheck: 'dev' },
+
     // The OAuth2 authorization-code exchange runs CLIENT-side only — the
     // @authup/client-web-nuxt RoutingInterceptor skips the `?code=` exchange
     // on the server (`import.meta.server` guard). With SSR on, the callback
@@ -129,7 +136,7 @@ export default defineNuxtConfig({
  */
     css: [
         // App-local Tailwind v4 entry — `@import`s @privateaim/client-vue-theme
-        // (which transitively pulls in @authup/client-web-kit-theme +
+        // (which transitively pulls in @authup/client-web-components-theme +
         // tailwindcss + @vuecs/design + @vuecs/theme-tailwind + the authup
         // kit-component styles + every migrated hub chrome stylesheet) and
         // adds `@source` scopes for this app's template tree + the

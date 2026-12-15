@@ -29,6 +29,13 @@ export const registryProjectSchema = defineSchema<RegistryProject>({
         ['createdAt'],
         ['updatedAt'],
     ],
+    // a filter value is cast by its column's type, never guessed from its text. uuid
+    // keys stay undeclared: a malformed id must keep answering 400 (sanitizeError).
+    types: {
+        name: 'string',
+        externalName: 'string',
+        type: 'string',
+    },
     fields: {
         default: ['id', 'name', 'type', 'public', 'externalName', 'externalId', 'accountId', 'accountName', 'webhookName', 'webhookExists', 'registryId', 'realmId', 'createdAt', 'updatedAt'],
         allowed: ['id', 'name', 'type', 'public', 'externalName', 'externalId', 'accountId', 'accountName', 'webhookName', 'webhookExists', 'registryId', 'realmId', 'createdAt', 'updatedAt', 'accountSecret'],

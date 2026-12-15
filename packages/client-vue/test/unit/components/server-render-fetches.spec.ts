@@ -22,10 +22,8 @@ const flush = () => new Promise((resolve) => {
 
 /**
  * These components fetch in setup without the server render awaiting it, so a
- * server-side result never reached the HTML. Fetching anyway let a 401 trigger
- * a session refresh after the response was sent: the rotated refresh token
- * never reached the browser and its next refresh revoked the session
- * (authup/authup#3924). On the server they must not fetch at all.
+ * server-side result would never reach the HTML: on the server they must not
+ * fetch at all.
  */
 describe('un-awaited fetches during a server render', () => {
     const empty = { data: [], meta: { total: 0 } };

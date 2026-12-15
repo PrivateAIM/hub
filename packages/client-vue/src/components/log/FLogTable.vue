@@ -262,7 +262,10 @@ export default defineComponent({
                     >
                         <VCIcon name="fa6-solid:gear" />
                     </VCDropdownMenuTrigger>
-                    <VCDropdownMenuContent align="end">
+                    <VCDropdownMenuContent
+                        align="end"
+                        fallback-axis-side-direction="start"
+                    >
                         <VCDropdownMenuLabel>Columns</VCDropdownMenuLabel>
                         <VCDropdownMenuCheckboxItem
                             v-for="option in columnOptions"

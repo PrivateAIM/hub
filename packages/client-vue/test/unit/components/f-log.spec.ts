@@ -8,6 +8,7 @@
 import type { Log } from '@privateaim/telemetry-kit';
 import { LogChannel, LogLevel } from '@privateaim/telemetry-kit';
 import { flushPromises } from '@vue/test-utils';
+import { VCDropdownMenuContent } from '@vuecs/overlays';
 import { describe, expect, it } from 'vitest';
 import { LogColumn } from '../../../src/components/log/constants';
 import FLog from '../../../src/components/log/FLog';
@@ -144,5 +145,21 @@ describe('FLogs', () => {
         await wrapper.find('.log-search').setValue('nothing-matches');
         expect(wrapper.findAll('.log-row:not(.log-row-head)')).toHaveLength(0);
         expect(wrapper.find('.log-empty').text()).toBe('No log entries match.');
+    });
+
+    it('should let the column chooser fall back to the start side of the perpendicular axis', async () => {
+        const wrapper = await mountLogs();
+
+        await wrapper.find('.log-columns-trigger').trigger('keydown', { key: 'Enter' });
+        await flushPromises();
+
+        const content = wrapper.findComponent(VCDropdownMenuContent);
+
+        expect(content.exists()).toBe(true);
+        // Its trigger sits at the toolbar's end edge: with neither the bottom
+        // nor the top free, the menu may still open towards the start.
+        expect(content.props('fallbackAxisSideDirection')).toBe('start');
+        expect(content.props('align')).toBe('end');
+        expect(document.body.textContent).toContain('Columns');
     });
 });

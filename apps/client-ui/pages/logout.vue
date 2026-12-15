@@ -7,7 +7,7 @@
 
 <script lang="ts">
 
-import { injectStore } from '@authup/client-web-kit';
+import { injectStore, resolveLoginRedirect } from '@authup/client-web-kit';
 import { defineNuxtComponent, useRouter } from '#app';
 import { definePageMeta } from '#imports';
 import { LayoutKey, LayoutNavigationID } from '../config/layout';
@@ -21,17 +21,10 @@ export default defineNuxtComponent({
 
         const router = useRouter();
 
-        const query = { redirect: '' };
-
-        const { redirect } = router.currentRoute.value.query;
-
-        if (
-            redirect &&
-            typeof redirect === 'string' &&
-            !redirect.includes('logout')
-        ) {
-            query.redirect = redirect;
-        }
+        // Only a same-origin destination outside the login/logout routes is
+        // carried over (the login page resolves it the same way).
+        const redirect = resolveLoginRedirect(router.currentRoute.value.query.redirect);
+        const query = { redirect: redirect ?? '' };
 
         const store = injectStore();
 

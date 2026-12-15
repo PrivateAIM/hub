@@ -27,12 +27,14 @@
     z-index: 1;
 }
 
-.page-sidebar .sidebar-header {
+.page-sidebar .sidebar-header,
+.page-sidebar-drawer .sidebar-header {
     padding: 20px;
     box-shadow: var(--privateaim-chrome-edge-shadow-bottom);
 }
 
-.page-sidebar .sidebar-header span {
+.page-sidebar .sidebar-header span,
+.page-sidebar-drawer .sidebar-header span {
     color: var(--privateaim-brand-teal);
 }
 
@@ -55,4 +57,22 @@
     .m-l-sidebar {
         margin-left: 56px;
     }
+}
+
+/*
+ * Mobile navigation drawer (header): the sidebar's labelled navigation in a
+ * left sheet, on the sidebar's chrome colours.
+ */
+.page-sidebar-drawer {
+    background-color: var(--privateaim-chrome-bg);
+    color: var(--privateaim-chrome-fg);
+    min-height: 100%;
+}
+
+.page-header .drawer-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    color: inherit;
 }

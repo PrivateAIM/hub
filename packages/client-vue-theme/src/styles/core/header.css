@@ -31,6 +31,14 @@
     display: inline-block;
 }
 
+/* The navigation drawer's Menu button (mobile only, md = 48rem). Here, not
+   as `md:hidden`: the rule above is unlayered and beats the utilities layer. */
+@media (min-width: 48rem) {
+    .page-header .header-title > .drawer-box {
+        display: none;
+    }
+}
+
 .page-header .toggle-box {
     color: var(--privateaim-chrome-fg-muted);
     margin: 0px 10px 0px 10px;

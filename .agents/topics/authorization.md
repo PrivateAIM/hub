@@ -76,7 +76,11 @@ The evaluator enforces only the data a call supplies: a service using only
   A `post` page may be short or empty and `meta.total` stays the candidate count: a
   reduced total would end a total-driven pager before later pages with reachable rows.
 - `compile: false` leaves a capability gate only (the global catalogs: node,
-  master-image(-group), registry).
+  registry). `realm: false` (master-image(-group), which have no realm column)
+  compiles the grant without its `realm_scope`, so its policies narrow the rows;
+  a `post` row is evaluated with `realm: false` and no realm check field. Their
+  deletes `evaluateRecord` with `realm: false` and the row. Never set it on a
+  realm-bearing entity: it drops the realm reach.
 - Forward `realmAttributeName` only when a caller sets it: naming a realm column makes
   authup refuse to lower grant policies, degrading every lowerable policy to `post`.
 - Record reads reuse the scope with `eq('id', id)` appended to its query, so list and
@@ -157,7 +161,8 @@ the [roadmap](../plans/000-roadmap.md).
 
 Each read is a `scopeReadQuery` one-of (`[NODE_READ, NODE_CREATE, NODE_UPDATE,
 NODE_DELETE]`, `[REGISTRY_READ, REGISTRY_MANAGE]`, `[EVENT_READ, EVENT_DELETE]`, …);
-registry-project and event compile, the global catalogs do not (#1940). Operator steps:
+registry-project and event compile, master-image(-group) compile with `realm: false`,
+node and registry do not (#1940). Operator steps:
 [deployment configuration](../../docs/src/guide/deployment/configuration.md#reading-nodes-master-images-registries-registry-projects-and-events-requires-read).
 
 - **Relation reads follow authup's model** (server-core `core/query/relations.ts`, `reach.ts`,

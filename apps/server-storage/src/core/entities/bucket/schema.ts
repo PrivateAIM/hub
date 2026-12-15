@@ -29,6 +29,14 @@ export const bucketSchema = defineSchema<Bucket>({
         ['createdAt'],
         ['updatedAt'],
     ],
+    // a filter value is cast by its column's type, never guessed from its text. uuid
+    // keys stay undeclared: a malformed id must keep answering 400 (sanitizeError).
+    types: {
+        name: 'string',
+        actorType: 'string',
+        refType: 'string',
+        refId: 'string',
+    },
     fields: { default: ['id', 'name', 'region', 'createdAt', 'updatedAt', 'realmId', 'actorId', 'actorType', 'refType', 'refId'] },
     filters: { allowed: ['id', 'name', 'realmId', 'actorType', 'actorId', 'refType', 'refId'], indexed: true },
     sorts: { allowed: ['id', 'updatedAt', 'createdAt'], indexed: true },

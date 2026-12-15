@@ -9,13 +9,19 @@ import type { Node } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import type { IQueryCache } from '@privateaim/server-db-kit';
 import { buildCollectionTag } from '@rapiq/cache';
-import type { DataSource, Repository } from 'typeorm';
+import type { DataSource, EntityManager, Repository } from 'typeorm';
 import {
+    removeEntityDependents,
     validateEntityJoinColumns,
 } from 'typeorm-extension';
 import type { IQuery } from '@rapiq/core';
 import { defineQuery } from '@rapiq/core';
-import { NodeEntity } from '../../../../../adapters/database/entities/node.ts';
+import {
+    AnalysisNodeEntity,
+    NodeComponentEntity,
+    NodeEntity,
+    ProjectNodeEntity,
+} from '../../../../../adapters/database/entities/index.ts';
 import type {
     EntityPersistContext,
     EntityRepositoryFindManyResult,
@@ -26,6 +32,14 @@ import type {
 } from '../../../../../core/index.ts';
 import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
 import { applyQuery } from '../query.ts';
+
+/**
+ * The rows of a node the database would otherwise remove by `ON DELETE
+ * CASCADE` without their subscribers seeing it: project and analysis
+ * participations (their DELETED events update realtime clients) and node
+ * components. The append-only analysis-node events stay with the cascade.
+ */
+const NODE_DEPENDENTS = new Set<unknown>([ProjectNodeEntity, AnalysisNodeEntity, NodeComponentEntity]);
 
 export class NodeRepositoryAdapter implements INodeRepository {
     protected dataSource: DataSource;
@@ -128,12 +142,36 @@ export class NodeRepositoryAdapter implements INodeRepository {
         return this.repository.save(entity as NodeEntity, ctx);
     }
 
+    /**
+     * Remove the node's dependents (`NODE_DEPENDENTS`) through their
+     * repositories, then the node, in one transaction. The participation
+     * counters of projects and analyses are the entity services' concern.
+     */
     async remove(entity: Node, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as NodeEntity, ctx);
+        await this.removeWithDependents([entity as NodeEntity], ctx);
     }
 
     async removeMany(entities: Node[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as NodeEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
+        await this.removeWithDependents(entities as NodeEntity[], ctx);
+    }
+
+    protected async removeWithDependents(entities: NodeEntity[], ctx?: EntityPersistContext): Promise<void> {
+        await this.dataSource.transaction(async (manager: EntityManager) => {
+            // the dependents' events carry the audit data of the node removal
+            if (ctx?.data && manager.queryRunner) {
+                manager.queryRunner.data = ctx.data;
+            }
+
+            for (const entity of entities) {
+                await removeEntityDependents(manager, NodeEntity, entity, {
+                    transaction: 'caller',
+                    chunkSize: REMOVE_MANY_CHUNK_SIZE,
+                    filter: (metadata) => NODE_DEPENDENTS.has(metadata.target),
+                });
+            }
+
+            await manager.getRepository(NodeEntity).remove(entities, { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
+        });
     }
 
     async validateJoinColumns(data: Partial<Node>): Promise<void> {

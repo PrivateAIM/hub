@@ -8,6 +8,7 @@
 import type { Node } from '@privateaim/core-kit';
 import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
+import { VCFormGroup, VCFormInput } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import { useClipboard } from '@vueuse/core';
 import {
@@ -25,6 +26,8 @@ export default defineComponent({
         VCAlert,
         VCButton,
         VCIcon,
+        VCFormGroup,
+        VCFormInput,
     },
     props: {
         entity: {
@@ -179,108 +182,106 @@ export default defineComponent({
             v-else
             class="flex flex-col gap-2"
         >
+            <!-- The copy and reveal actions stay outside each label: a
+                 label names its input, and would name it "Host Copy". -->
             <VCFormGroup :label-class="'w-full mb-1'">
                 <template #label>
-                    <div class="flex flex-row">
-                        <div>Host</div>
-                        <div class="ms-auto">
-                            <VCButton
-                                size="xs"
-                                color="neutral"
-                                :disabled="!host"
-                                @click.prevent="copy(host)"
-                            >
-                                <VCIcon name="fa6-solid:copy" /> Copy
-                            </VCButton>
-                        </div>
-                    </div>
+                    Host
                 </template>
                 <template #default>
-                    <VCFormInput
-                        :model-value="host"
-                        :readonly="true"
-                    />
+                    <div class="flex flex-row items-center gap-1">
+                        <VCFormInput
+                            class="min-w-0 flex-1"
+                            :model-value="host"
+                            :readonly="true"
+                        />
+                        <VCButton
+                            size="xs"
+                            color="neutral"
+                            :disabled="!host"
+                            @click.prevent="copy(host)"
+                        >
+                            <VCIcon name="fa6-solid:copy" /> Copy
+                        </VCButton>
+                    </div>
                 </template>
             </VCFormGroup>
 
             <VCFormGroup :label-class="'w-full mb-1'">
                 <template #label>
-                    <div class="flex flex-row">
-                        <div>Project</div>
-                        <div class="ms-auto">
-                            <VCButton
-                                size="xs"
-                                color="neutral"
-                                :disabled="!externalName"
-                                @click.prevent="copy(externalName)"
-                            >
-                                <VCIcon name="fa6-solid:copy" /> Copy
-                            </VCButton>
-                        </div>
-                    </div>
+                    Project
                 </template>
                 <template #default>
-                    <VCFormInput
-                        :model-value="externalName"
-                        :readonly="true"
-                    />
+                    <div class="flex flex-row items-center gap-1">
+                        <VCFormInput
+                            class="min-w-0 flex-1"
+                            :model-value="externalName"
+                            :readonly="true"
+                        />
+                        <VCButton
+                            size="xs"
+                            color="neutral"
+                            :disabled="!externalName"
+                            @click.prevent="copy(externalName)"
+                        >
+                            <VCIcon name="fa6-solid:copy" /> Copy
+                        </VCButton>
+                    </div>
                 </template>
             </VCFormGroup>
 
             <VCFormGroup :label-class="'w-full mb-1'">
                 <template #label>
-                    <div class="flex flex-row">
-                        <div>Account Name</div>
-                        <div class="ms-auto">
-                            <VCButton
-                                size="xs"
-                                color="neutral"
-                                :disabled="!accountName"
-                                @click.prevent="copy(accountName)"
-                            >
-                                <VCIcon name="fa6-solid:copy" /> Copy
-                            </VCButton>
-                        </div>
-                    </div>
+                    Account Name
                 </template>
                 <template #default>
-                    <VCFormInput
-                        :model-value="accountName"
-                        :readonly="true"
-                    />
+                    <div class="flex flex-row items-center gap-1">
+                        <VCFormInput
+                            class="min-w-0 flex-1"
+                            :model-value="accountName"
+                            :readonly="true"
+                        />
+                        <VCButton
+                            size="xs"
+                            color="neutral"
+                            :disabled="!accountName"
+                            @click.prevent="copy(accountName)"
+                        >
+                            <VCIcon name="fa6-solid:copy" /> Copy
+                        </VCButton>
+                    </div>
                 </template>
             </VCFormGroup>
 
             <VCFormGroup :label-class="'w-full mb-1'">
                 <template #label>
-                    <div class="flex flex-row">
-                        <div>Secret</div>
-                        <div class="ms-auto flex flex-row gap-1">
-                            <VCButton
-                                size="xs"
-                                color="neutral"
-                                @click.prevent="toggleReveal"
-                            >
-                                <VCIcon :name="revealed ? 'fa6-solid:eye-slash' : 'fa6-solid:eye'" />
-                                {{ revealed ? 'Hide' : 'Reveal' }}
-                            </VCButton>
-                            <VCButton
-                                size="xs"
-                                color="neutral"
-                                :disabled="!accountSecret"
-                                @click.prevent="copy(accountSecret)"
-                            >
-                                <VCIcon name="fa6-solid:copy" /> Copy
-                            </VCButton>
-                        </div>
-                    </div>
+                    Secret
                 </template>
                 <template #default>
-                    <VCFormInput
-                        :model-value="accountSecret"
-                        :type="revealed ? 'text' : 'password'"
-                        :readonly="true"
-                    />
+                    <div class="flex flex-row items-center gap-1">
+                        <VCFormInput
+                            class="min-w-0 flex-1"
+                            :model-value="accountSecret"
+                            :type="revealed ? 'text' : 'password'"
+                            :readonly="true"
+                        />
+                        <VCButton
+                            size="xs"
+                            color="neutral"
+                            @click.prevent="toggleReveal"
+                        >
+                            <VCIcon :name="revealed ? 'fa6-solid:eye-slash' : 'fa6-solid:eye'" />
+                            {{ revealed ? 'Hide' : 'Reveal' }}
+                        </VCButton>
+                        <VCButton
+                            size="xs"
+                            color="neutral"
+                            :disabled="!accountSecret"
+                            @click.prevent="copy(accountSecret)"
+                        >
+                            <VCIcon name="fa6-solid:copy" /> Copy
+                        </VCButton>
+                    </div>
                 </template>
             </VCFormGroup>
         </div>

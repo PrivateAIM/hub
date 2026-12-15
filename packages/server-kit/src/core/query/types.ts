@@ -27,6 +27,12 @@ export type ScopeReadQueryOptions = {
      * The row's realm column (property name), default `realmId`.
      */
     realmAttributeName?: string,
+    /**
+     * `false` for rows that belong to no realm (the global catalogs):
+     * every grant's `realm_scope` is left out and its policies decide on
+     * the row alone. Never set it for rows that carry a realm.
+     */
+    realm?: false,
 };
 
 type ReadScopeBase = {
@@ -39,6 +45,11 @@ type ReadScopeBase = {
      * The row's realm column (property name) when it is not `realmId`.
      */
     realmAttributeName?: string,
+    /**
+     * `false` when the rows belong to no realm: a `post` row is evaluated
+     * without a realm.
+     */
+    realm?: false,
 };
 
 /**

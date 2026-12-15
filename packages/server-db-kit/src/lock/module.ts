@@ -11,22 +11,23 @@ import type { DataSourceLockOptions } from './types.ts';
 
 export const DATA_SOURCE_LOCK_TIMEOUT = 60_000;
 
-// Upstream: tada5hi/typeorm-extension#1533 (local copy until withDatabaseLock accepts a DataSource)
 /**
  * Run `fn` while holding the named advisory lock, so that of several
  * replicas booting at once only one runs it at a time — the others wait,
- * then find nothing left to do.
+ * then find nothing left to do. typeorm-extension's `withDatabaseLock`
+ * takes the data source, holds the lock on a query runner of its own and
+ * releases that runner, also when `fn` throws; this adds the 60 s default
+ * timeout and the better-sqlite3 guard.
  *
- * The lock is SESSION scoped, so it takes a dedicated query runner for the
- * whole call; the callback's own queries go through other pooled
- * connections, so the pool needs at least two.
+ * The lock is SESSION scoped; the callback's own queries go through other
+ * pooled connections, so the pool needs at least two.
  *
  * better-sqlite3 runs the callback unlocked and creates no runner: one
  * database file per container means a second replica cannot reach it, and
- * `BetterSqlite3Driver.createQueryRunner` hands out ONE shared runner, so
- * releasing it here would release it under whatever else is using it. That
- * is why the driver is checked before a runner is created, rather than
- * passing `strict: false` to `withDatabaseLock`.
+ * `BetterSqlite3Driver.createQueryRunner` hands out ONE shared runner, which
+ * `withDatabaseLock` would release (with `strict: false` it still creates
+ * and releases one) under whatever else is using it. That is why the driver
+ * is checked here first.
  *
  * The name must stay STABLE across releases: a renamed lock is a different
  * mutex, so during a rolling upgrade an outgoing and an incoming replica
@@ -42,11 +43,8 @@ export async function withDataSourceLock<T>(
         return fn();
     }
 
-    const queryRunner = dataSource.createQueryRunner();
-
-    try {
-        return await withDatabaseLock(queryRunner, name, fn, { timeout: options.timeout ?? DATA_SOURCE_LOCK_TIMEOUT });
-    } finally {
-        await queryRunner.release();
-    }
+    return withDatabaseLock(dataSource, name, () => fn(), {
+        timeout: options.timeout ?? DATA_SOURCE_LOCK_TIMEOUT,
+        strict: false,
+    });
 }

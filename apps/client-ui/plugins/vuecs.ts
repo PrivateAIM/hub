@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { buildAssignmentDefaults } from '@authup/client-web-components';
+import { buildAssignmentDefaults, buildVuecsInstallOptions } from '@authup/client-web-components';
 import { injectTranslatorLocale, runInAppScope } from '@authup/client-web-kit';
 import { createValidup } from '@validup/vue';
 import { OptionalValue } from 'validup';
@@ -14,7 +14,6 @@ import { de } from 'date-fns/locale/de';
 import vuecs from '@vuecs/core';
 import clientWebComponentsTheme from '@authup/client-web-components-theme';
 import clientVueTheme from '@privateaim/client-vue-theme';
-import fontAwesome from '@vuecs/icons-font-awesome';
 // Registers the build-time icon subset (see `NuxtIconBundle` in
 // nuxt.config.ts) on `@iconify/vue`, which is the global store `<VCIcon>`
 // reads. Replaces `addCollection(faSolid)` + `addCollection(faBrands)`, which
@@ -23,7 +22,7 @@ import 'virtual:nuxt-icon-bundle/register';
 import installButton from '@vuecs/button';
 import installCountdown from '@vuecs/countdown';
 import installElements from '@vuecs/elements';
-import installForms, { type SubmitButtonDefaults } from '@vuecs/forms';
+import installForms from '@vuecs/forms';
 import installIcon from '@vuecs/icon';
 import installList from '@vuecs/list';
 import installNavigation from '@vuecs/navigation';
@@ -51,28 +50,26 @@ export default defineNuxtPlugin({
         // `injectLocale()` ref was removed.
         const locale = injectTranslatorLocale();
 
-        // TODO(i18n): @authup/client-web-kit@1.0.0-beta.45 ships a broken
-        // buildSubmitButtonDefaults() — its bundled translator namespace omits
-        // the @authup/i18n constants, so `TranslatorTranslationNamespace` is
-        // undefined and the call throws at runtime. Static placeholder labels
-        // until we provide our own i18n package (see i18n placeholder plan).
-        const submitButton = {
-            createText: 'Create',
-            updateText: 'Update',
-            createIcon: 'fa6-solid:plus',
-            updateIcon: 'fa6-solid:floppy-disk',
-            createColor: 'primary',
-            updateColor: 'primary',
-        } satisfies SubmitButtonDefaults;
+        // Translated defaults that follow the active locale: submit buttons,
+        // empty states, pagination labels (incl. each page button's name),
+        // table sort indicators and the toast screen-reader labels
+        // (`config.translations`). Built in the app's scope so the
+        // translator subscriptions stop on unmount.
+        const options = runInAppScope(ctx.vueApp, () => buildVuecsInstallOptions({
+            // Components theme first, the app theme layers on top.
+            themes: [clientWebComponentsTheme(), clientVueTheme()],
+        }));
 
         ctx.vueApp.use(vuecs, {
-            themes: [clientWebComponentsTheme(), clientVueTheme()],
-            icons: [fontAwesome()],
-            config: { locale },
+            ...options,
+            config: {
+                ...options.config,
+                locale,
+            },
             defaults: {
-                submitButton,
+                ...options.defaults,
                 // Labels of the assign dialog of `AJunctionAssignments` (admin
-                // pages). The scope stops its translator subscriptions on unmount.
+                // pages).
                 ...runInAppScope(ctx.vueApp, () => buildAssignmentDefaults()),
             },
         });

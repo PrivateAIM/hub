@@ -26,6 +26,15 @@ export const masterImageSchema = defineSchema<MasterImage>({
     // shape. `include=masterImage` (analysis/project) hydrates the relation as a
     // full subtree regardless (rapiq beta.8). `commandArguments` is a json column,
     // projectable since rapiq beta.8 (tada5hi/rapiq#824).
+    // a filter value is cast by its column's type, never guessed from its text. uuid
+    // keys stay undeclared: a malformed id must keep answering 400 (sanitizeError).
+    types: {
+        name: 'string',
+        path: 'string',
+        virtualPath: 'string',
+        groupVirtualPath: 'string',
+        buildStatus: 'string',
+    },
     fields: {
         default: [
             'id',

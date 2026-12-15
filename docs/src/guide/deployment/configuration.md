@@ -505,9 +505,14 @@ same table also gates:
 
 **Which rows a read returns.**
 
-- **Nodes, master images, master image groups and registries** are global
-  catalogs: the grant is a capability gate only, and every row stays readable
-  across realms.
+- **Nodes and registries** are global catalogs: the grant is a capability
+  gate only, and every row stays readable across realms.
+- **Master images and master image groups** belong to no realm: a grant's
+  `realm_scope` does not narrow them, but a policy attached to the grant (an
+  attribute policy on the image or group) does. The read returns only the rows
+  the policy allows, a record read outside it answers 404, and deleting such a
+  row answers 403. Grants without a policy read and delete every row as
+  before.
 - **Registry projects and events** are narrowed by the grant's `realm_scope`:
   `own` returns the caller's realm, `ownOrNull` adds realm-less rows, `any`
   returns all. A grant carrying a policy Hub cannot turn into a query is checked
@@ -982,6 +987,23 @@ DB_DRIVER_EXTRA={"allowPublicKeyRetrieval":true}
 
 The same applies to Authup when it runs on MySQL (its own `DB_DRIVER_EXTRA`).
 PostgreSQL is not affected.
+
+### MySQL with the `NO_BACKSLASH_ESCAPES` SQL mode
+
+In the `NO_BACKSLASH_ESCAPES` SQL mode MySQL reads a backslash in a string
+literal as a plain character. A MySQL deployment that may run in that mode (set
+in the server's `sql_mode`, or by a proxy or init command per session) should
+let the driver escape every value in a form both modes read alike:
+
+```dotenv
+DB_DRIVER_EXTRA={"noBackslashEscapes":true}
+```
+
+Combine it with the RSA key setting above as one JSON object
+(`{"allowPublicKeyRetrieval":true,"noBackslashEscapes":true}`). Without it the
+driver follows the mode the server reports, which misses a mode changed later
+in the session: values holding a backslash are then stored or matched
+differently. The option is a MySQL driver option; set it only with `DB_TYPE=mysql`.
 
 ### SQLite has no upgrade path
 

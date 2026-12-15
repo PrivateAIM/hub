@@ -6,7 +6,7 @@
  */
 
 /*
- * Vendored from @authup/client-web-kit-theme `styles/list.css` (missing
+ * Vendored from @authup/client-web-components-theme `styles/list.css` (missing
  * from the published tarball — see index.css), with one deliberate
  * delta: upstream still targets the pre-vuecs-major class names
  * (`.list`, `.list-item`, …), but @vuecs/list and the kit components

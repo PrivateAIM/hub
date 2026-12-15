@@ -87,4 +87,52 @@ describe('components/FAnalysisItemCard', () => {
         expect(coreClient.requests).toHaveLength(0);
         expect(wrapper.text()).toContain('Configuration');
     });
+
+    /**
+     * The harness installs no vue-router: these anchors come from VCLink's
+     * string fallback (@vuecs/link 2.2.0), which is what a routerless host
+     * of client-vue gets.
+     */
+    describe('without a router', () => {
+        const entity = createTestAnalysis({ nodes: 0, nodesApproved: 0 });
+        const mountCard = (busy: boolean) => mountClientVueComponent(
+            FAnalysisItemCard,
+            { entity, busy },
+            { core: { 'GET /analysis-nodes': () => ({ data: [], meta: { total: 0 } }) } },
+        );
+
+        const click = (element: Element) => {
+            const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+            element.dispatchEvent(event);
+
+            return event;
+        };
+
+        it('should link the title and the detail action to the analysis', async () => {
+            const { wrapper } = mountCard(false);
+
+            await flushPromises();
+
+            const [title, detail] = wrapper.findAll('a');
+
+            expect(title.attributes('href')).toBe(`/analyses/${entity.id}`);
+            expect(title.text()).toContain(entity.name);
+            expect(detail.attributes('href')).toBe(`/analyses/${entity.id}`);
+            expect(detail.attributes('aria-disabled')).toBeUndefined();
+            expect(click(detail.element).defaultPrevented).toBe(false);
+        });
+
+        it('should not navigate through the detail action while busy', async () => {
+            const { wrapper } = mountCard(true);
+
+            await flushPromises();
+
+            const [, detail] = wrapper.findAll('a');
+
+            expect(detail.attributes('aria-disabled')).toBe('true');
+            expect(detail.attributes('tabindex')).toBe('-1');
+            expect(click(detail.element).defaultPrevented).toBe(true);
+        });
+    });
 });

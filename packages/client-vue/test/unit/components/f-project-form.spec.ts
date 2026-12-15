@@ -31,4 +31,32 @@ describe('FProjectForm', () => {
         expect(wrapper.text()).toContain('requires the project_update permission');
         expect(coreClient.requests.filter((request) => request.url.includes('/nodes'))).toHaveLength(0);
     });
+
+    it('should group the fields in two form sections', async () => {
+        const { wrapper } = mountClientVueComponent(
+            FProjectForm,
+            {},
+            { core: { 'GET /master-image-groups': () => ({ data: [], meta: { total: 0 } }) } },
+        );
+
+        await flush();
+
+        const sections = wrapper.findAll('.vc-form-section');
+
+        expect(sections).toHaveLength(2);
+
+        const [details, nodes] = sections;
+
+        expect(details.find('.vc-form-section-title').text()).toBe('Project');
+        expect(details.attributes('data-columns')).toBe('2');
+        expect(details.findAll('input').length).toBeGreaterThanOrEqual(2);
+        expect(details.find('textarea').exists()).toBe(true);
+        // The textarea's group spans both columns.
+        expect(details.find('textarea').element.closest('.vc-form-section-full')).not.toBeNull();
+
+        expect(nodes.find('.vc-form-section-title').text()).toBe('Nodes');
+        expect(nodes.attributes('data-columns')).toBe('1');
+        expect(nodes.text()).toContain('requires the project_update permission');
+        expect(wrapper.find('hr').exists()).toBe(false);
+    });
 });

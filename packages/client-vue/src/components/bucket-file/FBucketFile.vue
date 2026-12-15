@@ -5,16 +5,14 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { inject, isServerRuntime } from '@authup/client-web-kit';
+import { isServerRuntime } from '@authup/client-web-kit';
 import { VCButton } from '@vuecs/button';
 import { VCFormCheckbox } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
-import type { PropType, Ref } from 'vue';
+import type { PropType } from 'vue';
 import {
-    computed,
     defineComponent,
     ref,
-    watch,
 } from 'vue';
 import { humanFileSize } from '@privateaim/kit';
 import type { BucketFile } from '@privateaim/storage-kit';
@@ -35,8 +33,16 @@ export default defineComponent({
             type: Boolean,
             default: false,
         },
+        /**
+         * Highlights the row. The checkbox itself takes its state from the
+         * surrounding VCFormCheckboxGroup, keyed by the file id.
+         */
+        selected: {
+            type: Boolean,
+            default: false,
+        },
     },
-    emits: ['toggle', 'deleted', 'failed'],
+    emits: ['deleted', 'failed'],
     setup(props, { emit, expose }) {
         const storage = injectStorageHTTPClient();
 
@@ -68,10 +74,8 @@ export default defineComponent({
             }
         };
 
-        // Upstream: authup/authup#3924 (client only until a late server-render refresh is safe)
-        // The server render does not await this fetch, so its result never
-        // reached the HTML; a 401 on it refreshed the session after the
-        // response was sent and spent the refresh token.
+        // Client only: the server render does not await this fetch, so
+        // its result would never reach the HTML.
         if (!isServerRuntime()) {
             Promise.resolve().then(() => resolve());
         }
@@ -97,45 +101,12 @@ export default defineComponent({
             delete: drop,
         });
 
-        const isActive = ref(false);
-
-        const files = inject<Ref<string[]>>('files');
-        const isInFileList = computed(() => {
-            if (!data.value || !files) {
-                return false;
-            }
-
-            return files.value.findIndex(
-                (file) => file === data.value!.id,
-            ) !== -1;
-        });
-
-        watch(isInFileList, (val, oldValue) => {
-            if (val === oldValue) {
-                return;
-            }
-
-            setTimeout(() => {
-                isActive.value = val;
-            });
-        });
-
-        const toggleIsActive = () => {
-            isActive.value = !isActive.value;
-            emit('toggle', data.value);
-        };
-
         return {
             data,
 
             drop,
             busy,
             resolved,
-
-            toggleIsActive,
-            isActive,
-
-            isInFileList,
 
             humanFileSize,
         };
@@ -145,28 +116,27 @@ export default defineComponent({
 <template>
     <div
         class="bucket-file flex flex-row items-center gap-1 p-2"
-        :class="{'checked': isActive}"
+        :class="{'checked': selected}"
     >
-        <div class="flex items-center">
+        <template v-if="data">
             <VCFormCheckbox
-                :model-value="isActive"
-                :label="false"
-                @update:model-value="toggleIsActive"
-            />
-        </div>
-        <div
-            class="flex items-center bucket-file-text"
-            @click.prevent="toggleIsActive"
-        >
-            <span>
-                <template v-if="data">
-                    {{ data.path || data.name }}
+                :value="data.id"
+                :label="true"
+                :theme-class="{ group: 'flex items-center gap-1' }"
+            >
+                <template #label="{ id }">
+                    <label
+                        :for="id"
+                        class="bucket-file-text"
+                    >
+                        {{ data.path || data.name }}
+                    </label>
                 </template>
-                <template v-else>
-                    ...
-                </template>
-            </span>
-        </div>
+            </VCFormCheckbox>
+        </template>
+        <template v-else>
+            <span class="bucket-file-text">...</span>
+        </template>
         <template v-if="data">
             <div class="bucket-file-size">
                 {{ humanFileSize(data.size) }}

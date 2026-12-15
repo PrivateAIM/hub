@@ -15,6 +15,7 @@ import {
 } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
+import { VCFormGroup, VCFormTextarea } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import { useClipboard } from '@vueuse/core';
 import {
@@ -29,6 +30,8 @@ export default defineComponent({
         VCAlert,
         VCButton,
         VCIcon,
+        VCFormGroup,
+        VCFormTextarea,
     },
     props: {
         entity: {
@@ -147,11 +150,15 @@ export default defineComponent({
                 <div class="w-4/12 px-2">
                     <VCFormGroup :label-class="'w-full mb-1'">
                         <template #label>
-                            <div class="flex flex-row">
-                                <div>
-                                    PublicKey
-                                </div>
-                                <div class="ms-auto">
+                            PublicKey
+                        </template>
+                        <template #default>
+                            <div class="flex flex-col gap-1">
+                                <VCFormTextarea
+                                    v-model="publicKey"
+                                    rows="8"
+                                />
+                                <div class="flex flex-row justify-end">
                                     <VCButton
                                         v-show="!!publicKey"
                                         size="xs"
@@ -163,22 +170,21 @@ export default defineComponent({
                                 </div>
                             </div>
                         </template>
-                        <template #default>
-                            <VCFormTextarea
-                                v-model="publicKey"
-                                rows="8"
-                            />
-                        </template>
                     </VCFormGroup>
                 </div>
                 <div class="w-8/12 px-2">
                     <VCFormGroup :label-class="'w-full mb-1'">
                         <template #label>
-                            <div class="flex flex-row">
-                                <div>
-                                    PrivateKey
-                                </div>
-                                <div class="ms-auto">
+                            PrivateKey
+                        </template>
+                        <template #default>
+                            <div class="flex flex-col gap-1">
+                                <VCFormTextarea
+                                    v-model="privateKey"
+                                    :disabled="true"
+                                    rows="8"
+                                />
+                                <div class="flex flex-row justify-end">
                                     <VCButton
                                         v-show="!!privateKey"
                                         size="xs"
@@ -189,13 +195,6 @@ export default defineComponent({
                                     </VCButton>
                                 </div>
                             </div>
-                        </template>
-                        <template #default>
-                            <VCFormTextarea
-                                v-model="privateKey"
-                                :disabled="true"
-                                rows="8"
-                            />
                         </template>
                     </VCFormGroup>
 

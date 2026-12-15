@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { InvalidValueError, write } from 'envix';
+import { Envix, InvalidValueError, write } from 'envix';
 import {
     afterEach,
     describe,
@@ -41,5 +41,18 @@ describe('readIntStrict', () => {
         write(KEY, raw);
         expect(() => readIntStrict(KEY, 5)).toThrow(InvalidValueError);
         expect(() => readIntStrict(KEY)).toThrow(KEY);
+    });
+
+    it('does not echo the malformed value in the error', () => {
+        write(KEY, 'secret-30s');
+        expect(() => readIntStrict(KEY, 5)).toThrow(InvalidValueError);
+        expect(() => readIntStrict(KEY, 5)).not.toThrow('secret-30s');
+    });
+
+    it('reads from the given envix instance', () => {
+        const source = new Envix({ read: (key) => ({ [KEY]: '42' })[key] });
+
+        expect(readIntStrict(KEY, 5, source)).toBe(42);
+        expect(readIntStrict(`${KEY}_UNSET`, 5, source)).toBe(5);
     });
 });

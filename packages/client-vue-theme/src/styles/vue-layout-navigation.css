@@ -20,7 +20,9 @@
 
 .page-sidebar .vc-nav-link,
 .page-sidebar .nav-link,
-.page-sidebar .vc-nav-trigger {
+.page-sidebar .vc-nav-trigger,
+.page-sidebar-drawer .vc-nav-link,
+.page-sidebar-drawer .vc-nav-trigger {
     padding: 1rem 1.25rem;
 }
 
@@ -267,7 +269,7 @@
         display: none;
     }
 
-    .vc-nav-items .vc-nav-link {
+    .page-sidebar .vc-nav-items .vc-nav-link {
         text-align: center;
         align-items: center;
         justify-content: center;

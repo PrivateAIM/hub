@@ -33,6 +33,14 @@ export const nodeSchema = defineSchema<Node>({
         ['createdAt'],
         ['updatedAt'],
     ],
+    // a filter value is cast by its column's type, never guessed from its text. uuid
+    // keys stay undeclared: a malformed id must keep answering 400 (sanitizeError).
+    types: {
+        name: 'string',
+        online: 'boolean',
+        hidden: 'boolean',
+        version: 'string',
+    },
     fields: {
         default: ['id', 'name', 'clientId', 'externalName', 'hidden', 'type', 'online', 'publicKey', 'robotId', 'realmId', 'registryId', 'registryProjectId', 'version', 'createdAt', 'updatedAt'],
         allowed: ['id', 'name', 'clientId', 'externalName', 'hidden', 'type', 'online', 'publicKey', 'robotId', 'realmId', 'registryId', 'registryProjectId', 'version', 'createdAt', 'updatedAt'],

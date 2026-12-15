@@ -49,6 +49,14 @@ export const eventSchema = defineSchema<Event>({
         ['realmId', 'createdAt'],
         ['createdAt'],
     ],
+    // a filter value is cast by its column's type, never guessed from its text. uuid
+    // keys stay undeclared: a malformed id must keep answering 400 (sanitizeError).
+    types: {
+        scope: 'string',
+        name: 'string',
+        refType: 'string',
+        refId: 'string',
+    },
     filters: { allowed: ['scope', 'name', 'refType', 'refId', 'realmId'], indexed: true },
     sorts: {
         allowed: ['createdAt'],

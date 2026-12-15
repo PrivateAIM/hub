@@ -6,19 +6,37 @@
   -->
 <script lang="ts">
 
+import { VCButton } from '@vuecs/button';
+import { VCAlert } from '@vuecs/elements';
 import { VCAlertDialogProvider, VCToastProvider } from '@vuecs/overlays';
 import PageHeader from '../components/layout/header.vue';
 import PageSidebar from '../components/layout/sidebar.vue';
 import PageFooter from '../components/layout/footer.vue';
 import { defineNuxtComponent } from '#app';
+import { ref, useRoute, watch } from '#imports';
 
 export default defineNuxtComponent({
     components: {
         PageHeader,
         PageSidebar,
         PageFooter,
+        VCAlert,
         VCAlertDialogProvider,
+        VCButton,
         VCToastProvider,
+    },
+    setup() {
+        // The boundary sits in the persistent layout: a navigation does not
+        // remount it, so it is cleared here, or the next page stays hidden
+        // behind the fallback until "Retry".
+        const boundary = ref<{ clearBoundaryError: () => void } | null>(null);
+        const route = useRoute();
+
+        watch(() => route.path, () => {
+            boundary.value?.clearBoundaryError();
+        });
+
+        return { boundary };
     },
 });
 </script>
@@ -30,7 +48,35 @@ export default defineNuxtComponent({
             <div class="page-wrapper">
                 <PageSidebar />
                 <div class="page-content">
-                    <NuxtPage />
+                    <!--
+                        A page that throws while rendering (on the server too,
+                        `experimental.ssrErrorBoundary`) keeps the header and
+                        sidebar usable. `retry-on-client` renders the page once
+                        more after hydration. A record page's `createError` runs
+                        after its `navigateTo`, so the redirect still happens.
+                    -->
+                    <NuxtErrorBoundary
+                        ref="boundary"
+                        retry-on-client
+                    >
+                        <NuxtPage />
+                        <template #error="{ clearBoundaryError }">
+                            <VCAlert
+                                color="error"
+                                variant="soft"
+                                class="m-3"
+                            >
+                                This page could not be displayed.
+                                <VCButton
+                                    size="sm"
+                                    class="ms-2"
+                                    @click="clearBoundaryError"
+                                >
+                                    Retry
+                                </VCButton>
+                            </VCAlert>
+                        </template>
+                    </NuxtErrorBoundary>
                 </div>
             </div>
             <PageFooter />
