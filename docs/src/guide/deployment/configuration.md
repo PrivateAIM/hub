@@ -983,6 +983,23 @@ DB_DRIVER_EXTRA={"allowPublicKeyRetrieval":true}
 The same applies to Authup when it runs on MySQL (its own `DB_DRIVER_EXTRA`).
 PostgreSQL is not affected.
 
+### MySQL with the `NO_BACKSLASH_ESCAPES` SQL mode
+
+In the `NO_BACKSLASH_ESCAPES` SQL mode MySQL reads a backslash in a string
+literal as a plain character. A MySQL deployment that may run in that mode (set
+in the server's `sql_mode`, or by a proxy or init command per session) should
+let the driver escape every value in a form both modes read alike:
+
+```dotenv
+DB_DRIVER_EXTRA={"noBackslashEscapes":true}
+```
+
+Combine it with the RSA key setting above as one JSON object
+(`{"allowPublicKeyRetrieval":true,"noBackslashEscapes":true}`). Without it the
+driver follows the mode the server reports, which misses a mode changed later
+in the session: values holding a backslash are then stored or matched
+differently. The option is a MySQL driver option; set it only with `DB_TYPE=mysql`.
+
 ### SQLite has no upgrade path
 
 Migrations only run for `mysql` and `postgres`. On SQLite the schema is built from
