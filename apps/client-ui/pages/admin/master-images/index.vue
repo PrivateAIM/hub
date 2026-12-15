@@ -6,7 +6,7 @@
   -->
 
 <script lang="ts">
-import { AEntityDataView, composeFilters, useEntityDataView } from '@authup/client-web-components';
+import { AEntityDataView, composeFilters } from '@authup/client-web-components';
 import {
     FMasterImageCommand,
     FMasterImageStatusSummary,
@@ -31,6 +31,7 @@ import { computed, defineComponent, useTemplateRef } from 'vue';
 import { definePageMeta } from '#imports';
 import { useSectionBreadcrumb } from '../../../composables/breadcrumb';
 import { useToast } from '../../../composables/toast';
+import { useDataView } from '../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 import { buildSearchCondition } from '../../../utils';
 
@@ -108,7 +109,7 @@ export default defineComponent({
 
         const summary = useTemplateRef<{ reload: () => Promise<void> }>('summary');
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['q', 'in', 'status'],
             sort: {
                 allowed: SORT_KEYS,

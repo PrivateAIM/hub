@@ -10,10 +10,9 @@ import {
     APagination,
     buildFilterValueCondition,
     composeFilters,
-    useEntityDataView,
 } from '@authup/client-web-components';
 import { PermissionName, ProcessStatus } from '@privateaim/kit';
-import type { AnalysisNode, Project, ProjectNode } from '@privateaim/core-kit';
+import type { Project, ProjectNode } from '@privateaim/core-kit';
 import {
     VCFilterField,
     VCFilterLayout,
@@ -30,7 +29,7 @@ import {
 import { FAnalysisNodeInCard, FAnalysisNodes } from '@privateaim/client-vue';
 import { definePageMeta } from '#imports';
 import SortBar from '../../../../components/data-view/SortBar.vue';
-import { useApprovalFilter, useDataViewList } from '../../../../composables/data-view';
+import { useApprovalFilter, useDataView, useDataViewList } from '../../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildEnumOptions } from '../../../../utils';
 
@@ -85,7 +84,7 @@ export default defineComponent({
 
         const canManage = usePermissionCheck({ name: PermissionName.ANALYSIS_APPROVE });
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['approval', 'execution'],
             sort: {
                 allowed: SORT_COLUMNS.map((column) => column.key),
@@ -113,13 +112,10 @@ export default defineComponent({
         });
 
         const listNode = useTemplateRef<typeof FAnalysisNodes>('listNode');
-        const loadOnSetup = useDataViewList(view, query, listNode);
+        const { loadOnSetup, reload } = useDataViewList(view, query, listNode);
 
-        const handleUpdated = (item: AnalysisNode) => {
-            if (listNode.value) {
-                listNode.value.handleUpdated(item);
-            }
-        };
+        // a decision moves the request to another status
+        const handleUpdated = () => reload();
 
         return {
             approval: approval.value,
@@ -151,6 +147,7 @@ export default defineComponent({
                     :direction="'in'"
                     :query="query"
                     :load-on-setup="loadOnSetup"
+                    :no-more="{ content: 'No pending requests' }"
                 >
                     <template #header>
                         <SortBar
@@ -163,13 +160,14 @@ export default defineComponent({
                             :busy="props.busy"
                             :meta="props.meta"
                             :state="pagination"
+                            :clamp-page="true"
                         />
                     </template>
                     <template #item="props">
                         <FAnalysisNodeInCard
                             :key="props.data.id"
                             :entity="props.data"
-                            @updated="props.updated"
+                            @updated="handleUpdated"
                         />
                     </template>
                 </FAnalysisNodes>

@@ -6,14 +6,33 @@
  */
 
 import type { EntityDataView } from '@authup/client-web-components';
-import { createCollectionReloader } from '@authup/client-web-components';
+import { createCollectionReloader, useEntityDataView } from '@authup/client-web-components';
+import { ListFilterInjectionKey } from '@privateaim/client-vue';
 import { ProjectNodeApprovalStatus } from '@privateaim/core-kit';
 import type { ICondition } from '@rapiq/core';
 import { eq } from '@rapiq/core';
 import type { FilterState } from '@vuecs/filters';
 import type { Ref } from 'vue';
-import { computed, onMounted, watch } from 'vue';
+import {
+    computed,
+    onMounted,
+    provide,
+    watch,
+} from 'vue';
 import { buildEnumOptions } from '../utils';
+
+/**
+ * authup's `useEntityDataView`, also telling the page's list about the filter
+ * panel: an empty result then reads "no results" with a reset, not
+ * "No nodes yet".
+ */
+export const useDataView : typeof useEntityDataView = (options: any, source?: any) => {
+    const view = useEntityDataView(options, source);
+
+    provide(ListFilterInjectionKey, { active: view.filter.active, reset: view.filter.reset });
+
+    return view as any;
+};
 
 type DataViewList = {
     busy?: boolean,
@@ -27,14 +46,15 @@ type DataViewList = {
  * props and renders a table, so a list with props of its own or with cards
  * renders the filter panel and the sort bar itself.
  *
- * Returns the list's `loadOnSetup`: a page named in the URL is loaded once
- * mounted, instead of page 1 first.
+ * `loadOnSetup` is the list's prop: a page named in the URL is loaded once
+ * mounted, instead of page 1 first. `reload` re-applies the filters, e.g. once
+ * a row changed the status the list is filtered by.
  */
 export function useDataViewList(
     view: Pick<EntityDataView<string, any>, 'pagination'>,
     query: Ref<unknown>,
     list: Readonly<Ref<unknown>>,
-) : boolean {
+) : { loadOnSetup: boolean, reload: () => Promise<boolean> } {
     const { pagination } = view;
 
     const reload = createCollectionReloader(
@@ -53,7 +73,7 @@ export function useDataViewList(
     // prop is updated only once this component re-rendered.
     watch([query, pagination.page], () => reload(), { flush: 'post' });
 
-    return loadOnSetup;
+    return { loadOnSetup, reload };
 }
 
 const APPROVAL_PENDING = 'pending';

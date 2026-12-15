@@ -24,6 +24,7 @@ import {
     Fragment,
     computed,
     h,
+    inject,
     isRef,
     onServerPrefetch,
     provide,
@@ -37,7 +38,7 @@ import { injectCoreHTTPClient } from '../http-client';
 import { createEntitySocket } from '../entity-socket';
 import type { EntitySocketContext } from '../entity-socket';
 import { combineFilters, isQuerySortedDescByDate, matchesQueryFilters } from '../query';
-import { EntityListSlotName, ListSearchInjectionKey } from './constants';
+import { EntityListSlotName, ListFilterInjectionKey, ListSearchInjectionKey } from './constants';
 import type {
     List,
     ListCreateContext,
@@ -90,6 +91,12 @@ export function createListRaw<
     // scoping query. Read before `queryFilters` runs, which adds scoping
     // filters to the same bag. Picks the empty state's `noResults` variant.
     const searched = ref(false);
+
+    // The filter panel of the page, for this list alone: a list nested in its
+    // rows must not read it as its own.
+    const pageFilter = inject(ListFilterInjectionKey, undefined);
+
+    provide(ListFilterInjectionKey, undefined);
 
     const realmId = computed<string | undefined>(
         () => {
@@ -343,6 +350,13 @@ export function createListRaw<
     });
 
     async function resetSearch() {
+        if (pageFilter?.active.value) {
+            // changes `query`, for which the page reloads the list
+            await pageFilter.reset();
+
+            return;
+        }
+
         const reloaded = await Promise.all([...searchResets].map((reset) => reset()));
 
         if (reloaded.includes(true)) {
@@ -651,7 +665,7 @@ export function createListRaw<
                 let noMoreVNode: VNodeChild | null;
 
                 if (!slots[EntityListSlotName.NO_MORE] && typeof noMoreOpt?.content === 'string') {
-                    noMoreVNode = searched.value ?
+                    noMoreVNode = searched.value || pageFilter?.active.value ?
                         h(VCEmptyState, {
                             variant: 'noResults',
                             role: 'status',

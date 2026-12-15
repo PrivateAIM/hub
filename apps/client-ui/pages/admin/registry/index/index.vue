@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { AEntityDataView, composeFilters, useEntityDataView } from '@authup/client-web-components';
+import { AEntityDataView, composeFilters } from '@authup/client-web-components';
 import { usePermissionCheck } from '@authup/client-web-kit';
 import { FEntityDelete, RegistryList } from '@privateaim/client-vue';
 import type { Registry } from '@privateaim/core-kit';
@@ -20,6 +20,7 @@ import { VCTimeago } from '@vuecs/timeago';
 import { computed } from 'vue';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
+import { useDataView } from '~/composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '~/config/layout';
 import { buildSearchCondition } from '~/utils';
 
@@ -44,7 +45,7 @@ export default defineNuxtComponent({
 
         const canManage = usePermissionCheck({ name: PermissionName.REGISTRY_MANAGE });
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['q'],
             sort: {
                 allowed: SORT_KEYS,

@@ -8,8 +8,7 @@
 import { 
     APagination, 
     ARealm, 
-    composeFilters, 
-    useEntityDataView, 
+    composeFilters,
 } from '@authup/client-web-components';
 import {
     injectStore,
@@ -42,7 +41,7 @@ import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
 import SortBar from '../../../components/data-view/SortBar.vue';
-import { useApprovalFilter, useDataViewList } from '../../../composables/data-view';
+import { useApprovalFilter, useDataView, useDataViewList } from '../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 // Only keys the project-node endpoint allows (and indexes) are sortable; the
@@ -82,7 +81,7 @@ export default defineNuxtComponent({
 
         const nodeId : Ref<string | null> = ref(null);
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['status'],
             sort: {
                 allowed: SORT_KEYS,
@@ -101,7 +100,7 @@ export default defineNuxtComponent({
         const listNode = ref<null | typeof FProjectNodes>(null);
 
         // before the await below: it registers hooks and a watcher
-        const loadOnSetup = useDataViewList(view, query, listNode);
+        const { loadOnSetup, reload } = useDataViewList(view, query, listNode);
 
         try {
             const response = await api.node.getMany({ filters: { realmId: realmId.value } });
@@ -115,11 +114,8 @@ export default defineNuxtComponent({
             // do nothing :)
         }
 
-        const handleUpdated = (item: ProjectNode) => {
-            if (listNode.value) {
-                listNode.value.handleUpdated(item);
-            }
-        };
+        // a decision moves the request to another status
+        const handleUpdated = () => reload();
 
         const handleFailed = () => {
             // todo: handle error
@@ -194,6 +190,7 @@ export default defineNuxtComponent({
             :include-node="true"
             :query="query"
             :load-on-setup="loadOnSetup"
+            :no-more="{ content: 'No pending requests' }"
         >
             <template #header>
                 <SortBar
@@ -206,6 +203,7 @@ export default defineNuxtComponent({
                     :busy="props.busy"
                     :meta="props.meta"
                     :state="pagination"
+                    :clamp-page="true"
                 />
             </template>
             <template #body="props">

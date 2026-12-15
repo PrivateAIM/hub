@@ -6,7 +6,7 @@
   -->
 <script lang="ts">
 import { computed } from 'vue';
-import { AEntityDataView, composeFilters, useEntityDataView } from '@authup/client-web-components';
+import { AEntityDataView, composeFilters } from '@authup/client-web-components';
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
 import type { Project } from '@privateaim/core-kit';
 import {
@@ -23,6 +23,7 @@ import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
+import { useDataView } from '~/composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '~/config/layout';
 import { buildSearchCondition } from '~/utils';
 import { defineNuxtComponent, definePageMeta } from '#imports';
@@ -70,7 +71,7 @@ export default defineNuxtComponent({
 
         const canDelete = usePermissionCheck({ name: PermissionName.PROJECT_DELETE });
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['q', 'in'],
             sort: {
                 allowed: SORT_KEYS,

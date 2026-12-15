@@ -13,7 +13,6 @@ import {
     APagination,
     buildFilterValueCondition,
     composeFilters,
-    useEntityDataView,
 } from '@authup/client-web-components';
 import { FAnalyses } from '@privateaim/client-vue';
 import { VCAlert } from '@vuecs/elements';
@@ -28,7 +27,7 @@ import type { TableColumn } from '@vuecs/table';
 import { definePageMeta } from '#imports';
 import { defineNuxtComponent } from '#app';
 import SortBar from '../../../../components/data-view/SortBar.vue';
-import { useDataViewList } from '../../../../composables/data-view';
+import { useDataView, useDataViewList } from '../../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildEnumOptions, buildSearchCondition } from '../../../../utils';
 
@@ -92,7 +91,7 @@ export default defineNuxtComponent({
             ],
         });
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['q', 'in', 'build', 'execution'],
             sort: {
                 allowed: SORT_COLUMNS.map((column) => column.key),
@@ -115,7 +114,7 @@ export default defineNuxtComponent({
         });
 
         const list = useTemplateRef('list');
-        const loadOnSetup = useDataViewList(view, query, list);
+        const { loadOnSetup } = useDataViewList(view, query, list);
 
         return {
             filter: view.filter,

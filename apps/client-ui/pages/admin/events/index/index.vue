@@ -10,7 +10,6 @@ import {
     DATA_VIEW_PAGE_LIMIT,
     buildFilterValueCondition,
     composeFilters,
-    useEntityDataView,
 } from '@authup/client-web-components';
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
 import {
@@ -31,6 +30,7 @@ import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
 import { computed, defineComponent } from 'vue';
 import { definePageMeta } from '#imports';
+import { useDataView } from '../../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildEnumOptions, buildSearchCondition } from '../../../../utils';
 
@@ -63,7 +63,7 @@ export default defineComponent({
         const canView = usePermissionCheck({ name: PermissionName.EVENT_READ });
         const canDrop = usePermissionCheck({ name: PermissionName.EVENT_DELETE });
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['q', 'in', 'scope'],
             sort: {
                 allowed: SORT_KEYS,

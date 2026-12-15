@@ -9,7 +9,6 @@ import {
     AEntityDataView,
     buildFilterValueCondition,
     composeFilters,
-    useEntityDataView,
 } from '@authup/client-web-components';
 import { usePermissionCheck } from '@authup/client-web-kit';
 import { FEntityDelete, RegistryProjectDetails, RegistryProjectList } from '@privateaim/client-vue';
@@ -27,6 +26,7 @@ import { VCTimeago } from '@vuecs/timeago';
 import type { PropType, Ref } from 'vue';
 import { computed, defineComponent, ref } from 'vue';
 import { definePageMeta, useToast } from '#imports';
+import { useDataView } from '../../../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../../config/layout';
 import { buildEnumOptions, buildSearchCondition } from '../../../../../utils';
 
@@ -64,7 +64,7 @@ export default defineComponent({
         const canDrop = usePermissionCheck({ name: PermissionName.NODE_DELETE });
         const canView = computed(() => canEdit.value || canDrop.value);
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['q', 'in', 'type'],
             sort: {
                 allowed: SORT_KEYS,

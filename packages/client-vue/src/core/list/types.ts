@@ -70,6 +70,11 @@ export type ListLoadFn<M = any> = (meta?: M) => Promise<void>;
  */
 export type ListSearchResetFn = () => Promise<boolean>;
 
+export type ListFilterContext = {
+    active: Ref<boolean>,
+    reset: () => unknown,
+};
+
 export type ListSearchContext = {
     /** Register a reset handler; returns its unregister function. */
     register(reset: ListSearchResetFn) : () => void

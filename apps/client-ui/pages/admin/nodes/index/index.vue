@@ -9,7 +9,6 @@ import {
     AEntityDataView,
     buildFilterBooleanCondition,
     composeFilters,
-    useEntityDataView,
 } from '@authup/client-web-components';
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
 import { FEntityDelete, FNodes } from '@privateaim/client-vue';
@@ -25,6 +24,7 @@ import { VCTimeago } from '@vuecs/timeago';
 import { computed } from 'vue';
 import { definePageMeta } from '#imports';
 import { defineNuxtComponent } from '#app';
+import { useDataView } from '../../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildSearchCondition } from '../../../../utils';
 
@@ -55,7 +55,7 @@ export default defineNuxtComponent({
         const canDrop = usePermissionCheck({ name: PermissionName.NODE_DELETE });
         const canView = computed(() => canEdit.value || canDrop.value);
 
-        const view = useEntityDataView({
+        const view = useDataView({
             filters: ['q', 'online', 'hidden'],
             sort: {
                 allowed: SORT_KEYS,
