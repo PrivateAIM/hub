@@ -20,7 +20,7 @@ import {
 import type { MasterImage } from '@privateaim/core-kit';
 import { PermissionName, humanFileSize } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
-import { VCFilterSearch } from '@vuecs/filters';
+import { VCFilterField, VCFilterSearch } from '@vuecs/filters';
 import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
 import type { NavigationItem } from '@vuecs/navigation';
@@ -42,6 +42,7 @@ export default defineComponent({
         FMasterImageStatusSummary,
         FProcessStatus,
         VCButton,
+        VCFilterField,
         VCFilterSearch,
         VCIcon,
         VCLink,
@@ -114,7 +115,7 @@ export default defineComponent({
             },
         });
 
-        // The summary tiles are the status filter; "all" is the absent value.
+        // The summary is the status filter; "all" is the absent value.
         const statuses = Object.values(MasterImageStatusFilter);
         const status = computed<`${MasterImageStatusFilter}`>({
             get: () => statuses.find((el) => el === view.filter.values.value.status) ?? MasterImageStatusFilter.ALL,
@@ -209,11 +210,6 @@ export default defineComponent({
             />
         </div>
 
-        <FMasterImageStatusSummary
-            ref="summary"
-            v-model="status"
-        />
-
         <AEntityDataView
             :view="view"
             :component="FMasterImages"
@@ -277,6 +273,12 @@ export default defineComponent({
                     @update:model-value="set({ q: $event })"
                     @update:field="set({ in: $event })"
                 />
+                <VCFilterField label="Build status">
+                    <FMasterImageStatusSummary
+                        ref="summary"
+                        v-model="status"
+                    />
+                </VCFilterField>
             </template>
         </AEntityDataView>
     </div>
