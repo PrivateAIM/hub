@@ -136,6 +136,39 @@ describe('FMasterImagePicker', () => {
             expect(image.find('input').element.value).toBe('picked');
         });
 
+        it('should keep the preloaded selection when the group search answers later', async () => {
+            const { wrapper } = mountClientVueComponent(
+                FMasterImagePicker,
+                { entityId: 'abc' },
+                {
+                    core: {
+                        'GET /master-image-groups': () => new Promise((resolve) => {
+                            setTimeout(() => resolve(groupsOf('other/group')), 20);
+                        }),
+                        'GET /master-images': () => ({ data: [], meta: { total: 0 } }),
+                        'GET /master-images/:id': () => ({
+                            data: {
+                                id: 'abc',
+                                name: 'picked',
+                                groupVirtualPath: 'python/base',
+                                buildStatus: 'executed',
+                            },
+                            meta: {},
+                        }),
+                    },
+                },
+            );
+
+            await new Promise((resolve) => {
+                setTimeout(resolve, 40);
+            });
+            await flushPromises();
+
+            const [group] = selects(wrapper);
+
+            expect(group.find('input').element.value).toBe('python/base');
+        });
+
         it('should query the server, bounded, for a typed term', async () => {
             const { wrapper, coreClient } = mountClientVueComponent(
                 FMasterImagePicker,

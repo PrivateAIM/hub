@@ -55,6 +55,20 @@ function useRemoteOptions(load: (term: string) => Promise<FormOption[]>) {
     const options = ref<FormOption[]>([]);
     const busy = ref(false);
     let latest = 0;
+    // The current selection: kept in front of every result, so a search
+    // that completes after it was pinned cannot drop its label.
+    let pinned: FormOption | undefined;
+
+    const withPinned = (list: FormOption[]) => {
+        if (!pinned) {
+            return list;
+        }
+
+        const { value } = pinned;
+        const known = list.some((el) => el.value === value);
+
+        return known ? list : [pinned, ...list];
+    };
 
     const search = async (term: string) => {
         latest += 1;
@@ -67,7 +81,7 @@ function useRemoteOptions(load: (term: string) => Promise<FormOption[]>) {
             const next = await load(term);
 
             if (request === latest) {
-                options.value = next;
+                options.value = withPinned(next);
             }
         } catch {
             // A failed search keeps the previous options.
@@ -82,18 +96,16 @@ function useRemoteOptions(load: (term: string) => Promise<FormOption[]>) {
      * Drop the options and any search in flight, keeping only `pinned`
      * (the current selection, so the select can show its label).
      */
-    const reset = (pinned?: FormOption) => {
+    const reset = (option?: FormOption) => {
         latest += 1;
         busy.value = false;
-        options.value = pinned ? [pinned] : [];
+        pinned = option;
+        options.value = withPinned([]);
     };
 
     const pin = (option: FormOption) => {
-        const known = options.value.some((el) => el.value === option.value);
-
-        if (!known) {
-            options.value = [option, ...options.value];
-        }
+        pinned = option;
+        options.value = withPinned(options.value);
     };
 
     return {
