@@ -95,10 +95,8 @@ export default defineComponent({
             form.masterImageId = props.entity.id;
         }
 
-        // Upstream: authup/authup#3924 (client only until a late server-render refresh is safe)
-        // The server render does not await this fetch, so its result never
-        // reached the HTML; a 401 on it refreshed the session after the
-        // response was sent and spent the refresh token.
+        // Client only: the server render does not await this fetch, so
+        // its result would never reach the HTML.
         if (!isServerRuntime()) {
             Promise.resolve().then(() => manager.resolve());
         }
