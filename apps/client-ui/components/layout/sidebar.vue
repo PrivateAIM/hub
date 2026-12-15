@@ -8,17 +8,15 @@
 import { StoreAuthStatus, injectStore, storeToRefs } from '@authup/client-web-kit';
 import { VCCountdown } from '@vuecs/countdown';
 import { VCIcon } from '@vuecs/icon';
-import type { NavigationResolverContext } from '@vuecs/navigation';
-import { VCNavItems } from '@vuecs/navigation';
 import { defineNuxtComponent } from '#app';
 import { computed } from '#imports';
-import { LayoutTopNavigationRegistryId, Navigation } from '../../config/layout';
+import SidebarNav from './sidebar-nav.vue';
 
 export default defineNuxtComponent({
     components: {
-        VCCountdown, 
-        VCIcon, 
-        VCNavItems, 
+        SidebarNav,
+        VCCountdown,
+        VCIcon,
     },
     setup() {
         const store = injectStore();
@@ -26,7 +24,6 @@ export default defineNuxtComponent({
         const {
             status,
             accessTokenExpireDate: tokenExpireDate,
-            realmManagement,
         } = storeToRefs(store);
 
         const authenticated = computed(() => status.value === StoreAuthStatus.AUTHENTICATED);
@@ -39,54 +36,16 @@ export default defineNuxtComponent({
             return tokenExpireDate.value.getTime() - Date.now();
         });
 
-        // Sidebar items are permission-filtered and additionally vary by the
-        // active top-level section. The header's top `<VCNavItems registry>`
-        // publishes its active trail to the shared navigation registry; this
-        // resolver reads that section's name (synchronously, so the nav tracks
-        // it as a reactive dep) and re-renders whenever it changes — i.e. on a
-        // click of the url-less "Admin"/"Home" tab or on navigation across the
-        // `/admin` boundary. The `:watch` list covers session transitions read
-        // only after the first `await` inside the resolver.
-        const navigation = new Navigation(store);
-        const sideItems = (ctx: NavigationResolverContext) => {
-            const activeTopName = ctx.registry(LayoutTopNavigationRegistryId)
-                .activeTrail.value[0]?.name;
-
-            return navigation.getSideItems(activeTopName);
-        };
-        const sideItemsWatch = [
-            () => store.status,
-            () => store.userId,
-            () => store.realmManagement,
-            () => store.permissionRevision,
-        ];
-
         return {
             authenticated,
             tokenExpiresIn,
-            realmManagement,
-            sideItems,
-            sideItemsWatch,
         };
     },
 });
 </script>
 <template>
     <div class="page-sidebar">
-        <div
-            v-if="realmManagement"
-            class="sidebar-header"
-        >
-            <div class="text-center">
-                {{ realmManagement.name }}
-            </div>
-        </div>
-
-        <VCNavItems
-            class="sidebar-menu flex flex-col list-none"
-            :data="sideItems"
-            :watch="sideItemsWatch"
-        />
+        <SidebarNav />
 
         <div class="mt-auto">
             <div

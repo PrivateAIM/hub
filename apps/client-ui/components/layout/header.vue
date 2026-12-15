@@ -10,16 +10,26 @@ import { FDisplayName } from '@privateaim/client-vue';
 import { VCGravatar } from '@vuecs/gravatar';
 import { VCIcon } from '@vuecs/icon';
 import { VCNavItems } from '@vuecs/navigation';
-import { computed, ref, useColorMode } from '#imports';
+import { VCDrawer } from '@vuecs/overlays';
+import {
+    computed,
+    ref,
+    useColorMode,
+    useRoute,
+    watch,
+} from '#imports';
 import { defineNuxtComponent } from '#app';
 import { LayoutTopNavigationRegistryId, Navigation } from '../../config/layout';
 import { useAccountConsoleURL } from '../../core';
 import Logo from '../svg/Logo';
+import SidebarNav from './sidebar-nav.vue';
 
 export default defineNuxtComponent({
     components: {
         FDisplayName,
         Logo,
+        SidebarNav,
+        VCDrawer,
         VCGravatar,
         VCIcon,
         VCNavItems,
@@ -39,6 +49,15 @@ export default defineNuxtComponent({
         const toggleNav = () => {
             displayNav.value = !displayNav.value;
         };
+
+        // Small screens: the sidebar shrinks to an icon rail, so its labelled
+        // navigation opens in a drawer. Closes once a link navigated.
+        const displayDrawer = ref(false);
+        const route = useRoute();
+
+        watch(() => route.fullPath, () => {
+            displayDrawer.value = false;
+        });
 
         // Top nav is permission-filtered — pass the resolver as `:data` to
         // `<VCNavItems>`. The reactive session reads happen after an `await`
@@ -76,6 +95,7 @@ export default defineNuxtComponent({
             user,
             toggleNav,
             displayNav,
+            displayDrawer,
             topItems,
             topItemsWatch,
             topRegistryId: LayoutTopNavigationRegistryId,
@@ -100,6 +120,29 @@ export default defineNuxtComponent({
                         <span class="icon-bar" />
                         <span class="icon-bar" />
                     </button>
+                </div>
+                <div
+                    v-if="authenticated"
+                    class="md:hidden"
+                >
+                    <VCDrawer
+                        v-model:open="displayDrawer"
+                        side="left"
+                        title="Navigation"
+                    >
+                        <template #trigger>
+                            <button
+                                type="button"
+                                class="drawer-trigger"
+                            >
+                                <VCIcon name="fa6-solid:bars" />
+                                <span>Menu</span>
+                            </button>
+                        </template>
+                        <div class="page-sidebar-drawer">
+                            <SidebarNav />
+                        </div>
+                    </VCDrawer>
                 </div>
                 <div class="logo">
                     <Logo :height="32" />
