@@ -105,7 +105,8 @@ await client.message.ack({ ids: messages.map((message) => message.id) });
 - **Unset query values are not sent.** The server defaults `limit` to 50 and caps it at 100, and caps `wait` at
   30 000 ms.
 - **Errors.** A non-2xx answer rejects with hapic's `HttpResponseError` (a `ClientError`, so `isClientError()` matches);
-  when the body has a string `message`, the error's `message` is replaced by it.
+  when the body has a string `message`, the error's `message` is replaced by it. The error carries no request headers, body
+  or URL query (hapic's `redactClientError`), and a 3xx answer rejects too: the client follows no redirect.
 
 ## Wakeup subscription
 

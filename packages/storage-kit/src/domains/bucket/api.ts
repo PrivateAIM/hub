@@ -16,7 +16,11 @@ import type { BucketFile } from '../bucket-file';
 
 export class BucketAPI extends StorageBaseAPI implements IBucketAPI {
     async getMany(record?: EntityQueryInput<Bucket>, options?: APIRequestOptions): Promise<EntityCollectionResponse<Bucket>> {
-        const response = await this.client.get(`buckets${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `buckets${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -26,25 +30,42 @@ export class BucketAPI extends StorageBaseAPI implements IBucketAPI {
         record?: EntityQueryInput<Bucket>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<Bucket>> {
-        const response = await this.client.get(`buckets/${encodePathSegment(id)}${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `buckets/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async create(data: BucketCreatePayload, options?: APIRequestOptions): Promise<EntityRecordResponse<Bucket>> {
-        const response = await this.client.post('buckets', nullifyEmptyObjectProperties(data), buildRequestConfig(options));
+        const response = await this.call({
+            method: 'POST',
+            url: 'buckets',
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async delete(id: Bucket['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<Bucket>> {
-        const response = await this.client.delete(`buckets/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `buckets/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
 
     async clear(id: Bucket['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<Bucket>> {
-        const response = await this.client.post(`buckets/${encodePathSegment(id)}/clear`, undefined, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'POST',
+            url: `buckets/${encodePathSegment(id)}/clear`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -54,11 +75,12 @@ export class BucketAPI extends StorageBaseAPI implements IBucketAPI {
         data: Partial<BucketCreatePayload>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<Bucket>> {
-        const response = await this.client.post(
-            `buckets/${encodePathSegment(id)}`,
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'POST',
+            url: `buckets/${encodePathSegment(id)}`,
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -68,7 +90,10 @@ export class BucketAPI extends StorageBaseAPI implements IBucketAPI {
         formData: FormData,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<BucketFile>> {
-        const response = await this.client.post(`buckets/${encodePathSegment(id)}/upload`, formData, {
+        const response = await this.call({
+            method: 'POST',
+            url: `buckets/${encodePathSegment(id)}/upload`,
+            body: formData,
             headers: { 'Content-Type': 'multipart/form-data' },
             // an upload streams its body; the timer would cut it off
             timeout: 0,
@@ -87,7 +112,7 @@ export class BucketAPI extends StorageBaseAPI implements IBucketAPI {
     }
 
     async stream(id: Bucket['id'], options?: APIRequestOptions) : Promise<ReadableStream<any>> {
-        const response = await this.client.request({
+        const response = await this.call({
             url: this.getStreamPath(id),
             responseType: 'stream',
             // the timer would keep running while the body is read

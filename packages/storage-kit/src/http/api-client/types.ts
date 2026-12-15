@@ -31,9 +31,9 @@ export interface IStorageClient extends IBaseClient {
     readonly bucketFile : IBucketFileAPI;
 
     /**
-     * A new client for the same base URL that authorizes every request with
-     * `Authorization: Bearer <await resolve({ method })>`. The parent's hooks
-     * and default headers are not carried over.
+     * A new client for the same base URL that authorizes every request to
+     * that origin with `Authorization: Bearer <await resolve({ method })>`.
+     * The parent's hooks and Authorization header are not carried over.
      */
     withAuthorization(
         resolve: StorageAuthorizationResolver,

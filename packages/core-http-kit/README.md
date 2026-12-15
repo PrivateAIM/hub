@@ -140,7 +140,9 @@ try {
 ## Errors
 
 The client registers a response-error hook: when the server answers with a JSON body carrying `message`, the rejected error's
-`message` is replaced by it. Use hapic's guards to inspect the error:
+`message` is replaced by it. The rejected error carries no request headers, body or URL query (hapic's `redactClientError`,
+set as the client's `errorTransform`; pass your own `errorTransform` to replace it). A redirect is not followed
+(`redirect: 'manual'`): a 3xx answer rejects like a 4xx. Use hapic's guards to inspect the error:
 
 ```typescript
 import { isClientErrorWithStatusCode } from 'hapic';

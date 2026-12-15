@@ -19,20 +19,30 @@ export class AnalysisNodeLogAPI extends BaseAPI implements IAnalysisNodeLogAPI {
         record: EntityQueryInput<AnalysisNodeLog> = {},
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<Log>> {
-        const { data: response } = await this.client.get(
-            `analysis-node-logs${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `analysis-node-logs${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
 
     async delete(record: EntityQueryInput<AnalysisNodeLog> = {}, options?: APIRequestOptions): Promise<void> {
-        await this.client.delete(`analysis-node-logs${buildQueryString(record)}`, buildRequestConfig(options));
+        await this.call({
+            method: 'DELETE',
+            url: `analysis-node-logs${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
     }
 
     async create(data: Partial<AnalysisNodeLog>, options?: APIRequestOptions): Promise<EntityRecordResponse<Log>> {
-        const { data: response } = await this.client.post('analysis-node-logs', data, buildRequestConfig(options));
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: 'analysis-node-logs',
+            body: data,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }

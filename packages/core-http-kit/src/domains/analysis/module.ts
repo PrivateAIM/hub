@@ -31,10 +31,11 @@ export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
         record?: EntityQueryInput<Analysis>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<Analysis>> {
-        const { data: response } = await this.client.get(
-            `analyses${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `analyses${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
@@ -44,16 +45,21 @@ export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
         record?: EntityQueryInput<Analysis>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<Analysis>> {
-        const { data: response } = await this.client.get(
-            `analyses/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `analyses/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
 
     async delete(id: Analysis['id'], options?: APIRequestOptions): Promise<EntityRecordResponse<Analysis>> {
-        const { data: response } = await this.client.delete(`analyses/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const { data: response } = await this.call({
+            method: 'DELETE',
+            url: `analyses/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
@@ -63,21 +69,23 @@ export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
         data: AnalysisUpdatePayload,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<Analysis>> {
-        const { data: response } = await this.client.post(
-            `analyses/${encodePathSegment(id)}`,
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: `analyses/${encodePathSegment(id)}`,
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
 
     async create(data: AnalysisCreatePayload, options?: APIRequestOptions): Promise<EntityRecordResponse<Analysis>> {
-        const { data: response } = await this.client.post(
-            'analyses',
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: 'analyses',
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
@@ -88,14 +96,15 @@ export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
         data: Record<string, any> = {},
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<Analysis>> {
-        const { data: response } = await this.client.post(
-            `analyses/${encodePathSegment(id)}/command`,
-            {
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: `analyses/${encodePathSegment(id)}/command`,
+            body: {
                 command,
                 ...data,
             },
-            buildRequestConfig(options),
-        );
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
@@ -105,17 +114,20 @@ export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
         data: AnalysisStorageTokenCreatePayload,
         options?: APIRequestOptions,
     ): Promise<AnalysisStorageToken> {
-        const { data: response } = await this.client.post(
-            `analyses/${encodePathSegment(id)}/storage/token`,
-            data,
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: `analyses/${encodePathSegment(id)}/storage/token`,
+            body: data,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
 
     async streamFiles(id: Analysis['id'], options?: APIRequestOptions) : Promise<ReadableStream<any>> {
-        const response = await this.client.get(this.getFilesDownloadPath(id), {
+        const response = await this.call({
+            method: 'GET',
+            url: this.getFilesDownloadPath(id),
             responseType: 'stream',
             // the timer would keep running while the body is read
             timeout: 0,
@@ -130,7 +142,9 @@ export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
     }
 
     async downloadResult(id: Analysis['id'], options?: APIRequestOptions) : Promise<ReadableStream<any>> {
-        const response = await this.client.get(this.getResultDownloadPath(id), {
+        const response = await this.call({
+            method: 'GET',
+            url: this.getResultDownloadPath(id),
             responseType: 'stream',
             // the timer would keep running while the body is read
             timeout: 0,

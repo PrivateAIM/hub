@@ -18,7 +18,11 @@ export class NodeComponentAPI extends BaseAPI implements INodeComponentAPI {
         record?: EntityQueryInput<NodeComponent>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<NodeComponent>> {
-        const response = await this.client.get(`node-components${buildQueryString(record)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'GET',
+            url: `node-components${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }

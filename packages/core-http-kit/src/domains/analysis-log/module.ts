@@ -19,15 +19,20 @@ export class AnalysisLogAPI extends BaseAPI implements IAnalysisLogAPI {
         record?: EntityQueryInput<AnalysisLog>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<Log>> {
-        const { data: response } = await this.client.get(
-            `analysis-logs${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `analysis-logs${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
 
     async delete(record: EntityQueryInput<AnalysisLog>, options?: APIRequestOptions): Promise<void> {
-        await this.client.delete(`analysis-logs${buildQueryString(record)}`, buildRequestConfig(options));
+        await this.call({
+            method: 'DELETE',
+            url: `analysis-logs${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
     }
 }

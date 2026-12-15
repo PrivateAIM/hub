@@ -27,11 +27,12 @@ export class ServiceAPI extends BaseAPI implements IServiceAPI {
     ): Promise<void> {
         data = data || {};
 
-        await this.client.post(
-            `services/${encodePathSegment(id)}/command`,
-            nullifyEmptyObjectProperties({ command, ...data }),
-            buildRequestConfig(options),
-        );
+        await this.call({
+            method: 'POST',
+            url: `services/${encodePathSegment(id)}/command`,
+            body: nullifyEmptyObjectProperties({ command, ...data }),
+            ...buildRequestConfig(options),
+        });
     }
 
     async runRegistryCommand(

@@ -25,6 +25,7 @@ import {
     ServiceAPI,
 } from '../domains';
 import type { ClientOptions, ICoreClient } from './types';
+import { transformClientError } from './error';
 
 export class Client extends BaseClient implements ICoreClient {
     public readonly masterImage : MasterImageAPI;
@@ -60,7 +61,13 @@ export class Client extends BaseClient implements ICoreClient {
     public readonly service : ServiceAPI;
 
     constructor(config: ClientOptions = {}) {
-        super(config);
+        super({
+            // a redirect is refused (BaseAPI.call), never followed with the
+            // request's credentials and body
+            redirect: 'manual',
+            ...config,
+            errorTransform: config.errorTransform ?? transformClientError,
+        });
 
         this.masterImage = new MasterImageAPI({ client: this });
         this.masterImageGroup = new MasterImageGroupAPI({ client: this });

@@ -18,10 +18,11 @@ export class AnalysisBucketFileAPI extends BaseAPI implements IAnalysisBucketFil
         record?: EntityQueryInput<AnalysisBucketFile>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<AnalysisBucketFile>> {
-        const response = await this.client.get(
-            `analysis-bucket-files${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `analysis-bucket-files${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -31,10 +32,11 @@ export class AnalysisBucketFileAPI extends BaseAPI implements IAnalysisBucketFil
         record?: EntityQueryInput<AnalysisBucketFile>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<AnalysisBucketFile>> {
-        const response = await this.client.get(
-            `analysis-bucket-files/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `analysis-bucket-files/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -43,7 +45,11 @@ export class AnalysisBucketFileAPI extends BaseAPI implements IAnalysisBucketFil
         id: AnalysisBucketFile['id'],
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<AnalysisBucketFile>> {
-        const response = await this.client.delete(`analysis-bucket-files/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `analysis-bucket-files/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -53,11 +59,12 @@ export class AnalysisBucketFileAPI extends BaseAPI implements IAnalysisBucketFil
         data: AnalysisBucketFileUpdatePayload,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<AnalysisBucketFile>> {
-        const { data: response } = await this.client.post(
-            `analysis-bucket-files/${encodePathSegment(id)}`,
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: `analysis-bucket-files/${encodePathSegment(id)}`,
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
@@ -66,11 +73,12 @@ export class AnalysisBucketFileAPI extends BaseAPI implements IAnalysisBucketFil
         data: AnalysisBucketFileCreatePayload,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<AnalysisBucketFile>> {
-        const { data: response } = await this.client.post(
-            'analysis-bucket-files',
-            nullifyEmptyObjectProperties(data),
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: 'analysis-bucket-files',
+            body: nullifyEmptyObjectProperties(data),
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }

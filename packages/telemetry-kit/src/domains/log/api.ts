@@ -14,17 +14,30 @@ import { BaseAPI } from 'hapic';
 
 export class LogAPI extends BaseAPI implements ILogAPI {
     async getMany(record?: EntityQueryInput<Log>, options?: APIRequestOptions): Promise<EntityCollectionResponse<Log>> {
-        const { data: response } = await this.client.get(`logs${buildQueryString(record)}`, buildRequestConfig(options));
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `logs${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
 
     async deleteMany(record?: EntityQueryInput<Log>, options?: APIRequestOptions): Promise<void> {
-        await this.client.delete(`logs${buildQueryString(record)}`, buildRequestConfig(options));
+        await this.call({
+            method: 'DELETE',
+            url: `logs${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
     }
 
     async create(data: LogInput, options?: APIRequestOptions): Promise<EntityRecordResponse<Log>> {
-        const { data: response } = await this.client.post('logs', data, buildRequestConfig(options));
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: 'logs',
+            body: data,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }

@@ -18,10 +18,11 @@ export class AnalysisNodeEventAPI extends BaseAPI implements IAnalysisNodeEventA
         record?: EntityQueryInput<AnalysisNodeEvent>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<AnalysisNodeEvent>> {
-        const { data: response } = await this.client.get(
-            `analysis-node-events${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `analysis-node-events${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
@@ -31,10 +32,11 @@ export class AnalysisNodeEventAPI extends BaseAPI implements IAnalysisNodeEventA
         record?: EntityQueryInput<AnalysisNodeEvent>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<AnalysisNodeEvent>> {
-        const { data: response } = await this.client.get(
-            `analysis-node-events/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `analysis-node-events/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }

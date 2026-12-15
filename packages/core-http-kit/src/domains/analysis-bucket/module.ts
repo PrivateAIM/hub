@@ -18,10 +18,11 @@ export class AnalysisBucketAPI extends BaseAPI implements IAnalysisBucketAPI {
         record?: EntityQueryInput<AnalysisBucket>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<AnalysisBucket>> {
-        const response = await this.client.get(
-            `analysis-buckets${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `analysis-buckets${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -31,10 +32,11 @@ export class AnalysisBucketAPI extends BaseAPI implements IAnalysisBucketAPI {
         record?: EntityQueryInput<AnalysisBucket>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<AnalysisBucket>> {
-        const response = await this.client.get(
-            `analysis-buckets/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `analysis-buckets/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -43,7 +45,12 @@ export class AnalysisBucketAPI extends BaseAPI implements IAnalysisBucketAPI {
         data: AnalysisBucketCreatePayload,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<AnalysisBucket>> {
-        const { data: response } = await this.client.post('analysis-buckets', data, buildRequestConfig(options));
+        const { data: response } = await this.call({
+            method: 'POST',
+            url: 'analysis-buckets',
+            body: data,
+            ...buildRequestConfig(options),
+        });
 
         return response;
     }
@@ -52,7 +59,11 @@ export class AnalysisBucketAPI extends BaseAPI implements IAnalysisBucketAPI {
         id: AnalysisBucket['id'],
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<AnalysisBucket>> {
-        const response = await this.client.delete(`analysis-buckets/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `analysis-buckets/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }

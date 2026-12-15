@@ -19,10 +19,11 @@ export class MasterImageGroupAPI extends BaseAPI implements IMasterImageGroupAPI
         record?: EntityQueryInput<MasterImageGroup>,
         options?: APIRequestOptions,
     ): Promise<EntityCollectionResponse<MasterImageGroup>> {
-        const response = await this.client.get(
-            `master-image-groups${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `master-image-groups${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -32,10 +33,11 @@ export class MasterImageGroupAPI extends BaseAPI implements IMasterImageGroupAPI
         record?: EntityQueryInput<MasterImageGroup>,
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<MasterImageGroup>> {
-        const response = await this.client.get(
-            `master-image-groups/${encodePathSegment(id)}${buildQueryString(record)}`,
-            buildRequestConfig(options),
-        );
+        const response = await this.call({
+            method: 'GET',
+            url: `master-image-groups/${encodePathSegment(id)}${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
@@ -44,7 +46,11 @@ export class MasterImageGroupAPI extends BaseAPI implements IMasterImageGroupAPI
         id: MasterImageGroup['id'],
         options?: APIRequestOptions,
     ): Promise<EntityRecordResponse<MasterImageGroup>> {
-        const response = await this.client.delete(`master-image-groups/${encodePathSegment(id)}`, buildRequestConfig(options));
+        const response = await this.call({
+            method: 'DELETE',
+            url: `master-image-groups/${encodePathSegment(id)}`,
+            ...buildRequestConfig(options),
+        });
 
         return response.data;
     }
