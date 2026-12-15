@@ -24,7 +24,8 @@ export class AuthupCapabilityTokenIssuer implements ICapabilityTokenIssuer {
     }): Promise<{ token: string, expiresIn: number }> {
         const result = await exchangeAuthupToken(this.ctx, input);
 
-        // Authup may omit expires_in (reported as 0); the requested lifetime is the ceiling.
+        // a lifetime readable neither from expires_in nor from the token is reported as 0;
+        // the requested lifetime is the ceiling.
         const expiresIn = Number.isFinite(result.expiresIn) && result.expiresIn > 0 ?
             result.expiresIn :
             input.expiresIn;
