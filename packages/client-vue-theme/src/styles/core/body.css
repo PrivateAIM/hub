@@ -77,3 +77,14 @@ Content
         overflow-x: auto;
     }
 }
+
+/*
+ * The notice above an admin page that shows another realm: one slim line,
+ * edge to edge over the content.
+ */
+.page-content > .realm-notice {
+    margin: calc(-1 * var(--privateaim-page-inset)) calc(-1 * var(--privateaim-page-inset)) var(--privateaim-page-inset);
+    padding: 0.375rem var(--privateaim-page-inset);
+    border-width: 0 0 1px;
+    border-radius: 0;
+}

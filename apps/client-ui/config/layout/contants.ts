@@ -34,6 +34,11 @@ export enum LayoutTopNavigationName {
     ADMIN = 'Admin',
 }
 
+/** The pages of the "Admin" section. */
+export function isAdminPath(path: string) : boolean {
+    return path === '/admin' || path.startsWith('/admin/');
+}
+
 /**
  * Registry id under which the header's top `<VCNavItems registry>`
  * publishes its resolved active trail. The sidebar's `:data` resolver

@@ -10,13 +10,15 @@ import { StoreAuthStatus, injectStore, storeToRefs } from '@authup/client-web-ki
 import { VCCountdown } from '@vuecs/countdown';
 import { VCIcon } from '@vuecs/icon';
 import type { NavigationResolverContext } from '@vuecs/navigation';
-import { VCNavItems } from '@vuecs/navigation';
+import { VCNavItems, injectNavigationRegistry } from '@vuecs/navigation';
 import { defineNuxtComponent } from '#app';
-import { computed } from '#imports';
+import { computed, useRoute } from '#imports';
 import {
     LayoutDrawerNavigationRegistryId,
+    LayoutTopNavigationName,
     LayoutTopNavigationRegistryId,
     Navigation,
+    isAdminPath,
 } from '../../config/layout';
 import PageSessionRow from './session-row.vue';
 
@@ -41,6 +43,7 @@ export default defineNuxtComponent({
         const {
             status,
             accessTokenExpireDate: tokenExpireDate,
+            realmManagement,
         } = storeToRefs(store);
 
         const authenticated = computed(() => status.value === StoreAuthStatus.AUTHENTICATED);
@@ -63,10 +66,10 @@ export default defineNuxtComponent({
         // `/admin` boundary. The `:watch` list covers session transitions read
         // only after the first `await` inside the resolver.
         const navigation = new Navigation(store);
+        const registryId = props.drawer ?
+            LayoutDrawerNavigationRegistryId :
+            LayoutTopNavigationRegistryId;
         const sideItems = (ctx: NavigationResolverContext) => {
-            const registryId = props.drawer ?
-                LayoutDrawerNavigationRegistryId :
-                LayoutTopNavigationRegistryId;
             const activeTopName = ctx.registry(registryId)
                 .activeTrail.value[0]?.name;
 
@@ -79,8 +82,22 @@ export default defineNuxtComponent({
             () => store.permissionRevision,
         ];
 
+        // Only the admin pages read the managed realm; projects and analyses
+        // always use the session's own. The top nav registers once mounted,
+        // so the server render and the hydration decide by the path.
+        const registry = injectNavigationRegistry();
+        const route = useRoute();
+        const managesRealm = computed(() => {
+            const top = registry.get(registryId).activeTrail.value[0];
+
+            return !!realmManagement.value && (top ?
+                top.name === LayoutTopNavigationName.ADMIN :
+                isAdminPath(route.path));
+        });
+
         return {
             authenticated,
+            managesRealm,
             sideItems,
             sideItemsWatch,
             tokenExpiresIn,
@@ -97,10 +114,19 @@ export default defineNuxtComponent({
                 drawer adds its top items above the list (`top`) and its
                 preferences above the session row (`bottom`).
             -->
-            <ARealmSwitcher
+            <div
+                v-if="managesRealm"
                 class="sidebar-realm"
-                :mode="drawer ? 'inline' : 'popover'"
-            />
+            >
+                <div class="sidebar-realm-caption">
+                    Managing realm
+                </div>
+                <ARealmSwitcher :mode="drawer ? 'inline' : 'popover'">
+                    <template #label="props">
+                        <span class="a-realm-switcher-label a-realm-switcher-name">{{ props?.label }}</span>
+                    </template>
+                </ARealmSwitcher>
+            </div>
 
             <div class="sidebar-body">
                 <slot name="top" />
