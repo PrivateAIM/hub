@@ -131,6 +131,15 @@ describe('EventValidator references', () => {
         expect(result.references).toEqual([reference]);
     });
 
+    it('should keep one of two references differing only in case', async () => {
+        const reference = { refType: 'node', refId: randomUUID() };
+        const variant = { refType: 'Node', refId: reference.refId.toUpperCase() };
+
+        const result = await validator.run({ ...base, references: [reference, variant] });
+
+        expect(result.references).toEqual([reference]);
+    });
+
     it('should cap references at 8', async () => {
         const references = Array.from(
             { length: EVENT_REFERENCES_MAX + 3 },

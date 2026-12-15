@@ -463,6 +463,12 @@ describe('withOwnReference', () => {
         expect(withOwnReference([sent, { ...own }, { ...sent }], own)).toEqual([own, sent]);
     });
 
+    it('should read pairs differing only in case as one', () => {
+        const own = { refType: 'node', refId: randomUUID() };
+
+        expect(withOwnReference([{ refType: 'Node', refId: own.refId.toUpperCase() }], own)).toEqual([own]);
+    });
+
     it.each([null, undefined])('should add nothing for a %s refId', (refId) => {
         const sent = { refType: 'node', refId: randomUUID() };
 

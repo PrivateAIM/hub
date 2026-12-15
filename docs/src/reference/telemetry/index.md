@@ -75,7 +75,7 @@ filterable nor sortable.
 ### Find the events of an entity
 
 Every event carries a `references` list: one `{ refType, refId }` row per entity it touches,
-including the event's own `refType` / `refId`. The list is not in a response unless asked for with
+including the event's own `refType` / `refId`. `GET /events` leaves the list out unless asked for with
 `include=references`. Filter across it with the `references.` prefix. Both keys of one `and` must
 match the **same** reference, so a node id never matches as a project:
 
@@ -86,7 +86,8 @@ GET /events?include=references&filter=eq(references.refId,'<analysis id>')
 
 An event with several matching references is listed once and counted once in `meta.total`. The
 read scope still applies first: a reader only ever finds events of the realms their `event_read`
-grant reaches, whatever the filter names.
+grant reaches, whatever the filter names. The event of a node joining a project belongs to the
+project's realm, so the node's own realm does not find it when the project is another realm's.
 
 ### Filter by time
 
@@ -136,7 +137,8 @@ GET /events/@stats?filter=and(gte(createdAt,'2026-12-09T00:00:00.000Z'),eq(refer
 - `createdAt` of a row is the start of its bucket. Only buckets that hold events are listed, so a
   chart fills the gaps between `meta.from` and `meta.to` with zeros.
 - `meta.from` is the lower bound moved back to the start of its bucket. The filter itself is not
-  moved: a lower bound inside a bucket leaves that bucket partly counted.
+  moved: a lower bound inside a bucket leaves that bucket partly counted. Send the start of a
+  bucket; a bound that moves with every request also never hits the cache.
 - `meta.total` counts every event the filter admits **without** its `createdAt` window.
 - `meta.retentionDays` is `EVENT_RETENTION_DAYS` (`0` for forever).
 - `meta.schema` (shortened above) describes the filters, groups and aggregates.
@@ -158,7 +160,7 @@ starts on the first of its month, so that day has to be inside the retention as 
 The read needs the same permission as the list (`event_read` or `event_delete`) and counts only the
 events its caller can list. The one exception is a grant whose policy has to be checked event by
 event: the list applies it, the statistic then counts nothing. An answer is kept for up to a minute
-per caller and replica.
+per caller and replica; `meta.total` may be up to two minutes old.
 
 Two surfaces stay outside the `{ data, meta }` contract:
 

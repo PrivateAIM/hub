@@ -116,7 +116,8 @@ export function sanitizeEventReferences(input: unknown): EventReferenceInput[] {
         }
 
         const { refType, refId } = parsed.data;
-        const key = `${refType}\0${refId}`;
+        // case-insensitive like MySQL's default collation, see the unique index of the table
+        const key = `${refType}\0${refId}`.toLowerCase();
 
         if (seen.has(key)) {
             continue;

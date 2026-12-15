@@ -288,6 +288,7 @@ describe('event references', () => {
             expect(response.status).toBe(400);
         });
 
+        // Upstream: tada5hi/rapiq#1132 (nothing reports the dropped negation).
         // rapiq's bracket dialect drops the `!` of `!>` before the gate sees the leaf, so the
         // request is read as a plain `>`. Pinned so that an upstream fix is noticed.
         it('should read a negated bracket range as the plain range', async () => {

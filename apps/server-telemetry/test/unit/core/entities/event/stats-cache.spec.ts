@@ -13,6 +13,12 @@ import {
 } from 'vitest';
 import { EventStatsCache, STATS_CACHE_TTL } from '../../../../../src/core/entities/event/stats/index.ts';
 
+class InspectableEventStatsCache extends EventStatsCache {
+    keys(): string[] {
+        return this.entries.keys().toArray();
+    }
+}
+
 describe('EventStatsCache', () => {
     let time: number;
     let cache: EventStatsCache;
@@ -30,6 +36,21 @@ describe('EventStatsCache', () => {
 
         time = STATS_CACHE_TTL;
         expect(cache.get('a')).toBeUndefined();
+    });
+
+    it('should release every expired entry on the next write', () => {
+        const inspectable = new InspectableEventStatsCache({ now: () => new Date(time), maxEntries: 10 });
+
+        inspectable.set('a', 1);
+        inspectable.set('b', 2);
+
+        time = 1;
+        inspectable.set('c', 3);
+
+        time = STATS_CACHE_TTL;
+        inspectable.set('d', 4);
+
+        expect(inspectable.keys()).toEqual(['c', 'd']);
     });
 
     it('should drop the oldest entry past its limit', () => {

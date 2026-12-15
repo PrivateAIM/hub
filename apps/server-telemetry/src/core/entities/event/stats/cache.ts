@@ -42,16 +42,19 @@ export class EventStatsCache implements IEventStatsCache {
     }
 
     set(key: string, value: EventStatsCacheValue): void {
-        // a Map iterates in insertion order, so the first key is the oldest
+        const now = this.now().getTime();
+
         this.entries.delete(key);
-        this.entries.set(key, { value, expiresAt: this.now().getTime() + STATS_CACHE_TTL });
+        this.entries.set(key, { value, expiresAt: now + STATS_CACHE_TTL });
 
-        if (this.entries.size <= this.maxEntries) {
-            return;
+        // A Map iterates in insertion order, which is expiry order too. Expired
+        // entries go first: a caller with a moving window never reads them again.
+        for (const [oldest, entry] of this.entries) {
+            if (entry.expiresAt > now && this.entries.size <= this.maxEntries) {
+                break;
+            }
+
+            this.entries.delete(oldest);
         }
-
-        const [oldest] = this.entries.keys();
-
-        this.entries.delete(oldest);
     }
 }
