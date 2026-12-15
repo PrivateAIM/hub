@@ -12,6 +12,7 @@ import { VCAlert } from '@vuecs/elements';
 import {
     VCFormGroup,
     VCFormInput,
+    VCFormSection,
     VCFormTextarea,
 } from '@vuecs/forms';
 import {
@@ -214,6 +215,7 @@ const FProjectForm = defineComponent({
             const description = h(
                 VCFormGroup,
                 {
+                    class: 'vc-form-section-full',
                     label: true,
                     labelContent: 'Description',
                     validationMessages: descriptionValidation.messages,
@@ -231,6 +233,7 @@ const FProjectForm = defineComponent({
             );
 
             const masterImagePicker = h(FMasterImagePicker, {
+                class: 'vc-form-section-full',
                 entityId: form.masterImageId,
                 onResolved(value?: MasterImage) {
                     handleMasterImagePicker(value ?? null);
@@ -298,34 +301,25 @@ const FProjectForm = defineComponent({
                 'Assigning nodes requires the project_update permission.',
             ]);
 
-            return h(
-                'div',
-                { class: 'flex flex-wrap -mx-2' },
-                [
-                    h(
-                        'div',
-                        { class: 'flex-1 basis-0 px-2' },
-                        [
-                            displayName,
-                            h('hr'),
-                            name,
-                            h('hr'),
-                            description,
-                            h('hr'),
-                            masterImagePicker,
-                        ],
-                    ),
-                    h(
-                        'div',
-                        { class: 'flex-1 basis-0 px-2' },
-                        [
-                            nodeVNode,
-                            h('hr'),
-                            submitNode,
-                        ],
-                    ),
-                ],
-            );
+            // `w-full` gives the sections a definite width: each one is its
+            // own size container and collapses in a shrink-to-fit parent.
+            return h('div', { class: 'flex w-full flex-col gap-6' }, [
+                h(VCFormSection, {
+                    title: 'Project',
+                    description: 'Name, description and the master image of the analyses.',
+                }, () => [
+                    displayName,
+                    name,
+                    description,
+                    masterImagePicker,
+                ]),
+                h(VCFormSection, {
+                    title: 'Nodes',
+                    description: 'The nodes taking part in the project.',
+                    columns: 1,
+                }, () => [nodeVNode]),
+                submitNode,
+            ]);
         };
     },
 });
