@@ -25,6 +25,12 @@ import {
     injectCoreHTTPClient,
     toProjectNodeApprovalState,
 } from '@privateaim/client-vue';
+import {
+    VCFilterField,
+    VCFilterLayout,
+    VCFilterPanel,
+    VCFilterSelect,
+} from '@vuecs/filters';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCLink } from '@vuecs/link';
@@ -34,10 +40,14 @@ import { definePageMeta } from '#imports';
 import SortBar from '../../../components/data-view/SortBar.vue';
 import { useDataViewList } from '../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
+import { buildEnumOptions } from '../../../utils';
 
 // Only keys the project-node endpoint allows (and indexes) are sortable; the
 // project and node are relations.
 const SORT_KEYS = ['createdAt', 'updatedAt'];
+
+const STATUS_PENDING = 'pending';
+const STATUS_ANY = 'any';
 
 export default defineNuxtComponent({
     components: {
@@ -48,6 +58,10 @@ export default defineNuxtComponent({
         FNodeAvatar,
         FProjectNodeInActions,
         FProjectNodes,
+        VCFilterField,
+        VCFilterLayout,
+        VCFilterPanel,
+        VCFilterSelect,
         VCLink,
         VCTimeago,
     },
@@ -77,30 +91,38 @@ export default defineNuxtComponent({
             },
         });
 
-        const segments = [
-            { value: 'pending', label: 'Pending' },
-            { value: 'approved', label: 'Approved' },
-            { value: 'rejected', label: 'Rejected' },
+        const statusOptions = [
+            { value: STATUS_PENDING, label: 'Pending' },
+            ...buildEnumOptions(ProjectNodeApprovalStatus),
         ];
 
-        // "pending" is the absent value: the inbox opens on what needs a decision
-        const segment = computed<string>({
+        // The page opens on what needs a decision: "pending" is the absent
+        // value in the URL (an unknown one reads the same), and the select's
+        // empty "any" is spelled out.
+        const status = computed<string>({
             get: () => {
-                const current = segments.find((el) => el.value === view.filter.values.value.status);
+                const { status: value } = view.filter.values.value;
 
-                return current?.value ?? 'pending';
+                if (value === STATUS_ANY) {
+                    return '';
+                }
+
+                return statusOptions.find((el) => el.value === value)?.value ?? STATUS_PENDING;
             },
             set: (value) => {
-                void view.filter.set({ status: value === 'pending' ? '' : value });
+                void view.filter.set({ status: value === STATUS_PENDING ? '' : value || STATUS_ANY });
             },
         });
 
         const query = computed<QueryBuildInput<ProjectNode, 3>>(() => ({
-            filters: {
-                approvalStatus: segment.value === 'pending' ?
-                    null :
-                    segment.value as ProjectNodeApprovalStatus,
-            },
+            ...(status.value ? {
+                filters: {
+                    // an undecided assignment has no approval status
+                    approvalStatus: status.value === STATUS_PENDING ?
+                        null :
+                        status.value as ProjectNodeApprovalStatus,
+                },
+            } : {}),
             sorts: view.sorts.value,
         }));
 
@@ -172,8 +194,10 @@ export default defineNuxtComponent({
             toProjectNodeApprovalState,
             realmId,
             nodeId,
-            segment,
-            segments,
+            filterActive: view.filter.active,
+            filterReset: view.filter.reset,
+            status,
+            statusOptions,
             sort: view.sort,
             pagination: view.pagination,
             loadOnSetup,
@@ -187,7 +211,7 @@ export default defineNuxtComponent({
 });
 </script>
 <template>
-    <div>
+    <VCFilterLayout placement="right">
         <FProjectNodes
             ref="listNode"
             :direction="'in'"
@@ -200,15 +224,10 @@ export default defineNuxtComponent({
             :load-on-setup="loadOnSetup"
         >
             <template #header>
-                <div class="mb-3">
-                    <VCFormRadioGroup
-                        v-model="segment"
-                        segmented
-                        aria-label="Approval status"
-                        :theme-variant="{ size: 'sm' }"
-                        :options="segments"
-                    />
-                </div>
+                <SortBar
+                    v-model:sort="sort"
+                    :columns="columns"
+                />
             </template>
             <template #footer="props">
                 <APagination
@@ -218,10 +237,6 @@ export default defineNuxtComponent({
                 />
             </template>
             <template #body="props">
-                <SortBar
-                    v-model:sort="sort"
-                    :columns="columns"
-                />
                 <!-- VCTable renders its rows without a key, so a re-ordered
                      page reuses each row's cells: stateful cells are keyed. -->
                 <VCTable
@@ -298,5 +313,19 @@ export default defineNuxtComponent({
                 </VCTable>
             </template>
         </FProjectNodes>
-    </div>
+        <template #filters>
+            <VCFilterPanel
+                :active="filterActive"
+                @reset="filterReset"
+            >
+                <VCFilterField label="Status">
+                    <VCFilterSelect
+                        v-model="status"
+                        :options="statusOptions"
+                        label="Status"
+                    />
+                </VCFilterField>
+            </VCFilterPanel>
+        </template>
+    </VCFilterLayout>
 </template>
