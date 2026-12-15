@@ -145,6 +145,8 @@ export function defineCLIMigrationCommand() {
                         directoryPath,
                         timestamp,
                         prettify: true,
+                        // follow the connection's schema instead of hard-coding `public`
+                        schemaQualified: false,
                     });
                 } finally {
                     if (dataSource.isInitialized) {
