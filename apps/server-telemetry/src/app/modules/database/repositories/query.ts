@@ -15,11 +15,13 @@ import type { EntityRepositoryPaginationMeta } from '@privateaim/server-kit';
  * Apply a decoded rapiq query (IR) to the given TypeORM query builder.
  * Schema allow-lists, defaults and pagination bounds were already applied
  * at decode time (`decodeQuery` in core/query) — this helper only executes
- * the IR. Returns the applied pagination for the response meta block.
+ * the IR. `caseSensitive` lists the full paths compared byte-exactly instead
+ * of through `lower()`. Returns the applied pagination for the response meta block.
  */
 export function applyQuery(
     queryBuilder: SelectQueryBuilder<any>,
     query?: IQuery,
+    options: { caseSensitive?: string[] } = {},
 ): { pagination: EntityRepositoryPaginationMeta } {
     const adapter = new TypeormAdapter({
         queryBuilder,
@@ -32,7 +34,7 @@ export function applyQuery(
         },
     });
 
-    const { pagination } = adapter.execute(query ?? new Query({}));
+    const { pagination } = adapter.execute(query ?? new Query({}), { caseSensitive: options.caseSensitive });
 
     return { pagination };
 }

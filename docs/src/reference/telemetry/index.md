@@ -88,10 +88,12 @@ grant reaches, whatever the filter names.
 
 ### Filter by time
 
-`createdAt` accepts the range operators `lt`, `lte`, `gt` and `gte` and nothing else; equality,
-`in`, `ne`, `nin` and negation answer 400, in the expression and in the bracket dialect. The stored
-precision differs per database (microseconds on PostgreSQL and MySQL, seconds on SQLite) while the
-API answers milliseconds, so an equality on a value the API returned would silently match nothing.
+`createdAt` accepts the range operators `lt`, `lte`, `gt` and `gte`. Equality, `in`, `ne` and `nin`
+answer 400, and so does a value that is not a date, in both dialects. The stored precision differs
+per database (microseconds on PostgreSQL and MySQL, seconds on SQLite) while the API answers
+milliseconds, so an equality on a value the API returned would silently match nothing. Negate a
+range in the expression dialect (`not(gt(createdAt,...))`); the bracket form `!>` is read as a plain
+`>`, the parser drops its negation.
 
 ```
 GET /events?filter=and(gte(createdAt,'2026-12-01T00:00:00.000Z'),lt(createdAt,'2026-12-02T00:00:00.000Z'))

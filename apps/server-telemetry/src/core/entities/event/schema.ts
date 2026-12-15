@@ -92,6 +92,9 @@ export const eventSchema = defineSchema<Event>({
         allowed: ['scope', 'name', 'refType', 'refId', 'realmId', 'createdAt'],
         indexed: true,
         validate: createTimestampFiltersGate(),
+        // A value the cast cannot read (`createdAt` > 'garbage', `>a,<b`) answers 400. Dropped,
+        // it decodes to `in []` before the gate sees it and returns an empty page as a success.
+        throwOnFailure: true,
     },
     sorts: {
         allowed: ['createdAt'],

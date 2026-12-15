@@ -15,6 +15,7 @@ import {
     expect,
     it,
 } from 'vitest';
+import { EventEntity } from '../../../src/adapters/database/index.ts';
 import { createTestSuite } from '../../utils';
 
 describe('event references', () => {
@@ -49,6 +50,26 @@ describe('event references', () => {
         expect(response.status).toBe(201);
 
         return (await response.json()).data as { id: string, createdAt: string };
+    };
+
+    // Two events of one refId whose `created_at` is set, through the data source, to a known
+    // pair: `middle` lies between them and off the whole-second grid, so the range filter is
+    // checked at a sub-second boundary on every database, whatever precision it stores.
+    const seedRange = async () => {
+        const refId = randomUUID();
+        const first = await createEvent({ refType: 'project', refId });
+        const second = await createEvent({ refType: 'project', refId });
+        const repository = suite.dataSource().getRepository(EventEntity);
+
+        await repository.update(first.id, { createdAt: '2026-03-01T10:00:00.250Z' });
+        await repository.update(second.id, { createdAt: '2026-03-01T10:00:02.750Z' });
+
+        return {
+            refId,
+            first,
+            second,
+            middle: '2026-03-01T10:00:01.500Z',
+        };
     };
 
     const referenceFilter = (refType: string, refId: string) => `filter=${encodeURIComponent(`and(eq(references.refType,'${refType}'),eq(references.refId,'${refId}'))`)}`;
@@ -133,9 +154,9 @@ describe('event references', () => {
         const foreignOnly = randomUUID();
 
         await createEvent({
-            refType: 'project', 
-            refId: foreignOnly, 
-            realmId: randomUUID(), 
+            refType: 'project',
+            refId: foreignOnly,
+            realmId: randomUUID(),
         });
 
         const hidden = await (await getEvents(referenceFilter('project', foreignOnly), token)).json();
@@ -181,14 +202,9 @@ describe('event references', () => {
 
     describe('createdAt range', () => {
         it('should filter by a createdAt range', async () => {
-            const refId = randomUUID();
-            const first = await createEvent({ refType: 'project', refId });
-
-            await new Promise((resolve) => {
-                setTimeout(resolve, 1100); 
-            });
-
-            const second = await createEvent({ refType: 'project', refId });
+            const seeded = await seedRange();
+            const { refId, first } = seeded;
+            const { second, middle } = seeded;
 
             const idsOf = async (operator: string, value: string) => {
                 const expression = `and(eq(refId,'${refId}'),${operator}(createdAt,'${value}'))`;
@@ -199,12 +215,13 @@ describe('event references', () => {
                 return (await response.json()).data.map((entry: { id: string }) => entry.id);
             };
 
-            const middle = new Date(new Date(first.createdAt).getTime() + 550).toISOString();
-
             expect(await idsOf('gt', middle)).toEqual([second.id]);
             expect(await idsOf('gte', middle)).toEqual([second.id]);
             expect(await idsOf('lt', middle)).toEqual([first.id]);
             expect(await idsOf('lte', middle)).toEqual([first.id]);
+            // a bound just either side of the first event, off the second grid
+            expect(await idsOf('gt', '2026-03-01T10:00:00.100Z')).toHaveLength(2);
+            expect(await idsOf('lt', '2026-03-01T10:00:00.100Z')).toEqual([]);
         });
 
         it.each([
@@ -236,6 +253,53 @@ describe('event references', () => {
             const response = await getEvents(`filter[createdAt]=${encodeURIComponent('>2020-01-01T00:00:00.000Z')}`);
 
             expect(response.status).toBe(200);
+        });
+
+        it('should answer the complement for a negated range in the expression dialect', async () => {
+            const seeded = await seedRange();
+            const { refId, first } = seeded;
+            const { second, middle } = seeded;
+            const expression = `and(eq(refId,'${refId}'),not(gt(createdAt,'${middle}')))`;
+            const response = await getEvents(`filter=${encodeURIComponent(expression)}`);
+
+            expect(response.status).toBe(200);
+
+            const ids = (await response.json()).data.map((entry: { id: string }) => entry.id);
+
+            expect(ids).toEqual([first.id]);
+            expect(ids).not.toContain(second.id);
+        });
+
+        it.each([
+            ['an unparseable date', "gt(createdAt,'garbage')"],
+            ['an unparseable date next to a valid one', "and(gt(createdAt,'garbage'),lt(createdAt,'2026-01-01T00:00:00.000Z'))"],
+        ])('should answer 400 for %s in the expression dialect', async (_name, expression) => {
+            const response = await getEvents(`filter=${encodeURIComponent(expression)}`);
+
+            expect(response.status).toBe(400);
+        });
+
+        it.each([
+            ['an unparseable date', '>garbage'],
+            ['two range operators in one value', '>2026-01-01T00:00:00.000Z,<2026-02-01T00:00:00.000Z'],
+        ])('should answer 400 for %s in the bracket dialect', async (_name, value) => {
+            const response = await getEvents(`filter[createdAt]=${encodeURIComponent(value)}`);
+
+            expect(response.status).toBe(400);
+        });
+
+        // rapiq's bracket dialect drops the `!` of `!>` before the gate sees the leaf, so the
+        // request is read as a plain `>`. Pinned so that an upstream fix is noticed.
+        it('should read a negated bracket range as the plain range', async () => {
+            const {
+                refId,
+                second,
+                middle,
+            } = await seedRange();
+            const response = await getEvents(`filter[refId]=${refId}&filter[createdAt]=${encodeURIComponent(`!>${middle}`)}`);
+
+            expect(response.status).toBe(200);
+            expect((await response.json()).data.map((entry: { id: string }) => entry.id)).toEqual([second.id]);
         });
     });
 });

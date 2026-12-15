@@ -21,6 +21,13 @@ import type { EventDeleteExpiredOptions, IEventRepository } from '../../../../..
 import { EVENT_RETENTION_SWEEP_BATCH_SIZE } from '../../../../../core/entities/index.ts';
 import { applyQuery } from '../query.ts';
 
+/**
+ * A reference is a machine identifier (a `DomainType` value, a uuid as the
+ * producer stored it): matched byte-exactly, so `lower()` never hides the
+ * `(ref_type, ref_id)` index. The event's own keys keep the default folding.
+ */
+const REFERENCE_CASE_SENSITIVE_PATHS = ['references.refType', 'references.refId'];
+
 export class EventRepositoryAdapter implements IEventRepository {
     protected dataSource: DataSource;
 
@@ -34,7 +41,7 @@ export class EventRepositoryAdapter implements IEventRepository {
     async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Event>> {
         const qb = this.repository.createQueryBuilder('ev');
 
-        const { pagination } = applyQuery(qb, query);
+        const { pagination } = applyQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
 
         const [entities, total] = await qb.getManyAndCount();
 
