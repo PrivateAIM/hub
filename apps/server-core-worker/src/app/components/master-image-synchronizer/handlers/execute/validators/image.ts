@@ -7,6 +7,7 @@
 
 import { TypedContainer } from '@privateaim/kit';
 import { createValidator } from '@validup/zod';
+import { arrayOf, compose } from 'validup';
 import { z } from 'zod';
 import type { MasterImageCommandArgument } from '@privateaim/core-kit';
 import { DockenImageAttributeCommandArguments } from './image-command-argument';
@@ -38,36 +39,22 @@ export class DockenImageAttributesValidator extends TypedContainer<DockenImageAt
             ),
         );
 
-        const commandArgumentValidator = new DockenImageAttributeCommandArguments();
-
-        this.mount('commandArguments', { optional: true }, (ctx) => {
-            if (!Array.isArray(ctx.value)) {
-                // todo: throw error
-                return undefined;
-            }
-
-            /*
-            todo: support string[] or [ { value: "xxx", "position": "xxx"]
-            const container = new Container({ oneOf: true });
-            container.mount(() => {
-
-            });
-             */
-            const value : unknown[] = ctx.value.map((child) => {
-                if (typeof child === 'string') {
-                    return { value: child } satisfies MasterImageCommandArgument;
+        this.mount('commandArguments', { optional: true }, compose([
+            // a bare string is the argument's value
+            (ctx) => {
+                if (!Array.isArray(ctx.value)) {
+                    return ctx.value;
                 }
 
-                return child;
-            });
+                return ctx.value.map((child: unknown) => {
+                    if (typeof child === 'string') {
+                        return { value: child } satisfies MasterImageCommandArgument;
+                    }
 
-            const promises = value.map((child) => commandArgumentValidator.run(child, {
-                group: ctx.group,
-                flat: false,
-                path: ctx.path,
-            }));
-
-            return Promise.all(promises);
-        });
+                    return child;
+                });
+            },
+            arrayOf(new DockenImageAttributeCommandArguments()),
+        ]));
     }
 }

@@ -9,6 +9,7 @@
 import zod from 'zod';
 import { TypedContainer } from '@privateaim/kit';
 import { createValidator } from '@validup/zod';
+import { arrayOf } from 'validup';
 import type {
     RegistryHook,
     RegistryHookEventData,
@@ -58,21 +59,7 @@ class RegistryHookEventDataValidator extends TypedContainer<RegistryHookEventDat
 
         this.mount('repository', new RegistryHookRepositoryValidator());
 
-        const resourceValidator = new RegistryHookResourceValidator();
-
-        this.mount('resources', (ctx) => {
-            if (!Array.isArray(ctx.value)) {
-                return undefined;
-            }
-
-            return Promise.all(
-                ctx.value.map((value) => resourceValidator.run(value, {
-                    group: ctx.group,
-                    flat: false,
-                    path: ctx.path,
-                })),
-            );
-        });
+        this.mount('resources', arrayOf(new RegistryHookResourceValidator()));
     }
 }
 
