@@ -30,6 +30,14 @@ function buildContext(overrides: Partial<EntityEventHandleOptions> = {}): Entity
     } as EntityEventHandleOptions;
 }
 
+function entityMetadata(refType: string, refId: string, event: string): EntityEventHandleOptions['metadata'] {
+    return {
+        refType,
+        refId,
+        event,
+    } as EntityEventHandleOptions['metadata'];
+}
+
 describe('core/event (EntityEventHandler)', () => {
     let publisher: FakeEventPublisher;
     let handler: EntityEventHandler;
@@ -91,16 +99,12 @@ describe('core/event (EntityEventHandler)', () => {
 
     it('should dispatch both references of a deleted project node', async () => {
         await handler.handle(buildContext({
-            metadata: {
-                refType: 'projectNode', 
-                refId: 'pn-1', 
-                event: 'deleted', 
-            },
+            metadata: entityMetadata('projectNode', 'pn-1', 'deleted'),
             data: { id: 'pn-1' },
             dataPrevious: {
-                id: 'pn-1', 
-                projectId: 'project-1', 
-                nodeId: 'node-1', 
+                id: 'pn-1',
+                projectId: 'project-1',
+                nodeId: 'node-1',
             },
         }));
 
@@ -112,15 +116,11 @@ describe('core/event (EntityEventHandler)', () => {
 
     it('should store the project realm of a project node', async () => {
         await handler.handle(buildContext({
-            metadata: {
-                refType: 'projectNode', 
-                refId: 'pn-1', 
-                event: 'created', 
-            },
+            metadata: entityMetadata('projectNode', 'pn-1', 'created'),
             data: {
-                id: 'pn-1', 
-                projectRealmId: 'realm-p', 
-                nodeRealmId: 'realm-n', 
+                id: 'pn-1',
+                projectRealmId: 'realm-p',
+                nodeRealmId: 'realm-n',
             },
         }));
 
@@ -129,16 +129,12 @@ describe('core/event (EntityEventHandler)', () => {
 
     it('should store the analysis realm of an analysis node', async () => {
         await handler.handle(buildContext({
-            metadata: {
-                refType: 'analysisNode', 
-                refId: 'an-1', 
-                event: 'updated', 
-            },
+            metadata: entityMetadata('analysisNode', 'an-1', 'updated'),
             data: { id: 'an-1' },
             dataPrevious: {
-                id: 'an-1', 
-                analysisRealmId: 'realm-a', 
-                nodeRealmId: 'realm-n', 
+                id: 'an-1',
+                analysisRealmId: 'realm-a',
+                nodeRealmId: 'realm-n',
             },
         }));
 
@@ -147,15 +143,11 @@ describe('core/event (EntityEventHandler)', () => {
 
     it('should keep realmId for other entities', async () => {
         await handler.handle(buildContext({
-            metadata: {
-                refType: 'analysis', 
-                refId: 'a-1', 
-                event: 'created', 
-            },
+            metadata: entityMetadata('analysis', 'a-1', 'created'),
             data: {
-                id: 'a-1', 
-                realmId: 'realm-1', 
-                projectRealmId: 'realm-x', 
+                id: 'a-1',
+                realmId: 'realm-1',
+                projectRealmId: 'realm-x',
             },
         }));
 
@@ -164,11 +156,7 @@ describe('core/event (EntityEventHandler)', () => {
 
     it('should leave a row without any realm realm-less', async () => {
         await handler.handle(buildContext({
-            metadata: {
-                refType: 'projectNode', 
-                refId: 'pn-1', 
-                event: 'created', 
-            },
+            metadata: entityMetadata('projectNode', 'pn-1', 'created'),
             data: { id: 'pn-1', realmId: 'ignored' },
         }));
 
@@ -177,11 +165,7 @@ describe('core/event (EntityEventHandler)', () => {
 
     it('should prefer a null realm in the save payload over the previous row', async () => {
         await handler.handle(buildContext({
-            metadata: {
-                refType: 'analysis', 
-                refId: 'a-1', 
-                event: 'updated', 
-            },
+            metadata: entityMetadata('analysis', 'a-1', 'updated'),
             data: { id: 'a-1', realmId: null },
             dataPrevious: { id: 'a-1', realmId: 'realm-1' },
         }));
@@ -189,11 +173,21 @@ describe('core/event (EntityEventHandler)', () => {
         expect(publisher.last.realmId).toBeUndefined();
     });
 
+    it('should fall back to the previous row for a realm that is undefined in the save payload', async () => {
+        await handler.handle(buildContext({
+            metadata: entityMetadata('analysis', 'a-1', 'updated'),
+            data: { id: 'a-1', realmId: undefined },
+            dataPrevious: { id: 'a-1', realmId: 'realm-1' },
+        }));
+
+        expect(publisher.last.realmId).toBe('realm-1');
+    });
+
     it('should carry an IPv6 request address through unrewritten', async () => {
         await handler.handle(buildContext({
             metadata: {
-                refType: 'analysis', 
-                event: 'created', 
+                refType: 'analysis',
+                event: 'created',
                 requestIpAddress: '::1',
             },
         }));
@@ -204,14 +198,14 @@ describe('core/event (EntityEventHandler)', () => {
     it('should diff only the changed scalar properties on an update', async () => {
         await handler.handle(buildContext({
             data: {
-                id: 'analysis-1', 
-                name: 'next', 
-                description: 'same', 
+                id: 'analysis-1',
+                name: 'next',
+                description: 'same',
             },
             dataPrevious: {
-                id: 'analysis-1', 
-                name: 'previous', 
-                description: 'same', 
+                id: 'analysis-1',
+                name: 'previous',
+                description: 'same',
             },
         }));
 
@@ -224,17 +218,17 @@ describe('core/event (EntityEventHandler)', () => {
         // camelCase — every single update would have recorded timestamp churn.
         await handler.handle(buildContext({
             data: {
-                id: 'analysis-1', 
-                name: 'same', 
-                createdAt: 'b', 
-                updatedAt: 'b', 
+                id: 'analysis-1',
+                name: 'same',
+                createdAt: 'b',
+                updatedAt: 'b',
                 expiresAt: 'b',
             },
             dataPrevious: {
-                id: 'analysis-1', 
-                name: 'same', 
-                createdAt: 'a', 
-                updatedAt: 'a', 
+                id: 'analysis-1',
+                name: 'same',
+                createdAt: 'a',
+                updatedAt: 'a',
                 expiresAt: 'a',
             },
         }));
@@ -249,17 +243,17 @@ describe('core/event (EntityEventHandler)', () => {
         // every EVENT_READ holder and rendered in the admin UI.
         await handler.handle(buildContext({
             metadata: {
-                refType: 'registry', 
-                refId: 'registry-1', 
+                refType: 'registry',
+                refId: 'registry-1',
                 event: 'updated',
             },
             data: {
-                id: 'registry-1', 
-                name: 'next', 
+                id: 'registry-1',
+                name: 'next',
                 accountSecret: 's3cr3t',
             },
             dataPrevious: {
-                id: 'registry-1', 
+                id: 'registry-1',
                 name: 'previous',
             },
         }));
@@ -270,14 +264,14 @@ describe('core/event (EntityEventHandler)', () => {
     it('should skip object and array valued properties in the diff', async () => {
         await handler.handle(buildContext({
             data: {
-                id: 'analysis-1', 
-                labels: { a: '2' }, 
-                nodes: ['b'], 
+                id: 'analysis-1',
+                labels: { a: '2' },
+                nodes: ['b'],
             },
             dataPrevious: {
-                id: 'analysis-1', 
-                labels: { a: '1' }, 
-                nodes: ['a'], 
+                id: 'analysis-1',
+                labels: { a: '1' },
+                nodes: ['a'],
             },
         }));
 

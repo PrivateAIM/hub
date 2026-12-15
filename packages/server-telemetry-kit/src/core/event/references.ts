@@ -81,15 +81,15 @@ export function buildEventReferences(type: string, ...rows: EventRow[]): EventRe
 }
 
 /**
- * The realm owning an event of `type`. The first row that has the key decides,
- * even with null (a save that clears the realm); only a missing key falls back
- * to the next row.
+ * The realm owning an event of `type`. The first row whose key is not
+ * undefined decides, even with null (a save that clears the realm); a missing
+ * or undefined key falls back to the next row.
  */
 export function pickEventRealm(type: string, ...rows: EventRow[]): string | undefined {
     const key = EVENT_REALM_KEYS[type] ?? EVENT_REALM_DEFAULT_KEY;
 
     for (const row of rows) {
-        if (isObject(row) && key in row) {
+        if (isObject(row) && row[key] !== undefined) {
             return typeof row[key] === 'string' && row[key] !== '' ? row[key] as string : undefined;
         }
     }

@@ -25,9 +25,9 @@ describe('core/event (buildEventReferences)', () => {
             'projectNode',
             { id: 'pn-1' },
             {
-                id: 'pn-1', 
-                projectId: 'project-1', 
-                nodeId: 'node-1', 
+                id: 'pn-1',
+                projectId: 'project-1',
+                nodeId: 'node-1',
             },
         );
 

@@ -6,6 +6,7 @@
  */
 
 export * from './actor.ts';
+export * from './event-references.ts';
 export * from './fake-authup-client.ts';
 export * from './authup-token.ts';
 export * from './capability-token.ts';
