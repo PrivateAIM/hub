@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
+
+
+### Features
+
+* add ValidationError, show stopped nodes, escalate stuck TEMP sweeps ([#2137](https://github.com/PrivateAIM/hub/issues/2137)) ([e74239f](https://github.com/PrivateAIM/hub/commit/e74239f8b9404ade62bac166912defe1368df9c3)), refs [#2136](https://github.com/PrivateAIM/hub/issues/2136)
+
+
+### Bug Fixes
+
+* **deps:** bump dependencies to authup beta.79, vuecs 4, validup 3 and rapiq 2.12 ([#2147](https://github.com/PrivateAIM/hub/issues/2147)) ([25e5184](https://github.com/PrivateAIM/hub/commit/25e5184925db5ceab37bca42f1585590b96aede4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/server-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/telemetry-kit bumped from ^0.23.0 to ^0.24.0
+
 ## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.3...v0.23.0) (2026-12-09)
 
 

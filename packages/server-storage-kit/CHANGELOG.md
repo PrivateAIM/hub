@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* ensure consistent version for release ([d2d5a08](https://github.com/PrivateAIM/hub/commit/d2d5a08e1b12d29550403ab93e7ca5ebf86e7321))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/server-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/storage-kit bumped from ^0.23.0 to ^0.24.0
+  * peerDependencies
+    * @privateaim/kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/server-kit bumped from ^0.23.0 to ^0.24.0
+    * @privateaim/storage-kit bumped from ^0.23.0 to ^0.24.0
+
 ## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.21.2...v0.23.0) (2026-12-09)
 
 

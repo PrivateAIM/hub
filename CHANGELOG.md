@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
+
+
+### Features
+
+* add ValidationError, show stopped nodes, escalate stuck TEMP sweeps ([#2137](https://github.com/PrivateAIM/hub/issues/2137)) ([e74239f](https://github.com/PrivateAIM/hub/commit/e74239f8b9404ade62bac166912defe1368df9c3)), refs [#2136](https://github.com/PrivateAIM/hub/issues/2136)
+* adopt tar, typeorm-extension, envix, authup, rapiq, nuxt and vuecs features ([#2150](https://github.com/PrivateAIM/hub/issues/2150)) ([afccfb0](https://github.com/PrivateAIM/hub/commit/afccfb0f972707e1efa44a2b230aa1a7f27f4add))
+
+
+### Bug Fixes
+
+* adopt hapic, authup, routup and validup features in the HTTP kits ([#2149](https://github.com/PrivateAIM/hub/issues/2149)) ([bd077ba](https://github.com/PrivateAIM/hub/commit/bd077bad479b2033d8f33582957573d56b15f25b))
+* **deps:** bump dependencies to authup beta.79, vuecs 4, validup 3 and rapiq 2.12 ([#2147](https://github.com/PrivateAIM/hub/issues/2147)) ([25e5184](https://github.com/PrivateAIM/hub/commit/25e5184925db5ceab37bca42f1585590b96aede4))
+* **deps:** bump github/codeql-action from 4.39.5 to 4.39.6 ([#2144](https://github.com/PrivateAIM/hub/issues/2144)) ([631d3e4](https://github.com/PrivateAIM/hub/commit/631d3e41f1f775c9114d47f878f068b3d2bf00b8))
+* **deps:** bump protobufjs from 7.6.5 to 7.6.6 ([#2143](https://github.com/PrivateAIM/hub/issues/2143)) ([dcaa970](https://github.com/PrivateAIM/hub/commit/dcaa970f7bd2398323a97dbf5a02b34de71b2cb2))
+* ensure consistent version for release ([d2d5a08](https://github.com/PrivateAIM/hub/commit/d2d5a08e1b12d29550403ab93e7ca5ebf86e7321))
+
 ## [0.23.0](https://github.com/PrivateAIM/hub/compare/v0.22.0...v0.23.0) (2026-12-09)
 
 
