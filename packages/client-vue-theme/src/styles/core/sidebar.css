@@ -132,58 +132,36 @@
 }
 
 /*
- * The managed realm (`<ARealmSwitcher>`) as a labelled field, pinned to the
- * top of the admin sidebar. Its list renders in the sidebar's chrome, in the
- * popover (portaled to <body>) as well.
+ * The managed realm at the foot of the admin sidebar, above the session row
+ * and in its columns.
  */
 .sidebar-realm {
+    display: flex;
     flex: none;
-    padding: 0.75rem 1.25rem calc(0.75rem + var(--privateaim-chrome-edge-inset));
-    box-shadow: var(--privateaim-chrome-edge-shadow-bottom);
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.25rem;
+    border-top: 1px solid color-mix(in oklab, var(--privateaim-chrome-fg-muted) 30%, transparent);
+}
+
+.sidebar-realm-label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
 }
 
 .sidebar-realm-caption {
-    margin-bottom: 0.25rem;
     font-size: 0.75rem;
     color: var(--privateaim-chrome-fg-muted);
 }
 
-/* With a single readable realm it is a plain label, not a field. */
-.sidebar-realm .a-realm-switcher-toggle--static {
-    min-height: 0;
-    padding: 0;
-}
-
-.sidebar-realm button.a-realm-switcher-toggle {
-    min-height: 2.5rem;
-    padding-inline: 0.75rem;
-    border: 1px solid color-mix(in oklab, var(--privateaim-chrome-fg-muted) 45%, transparent);
-    background-color: var(--vc-color-bg);
-}
-
-.sidebar-realm button.a-realm-switcher-toggle:hover,
-.sidebar-realm button.a-realm-switcher-toggle[aria-expanded="true"] {
-    border-color: var(--privateaim-chrome-fg-muted);
-    background-color: var(--vc-color-bg);
-}
-
-.page-sidebar,
-.page-sidebar-drawer,
-.a-realm-switcher-popover {
-    --authup-realm-switcher-color: var(--privateaim-chrome-fg);
-    --authup-realm-switcher-color-muted: var(--privateaim-chrome-fg-muted);
-    --authup-realm-switcher-hover-background: var(--privateaim-chrome-bg-elevated);
-    --authup-realm-switcher-border-color: var(--privateaim-chrome-border);
-    --authup-realm-switcher-popover-background: var(--privateaim-chrome-bg);
-}
-
-/* touch targets in the drawer */
-.page-sidebar-drawer {
-    --authup-realm-switcher-list-max-height: calc(8 * 44px);
-}
-
-.page-sidebar-drawer .a-realm-switcher-option {
-    min-height: 44px;
+.sidebar-realm-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
 }
 
 /*

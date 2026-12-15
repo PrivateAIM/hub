@@ -5,7 +5,6 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { ARealmSwitcher } from '@authup/client-web-components';
 import { StoreAuthStatus, injectStore, storeToRefs } from '@authup/client-web-kit';
 import { VCCountdown } from '@vuecs/countdown';
 import { VCIcon } from '@vuecs/icon';
@@ -20,11 +19,12 @@ import {
     Navigation,
     isAdminPath,
 } from '../../config/layout';
+import PageRealmSwitcher from './realm-switcher.vue';
 import PageSessionRow from './session-row.vue';
 
 export default defineNuxtComponent({
     components: {
-        ARealmSwitcher,
+        PageRealmSwitcher,
         PageSessionRow,
         VCCountdown,
         VCIcon,
@@ -109,25 +109,11 @@ export default defineNuxtComponent({
     <div :class="{ 'page-sidebar-column': !drawer }">
         <div :class="drawer ? 'page-sidebar-drawer' : 'page-sidebar'">
             <!--
-                The list scrolls between the realm switcher pinned to the
-                sidebar's top and the session row pinned to its foot. The
-                drawer adds its top items above the list (`top`) and its
-                preferences above the session row (`bottom`).
+                The list scrolls; the managed realm (admin only) and the
+                session row stay pinned to the sidebar's foot. The drawer adds
+                its top items above the list (`top`) and its preferences above
+                the pinned rows (`bottom`).
             -->
-            <div
-                v-if="managesRealm"
-                class="sidebar-realm"
-            >
-                <div class="sidebar-realm-caption">
-                    Managing realm
-                </div>
-                <ARealmSwitcher :mode="drawer ? 'inline' : 'popover'">
-                    <template #label="props">
-                        <span class="a-realm-switcher-label a-realm-switcher-name">{{ props?.label }}</span>
-                    </template>
-                </ARealmSwitcher>
-            </div>
-
             <div class="sidebar-body">
                 <slot name="top" />
 
@@ -158,6 +144,8 @@ export default defineNuxtComponent({
             </div>
 
             <slot name="bottom" />
+
+            <PageRealmSwitcher v-if="managesRealm" />
 
             <PageSessionRow />
         </div>
