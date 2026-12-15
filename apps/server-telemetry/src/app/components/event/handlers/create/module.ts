@@ -20,6 +20,7 @@ import {
 } from '@privateaim/server-telemetry-kit';
 import { EventEntity } from '../../../../../adapters/database/index.ts';
 import { EVENT_RETENTION_DAYS_DEFAULT } from '../../../../../core/entities/event/constants.ts';
+import { withOwnReference } from '../../../../../core/entities/event/references.ts';
 
 export class EventComponentCreateHandler implements ComponentHandler<
     EventComponentEventMap,
@@ -97,6 +98,8 @@ export class EventComponentCreateHandler implements ComponentHandler<
             // no window to stamp it against, so it must not claim one.
             data.expiring = false;
         }
+
+        data.references = withOwnReference(data.references, data);
 
         const dataSource = await useDataSource();
         const repository = dataSource.getRepository(EventEntity);

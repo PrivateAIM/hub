@@ -5,7 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Event } from '@privateaim/telemetry-kit';
+import type { Event, EventInput } from '@privateaim/telemetry-kit';
+import { randomUUID } from 'node:crypto';
 import {
     afterAll,
     beforeAll,
@@ -13,6 +14,7 @@ import {
     expect,
     it,
 } from 'vitest';
+import { EventReferenceEntity } from '../../../../src/adapters/database/entities/event-reference.ts';
 import { EventComponentCreateHandler } from '../../../../src/app/components/event/handlers/create/module.ts';
 import { createTestDatabaseApplication } from '../../../app/factory.ts';
 
@@ -29,13 +31,13 @@ const context = {
     handle: async () => {},
 } as any;
 
-const basePayload: Partial<Event> = {
+const basePayload: Partial<EventInput> = {
     refType: 'project',
     scope: 'entity',
     name: 'created',
 };
 
-async function persist(handler: EventComponentCreateHandler, payload: Partial<Event>) {
+async function persist(handler: EventComponentCreateHandler, payload: Partial<EventInput>) {
     const rows: Event[] = [];
 
     await handler.process(
@@ -50,6 +52,14 @@ async function persist(handler: EventComponentCreateHandler, payload: Partial<Ev
 
     return rows[rows.length - 1];
 }
+
+const loadReferences = async (id: string) => {
+    const rows = await suite.dataSource.getRepository(EventReferenceEntity).findBy({ eventId: id });
+
+    return rows
+        .map(({ refType, refId }) => ({ refType, refId }))
+        .sort((a, b) => a.refType.localeCompare(b.refType));
+};
 
 describe('app/components/event/handlers/create', () => {
     beforeAll(async () => {
@@ -108,5 +118,31 @@ describe('app/components/event/handlers/create', () => {
 
         expect(entity.expiring).toBe(false);
         expect(entity.expiresAt ?? null).toBeNull();
+    });
+
+    it('should store the own and the sent references', async () => {
+        const handler = new EventComponentCreateHandler({ retentionDays: 3 });
+        const refId = randomUUID();
+        const sent = { refType: 'node', refId: randomUUID() };
+
+        const entity = await persist(handler, {
+            ...basePayload,
+            refId,
+            references: [sent, { refType: 'x', refId: 'invalid' }],
+        });
+
+        expect(await loadReferences(entity.id)).toEqual([
+            { refType: 'node', refId: sent.refId },
+            { refType: 'project', refId },
+        ]);
+    });
+
+    it('should store the own reference of an event without references', async () => {
+        const handler = new EventComponentCreateHandler({ retentionDays: 3 });
+        const refId = randomUUID();
+
+        const entity = await persist(handler, { ...basePayload, refId });
+
+        expect(await loadReferences(entity.id)).toEqual([{ refType: 'project', refId }]);
     });
 });

@@ -36,11 +36,20 @@ Read before changing a rapiq schema (allow-lists, indexes), the depth bound of q
   known query uses (`analyses.configuration_locked`,
   `analysis_bucket_files.root`, the storage `actor_type` columns). Narrowing
   those allow-lists, and dropping the indexes, is an open follow-up.
-- **Never allow-list a filter on a `dateToISOStringTransformer` column.**
-  Transformers do not apply to WHERE binds, so the filter compares an ISO string
-  against the native format and silently matches wrong rows. The event schema
-  therefore filters no timestamps; authup's event schema keeps `createdAt`
-  filterable and has the same exposure. Sorting on them is fine.
+- **A `dateToISOStringTransformer` column is filterable only with a `date` type and
+  the range-only gate** (`createTimestampFiltersGate`, thrown `FiltersParseError`
+  answers 400; a returned `undefined` would drop the leaf and widen the result).
+  `filters.throwOnFailure: true` is needed with it: an unparseable date is otherwise
+  cast to `in []` before the gate runs and answers an empty 200. It is schema-wide, so
+  an unknown bracket key answers 400 on `GET /events` too, unlike on every other list.
+  Transformers do not apply to WHERE binds and the stored precision differs per
+  database, so equality silently matches wrong rows. The event schema filters
+  `createdAt` this way; `updatedAt` stays closed. Sorting on them is fine.
+- **A schema with a relation declares `fields` in full.** Without `fields`, an
+  `include` projects only the sort key and the page comes back empty. The event
+  schema's `references` filter is one correlated `EXISTS`, so `refType` and `refId`
+  of one `and` match the same row; `eventReference` is a relation-only schema
+  (`sorts: { allowed: [] }`) and its two keys need `(refType, refId)` and `(refId)`.
 - Event sorts allow `createdAt` only (events are append-only, so `updatedAt`
   equals it; `expiresAt` leads no index). `sorts.default: { createdAt: 'DESC' }`
   is the floor sorts fall back to, since a rejected sort fails soft.

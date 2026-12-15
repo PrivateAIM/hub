@@ -17,7 +17,6 @@ import {
     createTestSuite,
     expectPropertiesEqualToSrc,
 } from '../utils';
-import type { EventEntity } from '../../src/adapters/database/entities/event.ts';
 
 describe('controllers/event', () => {
     const suite = createTestSuite();
@@ -30,7 +29,7 @@ describe('controllers/event', () => {
         await suite.teardown();
     });
 
-    let details : EventEntity;
+    let details : Event;
 
     it('should create resource', async () => {
         const client = suite.client();
@@ -94,6 +93,8 @@ describe('controllers/event', () => {
         expectPropertiesEqualToSrc(
             details,
             data,
+            // only the create response carries the stored references; a read loads them on request
+            ['references'],
         );
     });
 

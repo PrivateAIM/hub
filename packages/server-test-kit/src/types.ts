@@ -48,6 +48,13 @@ export type ColumnNamingViolation = {
     reason: string,
 };
 
+/** The event reference and realm maps of `@privateaim/server-telemetry-kit`. */
+export type EventReferenceMaps = {
+    referenceKeys: Record<string, Record<string, string>>,
+    excludedTypeKeys: Record<string, string[]>,
+    realmKeys: Record<string, string>,
+};
+
 export type FakeAuthupRequest = FakeRequest;
 
 export type FakeAuthupHandler = FakeHandler;

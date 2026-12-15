@@ -5,8 +5,10 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { createUUIDv7 } from '@authup/kit';
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { EventScope } from '../../src/domains/event/constants';
+import { EVENT_REFERENCES_MAX, EventScope } from '../../src/domains/event/constants';
 import { EventValidator, sanitizeEventData } from '../../src/domains/event/validator';
 
 describe('sanitizeEventData', () => {
@@ -72,5 +74,95 @@ describe('EventValidator client-controlled bounds', () => {
     it('still rejects producer-controlled vocabulary', async () => {
         // @ts-expect-error 'model' is outside EventScope on purpose
         await expect(validator.run({ ...base, scope: 'model' })).rejects.toThrow();
+    });
+});
+
+describe('EventValidator references', () => {
+    const validator = new EventValidator();
+    const base = {
+        refType: 'project',
+        scope: EventScope.ENTITY,
+        name: 'created',
+    };
+
+    it('should keep valid references', async () => {
+        const references = [
+            { refType: 'node', refId: randomUUID() },
+            { refType: 'analysis', refId: randomUUID() },
+        ];
+
+        const result = await validator.run({ ...base, references });
+
+        expect(result.references).toEqual(references);
+    });
+
+    it('should accept a UUIDv7 refId', async () => {
+        const references = [{ refType: 'node', refId: createUUIDv7() }];
+
+        const result = await validator.run({ ...base, references });
+
+        expect(result.references).toEqual(references);
+    });
+
+    it('should drop an invalid reference and keep the event', async () => {
+        const valid = { refType: 'node', refId: randomUUID() };
+
+        const result = await validator.run({
+            ...base,
+            references: [
+                valid,
+                { refType: 'node', refId: 'foo' },
+                { refType: 'x', refId: randomUUID() },
+                { refType: 'nöde', refId: valid.refId },
+                { refType: 'node ', refId: valid.refId },
+                { refType: 'node' },
+                'foo',
+                null,
+            ],
+        } as any);
+
+        expect(result.references).toEqual([valid]);
+        expect(result.refType).toBe('project');
+    });
+
+    it('should drop a duplicate reference', async () => {
+        const reference = { refType: 'node', refId: randomUUID() };
+
+        const result = await validator.run({ ...base, references: [reference, { ...reference }] });
+
+        expect(result.references).toEqual([reference]);
+    });
+
+    it('should keep one of two references differing only in case', async () => {
+        const reference = { refType: 'node', refId: randomUUID() };
+        const variant = { refType: 'Node', refId: reference.refId.toUpperCase() };
+
+        const result = await validator.run({ ...base, references: [reference, variant] });
+
+        expect(result.references).toEqual([reference]);
+    });
+
+    it('should cap references at 8', async () => {
+        const references = Array.from(
+            { length: EVENT_REFERENCES_MAX + 3 },
+            () => ({ refType: 'node', refId: randomUUID() }),
+        );
+
+        const result = await validator.run({ ...base, references });
+
+        expect(result.references).toEqual(references.slice(0, EVENT_REFERENCES_MAX));
+    });
+
+    it.each(['foo', 1, {}, null])('should read a non-array (%s) as no references', async (references) => {
+        const result = await validator.run({ ...base, references } as any);
+
+        expect(result.references).toEqual([]);
+        expect(result.refType).toBe('project');
+    });
+
+    it('should accept an event without references', async () => {
+        const result = await validator.run(base);
+
+        expect(result.references).toBeUndefined();
     });
 });

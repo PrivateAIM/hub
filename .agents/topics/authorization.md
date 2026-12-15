@@ -188,8 +188,10 @@ node and registry do not (#1940). Operator steps:
   subscriber alone misses no-op saves (typeorm skips `afterUpdate`), so existing clients
   would 403. A failing node is logged and skipped; boot never blocks.
   `NodeClientService.assignPermissions` throws on a permission missing from Authup.
-- **`EntityEventHandler` stamps the audited row's `realmId` on every event**; realm
-  scoping of events depends on it. Master-image(-group) events are realm-less.
+- **`EntityEventHandler` stamps the owning realm on every event**: the row's `realmId`, or
+  for a junction the column named in `EVENT_REALM_KEYS`. Realm scoping of events depends
+  on it: a junction without an entry is visible to every `ownOrNull` reader.
+  Master-image(-group) events are realm-less.
 - **A malformed id answers 400 on every dialect**: `sanitizeError` maps rapiq's
   `AdapterError` `KEY_VALUE_INVALID` and postgres `22P02` to `BadRequestError`.
 - `FakeEntityRepository.findMany` applies `query.filters` (`@rapiq/adapter-memory`), so

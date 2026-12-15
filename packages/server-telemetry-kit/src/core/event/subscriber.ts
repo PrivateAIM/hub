@@ -7,9 +7,11 @@
 
 import type { EntityEventHandlerContext, IEventPublisher  } from './types.ts';
 
+import { buildEventReferences, pickEventRealm } from './references.ts';
+
 import { isEqual } from 'smob';
 import type { EntityEventHandleOptions, IEntityEventHandler, Logger } from '@privateaim/server-kit';
-import type { Event, EventData } from '@privateaim/telemetry-kit';
+import type { EventData, EventInput } from '@privateaim/telemetry-kit';
 import { DomainType, EVENT_DATA_SECRET_KEY_REGEX } from '@privateaim/telemetry-kit';
 import type { ObjectDiff, ObjectLiteral } from '@privateaim/kit';
 import { DomainEventName, isObject } from '@privateaim/kit';
@@ -46,7 +48,7 @@ export class EntityEventHandler implements IEntityEventHandler {
             return;
         }
 
-        const entity : Partial<Event> = {
+        const entity : Partial<EventInput> = {
             refType: ctx.metadata.refType,
 
             name: ctx.metadata.event,
@@ -61,11 +63,20 @@ export class EntityEventHandler implements IEntityEventHandler {
 
         // The audited row's realm owns the event, so event reads can be
         // realm-scoped. Rows without one (master images, …) stay realm-less.
-        if (typeof ctx.data.realmId === 'string') {
-            entity.realmId = ctx.data.realmId;
+        const realmId = pickEventRealm(ctx.metadata.refType, ctx.data, ctx.dataPrevious);
+
+        if (realmId) {
+            entity.realmId = realmId;
         }
 
-        const keys : (keyof Event)[] = [
+        // Both sides of a junction row, so its events show under either.
+        const references = buildEventReferences(ctx.metadata.refType, ctx.data, ctx.dataPrevious);
+
+        if (references.length > 0) {
+            entity.references = references;
+        }
+
+        const keys : (keyof EventInput)[] = [
             'actorId',
             'actorType',
             'actorName',

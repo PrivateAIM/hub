@@ -57,28 +57,19 @@ describe('src/adapters/http/controllers (query schema meta)', () => {
         expect(meta.schema.filters.allowed).toContain('name');
         expect(meta.schema.sorts.allowed).toContain('createdAt');
         expect(meta.schema.pagination.maxLimit).toEqual(50);
-        // eventSchema omits `relations` entirely, so the normalized shape
-        // reports nulls — the key itself is still present.
-        expect(meta.schema.relations).toEqual({
-            allowed: null, 
-            default: null, 
-            schemas: null, 
-        });
+        // `references` is the one relation; its schema is referenced by name
+        expect(meta.schema.relations.allowed).toEqual(['references']);
+        expect(meta.schema.relations.schemas).toEqual({ references: 'eventReference' });
     });
 
-    it('should report a completely undeclared fields block as null', async () => {
+    it('should declare every event column as a default field', async () => {
         const client = suite.client();
 
         const { meta } = await client.event.getMany();
 
-        // eventSchema declares no `fields` block at all: `null` on both
-        // constraints means "never declared, the fallback applies", NOT that
-        // nothing is projectable.
-        expect(meta.schema.fields).toEqual({
-            default: null, 
-            allowed: null, 
-            required: null, 
-        });
+        expect(meta.schema.fields.default).toContain('createdAt');
+        expect(meta.schema.fields.default).toContain('refId');
+        expect(meta.schema.fields.default).not.toContain('references');
     });
 
     it('should restrict a record response to the parameters a single read processes', async () => {

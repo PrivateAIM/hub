@@ -17,3 +17,9 @@ export enum EventScope {
     BUILDER = 'builder',
     SYNCHRONIZER = 'synchronizer',
 }
+
+/**
+ * References per event besides the event's own. A surplus entry is dropped by
+ * `EventValidator`, never the event.
+ */
+export const EVENT_REFERENCES_MAX = 8;

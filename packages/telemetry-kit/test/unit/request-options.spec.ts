@@ -25,6 +25,7 @@ const METHODS : Record<string, Record<string, ArgsBuilder>> = {
     event: {
         getMany: (o) => [undefined, o],
         getOne: (o) => [ID, undefined, o],
+        getStats: (o) => [undefined, o],
         create: (o) => [{}, o],
         delete: (o) => [ID, o],
     },

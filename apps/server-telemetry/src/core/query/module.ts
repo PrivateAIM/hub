@@ -16,6 +16,7 @@ import {
     SchemaRegistry,
     isObject,
 } from '@rapiq/core';
+import { eventReferenceSchema } from '../entities/event/reference-schema.ts';
 import { eventSchema } from '../entities/event/schema.ts';
 import { BadRequestError } from '@privateaim/errors';
 import { collectRootFilterValues } from '@privateaim/server-kit';
@@ -36,6 +37,7 @@ export const schemaRegistry = new SchemaRegistry();
  */
 export const entitySchemas: Schema<any>[] = [
     eventSchema,
+    eventReferenceSchema,
 ];
 
 for (const schema of entitySchemas) {

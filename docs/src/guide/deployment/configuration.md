@@ -529,9 +529,10 @@ same table also gates:
   (`GET /events/not-a-uuid`, `filter[id]=not-a-uuid`) answers 400.
 
 An audit event belongs to the realm of the row it records (a project event to the
-project's realm). Rows without a single `realmId` column — master images and
-groups, registries, and the project-node and analysis-node junctions (which
-carry one realm per side) — produce realm-less events, visible to `ownOrNull`
+project's realm). Project-node and analysis-node rows carry one realm per side;
+their events belong to the project's or the analysis' realm (see
+[Event references](#event-references)). Rows without any realm (master images
+and groups, registries) produce realm-less events, visible to `ownOrNull`
 and `any` grants only. **Events stored
 before this release carry no realm**, so an `own` grant does not see them;
 `ownOrNull` does (and with it every realm's old events).
@@ -946,6 +947,24 @@ include `id`.
    tokens; roles that browse storage directly need `bucket_update` or
    `bucket_delete` in the bucket's realm, or must own the bucket.
 3. Roll out server-storage, then server-core, then client-ui.
+
+## Event references
+
+server-telemetry stores the entities every audit event touches, so `GET /events` can filter by
+them ([Find the events of an entity](/reference/telemetry/#find-the-events-of-an-entity)).
+
+- References start at the upgrade. Events stored before it have none and are not backfilled; they
+  stay findable by their own `refType` / `refId` only.
+- A junction event (`projectNode`, `analysisNode`, `analysisNodeEvent`) now carries its owner's
+  realm: the project's or the analysis'. Before, it was stored without a realm, so every reader
+  with an `ownOrNull` grant saw it. Now a reader of the owner's realm sees it, and readers of other
+  realms no longer do, **the node's realm included**: a node's own realm does not see the events of
+  its participation in another realm's project. Junction events stored before the upgrade stay
+  realm-less, and visible to every `ownOrNull` reader, until the retention removes them.
+- `GET /events` answers 400 for a bracket filter on an unknown key (`filter[unknown]=x`) or with an
+  unreadable value. Before, such a filter was dropped and the list came back unfiltered.
+- Upgrade server-telemetry first, before server-core and server-storage. An older server-telemetry
+  still stores the events of upgraded producers, but drops their references for good.
 
 ## Database Variables
 

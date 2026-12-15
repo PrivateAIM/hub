@@ -91,6 +91,7 @@ resource (`refType`, `refId`), from which request (`requestPath`, `requestMethod
 | Method | Does |
 |---|---|
 | `event.getMany(query?)` / `event.getOne(id, query?)` | Reads events |
+| `event.getStats(query)` | Counts events per hour, day or month; `query` needs a lower bound on `createdAt` and a time bucket as the first group |
 | `event.create(data)` | Records an event |
 | `event.delete(id)` | Deletes one event |
 

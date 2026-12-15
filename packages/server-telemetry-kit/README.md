@@ -108,7 +108,7 @@ recording fake instead of a message bus. Without one, the handler logs a debug l
 | Export | Routing (`work`) | Method | Payload |
 |---|---|---|---|
 | `LogComponentDispatcher` | `LogTaskMessageBusRouting` (`telemetryLogTasks`) | `dispatchWrite` | `LogWriteCommandPayload` (`Partial<Log>`) |
-| `EventComponentDispatcher` | `EventTaskMessageBusRouting` (`telemetryEventTasks`) | `dispatchCreate` | `EventCreateCommandPayload` (`Partial<Event>`) |
+| `EventComponentDispatcher` | `EventTaskMessageBusRouting` (`telemetryEventTasks`) | `dispatchCreate` | `EventCreateCommandPayload` (`Partial<EventInput>`) |
 
 Both extend hubwire's `RemoteDispatcher` and take `{ messageBus }`; each method takes optional `ComponentMetadata` as its second
 argument and resolves once the message is published. Use FLAME Hub's `RemoteMessageBusInjectionKey`: server-telemetry is the

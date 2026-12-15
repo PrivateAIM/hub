@@ -5,7 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { IEntityAPISlim } from '../types';
+import type { QueryBuildInput, SchemaDescription } from '@rapiq/core';
+import type { APIRequestOptions, IEntityAPISlim } from '../types';
 import type { Realm } from '@authup/core-kit';
 import type { ObjectDiff } from '@privateaim/kit';
 import type { EventScope } from './constants';
@@ -15,11 +16,33 @@ import type { EventScope } from './constants';
  * exposes no PATCH/POST `/events/:id` route and no EVENT_UPDATE permission —
  * `IEntityAPI` would have promised a method that always 404s.
  */
-export interface IEventAPI extends IEntityAPISlim<Event, Partial<Event>> {}
+export interface IEventAPI extends IEntityAPISlim<Event, Partial<EventInput>> {
+    /**
+     * Grouped counts (`GET /events/@stats`).
+     */
+    getStats(query?: EventStatsQuery, options?: APIRequestOptions): Promise<EventStatsResponse>;
+}
 
 export type EventData = {
     diff?: ObjectDiff,
     [key: string]: any
+};
+
+/**
+ * An entity an event touches, as a producer sends it.
+ */
+export type EventReferenceInput = {
+    refType: string,
+    refId: string,
+};
+
+/**
+ * A stored reference: one row per entity an event touches.
+ */
+export type EventReference = EventReferenceInput & {
+    id: string,
+    eventId: string,
+    event?: Event,
 };
 
 export type Event = {
@@ -90,6 +113,12 @@ export type Event = {
 
     realmId: Realm['id'] | null;
 
+    /**
+     * The entities the event touches, its own `refType`/`refId` first.
+     * Present only when the read loads the relation.
+     */
+    references?: EventReference[];
+
     // ------------------------------------------------------------------
 
     expiresAt: string | null;
@@ -102,4 +131,68 @@ export type Event = {
      * only because the column ships in the released 1771519574696 migration.
      */
     updatedAt: string;
+};
+
+/**
+ * What `EventValidator` accepts and returns: `references` carries no stored
+ * row fields yet.
+ */
+export type EventInput = Omit<Event, 'references'> & {
+    references?: EventReferenceInput[],
+};
+
+/**
+ * A statistics read: the events to count (`filters`, with a lower bound on
+ * `createdAt`), the grouping (`groups`, first a `bucket(createdAt, <unit>)`)
+ * and the measure (`aggregates`, `count` only).
+ */
+export type EventStatsQuery = Pick<QueryBuildInput<Event>, 'filters' | 'groups' | 'aggregates'>;
+
+/**
+ * One bucket of one group; `scope`, `name` and `refType` are present when the
+ * query groups by them.
+ */
+export type EventStatsRow = {
+    /**
+     * The bucket start, an ISO instant in UTC.
+     */
+    createdAt: string,
+    scope?: string,
+    name?: string,
+    refType?: string,
+    count: number,
+};
+
+export type EventStatsMeta = {
+    /**
+     * The window start: the lower bound, snapped onto a bucket start.
+     */
+    from: string,
+    /**
+     * The window end: the upper bound, else the instant of the read.
+     */
+    to: string,
+    bucket: 'hour' | 'day' | 'month',
+    /**
+     * The events the filter admits without its window.
+     */
+    total: number,
+    /**
+     * How long the service keeps an event, in days (0 = forever): a window
+     * reaching back further is refused.
+     */
+    retentionDays: number,
+    /**
+     * The vocabulary this read decodes.
+     */
+    schema: SchemaDescription,
+};
+
+/**
+ * Not the entity envelope: a row is not an entity. Only buckets holding
+ * events are listed, ordered by bucket, then by the other groups.
+ */
+export type EventStatsResponse = {
+    data: EventStatsRow[],
+    meta: EventStatsMeta,
 };

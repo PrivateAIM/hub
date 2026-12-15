@@ -5,8 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Event } from '@privateaim/telemetry-kit';
+import type { Event, EventInput } from '@privateaim/telemetry-kit';
 import type { ActorContext, EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
+import type { IQuery } from '@rapiq/core';
 
 export type EventDeleteExpiredOptions = {
     /**
@@ -19,6 +20,24 @@ export type EventDeleteExpiredOptions = {
 
 export interface IEventRepository extends IEntityRepository<Event> {
     /**
+     * Takes the validated input: its references carry no row fields yet.
+     */
+    create(data: Partial<EventInput>): Event;
+
+    validateJoinColumns(data: Partial<EventInput>): Promise<void>;
+
+    /**
+     * The rows of a grouped query, ordered by its groups: one per group,
+     * keyed by the group and aggregate output keys.
+     */
+    aggregate(query: IQuery): Promise<Record<string, unknown>[]>;
+
+    /**
+     * How many events the query admits.
+     */
+    count(query: IQuery): Promise<number>;
+
+    /**
      * Retention sweep: drop every expiring row whose expiresAt lies before the
      * given instant (non-expiring rows are kept forever). Returns the number of
      * removed rows. Removal is batched (see EVENT_RETENTION_SWEEP_BATCH_SIZE).
@@ -29,6 +48,6 @@ export interface IEventRepository extends IEntityRepository<Event> {
 export interface IEventService {
     getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Event>>;
     getOne(id: string, actor: ActorContext): Promise<Event>;
-    create(data: Partial<Event>, actor: ActorContext): Promise<Event>;
+    create(data: Partial<EventInput>, actor: ActorContext): Promise<Event>;
     delete(id: string, actor: ActorContext): Promise<Event>;
 }

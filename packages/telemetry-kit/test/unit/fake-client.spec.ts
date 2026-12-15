@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { and, eq, gte } from '@rapiq/core';
 import { isClientError } from 'hapic';
 import { describe, expect, it } from 'vitest';
 import { createFakeClient, fakeResponse, matchRoute } from '../../src/testing';
@@ -42,6 +43,54 @@ describe('FakeClient', () => {
 
         expect(response.data).toEqual({ id: 'abc' });
         expect(client.requests[0]).toMatchObject({ method: 'GET', params: { id: 'abc' } });
+    });
+
+    it('should request the event statistics with the encoded query', async () => {
+        const body = {
+            data: [{
+                createdAt: '2026-09-22T00:00:00.000Z',
+                scope: 'entity',
+                count: 2,
+            }],
+            meta: { total: 2, bucket: 'day' },
+        };
+        const client = createFakeClient({
+            handlers: {
+                'GET /events/@stats': () => body,
+                'GET /events/:id': () => fakeResponse(400, { message: 'read as an id' }),
+            },
+        });
+
+        const response = await client.event.getStats({
+            filters: and(gte('createdAt', '2026-09-16T00:00:00.000Z'), eq('references.refId', 'abc')),
+            groups: [{ name: 'bucket', params: ['createdAt', 'day'] }, 'scope'],
+            aggregates: ['count'],
+        });
+
+        expect(response).toEqual(body);
+        expect(client.requests[0].method).toBe('GET');
+
+        const url = new URL(client.requests[0].url, 'http://fake.test');
+
+        expect(url.pathname).toBe('/events/@stats');
+        expect(url.searchParams.get('filter'))
+            .toBe("and(gte(createdAt,'2026-09-16T00:00:00.000Z'),eq(references.refId,'abc'))");
+        expect(url.searchParams.get('group')).toBe('bucket(createdAt,day),scope');
+        expect(url.searchParams.get('aggregate')).toBe('count');
+    });
+
+    it('should create an event with references as a producer sends them', async () => {
+        const client = createFakeClient({ handlers: { 'POST /events': () => ({ data: { id: 'new' }, meta: {} }) } });
+        const references = [{ refType: 'node', refId: 'n1' }];
+
+        await client.event.create({
+            scope: 'entity',
+            name: 'created',
+            refType: 'projectNode',
+            references,
+        });
+
+        expect(client.requests[0].body).toMatchObject({ references });
     });
 
     it('should parse a JSON request body back into an object', async () => {

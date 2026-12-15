@@ -22,10 +22,12 @@ import {
 } from 'vitest';
 import {
     EventEntity,
+    EventReferenceEntity,
 } from '../../../../src/adapters/database/index.ts';
 import {
     decodeQuery,
     entitySchemas,
+    eventReferenceSchema,
     eventSchema,
 } from '../../../../src/core/index.ts';
 import { DataSourceOptionsBuilder } from '../../../../src/app/modules/database/index.ts';
@@ -38,6 +40,7 @@ import { DataSourceOptionsBuilder } from '../../../../src/app/modules/database/i
  */
 const SCHEMA_ENTITY_TARGETS: [string, any, EntityTarget<any>][] = [
     ['event', eventSchema, EventEntity],
+    ['eventReference', eventReferenceSchema, EventReferenceEntity],
 ];
 
 describe('core/query (schema ↔ entity parity)', () => {
@@ -168,7 +171,11 @@ describe('core/query (schema ↔ entity parity)', () => {
          * per schema rather than per endpoint, so the next schema that
          * forgets the block is still guarded.
          */
-        it.each(entitySchemas.map((schema) => [schema.name, schema] as const))(
+        // A relation-only schema (`eventReference`) is never a root, so it allows
+        // no sort at all and has no key to control against.
+        it.each(entitySchemas
+            .filter((schema) => (schema.describe().sorts?.allowed || []).length > 0)
+            .map((schema) => [schema.name, schema] as const))(
             'should strip an unknown sort key for %s',
             (_name, schema) => {
                 const description = schema.describe();

@@ -30,5 +30,9 @@ export function createTestSuite() {
         client() {
             return suite.client;
         },
+
+        dataSource() {
+            return suite.dataSource;
+        },
     };
 }

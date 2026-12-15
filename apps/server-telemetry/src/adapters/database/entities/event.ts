@@ -13,9 +13,11 @@ import {
     CreateDateColumn,
     Entity,
     Index,
+    OneToMany,
     PrimaryGeneratedColumn,
     UpdateDateColumn,
 } from 'typeorm';
+import { EventReferenceEntity } from './event-reference.ts';
 import type {
     Event,
     EventScope,
@@ -149,6 +151,9 @@ export class EventEntity implements Event {
         nullable: true,
     })
     expiresAt: string | null;
+
+    @OneToMany(() => EventReferenceEntity, (reference) => reference.event, { cascade: ['insert'] })
+    references?: EventReferenceEntity[];
 
     @Index()
     @CreateDateColumn({ name: 'created_at', transformer: dateToISOStringTransformer })

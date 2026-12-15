@@ -6,7 +6,7 @@
  */
 
 import type { IQuery } from '@rapiq/core';
-import type { Event } from '@privateaim/telemetry-kit';
+import type { Event, EventInput } from '@privateaim/telemetry-kit';
 import type { DataSource, Repository } from 'typeorm';
 import { In, LessThan } from 'typeorm';
 import {
@@ -19,7 +19,14 @@ import type {
 } from '@privateaim/server-kit';
 import type { EventDeleteExpiredOptions, IEventRepository } from '../../../../../core/entities/index.ts';
 import { EVENT_RETENTION_SWEEP_BATCH_SIZE } from '../../../../../core/entities/index.ts';
-import { applyQuery } from '../query.ts';
+import { applyGroupedQuery, applyQuery } from '../query.ts';
+
+/**
+ * A reference is a machine identifier (a `DomainType` value, a uuid as the
+ * producer stored it): matched byte-exactly, so `lower()` never hides the
+ * `(ref_type, ref_id)` index. The event's own keys keep the default folding.
+ */
+const REFERENCE_CASE_SENSITIVE_PATHS = ['references.refType', 'references.refId'];
 
 export class EventRepositoryAdapter implements IEventRepository {
     protected dataSource: DataSource;
@@ -34,7 +41,7 @@ export class EventRepositoryAdapter implements IEventRepository {
     async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Event>> {
         const qb = this.repository.createQueryBuilder('ev');
 
-        const { pagination } = applyQuery(qb, query);
+        const { pagination } = applyQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
 
         const [entities, total] = await qb.getManyAndCount();
 
@@ -45,6 +52,22 @@ export class EventRepositoryAdapter implements IEventRepository {
                 ...pagination,
             },
         };
+    }
+
+    async aggregate(query: IQuery): Promise<Record<string, unknown>[]> {
+        const qb = this.repository.createQueryBuilder('ev');
+
+        const { normalize } = applyGroupedQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
+
+        return normalize(await qb.getRawMany());
+    }
+
+    async count(query: IQuery): Promise<number> {
+        const qb = this.repository.createQueryBuilder('ev');
+
+        applyQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
+
+        return qb.getCount();
     }
 
     async findOneById(id: string): Promise<Event | null> {
@@ -59,8 +82,8 @@ export class EventRepositoryAdapter implements IEventRepository {
         return this.repository.findBy(where);
     }
 
-    create(data: Partial<Event>): Event {
-        return this.repository.create(data) as Event;
+    create(data: Partial<EventInput>): Event {
+        return this.repository.create(data);
     }
 
     merge(entity: Event, data: Partial<Event>): Event {
@@ -121,7 +144,7 @@ export class EventRepositoryAdapter implements IEventRepository {
         return total;
     }
 
-    async validateJoinColumns(data: Partial<Event>): Promise<void> {
+    async validateJoinColumns(data: Partial<EventInput>): Promise<void> {
         await validateEntityJoinColumns(data, {
             dataSource: this.dataSource,
             entityTarget: EventEntity,

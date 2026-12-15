@@ -17,6 +17,7 @@ import {
     expect,
     it,
 } from 'vitest';
+import { withOwnReference } from '../../../../../src/core/entities/event/references.ts';
 import { EventService } from '../../../../../src/core/entities/event/service.ts';
 import { FakeEventRepository } from './fake-repository.ts';
 import {
@@ -235,6 +236,40 @@ describe('EventService', () => {
             expect(repository.getAll()).toHaveLength(1);
         });
 
+        it('should store the own and the sent references', async () => {
+            const refId = randomUUID();
+            const sent = { refType: 'node', refId: randomUUID() };
+
+            const result = await service.create(
+                {
+                    refType: 'analysis',
+                    refId,
+                    scope: 'entity',
+                    name: 'created',
+                    references: [sent, { refType: 'analysis', refId }],
+                },
+                createAllowAllActor(),
+            );
+
+            expect(result.references).toEqual([{ refType: 'analysis', refId }, sent]);
+        });
+
+        it('should store the own reference of an event without references', async () => {
+            const refId = randomUUID();
+
+            const result = await service.create(
+                {
+                    refType: 'analysis',
+                    refId,
+                    scope: 'entity',
+                    name: 'created',
+                },
+                createAllowAllActor(),
+            );
+
+            expect(result.references).toEqual([{ refType: 'analysis', refId }]);
+        });
+
         it('should deny when actor lacks permission', async () => {
             await expect(
                 service.create(
@@ -410,5 +445,34 @@ describe('EventService', () => {
             expect(result.id).toBe(event.id);
             expect(actor.permissionEvaluator.evaluateCalls[0].data!.get(BuiltInPolicyType.REALM_MATCH)).toBeNull();
         });
+    });
+});
+
+describe('withOwnReference', () => {
+    it('should put the own reference first', () => {
+        const own = { refType: 'analysis', refId: randomUUID() };
+        const sent = { refType: 'node', refId: randomUUID() };
+
+        expect(withOwnReference([sent], own)).toEqual([own, sent]);
+    });
+
+    it('should deduplicate pairs', () => {
+        const own = { refType: 'analysis', refId: randomUUID() };
+        const sent = { refType: 'node', refId: randomUUID() };
+
+        expect(withOwnReference([sent, { ...own }, { ...sent }], own)).toEqual([own, sent]);
+    });
+
+    it('should read pairs differing only in case as one', () => {
+        const own = { refType: 'node', refId: randomUUID() };
+
+        expect(withOwnReference([{ refType: 'Node', refId: own.refId.toUpperCase() }], own)).toEqual([own]);
+    });
+
+    it.each([null, undefined])('should add nothing for a %s refId', (refId) => {
+        const sent = { refType: 'node', refId: randomUUID() };
+
+        expect(withOwnReference(undefined, { refType: 'analysis', refId })).toEqual([]);
+        expect(withOwnReference([sent], { refType: 'analysis', refId })).toEqual([sent]);
     });
 });

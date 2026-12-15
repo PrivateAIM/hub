@@ -22,15 +22,25 @@ import type {
     EntityCollectionResponse,
     EntityRecordResponse,
     Event,
+    EventInput,
+    EventStatsResponse,
 } from '@privateaim/telemetry-kit';
 import { ForceLoggedInMiddleware, buildActorContext } from '@privateaim/server-http-kit';
 import { RECORD_QUERY_PARAMETERS, describeQuerySchema } from '@privateaim/server-kit';
 import type { IAppEvent } from 'routup';
-import type { IEventService } from '../../../../core/entities/index.ts';
-import { eventSchema } from '../../../../core/entities/index.ts';
+import type { IEventService, IEventStatsService } from '../../../../core/entities/index.ts';
+import { EVENT_STATS_QUERY_PARAMETERS, eventSchema } from '../../../../core/entities/index.ts';
+import type { QueryParameter } from '../../../../core/query/index.ts';
+
+/**
+ * The parameters the list decodes: the schema's groups and aggregates belong
+ * to the statistics alone.
+ */
+const LIST_QUERY_PARAMETERS: QueryParameter[] = ['fields', 'filters', 'pagination', 'relations', 'sorts'];
 
 type EventControllerContext = {
     service: IEventService;
+    statsService: IEventStatsService;
 };
 
 @DTags('events')
@@ -38,15 +48,18 @@ type EventControllerContext = {
 export class EventController {
     protected service: IEventService;
 
+    protected statsService: IEventStatsService;
+
     constructor(ctx: EventControllerContext) {
         this.service = ctx.service;
+        this.statsService = ctx.statsService;
     }
 
     @DPost('', [ForceLoggedInMiddleware])
     @DConsumes('application/json')
     @DStatus(201)
     async create(
-        @DBody() data: Partial<Event>,
+        @DBody() data: Partial<EventInput>,
         @DContext() event: IAppEvent,
     ): Promise<EntityRecordResponse<Event>> {
         const actor = buildActorContext(event);
@@ -63,7 +76,18 @@ export class EventController {
         const query = useRequestQuery(event);
         const { data, meta } = await this.service.getMany(query, actor);
 
-        return { data, meta: { ...meta, schema: describeQuerySchema(eventSchema) } };
+        return { data, meta: { ...meta, schema: describeQuerySchema(eventSchema, LIST_QUERY_PARAMETERS) } };
+    }
+
+    // ahead of `/:id`, which would read `@stats` as an id
+    @DGet('/@stats', [ForceLoggedInMiddleware])
+    async getStats(
+        @DContext() event: IAppEvent,
+    ): Promise<EventStatsResponse> {
+        const actor = buildActorContext(event);
+        const { data, meta } = await this.statsService.getMany(useRequestQuery(event), actor);
+
+        return { data, meta: { ...meta, schema: describeQuerySchema(eventSchema, EVENT_STATS_QUERY_PARAMETERS) } };
     }
 
     @DGet('/:id', [ForceLoggedInMiddleware])

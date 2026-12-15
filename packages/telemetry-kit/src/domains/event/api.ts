@@ -7,7 +7,13 @@
 
 import type { EntityQueryInput } from '../../utils';
 import { buildQueryString } from '../../utils';
-import type { Event, IEventAPI } from './types';
+import type {
+    Event,
+    EventInput,
+    EventStatsQuery,
+    EventStatsResponse,
+    IEventAPI,
+} from './types';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
 import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import { BaseAPI } from 'hapic';
@@ -17,6 +23,16 @@ export class EventAPI extends BaseAPI implements IEventAPI {
         const { data: response } = await this.call({
             method: 'GET',
             url: `events${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
+
+        return response;
+    }
+
+    async getStats(query?: EventStatsQuery, options?: APIRequestOptions): Promise<EventStatsResponse> {
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `events/@stats${buildQueryString<Event>(query)}`,
             ...buildRequestConfig(options),
         });
 
@@ -47,7 +63,7 @@ export class EventAPI extends BaseAPI implements IEventAPI {
         return response;
     }
 
-    async create(data: Partial<Event>, options?: APIRequestOptions): Promise<EntityRecordResponse<Event>> {
+    async create(data: Partial<EventInput>, options?: APIRequestOptions): Promise<EntityRecordResponse<Event>> {
         const { data: response } = await this.call({
             method: 'POST',
             url: 'events',
