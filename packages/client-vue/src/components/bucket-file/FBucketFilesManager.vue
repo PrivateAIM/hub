@@ -159,10 +159,14 @@ export default defineComponent({
                 return;
             }
 
-            const promises = selected.value.map((item) => vNode.value!.delete(item));
+            // One after another: the list's delete holds its busy state per
+            // request and skips a call that arrives while one is running.
+            const ids = [...selected.value];
 
             try {
-                await Promise.all(promises);
+                for (const id of ids) {
+                    await vNode.value.delete(id);
+                }
             } catch (e) {
                 emit('failed', e);
             }

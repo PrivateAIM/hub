@@ -199,7 +199,10 @@ describe('FBucketFilesManager', () => {
                         }),
                     },
                     // More files on the server than the listed page.
-                    storage: { 'GET /bucket-files': () => ({ data: FILES, meta: { total: 120 } }) },
+                    storage: {
+                        'GET /bucket-files': () => ({ data: FILES, meta: { total: 120 } }),
+                        'DELETE /bucket-files/:id': (req) => ({ data: FILES.find((file) => file.id === req.params.id) }),
+                    },
                 },
             );
         }
@@ -251,6 +254,24 @@ describe('FBucketFilesManager', () => {
 
             await boxes(wrapper)[0].trigger('click');
             expect(states(wrapper)).toEqual(['false', 'false', 'false', 'false']);
+        });
+
+        it('deletes every selected file', async () => {
+            const { wrapper, storageClient } = mountWithFiles();
+
+            await flushPromises();
+
+            await boxes(wrapper)[1].trigger('click');
+            await boxes(wrapper)[3].trigger('click');
+
+            await wrapper.vm.dropSelected();
+            await flushPromises();
+
+            const deleted = storageClient.requests
+                .filter((r) => r.method === 'DELETE')
+                .map((r) => r.url.split('/').pop());
+
+            expect(deleted).toEqual(['F1', 'F3']);
         });
 
         it('highlights a selected row', async () => {
