@@ -64,9 +64,10 @@ of running unlocked):
 - server-core's registry migration/cleanup (`server-core:registry-migration:<registryId>`);
 - server-core's analysis TEMP sweep (`server-core:analysis-temp-sweep`).
 
-The helper checks for `better-sqlite3` **before** creating a query runner: that driver
-shares ONE runner, so releasing it would pull it from under other users. Do not
-"simplify" this to `strict: false`. Lock names are a deployment contract: a renamed lock
+The helper wraps typeorm-extension's `withDatabaseLock(dataSource, …)` and checks for
+`better-sqlite3` **before** calling it: that driver shares ONE runner, which
+`withDatabaseLock` would create and release even with `strict: false`, pulling it from
+under other users. Do not replace the helper with a bare `withDatabaseLock` call. Lock names are a deployment contract: a renamed lock
 is a different mutex, so old and new replicas would not wait for each other during a
 rolling upgrade.
 
