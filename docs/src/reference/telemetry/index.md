@@ -64,14 +64,38 @@ Event and log endpoints answer with a `{ data, meta }` envelope — the record (
 under `data`. `GET /events` and `GET /events/:id` advertise the endpoint's queryable vocabulary at
 `meta.schema`; `POST /events`, `DELETE /events/:id` and `POST /logs` carry `meta: {}`.
 
-The event vocabulary is deliberately narrow: filterable on `scope`, `name`, `refType`, `refId` and
-`realmId`; sortable on `createdAt` only, with `createdAt DESC` as the default — a sort parameter
-that decodes to nothing falls back to newest-first rather than to no ordering at all.
-`createdAt` and `updatedAt` are **not** filterable — both
-are datetime columns behind a read-side transformer, so a timestamp filter would compare an ISO
-string against the database's native storage format and match wrong rows silently. An
-expression-dialect filter on them answers 400; the legacy bracket form drops silently. Events are
-append-only, so `updatedAt` always equals `createdAt` and adds no ordering.
+The event vocabulary is deliberately narrow: filterable on `scope`, `name`, `refType`, `refId`,
+`realmId` and `createdAt` (ranges only); sortable on `createdAt` only, with `createdAt DESC` as the
+default. A sort parameter that decodes to nothing falls back to newest-first rather than to no
+ordering at all. Events are append-only, so `updatedAt` always equals `createdAt` and is neither
+filterable nor sortable.
+
+### Find the events of an entity
+
+Every event carries a `references` list: one `{ refType, refId }` row per entity it touches,
+including the event's own `refType` / `refId`. The list is not in a response unless asked for with
+`include=references`. Filter across it with the `references.` prefix. Both keys of one `and` must
+match the **same** reference, so a node id never matches as a project:
+
+```
+GET /events?filter=and(eq(references.refType,'node'),eq(references.refId,'<node id>'))
+GET /events?include=references&filter=eq(references.refId,'<analysis id>')
+```
+
+An event with several matching references is listed once and counted once in `meta.total`. The
+read scope still applies first: a reader only ever finds events of the realms their `event_read`
+grant reaches, whatever the filter names.
+
+### Filter by time
+
+`createdAt` accepts the range operators `lt`, `lte`, `gt` and `gte` and nothing else; equality,
+`in`, `ne`, `nin` and negation answer 400, in the expression and in the bracket dialect. The stored
+precision differs per database (microseconds on PostgreSQL and MySQL, seconds on SQLite) while the
+API answers milliseconds, so an equality on a value the API returned would silently match nothing.
+
+```
+GET /events?filter=and(gte(createdAt,'2026-12-01T00:00:00.000Z'),lt(createdAt,'2026-12-02T00:00:00.000Z'))
+```
 
 Two surfaces stay outside that contract:
 

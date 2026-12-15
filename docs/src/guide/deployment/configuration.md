@@ -947,6 +947,20 @@ include `id`.
    `bucket_delete` in the bucket's realm, or must own the bucket.
 3. Roll out server-storage, then server-core, then client-ui.
 
+## Event references
+
+server-telemetry stores the entities every audit event touches, so `GET /events` can filter by
+them ([Find the events of an entity](/reference/telemetry/#find-the-events-of-an-entity)).
+
+- References start at the upgrade. Events stored before it have none and are not backfilled; they
+  stay findable by their own `refType` / `refId` only.
+- A junction event (`projectNode`, `analysisNode`, `analysisNodeEvent`) now carries its owner's
+  realm: the project's or the analysis'. Before, it was stored without a realm, so every reader
+  with an `ownOrNull` grant saw it. Now a reader of the owner's realm sees it, and readers of other
+  realms no longer do.
+- Upgrade server-telemetry first, before server-core and server-storage. It adds the
+  `event_references` table, so it must accept references before the producers send them.
+
 ## Database Variables
 
 Used by `server-core`, `server-storage`, `server-telemetry`, and `server-messenger`:

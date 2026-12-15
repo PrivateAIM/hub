@@ -8,6 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { Event } from '@privateaim/telemetry-kit';
 import { DomainType } from '@privateaim/telemetry-kit';
+import { createTimestampFiltersGate } from '../../query/filters.ts';
 
 /**
  * `indexes` declares the QUERY SURFACE, not the table (#1842): every sequence
@@ -17,12 +18,14 @@ import { DomainType } from '@privateaim/telemetry-kit';
  * the allow-lists permit. The `(expiring, expiresAt)` retention-sweep index is
  * deliberately NOT declared — `expiring` is not queryable.
  *
- * `createdAt` / `updatedAt` are NOT filterable (the timestamp-filter trap,
- * authup#3429): both are datetime columns behind `dateToISOStringTransformer`,
- * which applies on read but not to a WHERE bind, so equality/ranges compare an
- * ISO string against the driver's native storage format — wrong rows, silently.
- * This deliberately diverges from authup's event schema, which keeps
- * `createdAt` filterable. Sorting `createdAt` is fine (no bind involved).
+ * `createdAt` is filterable under the range operators only
+ * (`createTimestampFiltersGate`), cast as a `date` so the bind is a `Date` the
+ * driver serializes (the column's transformer never applies to a WHERE bind).
+ * Equality is refused: the stored precision differs per database. `updatedAt`
+ * equals `createdAt` (events are append-only since #1866) and stays closed.
+ * `references` is a to-many relation: a filter across it is a correlated
+ * EXISTS, so `refType` and `refId` of one `and` match the same reference row
+ * and an event with several references is listed (and counted) once.
  *
  * Sorts are `createdAt` only (authup event precedent): events are append-only
  * since #1866, so `updatedAt` always equals `createdAt` — a redundant
@@ -49,6 +52,8 @@ export const eventSchema = defineSchema<Event>({
         ['realmId', 'createdAt'],
         ['createdAt'],
     ],
+    schemaMapping: { references: DomainType.EVENT_REFERENCE },
+    relations: { allowed: ['references'] },
     // a filter value is cast by its column's type, never guessed from its text. uuid
     // keys stay undeclared: a malformed id must keep answering 400 (sanitizeError).
     types: {
@@ -56,8 +61,38 @@ export const eventSchema = defineSchema<Event>({
         name: 'string',
         refType: 'string',
         refId: 'string',
+        createdAt: 'date',
     },
-    filters: { allowed: ['scope', 'name', 'refType', 'refId', 'realmId'], indexed: true },
+    // Declared in full: a schema with a relation and no `fields` projects only the
+    // sort key under `include`, and the page comes back empty. Every column of
+    // `EventEntity` belongs here (the parity spec checks), none is permission-gated.
+    fields: {
+        default: [
+            'id',
+            'scope',
+            'name',
+            'refType',
+            'refId',
+            'data',
+            'expiring',
+            'requestPath',
+            'requestMethod',
+            'requestIpAddress',
+            'requestUserAgent',
+            'actorType',
+            'actorId',
+            'actorName',
+            'realmId',
+            'expiresAt',
+            'createdAt',
+            'updatedAt',
+        ],
+    },
+    filters: {
+        allowed: ['scope', 'name', 'refType', 'refId', 'realmId', 'createdAt'],
+        indexed: true,
+        validate: createTimestampFiltersGate(),
+    },
     sorts: {
         allowed: ['createdAt'],
         default: { createdAt: 'DESC' },

@@ -20,7 +20,8 @@ import { EventEntity } from './event.ts';
 // One row per entity an audit event touches. The event owns its references:
 // deleting the event (the retention sweep included) cascades here. No subscriber.
 @Unique(['eventId', 'refType', 'refId'])
-@Index(['refId', 'refType'])
+@Index(['refType', 'refId'])
+@Index(['refId'])
 @Entity({ name: 'event_references' })
 export class EventReferenceEntity implements EventReference {
     @PrimaryGeneratedColumn('uuid')

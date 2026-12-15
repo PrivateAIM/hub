@@ -9,4 +9,5 @@ export * from './event/constants.ts';
 export * from './event/types.ts';
 export * from './event/service.ts';
 export * from './event/schema.ts';
+export * from './event/reference-schema.ts';
 export * from './event/references.ts';

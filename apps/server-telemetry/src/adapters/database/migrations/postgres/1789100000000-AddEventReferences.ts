@@ -4,7 +4,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * Add `event_references`: one row per entity an audit event touches
  * (`ref_type`, `ref_id`), owned by the event (`ON DELETE CASCADE`, so the
  * retention sweep removes them too). Unique per `(event_id, ref_type, ref_id)`;
- * the `(ref_id, ref_type)` index serves the lookup by entity. Existing events
+ * the `(ref_type, ref_id)` and `(ref_id)` indexes serve the lookup by entity. Existing events
  * get no rows.
  */
 export class AddEventReferences1789100000000 implements MigrationInterface {
@@ -22,7 +22,10 @@ export class AddEventReferences1789100000000 implements MigrationInterface {
             )
         `);
         await queryRunner.query(`
-            CREATE INDEX "IDX_e64f102224c8fe8640532a9858" ON "event_references" ("ref_id", "ref_type")
+            CREATE INDEX "IDX_e64f102224c8fe8640532a9858" ON "event_references" ("ref_type", "ref_id")
+        `);
+        await queryRunner.query(`
+            CREATE INDEX "IDX_93a4ce36d8da68cf6f04391a62" ON "event_references" ("ref_id")
         `);
         await queryRunner.query(`
             ALTER TABLE "event_references"
@@ -33,6 +36,9 @@ export class AddEventReferences1789100000000 implements MigrationInterface {
     public async down(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`
             ALTER TABLE "event_references" DROP CONSTRAINT "FK_ac9000a600f10e64392b4911120"
+        `);
+        await queryRunner.query(`
+            DROP INDEX "IDX_93a4ce36d8da68cf6f04391a62"
         `);
         await queryRunner.query(`
             DROP INDEX "IDX_e64f102224c8fe8640532a9858"

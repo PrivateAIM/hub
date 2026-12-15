@@ -135,10 +135,12 @@ enforcement reject (filters, 400) or silently drop (sorts) a query the allow-lis
 advertises. **Adding a key to `filters.allowed` / `sorts.allowed` requires a backing
 entity index in the same change, plus its migration when the index is new.**
 
-**Never allow-list a filter on a column behind `dateToISOStringTransformer`.**
-Transformers apply on read, never to WHERE binds, so the filter compares an ISO string
-against the driver's native format and matches wrong rows silently. Sorting on such a
-column is fine.
+**Allow-list a filter on a column behind `dateToISOStringTransformer` only with
+`types.<key>: 'date'` and `createTimestampFiltersGate()`.** Transformers apply on read,
+never to WHERE binds, and the stored precision differs per database (seconds on sqlite),
+so equality matches wrong rows silently; the gate answers 400 for everything but
+`lt`/`lte`/`gt`/`gte`, and the `date` type makes the bind a `Date` the driver serializes.
+Sorting on such a column is fine.
 
 **Every validator extends `TypedContainer<T>` from `@privateaim/kit`, never
 `Container<T>`.** validup's `mount` accepts `Path<T> | (string & {})`, so a stale key

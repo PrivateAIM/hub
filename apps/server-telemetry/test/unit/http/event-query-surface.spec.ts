@@ -28,9 +28,8 @@ import { createTestSuite } from '../../utils';
  * proves a query is LEGAL, this one proves the wire agrees. Every allowed
  * filter and sort key answers 200 end to end, and a key removed from the
  * allow-lists answers 400 — pinning that the timestamp-filter removal
- * (`createdAt` was filterable before this) is wire-visible, via the
- * expression dialect, whose decode throws `keyNotAllowed` where the legacy
- * bracket dialect drops silently.
+ * is wire-visible, via the expression dialect, whose decode throws
+ * `keyNotAllowed` where the legacy bracket dialect drops silently.
  */
 describe('event HTTP query surface', () => {
     const suite = createTestSuite();
@@ -89,12 +88,13 @@ describe('event HTTP query surface', () => {
         };
 
         it('should probe exactly the allowed filter keys', () => {
-            const description = eventSchema.describe();
+            // `createdAt` takes ranges only, not the equality probed here:
+            // event-references.spec.ts covers it.
+            const allowed = (eventSchema.describe().filters?.allowed || [])
+                .filter((key) => key !== 'createdAt');
 
-            expect(Object.keys(filterProbes).sort())
-                .toEqual([...description.filters?.allowed || []].sort());
-            expect(Object.keys(filterMisses).sort())
-                .toEqual([...description.filters?.allowed || []].sort());
+            expect(Object.keys(filterProbes).sort()).toEqual([...allowed].sort());
+            expect(Object.keys(filterMisses).sort()).toEqual([...allowed].sort());
         });
 
         it.each(Object.keys(filterProbes))('should answer 200 for a filter on %s', async (key) => {
@@ -158,11 +158,9 @@ describe('event HTTP query surface', () => {
     });
 
     describe('disallowed filter keys', () => {
-        it('should answer 400 for a filter on createdAt', async () => {
-            // Pins the timestamp-filter removal: `createdAt` sits behind
-            // `dateToISOStringTransformer`, so a WHERE bind would compare an
-            // ISO string against native datetime storage — the key is gone
-            // from the allow-list and the expression dialect rejects it.
+        it('should answer 400 for an equality filter on createdAt', async () => {
+            // `createdAt` accepts the range operators only (the range gate), so
+            // equality answers 400; the full matrix is in event-references.spec.ts.
             const expression = "eq(createdAt,'2026-01-01T00:00:00.000Z')";
             const response = await getEvents(`filter=${encodeURIComponent(expression)}`);
 
