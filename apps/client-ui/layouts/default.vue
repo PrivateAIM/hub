@@ -13,6 +13,7 @@ import PageHeader from '../components/layout/header.vue';
 import PageSidebar from '../components/layout/sidebar.vue';
 import PageFooter from '../components/layout/footer.vue';
 import { defineNuxtComponent } from '#app';
+import { ref, useRoute, watch } from '#imports';
 
 export default defineNuxtComponent({
     components: {
@@ -23,6 +24,19 @@ export default defineNuxtComponent({
         VCAlertDialogProvider,
         VCButton,
         VCToastProvider,
+    },
+    setup() {
+        // The boundary sits in the persistent layout: a navigation does not
+        // remount it, so it is cleared here, or the next page stays hidden
+        // behind the fallback until "Retry".
+        const boundary = ref<{ clearBoundaryError: () => void } | null>(null);
+        const route = useRoute();
+
+        watch(() => route.path, () => {
+            boundary.value?.clearBoundaryError();
+        });
+
+        return { boundary };
     },
 });
 </script>
@@ -41,7 +55,10 @@ export default defineNuxtComponent({
                         more after hydration. A record page's `createError` runs
                         after its `navigateTo`, so the redirect still happens.
                     -->
-                    <NuxtErrorBoundary retry-on-client>
+                    <NuxtErrorBoundary
+                        ref="boundary"
+                        retry-on-client
+                    >
                         <NuxtPage />
                         <template #error="{ clearBoundaryError }">
                             <VCAlert

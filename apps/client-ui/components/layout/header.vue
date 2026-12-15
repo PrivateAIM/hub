@@ -123,7 +123,7 @@ export default defineNuxtComponent({
                 </div>
                 <div
                     v-if="authenticated"
-                    class="md:hidden"
+                    class="drawer-box"
                 >
                     <VCDrawer
                         v-model:open="displayDrawer"
