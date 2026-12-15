@@ -66,7 +66,8 @@ under `data`. `GET /events` and `GET /events/:id` advertise the endpoint's query
 
 The event vocabulary is deliberately narrow: filterable on `scope`, `name`, `refType`, `refId`,
 `realmId` and `createdAt` (ranges only); sortable on `createdAt` only, with `createdAt DESC` as the
-default. A sort parameter that decodes to nothing falls back to newest-first rather than to no
+default. Any other filter key, and a value the filter cannot read, answers 400 in both dialects. A
+sort parameter that decodes to nothing falls back to newest-first rather than to no
 ordering at all. Events are append-only, so `updatedAt` always equals `createdAt` and is neither
 filterable nor sortable.
 
@@ -89,7 +90,8 @@ grant reaches, whatever the filter names.
 ### Filter by time
 
 `createdAt` accepts the range operators `lt`, `lte`, `gt` and `gte`. Equality, `in`, `ne` and `nin`
-answer 400, and so does a value that is not a date, in both dialects. The stored precision differs
+answer 400, and so does a value that is not a date (a bracket list such as `>a,<b` included), in
+both dialects. The stored precision differs
 per database (microseconds on PostgreSQL and MySQL, seconds on SQLite) while the API answers
 milliseconds, so an equality on a value the API returned would silently match nothing. Negate a
 range in the expression dialect (`not(gt(createdAt,...))`); the bracket form `!>` is read as a plain
@@ -99,7 +101,7 @@ range in the expression dialect (`not(gt(createdAt,...))`); the bracket form `!>
 GET /events?filter=and(gte(createdAt,'2026-12-01T00:00:00.000Z'),lt(createdAt,'2026-12-02T00:00:00.000Z'))
 ```
 
-Two surfaces stay outside that contract:
+Two surfaces stay outside the `{ data, meta }` contract:
 
 | Endpoint | Shape |
 |----------|-------|

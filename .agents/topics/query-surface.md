@@ -38,7 +38,10 @@ Read before changing a rapiq schema (allow-lists, indexes), the depth bound of q
   those allow-lists, and dropping the indexes, is an open follow-up.
 - **A `dateToISOStringTransformer` column is filterable only with a `date` type and
   the range-only gate** (`createTimestampFiltersGate`, thrown `FiltersParseError`
-  answers 400; a returned `undefined` would drop the leaf and widen the result). `filters.throwOnFailure: true` is needed with it: an unparseable date is otherwise cast to `in []` before the gate runs and answers an empty 200.
+  answers 400; a returned `undefined` would drop the leaf and widen the result).
+  `filters.throwOnFailure: true` is needed with it: an unparseable date is otherwise
+  cast to `in []` before the gate runs and answers an empty 200. It is schema-wide, so
+  an unknown bracket key answers 400 on `GET /events` too, unlike on every other list.
   Transformers do not apply to WHERE binds and the stored precision differs per
   database, so equality silently matches wrong rows. The event schema filters
   `createdAt` this way; `updatedAt` stays closed. Sorting on them is fine.

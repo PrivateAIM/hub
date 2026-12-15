@@ -28,8 +28,8 @@ import { createTestSuite } from '../../utils';
  * proves a query is LEGAL, this one proves the wire agrees. Every allowed
  * filter and sort key answers 200 end to end, and a key removed from the
  * allow-lists answers 400 — pinning that the timestamp-filter removal
- * is wire-visible, via the expression dialect, whose decode throws
- * `keyNotAllowed` where the legacy bracket dialect drops silently.
+ * is wire-visible, in the expression and in the bracket dialect alike
+ * (`filters.throwOnFailure`).
  */
 describe('event HTTP query surface', () => {
     const suite = createTestSuite();
@@ -158,6 +158,17 @@ describe('event HTTP query surface', () => {
     });
 
     describe('disallowed filter keys', () => {
+        it.each([
+            ['an unknown key', 'filter[unknown]=x'],
+            ['a key outside the allow-list', 'filter[actorName]=x'],
+            ['an unknown reference key', 'filter[references.foo]=x'],
+            ['an unknown key next to an allowed one', 'filter[scope]=entity&filter[unknown]=x'],
+        ])('should answer 400 for %s in the bracket dialect', async (_label, query) => {
+            const response = await getEvents(query);
+
+            expect(response.status).toBe(400);
+        });
+
         it('should answer 400 for an equality filter on createdAt', async () => {
             // `createdAt` accepts the range operators only (the range gate), so
             // equality answers 400; the full matrix is in event-references.spec.ts.

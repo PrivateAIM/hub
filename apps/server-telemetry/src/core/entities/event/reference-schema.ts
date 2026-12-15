@@ -26,6 +26,11 @@ export const eventReferenceSchema = defineSchema<EventReference>({
         refId: 'string',
     },
     fields: { default: ['id', 'eventId', 'refType', 'refId'] },
-    filters: { allowed: ['refId', 'refType'], indexed: true },
+    // throwOnFailure as on `eventSchema`: a dropped reference key would widen the list.
+    filters: {
+        allowed: ['refId', 'refType'],
+        indexed: true,
+        throwOnFailure: true,
+    },
     sorts: { allowed: [], indexed: true },
 });
