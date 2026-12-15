@@ -14,8 +14,6 @@ import {
 } from '@authup/client-web-components';
 import { PermissionName, ProcessStatus } from '@privateaim/kit';
 import type { AnalysisNode, Project, ProjectNode } from '@privateaim/core-kit';
-import { AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
-import { eq } from '@rapiq/core';
 import {
     VCFilterField,
     VCFilterLayout,
@@ -32,7 +30,7 @@ import {
 import { FAnalysisNodeInCard, FAnalysisNodes } from '@privateaim/client-vue';
 import { definePageMeta } from '#imports';
 import SortBar from '../../../../components/data-view/SortBar.vue';
-import { useDataViewList } from '../../../../composables/data-view';
+import { useApprovalFilter, useDataViewList } from '../../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildEnumOptions } from '../../../../utils';
 
@@ -51,9 +49,6 @@ const SORT_COLUMNS: TableColumn[] = [
         initialSortDirection: 'desc', 
     },
 ];
-
-// an undecided assignment has no approval status
-const APPROVAL_PENDING = 'pending';
 
 export default defineComponent({
     components: {
@@ -99,8 +94,10 @@ export default defineComponent({
             },
         });
 
+        const approval = useApprovalFilter(view.filter, 'approval');
+
         const query = computed(() => {
-            const { approval, execution } = view.filter.values.value;
+            const { execution } = view.filter.values.value;
 
             return {
                 relations: {
@@ -108,9 +105,7 @@ export default defineComponent({
                     analysis: true,
                 },
                 filters: composeFilters({ analysis: { projectId: props.entity.id } }, [
-                    approval === APPROVAL_PENDING ?
-                        eq('approvalStatus', null) :
-                        buildFilterValueCondition('approvalStatus', approval),
+                    approval.condition.value,
                     buildFilterValueCondition('executionStatus', execution),
                 ]) as Record<string, any>,
                 sorts: view.sorts.value,
@@ -127,10 +122,8 @@ export default defineComponent({
         };
 
         return {
-            approvalOptions: [
-                { value: APPROVAL_PENDING, label: 'Pending' },
-                ...buildEnumOptions(AnalysisNodeApprovalStatus),
-            ],
+            approval: approval.value,
+            approvalOptions: approval.options,
             canManage,
             filter: view.filter,
             filterActive: view.filter.active,
@@ -187,7 +180,7 @@ export default defineComponent({
                     >
                         <VCFilterField label="Approval">
                             <VCFilterSelect
-                                v-bind="filter.bind('approval')"
+                                v-model="approval"
                                 :options="approvalOptions"
                                 label="Approval"
                             />

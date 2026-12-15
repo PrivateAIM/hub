@@ -7,8 +7,13 @@
 
 import type { EntityDataView } from '@authup/client-web-components';
 import { createCollectionReloader } from '@authup/client-web-components';
+import { ProjectNodeApprovalStatus } from '@privateaim/core-kit';
+import type { ICondition } from '@rapiq/core';
+import { eq } from '@rapiq/core';
+import type { FilterState } from '@vuecs/filters';
 import type { Ref } from 'vue';
-import { onMounted, watch } from 'vue';
+import { computed, onMounted, watch } from 'vue';
+import { buildEnumOptions } from '../utils';
 
 type DataViewList = {
     busy?: boolean,
@@ -49,4 +54,55 @@ export function useDataViewList(
     watch([query, pagination.page], () => reload(), { flush: 'post' });
 
     return loadOnSetup;
+}
+
+const APPROVAL_PENDING = 'pending';
+const APPROVAL_ANY = 'any';
+
+/**
+ * The approval status filter of an inbox (incoming projects and analyses).
+ *
+ * The page opens on what needs a decision: "pending" is the absent value in
+ * the URL (an unknown one reads the same), and the select's empty "any" is
+ * spelled out.
+ */
+export function useApprovalFilter<K extends string>(
+    filter: Pick<FilterState<K>, 'values' | 'set'>,
+    key: K,
+) {
+    // projects and analyses share the approval vocabulary
+    const options = [
+        { value: APPROVAL_PENDING, label: 'Pending' },
+        ...buildEnumOptions(ProjectNodeApprovalStatus),
+    ];
+
+    const value = computed<string>({
+        get: () => {
+            const current = filter.values.value[key] as string;
+
+            if (current === APPROVAL_ANY) {
+                return '';
+            }
+
+            return options.find((el) => el.value === current)?.value ?? APPROVAL_PENDING;
+        },
+        set: (next) => {
+            void filter.set({ [key]: next === APPROVAL_PENDING ? '' : next || APPROVAL_ANY } as Partial<Record<K, string>>);
+        },
+    });
+
+    const condition = computed<ICondition | undefined>(() => {
+        if (!value.value) {
+            return undefined;
+        }
+
+        // an undecided assignment has no approval status
+        return eq('approvalStatus', value.value === APPROVAL_PENDING ? null : value.value);
+    });
+
+    return {
+        condition, 
+        options, 
+        value, 
+    };
 }

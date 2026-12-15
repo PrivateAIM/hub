@@ -5,7 +5,12 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { APagination, ARealm, useEntityDataView } from '@authup/client-web-components';
+import { 
+    APagination, 
+    ARealm, 
+    composeFilters, 
+    useEntityDataView, 
+} from '@authup/client-web-components';
 import {
     injectStore,
     storeToRefs,
@@ -13,8 +18,7 @@ import {
 } from '@authup/client-web-kit';
 import { PermissionName } from '@privateaim/kit';
 import type { ProjectNode } from '@privateaim/core-kit';
-import { NodeType, ProjectNodeApprovalStatus } from '@privateaim/core-kit';
-import type { QueryBuildInput } from '@rapiq/core';
+import { NodeType } from '@privateaim/core-kit';
 import type { Ref } from 'vue';
 import { computed, ref } from 'vue';
 import {
@@ -38,16 +42,12 @@ import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
 import SortBar from '../../../components/data-view/SortBar.vue';
-import { useDataViewList } from '../../../composables/data-view';
+import { useApprovalFilter, useDataViewList } from '../../../composables/data-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
-import { buildEnumOptions } from '../../../utils';
 
 // Only keys the project-node endpoint allows (and indexes) are sortable; the
 // project and node are relations.
 const SORT_KEYS = ['createdAt', 'updatedAt'];
-
-const STATUS_PENDING = 'pending';
-const STATUS_ANY = 'any';
 
 export default defineNuxtComponent({
     components: {
@@ -91,38 +91,10 @@ export default defineNuxtComponent({
             },
         });
 
-        const statusOptions = [
-            { value: STATUS_PENDING, label: 'Pending' },
-            ...buildEnumOptions(ProjectNodeApprovalStatus),
-        ];
+        const approval = useApprovalFilter(view.filter, 'status');
 
-        // The page opens on what needs a decision: "pending" is the absent
-        // value in the URL (an unknown one reads the same), and the select's
-        // empty "any" is spelled out.
-        const status = computed<string>({
-            get: () => {
-                const { status: value } = view.filter.values.value;
-
-                if (value === STATUS_ANY) {
-                    return '';
-                }
-
-                return statusOptions.find((el) => el.value === value)?.value ?? STATUS_PENDING;
-            },
-            set: (value) => {
-                void view.filter.set({ status: value === STATUS_PENDING ? '' : value || STATUS_ANY });
-            },
-        });
-
-        const query = computed<QueryBuildInput<ProjectNode, 3>>(() => ({
-            ...(status.value ? {
-                filters: {
-                    // an undecided assignment has no approval status
-                    approvalStatus: status.value === STATUS_PENDING ?
-                        null :
-                        status.value as ProjectNodeApprovalStatus,
-                },
-            } : {}),
+        const query = computed(() => ({
+            filters: composeFilters(undefined, [approval.condition.value]) as Record<string, any> | undefined,
             sorts: view.sorts.value,
         }));
 
@@ -196,8 +168,8 @@ export default defineNuxtComponent({
             nodeId,
             filterActive: view.filter.active,
             filterReset: view.filter.reset,
-            status,
-            statusOptions,
+            status: approval.value,
+            statusOptions: approval.options,
             sort: view.sort,
             pagination: view.pagination,
             loadOnSetup,

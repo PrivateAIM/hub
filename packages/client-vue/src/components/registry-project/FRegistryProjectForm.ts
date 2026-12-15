@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { AFormSubmit } from '@authup/client-web-components';
 import { useFieldValidation } from '@ilingo/validup-vue';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';
@@ -17,9 +18,14 @@ import {
 import { ValidatorGroup, createNanoID } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
-import { VCFormGroup, VCFormInput, VCFormSelect } from '@vuecs/forms';
+import {
+    VCFormGroup,
+    VCFormInput,
+    VCFormSection,
+    VCFormSelect,
+} from '@vuecs/forms';
 import type { ListItemSlotProps } from '../../core';
-import type { PropType, VNodeArrayChildren } from 'vue';
+import type { PropType, VNodeChild } from 'vue';
 import {
     computed,
     defineComponent,
@@ -32,7 +38,6 @@ import {
 import { useUpdatedAt } from '../../composables';
 import {
     EntityListSlotName,
-    buildFormSubmit,
     createEntityManager,
     initFormAttributesFromSource,
     wrapFnWithBusyState,
@@ -79,12 +84,12 @@ export default defineComponent({
         const toSeverity = (input: Severity) => (input === 'error' || input === 'warning' ? input : undefined);
 
         const types = [
-            { id: RegistryProjectType.DEFAULT, value: 'DEFAULT' },
-            { id: RegistryProjectType.NODE, value: 'Node' },
-            { id: RegistryProjectType.AGGREGATOR, value: 'Aggregator' },
-            { id: RegistryProjectType.INCOMING, value: 'Incoming' },
-            { id: RegistryProjectType.OUTGOING, value: 'Outgoing' },
-            { id: RegistryProjectType.MASTER_IMAGES, value: 'Master-Images' },
+            { value: RegistryProjectType.DEFAULT, label: 'Default' },
+            { value: RegistryProjectType.NODE, label: 'Node' },
+            { value: RegistryProjectType.AGGREGATOR, label: 'Aggregator' },
+            { value: RegistryProjectType.INCOMING, label: 'Incoming' },
+            { value: RegistryProjectType.OUTGOING, label: 'Outgoing' },
+            { value: RegistryProjectType.MASTER_IMAGES, label: 'Master images' },
         ];
 
         const isRegistryLocked = computed(
@@ -241,22 +246,22 @@ export default defineComponent({
                         'onUpdate:modelValue': (input: unknown) => {
                             form.type = input as RegistryProjectType;
                         },
-                        options: types.map((o) => ({
-                            value: o.value,
-                            label: o.value ?? (o.id !== undefined ? String(o.id) : ''),
-                        })),
+                        options: types,
                     }),
                 },
             );
 
-            let registry : VNodeArrayChildren = [];
+            let registry : VNodeChild = null;
 
             if (!isRegistryLocked.value) {
-                registry = [
-                    h('hr'),
-                    h(RegistryList, {
+                registry = h(VCFormSection, {
+                    title: 'Registry',
+                    description: 'The registry the project belongs to.',
+                    columns: 1,
+                }, () => [
+                    h(RegistryList, {}, {
                         [EntityListSlotName.ITEM_ACTIONS]: (props: ListItemSlotProps<Registry>) => h(VCButton, {
-                            attrs: { disabled: props.busy },
+                            disabled: props.busy,
                             size: 'xs',
                             color: form.registryId === props.data.id ? 'warning' : 'neutral',
                             onClick($event: any) {
@@ -268,32 +273,41 @@ export default defineComponent({
                             h(VCIcon, { name: form.registryId === props.data.id ? 'fa6-solid:minus' : 'fa6-solid:plus' }),
                         ]),
                     }),
-                ];
+                ]);
             }
 
-            const submitNode = buildFormSubmit({
-                submit,
-                busy: busy.value,
-                isEditing: !!manager.data.value,
-                invalid: $v.$invalid.value,
-            });
-
+            // The button submits the form natively, so the handler sits on the
+            // form alone. `w-full` gives the sections a definite width: each
+            // one is its own size container and collapses in a shrink-to-fit
+            // parent.
             return h('form', {
-                onSubmit($event: any) {
-                    $event.preventDefault();
+                class: 'flex w-full flex-col gap-6',
+                onSubmit(event: Event) {
+                    event.preventDefault();
 
                     return submit();
                 },
             }, [
-                type,
-                h('hr'),
-                name,
-                h('hr'),
-                externalName,
-                externalNameHint,
+                h(VCFormSection, {
+                    title: 'General',
+                    description: 'Name, type and the namespace in the registry.',
+                }, () => [
+                    name,
+                    type,
+                    h('div', { class: 'vc-form-section-full' }, [
+                        externalName,
+                        externalNameHint,
+                    ]),
+                ]),
                 registry,
-                h('hr'),
-                submitNode,
+                h('div', [
+                    h(AFormSubmit, {
+                        size: 'xs',
+                        isBusy: busy.value,
+                        isEditing: !!manager.data.value,
+                        isInvalid: $v.$invalid.value,
+                    }),
+                ]),
             ]);
         };
     },
