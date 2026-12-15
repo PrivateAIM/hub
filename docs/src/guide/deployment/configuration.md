@@ -1170,3 +1170,5 @@ The layout matrix and the upgrade caveat are documented under
 ## Entity ids are UUIDv7
 
 New rows of every Hub service get a UUIDv7 id; existing rows keep their id and no migration runs. Roll out **server-telemetry before the other services**: an instance older than this change accepts only UUIDv4 and drops every audit event that refers to a newer id.
+
+The messenger pages its mailbox by message id. Run the release that introduced UUIDv7 ids for at least 24 hours (the message TTL) before the one that adds `after` to `GET /messages`: pending messages with a UUIDv4 id mostly sort after newer ones, so a client reading on behind one misses new messages until it pulls without `after`.

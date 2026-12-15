@@ -33,9 +33,9 @@ export type MessageMetadata = {
  * A durable message as stored by the broker and returned on pull — the domain
  * model implemented by the persistence entity (`MessageEntity implements Message`).
  * Identity is flat (`senderType`/`senderId`, `recipientType`/`recipientId`)
- * to match the storage row. Ordering uses `createdAt` (the universal entity
- * field); delivery is delete-on-ack, so `id` is the ack key and the recipient's
- * dedup key across at-least-once redelivery.
+ * to match the storage row. Ordering uses `id` (a UUIDv7). Delivery is
+ * delete-on-ack, so `id` is also the ack key and the recipient's dedup key
+ * across at-least-once redelivery.
  */
 export type Message = {
     id: string;
