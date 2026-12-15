@@ -10,8 +10,8 @@ import { STATS_CACHE_MAX_ENTRIES, STATS_CACHE_MAX_ROWS, STATS_CACHE_TTL } from '
 import type { EventStatsCacheOptions, EventStatsCacheValue, IEventStatsCache } from './types.ts';
 
 /**
- * In process on purpose: a replica answers at most a minute behind another
- * one, which is not worth a Redis round trip. An expired answer is released
+ * In process: server-telemetry runs as one replica, so there is nothing to
+ * share through Redis. Several would differ by at most a minute. An expired answer is released
  * when it is read again or pushed out by a limit, so the limits bound the
  * memory, not the ttl.
  */
