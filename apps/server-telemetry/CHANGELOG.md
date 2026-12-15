@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.24.1](https://github.com/PrivateAIM/hub/compare/v0.24.0...v0.24.1) (2026-12-15)
+
+
+### Features
+
+* event references and statistics ([#2158](https://github.com/PrivateAIM/hub/issues/2158)) ([3344f68](https://github.com/PrivateAIM/hub/commit/3344f689b4794865f56ef36cf285d770c0cad6a5))
+* **server-telemetry:** cache event statistics in redis or a bounded lru cache ([#2159](https://github.com/PrivateAIM/hub/issues/2159)) ([78e5286](https://github.com/PrivateAIM/hub/commit/78e5286504ab48c014d94e3b9c6b34362abf5b9f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-db-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-http-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-telemetry-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/telemetry-kit bumped from ^0.24.0 to ^0.24.1
+  * devDependencies
+    * @privateaim/server-test-kit bumped from ^0.24.0 to ^0.24.1
+
 ## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
 
 

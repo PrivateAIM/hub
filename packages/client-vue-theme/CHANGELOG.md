@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.1](https://github.com/PrivateAIM/hub/compare/v0.24.0...v0.24.1) (2026-12-15)
+
+
+### Features
+
+* **client-ui:** adopt authup's shell with the realm switcher in the sidebar ([97d4ded](https://github.com/PrivateAIM/hub/commit/97d4ded9b57302593b653666aa031c257be98e29))
+* **client-ui:** align lists, forms and navigation with authup's console ([#2154](https://github.com/PrivateAIM/hub/issues/2154)) ([9d8f527](https://github.com/PrivateAIM/hub/commit/9d8f527398057ac277c65d49fa7b0acc989678f6))
+
 ## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
 
 
