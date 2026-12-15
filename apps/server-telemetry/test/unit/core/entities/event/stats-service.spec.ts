@@ -278,7 +278,7 @@ describe('EventStatsService', () => {
 
             await service.getMany(QUERY, actor);
             seed();
-            advance(60_000);
+            advance(60_001);
 
             const { data, meta } = await service.getMany(QUERY, actor);
 

@@ -14,7 +14,7 @@ import type { IQuery } from '@rapiq/core';
 import { decodeQuery } from '../../../query/index.ts';
 import { eventSchema } from '../schema.ts';
 import { scopeEventRead } from '../scope.ts';
-import { EventStatsCache } from './cache.ts';
+import { LruEventStatsCache } from './cache/index.ts';
 import { EVENT_STATS_QUERY_PARAMETERS } from './constants.ts';
 import type {
     EventStatsResult,
@@ -76,7 +76,7 @@ export class EventStatsService implements IEventStatsService {
         this.repository = ctx.repository;
         this.retentionDays = ctx.retentionDays;
         this.now = ctx.now ?? (() => new Date());
-        this.cache = ctx.cache ?? new EventStatsCache({ now: this.now });
+        this.cache = ctx.cache ?? new LruEventStatsCache({ now: this.now });
     }
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EventStatsResult> {
@@ -101,42 +101,37 @@ export class EventStatsService implements IEventStatsService {
         }
 
         const key = buildCacheKey('rows', actor, scoped);
-        const cached = this.cache.get(key);
 
-        if (typeof cached === 'object') {
-            return cached;
-        }
+        return this.cache.remember(key, async () => {
+            // an open window ends at the read instant, appended after the key is
+            // taken, since it moves with every request
+            const bounded = window.upperBound ?
+                scoped :
+                appendQueryConditions(scoped, lt('createdAt', window.to));
 
-        // an open window ends at the read instant, appended after the key is
-        // taken, since it moves with every request
-        const bounded = window.upperBound ?
-            scoped :
-            appendQueryConditions(scoped, lt('createdAt', window.to));
+            const [rows, total] = await Promise.all([
+                this.repository.aggregate(bounded),
+                this.countTotal(readRecordQuery(unwindowed), actor),
+            ]);
 
-        const [rows, total] = await Promise.all([
-            this.repository.aggregate(bounded),
-            this.countTotal(readRecordQuery(unwindowed), actor),
-        ]);
+            const result: EventStatsResult = {
+                data: rows.map((row) => toStatsRow(row)),
+                meta: {
+                    from: window.from,
+                    to: window.to,
+                    bucket: window.unit,
+                    total,
+                    retentionDays: this.retentionDays,
+                },
+            };
 
-        const result: EventStatsResult = {
-            data: rows.map((row) => toStatsRow(row)),
-            meta: {
-                from: window.from,
-                to: window.to,
-                bucket: window.unit,
-                total,
-                retentionDays: this.retentionDays,
-            },
-        };
+            // the in-process cache hands this one object to every caller
+            for (const part of [...result.data, result.data, result.meta, result]) {
+                Object.freeze(part);
+            }
 
-        // the cache hands this one object to every caller
-        for (const part of [...result.data, result.data, result.meta, result]) {
-            Object.freeze(part);
-        }
-
-        this.cache.set(key, result);
-
-        return result;
+            return result;
+        });
     }
 
     /**
@@ -144,17 +139,6 @@ export class EventStatsService implements IEventStatsService {
      * the bucket unit does not count the table again.
      */
     protected async countTotal(query: IQuery, actor: ActorContext): Promise<number> {
-        const key = buildCacheKey('total', actor, query);
-        const cached = this.cache.get(key);
-
-        if (typeof cached === 'number') {
-            return cached;
-        }
-
-        const total = await this.repository.count(query);
-
-        this.cache.set(key, total);
-
-        return total;
+        return this.cache.remember(buildCacheKey('total', actor, query), () => this.repository.count(query));
     }
 }

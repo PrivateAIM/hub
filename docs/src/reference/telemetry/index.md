@@ -24,7 +24,7 @@ docker run -e ... ghcr.io/privateaim/hub telemetry cli start
 - **Authup** — OAuth2 identity provider
 - **VictoriaLogs** (optional) — log storage backend
 - **RabbitMQ** (optional) — AMQP message bus, to ingest logs and events from the other services
-- **Redis** (optional) — realtime entity events
+- **Redis** (optional) — realtime entity events, cached event statistics
 
 ## Environment Variables
 
@@ -161,7 +161,7 @@ starts on the first of its month, so that day has to be inside the retention as 
 The read needs the same permission as the list (`event_read` or `event_delete`) and counts only the
 events its caller can list. The one exception is a grant whose policy has to be checked event by
 event: the list applies it, the statistic then counts nothing. An answer is kept for up to a minute
-per caller and replica; `meta.total` may be up to two minutes old.
+per caller, in Redis when it is configured and per replica otherwise; `meta.total` may be up to two minutes old.
 
 Two surfaces stay outside the `{ data, meta }` contract:
 
