@@ -505,9 +505,14 @@ same table also gates:
 
 **Which rows a read returns.**
 
-- **Nodes, master images, master image groups and registries** are global
-  catalogs: the grant is a capability gate only, and every row stays readable
-  across realms.
+- **Nodes and registries** are global catalogs: the grant is a capability
+  gate only, and every row stays readable across realms.
+- **Master images and master image groups** belong to no realm: a grant's
+  `realm_scope` does not narrow them, but a policy attached to the grant (an
+  attribute policy on the image or group) does. The read returns only the rows
+  the policy allows, a record read outside it answers 404, and deleting such a
+  row answers 403. Grants without a policy read and delete every row as
+  before.
 - **Registry projects and events** are narrowed by the grant's `realm_scope`:
   `own` returns the caller's realm, `ownOrNull` adds realm-less rows, `any`
   returns all. A grant carrying a policy Hub cannot turn into a query is checked

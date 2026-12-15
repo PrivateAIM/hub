@@ -42,24 +42,31 @@ export function createDenyAllActor(realmId?: string): FakeActorContext {
  * An actor whose every grant carries `realmScope`, enforced the way authup
  * enforces it: an evaluation whose data names a `realmMatch` passes only when
  * `realmScopeMatches` does, and `compile()` returns the verdict authup lowers
- * the scope to. Evaluations without `realmMatch` (capability pre-gates) pass.
- * With a `policy` the grant does not lower: `compile()` answers `post` and a
- * record additionally has to satisfy the policy.
+ * the scope to. Evaluations without `realmMatch` and a row (capability
+ * pre-gates) pass. With a `policy` the grant does not lower: `compile()`
+ * answers `post` and a record additionally has to satisfy the policy, also
+ * one of no realm (`realm: false`), which is evaluated on its row alone.
  */
 export function createScopedActor(options: ScopedActorOptions): FakeActorContext {
     const id = options.realmId ?? randomUUID();
 
     const permissionEvaluator = new FakePermissionEvaluator(({ ctx }) => {
-        if (!ctx.data || !ctx.data.has(BuiltInPolicyType.REALM_MATCH)) {
+        if (!ctx.data) {
             return;
         }
 
-        const resourceRealmId = ctx.data.get<string | null>(BuiltInPolicyType.REALM_MATCH);
+        if (ctx.data.has(BuiltInPolicyType.REALM_MATCH)) {
+            const resourceRealmId = ctx.data.get<string | null>(BuiltInPolicyType.REALM_MATCH);
 
-        if (!realmScopeMatches(options.realmScope, resourceRealmId, id)) {
-            throw PermissionError.evaluationFailed(ctx.name);
+            if (!realmScopeMatches(options.realmScope, resourceRealmId, id)) {
+                throw PermissionError.evaluationFailed(ctx.name);
+            }
+        } else if (!ctx.data.has(BuiltInPolicyType.ATTRIBUTES)) {
+            // a capability pre-gate
+            return;
         }
 
+        // a record of no realm (`realm: false`) carries its attributes alone
         if (!options.policy) {
             return;
         }

@@ -20,7 +20,7 @@ import {
 } from 'vitest';
 import { MasterImageService } from '../../../../../src/core/entities/master-image/service.ts';
 import { MasterImageBuilderService } from '../../../../../src/core/services/master-image/index.ts';
-import { createAllowAllActor, createDenyAllActor } from '@privateaim/server-test-kit';
+import { createAllowAllActor, createDenyAllActor, createScopedActor } from '@privateaim/server-test-kit';
 import { FakeMasterImageRepository } from './fake-repository.ts';
 import { FakeMasterImageBuilderDispatcher } from './fake-builder-dispatcher.ts';
 import { FakeMasterImageSynchronizerDispatcher } from './fake-synchronizer-dispatcher.ts';
@@ -83,7 +83,7 @@ describe('MasterImageService', () => {
             expect(result.data).toHaveLength(2);
             expect(result.meta.total).toBe(2);
             expect(actor.permissionEvaluator.preEvaluateOneOfCalls[0]).toEqual({ name: READ_PERMISSIONS });
-            expect(actor.permissionEvaluator.compileCalls).toHaveLength(0);
+            expect(actor.permissionEvaluator.compileCalls[0]).toMatchObject({ name: READ_PERMISSIONS, realm: false });
         });
 
         it('should reject without a read permission', async () => {
@@ -103,7 +103,7 @@ describe('MasterImageService', () => {
 
             expect(result.id).toBe('mi-1');
             expect(actor.permissionEvaluator.preEvaluateOneOfCalls[0]).toEqual({ name: READ_PERMISSIONS });
-            expect(actor.permissionEvaluator.compileCalls).toHaveLength(0);
+            expect(actor.permissionEvaluator.compileCalls[0]).toMatchObject({ name: READ_PERMISSIONS, realm: false });
         });
 
         it('should throw EntityNotFoundError for missing entity', async () => {
@@ -397,6 +397,41 @@ describe('MasterImageService', () => {
             await expect(
                 service.delete('nonexistent', createAllowAllActor()),
             ).rejects.toThrow(EntityNotFoundError);
+        });
+    });
+
+    describe('grant policy on a catalog row (realm: false)', () => {
+        // a grant whose policy does not lower: every row is decided on its attributes, without a realm
+        const createPolicyActor = () => createScopedActor({
+            realmScope: 'own',
+            policy: (attributes) => attributes.name !== 'hidden',
+        });
+
+        beforeEach(() => {
+            repository.seed([
+                createTestMasterImage({ id: 'mi-visible', name: 'visible' }),
+                createTestMasterImage({ id: 'mi-hidden', name: 'hidden' }),
+            ]);
+        });
+
+        it('should filter a list read by the policy', async () => {
+            const result = await service.getMany({}, createPolicyActor());
+
+            expect(result.data.map((item) => item.id)).toEqual(['mi-visible']);
+        });
+
+        it('should answer a record read the policy excludes as missing', async () => {
+            const actor = createPolicyActor();
+
+            await expect(service.getOne('mi-visible', actor)).resolves.toMatchObject({ id: 'mi-visible' });
+            await expect(service.getOne('mi-hidden', actor)).rejects.toThrow(EntityNotFoundError);
+        });
+
+        it('should refuse to delete a row the policy excludes', async () => {
+            await expect(service.delete('mi-hidden', createPolicyActor())).rejects.toThrow(PermissionError);
+            expect(repository.getAll().map((item) => item.id)).toContain('mi-hidden');
+
+            await expect(service.delete('mi-visible', createPolicyActor())).resolves.toMatchObject({ id: 'mi-visible' });
         });
     });
 });

@@ -16,7 +16,12 @@ import {
     it,
 } from 'vitest';
 import { MasterImageGroupService } from '../../../../../src/core/entities/master-image-group/service.ts';
-import { FakeEntityRepository, createAllowAllActor, createDenyAllActor } from '@privateaim/server-test-kit';
+import {
+    FakeEntityRepository,
+    createAllowAllActor,
+    createDenyAllActor,
+    createScopedActor,
+} from '@privateaim/server-test-kit';
 
 const READ_PERMISSIONS = [PermissionName.MASTER_IMAGE_GROUP_READ, PermissionName.MASTER_IMAGE_GROUP_MANAGE];
 
@@ -54,7 +59,7 @@ describe('MasterImageGroupService', () => {
             expect(result.data).toHaveLength(2);
             expect(result.meta.total).toBe(2);
             expect(actor.permissionEvaluator.preEvaluateOneOfCalls[0]).toEqual({ name: READ_PERMISSIONS });
-            expect(actor.permissionEvaluator.compileCalls).toHaveLength(0);
+            expect(actor.permissionEvaluator.compileCalls[0]).toMatchObject({ name: READ_PERMISSIONS, realm: false });
         });
 
         it('should reject without a read permission', async () => {
@@ -72,7 +77,7 @@ describe('MasterImageGroupService', () => {
 
             expect(result.id).toBe('mig-1');
             expect(actor.permissionEvaluator.preEvaluateOneOfCalls[0]).toEqual({ name: READ_PERMISSIONS });
-            expect(actor.permissionEvaluator.compileCalls).toHaveLength(0);
+            expect(actor.permissionEvaluator.compileCalls[0]).toMatchObject({ name: READ_PERMISSIONS, realm: false });
         });
 
         it('should throw EntityNotFoundError for missing entity', async () => {
@@ -116,6 +121,41 @@ describe('MasterImageGroupService', () => {
             const result = await service.delete('mig-1', createAllowAllActor());
 
             expect(result.id).toBe('mig-1');
+        });
+    });
+
+    describe('grant policy on a catalog row (realm: false)', () => {
+        // a grant whose policy does not lower: every row is decided on its attributes, without a realm
+        const createPolicyActor = () => createScopedActor({
+            realmScope: 'own',
+            policy: (attributes) => attributes.name !== 'hidden',
+        });
+
+        beforeEach(() => {
+            repository.seed([
+                createTestMasterImageGroup({ id: 'mig-visible', name: 'visible' }),
+                createTestMasterImageGroup({ id: 'mig-hidden', name: 'hidden' }),
+            ]);
+        });
+
+        it('should filter a list read by the policy', async () => {
+            const result = await service.getMany({}, createPolicyActor());
+
+            expect(result.data.map((item) => item.id)).toEqual(['mig-visible']);
+        });
+
+        it('should answer a record read the policy excludes as missing', async () => {
+            const actor = createPolicyActor();
+
+            await expect(service.getOne('mig-visible', actor)).resolves.toMatchObject({ id: 'mig-visible' });
+            await expect(service.getOne('mig-hidden', actor)).rejects.toThrow(EntityNotFoundError);
+        });
+
+        it('should refuse to delete a row the policy excludes', async () => {
+            await expect(service.delete('mig-hidden', createPolicyActor())).rejects.toThrow(PermissionError);
+            expect(repository.getAll().map((item) => item.id)).toContain('mig-hidden');
+
+            await expect(service.delete('mig-visible', createPolicyActor())).resolves.toMatchObject({ id: 'mig-visible' });
         });
     });
 });

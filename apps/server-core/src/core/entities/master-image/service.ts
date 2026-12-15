@@ -11,7 +11,7 @@ import { MasterImageCommand } from '@privateaim/core-kit';
 import { PermissionName, ProcessStatus } from '@privateaim/kit';
 import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
 import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
-import { appendQueryConditions } from '@authup/access';
+import { appendQueryConditions, evaluateRecord } from '@authup/access';
 import {
     AbstractEntityService,
     findManyScoped,
@@ -76,9 +76,9 @@ export class MasterImageService extends AbstractEntityService implements IMaster
             decoded,
             actor,
             {
-                names: MASTER_IMAGE_READ_PERMISSIONS, 
+                names: MASTER_IMAGE_READ_PERMISSIONS,
                 schema: masterImageSchema,
-                compile: false, 
+                realm: false,
             },
         );
 
@@ -88,30 +88,32 @@ export class MasterImageService extends AbstractEntityService implements IMaster
     }
 
     /**
-     * `findOneById` takes no query, so an actor-supplied `fields`/`relations`
-     * selection has to go through `findMany` with an `id` condition appended.
+     * Shares the list's scope with an `id` condition appended, so list and
+     * record cannot disagree: a row a grant policy excludes is a 404.
      */
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<MasterImage> {
-        await actor.permissionEvaluator.preEvaluateOneOf({ name: MASTER_IMAGE_READ_PERMISSIONS });
+        const decoded = await decodeQuery(query, {
+            schema: masterImageSchema,
+            parameters: ['fields', 'relations'],
+            actor,
+        });
+        const scope = await scopeReadQuery(decoded, actor, {
+            names: MASTER_IMAGE_READ_PERMISSIONS,
+            schema: masterImageSchema,
+            realm: false,
+        });
 
-        const decoded = query ?
-            await decodeQuery(query, {
-                schema: masterImageSchema,
-                parameters: ['fields', 'relations'],
-                actor,
-            }) :
-            undefined;
-        const entity = decoded ?
-            await this.repository.findMany(appendQueryConditions(decoded, eq('id', id))).then((r) => r.data[0]) :
-            await this.repository.findOneById(id);
+        const { data: [entity] } = await findManyScoped(
+            this.repository,
+            { ...scope, query: appendQueryConditions(scope.query, eq('id', id)) },
+            actor,
+        );
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'master-image' });
         }
 
-        if (decoded) {
-            await redactUnreachedRelations([entity], decoded, masterImageSchema, actor);
-        }
+        await redactUnreachedRelations([entity], decoded, masterImageSchema, actor);
 
         return entity;
     }
@@ -183,6 +185,13 @@ export class MasterImageService extends AbstractEntityService implements IMaster
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'master-image' });
         }
+
+        // a catalog row belongs to no realm: the grant's policies decide on the row alone
+        await evaluateRecord(actor.permissionEvaluator, {
+            name: PermissionName.MASTER_IMAGE_MANAGE,
+            realm: false,
+            data: { attributes: entity },
+        });
 
         const entityId = entity.id;
 

@@ -42,6 +42,7 @@ export async function scopeReadQuery(
         query,
         names: options.names,
         ...(options.realmAttributeName ? { realmAttributeName: options.realmAttributeName } : {}),
+        ...(options.realm === false ? { realm: false as const } : {}),
     };
 
     const scope = await scopeAuthupReadQuery(query, actor.permissionEvaluator, {
@@ -52,6 +53,9 @@ export async function scopeReadQuery(
         // lowerable grant policy into `post`. Without it the reach lowers
         // onto `realmId`.
         ...(options.realmAttributeName ? { realmAttributeName: options.realmAttributeName } : {}),
+        // Rows of no realm: no grant's realm scope narrows them, their
+        // policies still lower onto the row's own columns.
+        ...(options.realm === false ? { realm: false as const } : {}),
     });
 
     if (!scope.post) {
@@ -65,7 +69,10 @@ export async function scopeReadQuery(
     return {
         ...base,
         post: true,
-        checkFields: buildCheckFields(options.schema, options.realmAttributeName),
+        checkFields: buildCheckFields(
+            options.schema,
+            options.realm === false ? false : options.realmAttributeName,
+        ),
     };
 }
 
@@ -104,7 +111,9 @@ export async function findManyScoped<T extends object>(
         const attributes = readCheckAttributes(row, projection);
         const isReached = await reachesRecordOneOf(actor.permissionEvaluator, {
             name: scope.names,
-            realm: readRealm(attributes, scope.realmAttributeName ?? 'realmId'),
+            realm: scope.realm === false ?
+                false :
+                readRealm(attributes, scope.realmAttributeName ?? 'realmId'),
             data: { [BuiltInPolicyType.ATTRIBUTES]: attributes },
         });
 
