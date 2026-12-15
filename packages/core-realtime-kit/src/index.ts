@@ -5,6 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+// Public entry point of @privateaim/core-realtime-kit; versioned with the hub release.
+
 export * from './constants';
 export * from './types';
 export * from './utils';

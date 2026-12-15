@@ -5,4 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+// Public entry point of @privateaim/server-storage-kit; versioned with the hub release.
+
 export * from './components';
