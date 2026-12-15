@@ -7,51 +7,54 @@
 
 import { isBoolTrue } from '@privateaim/kit';
 import { EnvironmentName, canonicalizeTrustProxy, readIntStrict } from '@privateaim/server-kit';
-import {
-    oneOf,
-    read,
-    readBool,
-} from 'envix';
+import type { Envix } from 'envix';
+import { envix, oneOf } from 'envix';
 import { ConfigDefaults, EnvironmentInputKey } from './constants.ts';
 import type { TrustProxy } from '@privateaim/server-kit';
 import type { Config } from './types.ts';
 
-export function readConfigFromEnv(): Partial<Config> {
-    const port = readIntStrict(EnvironmentInputKey.PORT, ConfigDefaults.PORT);
+/**
+ * Read the configuration from `env`, the runtime environment by default.
+ */
+export function readConfigFromEnv(env: Envix = envix): Partial<Config> {
+    const port = readIntStrict(EnvironmentInputKey.PORT, ConfigDefaults.PORT, env);
 
     const config: Partial<Config> = {
-        env: read(EnvironmentInputKey.ENV, { default: EnvironmentName.DEVELOPMENT }) as `${EnvironmentName}`,
+        env: env.read(EnvironmentInputKey.ENV, { default: EnvironmentName.DEVELOPMENT }) as `${EnvironmentName}`,
         port,
 
-        realm: read(EnvironmentInputKey.REALM, { default: ConfigDefaults.REALM }),
+        realm: env.read(EnvironmentInputKey.REALM, { default: ConfigDefaults.REALM }),
 
-        clientId: read(EnvironmentInputKey.CLIENT_ID, { default: ConfigDefaults.CLIENT_ID }),
-        clientSecret: read(EnvironmentInputKey.CLIENT_SECRET, { default: ConfigDefaults.CLIENT_SECRET }),
+        clientId: env.read(EnvironmentInputKey.CLIENT_ID, { default: ConfigDefaults.CLIENT_ID }),
+        clientSecret: env.read(EnvironmentInputKey.CLIENT_SECRET, { default: ConfigDefaults.CLIENT_SECRET }),
 
-        harborURL: read(EnvironmentInputKey.HARBOR_URL),
+        harborURL: env.read(EnvironmentInputKey.HARBOR_URL),
 
-        authupURL: read(EnvironmentInputKey.AUTHUP_URL),
-        telemetryURL: read(EnvironmentInputKey.TELEMETRY_URL),
-        publicURL: read(EnvironmentInputKey.PUBLIC_URL, { default: `http://127.0.0.1:${port}/` }),
+        authupURL: env.read(EnvironmentInputKey.AUTHUP_URL),
+        telemetryURL: env.read(EnvironmentInputKey.TELEMETRY_URL),
+        publicURL: env.read(EnvironmentInputKey.PUBLIC_URL, { default: `http://127.0.0.1:${port}/` }),
 
-        trustProxy: readTrustProxy(EnvironmentInputKey.TRUST_PROXY),
-        shutdownDelay: readIntStrict(EnvironmentInputKey.SHUTDOWN_DELAY),
+        trustProxy: readTrustProxy(env, EnvironmentInputKey.TRUST_PROXY),
+        shutdownDelay: readIntStrict(EnvironmentInputKey.SHUTDOWN_DELAY, undefined, env),
 
-        masterImagesOwner: read(EnvironmentInputKey.MASTER_IMAGES_OWNER, { default: ConfigDefaults.MASTER_IMAGES_OWNER }),
-        masterImagesRepository: read(EnvironmentInputKey.MASTER_IMAGES_REPOSITORY, { default: ConfigDefaults.MASTER_IMAGES_REPOSITORY }),
-        masterImagesBranch: read(EnvironmentInputKey.MASTER_IMAGES_BRANCH, { default: ConfigDefaults.MASTER_IMAGES_BRANCH }),
+        masterImagesOwner: env.read(EnvironmentInputKey.MASTER_IMAGES_OWNER, { default: ConfigDefaults.MASTER_IMAGES_OWNER }),
+        masterImagesRepository: env.read(EnvironmentInputKey.MASTER_IMAGES_REPOSITORY, { default: ConfigDefaults.MASTER_IMAGES_REPOSITORY }),
+        masterImagesBranch: env.read(EnvironmentInputKey.MASTER_IMAGES_BRANCH, { default: ConfigDefaults.MASTER_IMAGES_BRANCH }),
 
-        skipProjectApproval: readBool(EnvironmentInputKey.SKIP_PROJECT_APPROVAL),
-        skipAnalysisApproval: readBool(EnvironmentInputKey.SKIP_ANALYSIS_APPROVAL),
+        skipProjectApproval: env.readBool(EnvironmentInputKey.SKIP_PROJECT_APPROVAL),
+        skipAnalysisApproval: env.readBool(EnvironmentInputKey.SKIP_ANALYSIS_APPROVAL),
 
-        analysisTempSweepDays: readIntStrict(EnvironmentInputKey.ANALYSIS_TEMP_SWEEP_DAYS, ConfigDefaults.ANALYSIS_TEMP_SWEEP_DAYS),
-        analysisTempSweepSchedule: read(EnvironmentInputKey.ANALYSIS_TEMP_SWEEP_SCHEDULE, { default: ConfigDefaults.ANALYSIS_TEMP_SWEEP_SCHEDULE }),
+        analysisTempSweepDays: readIntStrict(EnvironmentInputKey.ANALYSIS_TEMP_SWEEP_DAYS, ConfigDefaults.ANALYSIS_TEMP_SWEEP_DAYS, env),
+        analysisTempSweepSchedule: env.read(
+            EnvironmentInputKey.ANALYSIS_TEMP_SWEEP_SCHEDULE,
+            { default: ConfigDefaults.ANALYSIS_TEMP_SWEEP_SCHEDULE },
+        ),
     };
 
     // RabbitMQ
     const rabbitMqConnectionString = oneOf([
-        readBool(EnvironmentInputKey.RABBITMQ_CONNECTION_STRING),
-        read(EnvironmentInputKey.RABBITMQ_CONNECTION_STRING),
+        env.readBool(EnvironmentInputKey.RABBITMQ_CONNECTION_STRING),
+        env.read(EnvironmentInputKey.RABBITMQ_CONNECTION_STRING),
     ]);
 
     if (typeof rabbitMqConnectionString === 'string') {
@@ -62,8 +65,8 @@ export function readConfigFromEnv(): Partial<Config> {
 
     // Redis
     const redisConnectionString = oneOf([
-        readBool(EnvironmentInputKey.REDIS_CONNECTION_STRING),
-        read(EnvironmentInputKey.REDIS_CONNECTION_STRING),
+        env.readBool(EnvironmentInputKey.REDIS_CONNECTION_STRING),
+        env.read(EnvironmentInputKey.REDIS_CONNECTION_STRING),
     ]);
 
     if (typeof redisConnectionString === 'string') {
@@ -75,8 +78,8 @@ export function readConfigFromEnv(): Partial<Config> {
     return config;
 }
 
-function readTrustProxy(key: string): TrustProxy | undefined {
-    const raw = read(key);
+function readTrustProxy(env: Envix, key: string): TrustProxy | undefined {
+    const raw = env.read(key);
 
     if (typeof raw !== 'string' || raw.trim().length === 0) {
         return undefined;

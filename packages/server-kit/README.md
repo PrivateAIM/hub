@@ -125,8 +125,9 @@ registers it from its own `ConfigModule`; server-kit reads no environment variab
 boolean word (`true`, `yes`, `on`, ...) trusts every hop or none, anything else is a comma-separated allowlist of IPs, CIDRs or
 presets. A hop count beyond the safe integer range throws.
 
-`readIntStrict(key, default?)` reads an integer environment variable: unset or blank yields the default, a set value that
-is not a plain decimal integer (`1.5`, `30s`, `1e3`) throws envix's `InvalidValueError` instead of being truncated.
+`readIntStrict(key, default?, source?)` reads an integer environment variable: unset or blank yields the default, a set value that
+is not a plain decimal integer (`1.5`, `30s`, `1e3`) throws envix's `InvalidValueError` (naming the key, not the value) instead of
+being truncated. `source` is an `Envix` instance to read from, the runtime environment by default.
 
 ## Logger
 
