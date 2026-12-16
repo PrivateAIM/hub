@@ -53,7 +53,7 @@ export type Message = {
 
     metadata: MessageMetadata | null;
 
-    /** ISO-8601 timestamp; serialized form crossing every transport (HTTP/AMQP/socket) */
+    /** ISO-8601 timestamp; serialized form crossing every transport (HTTP/AMQP) */
     createdAt: string;
 };
 

@@ -203,8 +203,7 @@ node and registry do not (#1940). Operator steps:
 
 - **One `buildActorContext`, in `@privateaim/server-http-kit`**; no per-service copies.
 - **Identities are only `user` or `client`.** The persisted `robot*` columns and
-  messenger-kit's `MessagePartyKind.ROBOT` / legacy `ROBOT_CONNECTION*` names stay: they
-  are a contract with external clients, removed with the legacy relay.
+  messenger-kit's `MessagePartyKind.ROBOT` stay: they are a contract with external clients.
 - **Socket subscribe failures** (`adapters/socket/error.ts`): a permission denial
   answers `PermissionDeniedError` (403), anything else `InternalError`. client-vue ignores
   subscribe errors.

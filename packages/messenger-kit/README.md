@@ -10,12 +10,12 @@
 [![CI](https://github.com/PrivateAIM/hub/actions/workflows/main.yml/badge.svg)](https://github.com/PrivateAIM/hub/actions/workflows/main.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://github.com/PrivateAIM/hub/blob/master/LICENSE)
 
-**Contract types for the FLAME Hub messenger: durable messages, wakeup events and socket events.**
+**Contract types for the FLAME Hub messenger: durable messages and wakeup events.**
 
 The broker service, its HTTP client and a node share these types, so a send request, a pulled message and a wakeup
 have one definition. Part of the [FLAME Hub](https://github.com/PrivateAIM/hub) monorepo.
 
-[Installation](#installation) · [Usage](#usage) · [Durable messages](#durable-messages) · [Wakeups](#wakeups) · [Socket events](#socket-events) · [Notes](#notes) · [Documentation](https://hub.docs.privateaim.net/reference/messenger/messenger-kit.html)
+[Installation](#installation) · [Usage](#usage) · [Durable messages](#durable-messages) · [Wakeups](#wakeups) · [Notes](#notes) · [Documentation](https://hub.docs.privateaim.net/reference/messenger/messenger-kit.html)
 
 ---
 
@@ -25,9 +25,7 @@ have one definition. Part of the [FLAME Hub](https://github.com/PrivateAIM/hub) 
 npm install @privateaim/messenger-kit --save
 ```
 
-ESM only, Node.js `>=26.0.0`. Runtime dependencies are `zod`, `validup` and `@validup/zod`. `@privateaim/kit` is a
-peer dependency (the validators extend its `TypedContainer`); `@privateaim/core-kit` is a declared peer dependency
-as well.
+ESM only, Node.js `>=26.0.0`, no runtime dependencies.
 
 To call the broker over HTTP, use [`@privateaim/messenger-http-kit`](https://www.npmjs.com/package/@privateaim/messenger-http-kit),
 which takes and returns these types.
@@ -92,48 +90,7 @@ const event: MessagePendingEvent = { recipient: { type: 'client', id: 'node-clie
 console.log(WakeupEventName.MESSAGE_PENDING); // 'messagePending'
 ```
 
-`MessagePendingEvents` maps `messagePending` to its listener signature. The broker sends the same event on its
-Server-Sent Events stream (`GET /messages/stream`) and on its Socket.IO connection.
-
-## Socket events
-
-The Socket.IO surface of the messenger (presence and a direct relay) is typed by client-to-server (`CTS`) and
-server-to-client (`STC`) event maps. Pass them to Socket.IO's generics:
-
-```typescript
-import { WakeupEventName } from '@privateaim/messenger-kit';
-import type { CTSEvents, STCEvents } from '@privateaim/messenger-kit';
-import type { Socket } from 'socket.io-client';
-
-declare const socket: Socket<STCEvents, CTSEvents>;
-
-socket.on(WakeupEventName.MESSAGE_PENDING, ({ recipient }) => {
-    console.log(recipient.id);
-});
-```
-
-| Export | Purpose |
-|---|---|
-| `STCEvents` / `CTSEvents` | Combined server-to-client and client-to-server event maps (`STCEvents` includes `messagePending`) |
-| `STSEvents` | Untyped `{ [event]: (...args) => void }` map for Socket.IO's inter-server events |
-| `STCConnectionEventName` / `CTSConnectionEventName` | Presence: `userConnected`, `clientDisconnected`, ..., `userConnections`, `clientConnectionSubscribe`, ... |
-| `STCMessagingEventName` / `CTSMessagingEventName` | The relay `send` event |
-| `CTSMessagingMessage` / `STCMessagingMessage` / `CTSMessagingParty` | Relay payloads (`to` on the way in, `from` on the way out) |
-| `CTSMessagingMessageValidator` / `CTSMessagingPartyValidator` | validup containers for a relay message and one party |
-| `STCEventContext`, `EventTarget`, `EventCallback` | Payload context (`meta.roomName`, `meta.roomId`), subscription target, acknowledgement callback |
-| `isEventCallback(input, fnArgs?)` / `isEventTarget(input)` | Guards for socket handler arguments |
-
-```typescript
-import { CTSMessagingMessageValidator } from '@privateaim/messenger-kit';
-
-declare const input: unknown;
-
-const message = await new CTSMessagingMessageValidator().run(input);
-```
-
-The validator accepts `data` as an object, string, `null` or absent, `metadata` as an object, `null` or absent, and
-requires every `to` entry to have a `type` of `user`, `robot` or `client` and a UUID `id`. It rejects with a validup
-error naming the failing path (for example `to.type`).
+The broker sends the event on its Server-Sent Events stream (`GET /messages/stream`).
 
 ## Notes
 
@@ -141,12 +98,6 @@ error naming the failing path (for example `to.type`).
   again after a crash; deduplicate on `Message.id`.
 - **`after` is no substitute for pulling from the start.** A message can be stored late with an id smaller than one
   already pulled; pull without `after` periodically.
-- **The Socket.IO relay and presence events are legacy.** The durable mailbox replaces them, and they are retired
-  together with the legacy relay. New consumers use the REST API and its wakeups.
-- **The `send` and `messagePending` keys of the event maps are enum members.** With Socket.IO's typed `on()` /
-  `emit()`, pass `WakeupEventName.MESSAGE_PENDING` or `STCMessagingEventName.SEND`; the string literal does not
-  type-check. The presence keys are plain strings.
-- **`CTSMessagingPartyValidator` requires a UUID `id`**, while `MessageParty.id` is typed as any string.
 
 ## Contributing
 

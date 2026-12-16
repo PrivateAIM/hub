@@ -7,10 +7,8 @@
 
 import type { Logger } from '@privateaim/server-kit';
 import type { Client as RedisClient } from 'redis-extension';
-import type { MessageParty } from '@privateaim/messenger-kit';
 
 export type RedisMessageWakeupContext = {
-    onPending?: (recipient: MessageParty) => void,
     publishClient: RedisClient,
     subscribeClient: RedisClient,
     logger?: Logger

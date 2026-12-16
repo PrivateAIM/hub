@@ -6,7 +6,6 @@
  */
 
 import type { MessageParty } from '../message';
-import type { WakeupEventName } from './constants';
 
 /**
  * Payload-free wake signal emitted to a recipient when a message is persisted.
@@ -16,8 +15,4 @@ import type { WakeupEventName } from './constants';
  */
 export type MessagePendingEvent = {
     recipient: MessageParty
-};
-
-export type MessagePendingEvents = {
-    [WakeupEventName.MESSAGE_PENDING]: (data: MessagePendingEvent) => void
 };

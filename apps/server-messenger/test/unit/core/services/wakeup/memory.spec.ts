@@ -51,19 +51,6 @@ describe('core/services/wakeup/memory', () => {
         await waiting; // resolves on its own timeout
     });
 
-    it('should fire the onPending hook on notify', async () => {
-        const seen: string[] = [];
-        const wakeup = new MemoryMessageWakeup({
-            onPending: (recipient) => {
-                seen.push(recipient.id);
-            },
-        });
-
-        await wakeup.notify(RECIPIENT);
-
-        expect(seen).toEqual([RECIPIENT.id]);
-    });
-
     it('should fire a subscribed listener on every notify until unsubscribed', async () => {
         const wakeup = new MemoryMessageWakeup();
 

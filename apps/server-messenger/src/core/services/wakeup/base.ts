@@ -12,18 +12,12 @@ import type { IMessageWakeup } from './types.ts';
  * Shared parking logic for the wakeup implementations: a registry of locally
  * parked long-poll waiters, keyed by recipient identity. `notify` is left to the
  * concrete transport (in-process vs redis pub/sub); both call {@link dispatch}
- * to resolve local waiters and fire the socket-emit hook.
+ * to resolve local waiters and fire the persistent listeners.
  */
 export abstract class AbstractMessageWakeup implements IMessageWakeup {
     private waiters = new Map<string, Set<() => void>>();
 
     private listeners = new Map<string, Set<() => void>>();
-
-    protected onPending: ((recipient: MessageParty) => void) | undefined;
-
-    constructor(ctx: { onPending?: (recipient: MessageParty) => void } = {}) {
-        this.onPending = ctx.onPending;
-    }
 
     abstract notify(recipient: MessageParty): Promise<void>;
 
@@ -84,7 +78,7 @@ export abstract class AbstractMessageWakeup implements IMessageWakeup {
         };
     }
 
-    /** Resolve locally-parked long-polls + persistent listeners for `recipient`, then fire the socket-emit hook. */
+    /** Resolve locally-parked long-polls and fire the persistent listeners for `recipient`. */
     protected dispatch(recipient: MessageParty): void {
         const key = this.keyFor(recipient);
 
@@ -107,8 +101,6 @@ export abstract class AbstractMessageWakeup implements IMessageWakeup {
                 }
             }
         }
-
-        this.onPending?.(recipient);
     }
 
     protected keyFor(recipient: MessageParty): string {

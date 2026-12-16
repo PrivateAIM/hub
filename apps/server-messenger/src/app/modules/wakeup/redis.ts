@@ -15,9 +15,8 @@ import { MESSAGE_WAKEUP_CHANNEL } from './constants.ts';
 /**
  * Cross-instance wakeup over redis pub/sub. `notify` publishes a payload-free
  * `{ recipient }` to every instance; each instance resolves its own parked
- * long-polls and emits the socket wakeup to its locally-connected recipient.
- * The subscribe client must be dedicated (a connection in subscribe mode cannot
- * also serve the socket.io adapter).
+ * long-polls and notifies its own SSE streams. The subscribe client must be
+ * dedicated (a connection in subscribe mode cannot run other commands).
  */
 export class RedisMessageWakeup extends AbstractMessageWakeup {
     protected publishClient: RedisClient;
@@ -27,7 +26,7 @@ export class RedisMessageWakeup extends AbstractMessageWakeup {
     protected logger: Logger | undefined;
 
     constructor(ctx: RedisMessageWakeupContext) {
-        super(ctx);
+        super();
         this.publishClient = ctx.publishClient;
         this.subscribeClient = ctx.subscribeClient;
         this.logger = ctx.logger;
