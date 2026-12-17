@@ -5,6 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+// Tailwind v4 theme of the Hub frontend.
+
 import { defineTheme, extend } from '@vuecs/core';
 
 /**
