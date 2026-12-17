@@ -6,7 +6,7 @@
  */
 
 import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
-import type { Analysis, AnalysisNode, Registry } from '@privateaim/core-kit';
+import type { Analysis, Registry } from '@privateaim/core-kit';
 import { AnalysisDistributorCommandChecker } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import type {
@@ -18,7 +18,7 @@ import type {
 import { AnalysisDistributorEvent } from '@privateaim/server-core-worker-kit';
 import type { EntityPersistContext, IEntityRepository } from '@privateaim/server-kit';
 import type { IAnalysisMetadataRecalculator, IAnalysisRepository } from '../../entities/analysis/types.ts';
-import type { IAnalysisNodeMetadataRecalculator } from '../../entities/analysis-node/types.ts';
+import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from '../../entities/analysis-node/types.ts';
 import type { IAnalysisFileMetadataRecalculator } from '../../entities/analysis-bucket-file/types.ts';
 import {
     isCheckVerdictStale,
@@ -30,7 +30,7 @@ import type { IAnalysisDistributorDispatcher } from './types.ts';
 
 type AnalysisDistributorContext = {
     repository: IAnalysisRepository;
-    analysisNodeRepository: IEntityRepository<AnalysisNode>;
+    analysisNodeRepository: IAnalysisNodeRepository;
     registryRepository: IEntityRepository<Registry>;
     dispatcher: IAnalysisDistributorDispatcher;
     analysisRecalculator: IAnalysisMetadataRecalculator;
@@ -41,7 +41,7 @@ type AnalysisDistributorContext = {
 export class AnalysisDistributor {
     protected repository: IAnalysisRepository;
 
-    protected analysisNodeRepository: IEntityRepository<AnalysisNode>;
+    protected analysisNodeRepository: IAnalysisNodeRepository;
 
     protected registryRepository: IEntityRepository<Registry>;
 
@@ -238,15 +238,16 @@ export class AnalysisDistributor {
         return entity;
     }
 
+    /**
+     * The worker pushes the image to each node's registry project and fails without one.
+     * `node.registryId` does not tell: the project can be detached on its own.
+     */
     protected async checkNodes(entity: Analysis) {
-        const analysisNodes = await this.analysisNodeRepository.findManyBy({ analysisId: entity.id });
+        const analysisNodes = await this.analysisNodeRepository.findManyWithNodeByAnalysis(entity.id);
 
-        for (const analysisNode of analysisNodes) {
-            if (
-                analysisNode.node &&
-                !analysisNode.node.registryId
-            ) {
-                throw new BadRequestError(`The node ${analysisNode.node.name} is not assigned to a registry yet.`);
+        for (const { node } of analysisNodes) {
+            if (!node.registryProjectId) {
+                throw new BadRequestError(`The node ${node.name} has no registry project yet. Connect it to a registry first.`);
             }
         }
     }

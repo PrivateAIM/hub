@@ -9,7 +9,6 @@ import { BadRequestError } from '@privateaim/errors';
 import { AnalysisError, NodeType  } from '@privateaim/core-kit';
 import type {
     Analysis,
-    AnalysisNode,
     Node,
     Registry,
 } from '@privateaim/core-kit';
@@ -28,6 +27,7 @@ import { FakeEntityRepository } from '@privateaim/server-test-kit';
 import { FakeAnalysisDistributorDispatcher } from './helpers/fake-distributor-dispatcher.ts';
 import { FakeAnalysisRepository } from '../entities/analysis/fake-repository.ts';
 import { FakeAnalysisMetadataRecalculator } from '../entities/analysis/fake-metadata-recalculator.ts';
+import { FakeAnalysisNodeRepository } from '../entities/analysis-node/fake-repository.ts';
 import { FakeAnalysisNodeMetadataRecalculator } from '../entities/analysis-node/fake-metadata-recalculator.ts';
 import { FakeAnalysisFileMetadataRecalculator } from '../entities/analysis-bucket-file/fake-metadata-recalculator.ts';
 import { createFullAnalysis, createTestAnalysisNode } from '../../../utils/domains/index.ts';
@@ -47,7 +47,7 @@ function createTestRegistry(overrides?: Partial<Registry>): Registry {
 
 describe('AnalysisDistributor', () => {
     let repository: FakeAnalysisRepository;
-    let analysisNodeRepository: FakeEntityRepository<AnalysisNode>;
+    let analysisNodeRepository: FakeAnalysisNodeRepository;
     let registryRepository: FakeEntityRepository<Registry>;
     let dispatcher: FakeAnalysisDistributorDispatcher;
     let analysisRecalculator: FakeAnalysisMetadataRecalculator;
@@ -57,7 +57,7 @@ describe('AnalysisDistributor', () => {
 
     beforeEach(() => {
         repository = new FakeAnalysisRepository();
-        analysisNodeRepository = new FakeEntityRepository<AnalysisNode>();
+        analysisNodeRepository = new FakeAnalysisNodeRepository();
         registryRepository = new FakeEntityRepository<Registry>();
         dispatcher = new FakeAnalysisDistributorDispatcher();
         analysisRecalculator = new FakeAnalysisMetadataRecalculator(repository);
@@ -202,7 +202,7 @@ describe('AnalysisDistributor', () => {
             expect(result.distributionStatus).toBe(ProcessStatus.STARTING);
         });
 
-        it('should throw when a node has no registry assigned', async () => {
+        it('should throw when a node has no registry project, and dispatch nothing', async () => {
             const analysis = seedBuiltAnalysis();
 
             registryRepository.seed(createTestRegistry());
@@ -212,11 +212,27 @@ describe('AnalysisDistributor', () => {
                     id: 'bad-node',
                     name: 'bad-node',
                     type: NodeType.DEFAULT,
-                    registryId: null,
+                    registryId: 'registry-1',
+                    registryProjectId: null,
                 } as unknown as Node,
             }));
 
+            await expect(distributor.start(analysis)).rejects.toThrow(/bad-node/);
             await expect(distributor.start(analysis)).rejects.toThrow(BadRequestError);
+            expect(dispatcher.getCallsFor('dispatchExecute')).toHaveLength(0);
+            expect(repository.getAll()[0].distributionStatus).not.toBe(ProcessStatus.STARTING);
+        });
+
+        it('should start when every node has a registry project', async () => {
+            const analysis = seedBuiltAnalysis();
+
+            registryRepository.seed(createTestRegistry());
+            analysisNodeRepository.seed(createTestAnalysisNode({ analysisId: 'analysis-1' }));
+
+            const result = await distributor.start(analysis);
+
+            expect(result.distributionStatus).toBe(ProcessStatus.STARTING);
+            expect(dispatcher.getCallsFor('dispatchExecute')).toHaveLength(1);
         });
     });
 
