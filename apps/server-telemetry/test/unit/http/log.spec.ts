@@ -12,8 +12,8 @@ import {
     expect,
     it,
 } from 'vitest';
-import { wait } from '@privateaim/kit';
-import { createAdminAuthorizationHeader } from '@privateaim/server-test-kit';
+import { PermissionName, wait } from '@privateaim/kit';
+import { createAdminAuthorizationHeader, createRestrictedAccessToken } from '@privateaim/server-test-kit';
 import { LogChannel, LogLevel } from '@privateaim/telemetry-kit';
 import { createTestSuite } from '../../utils';
 
@@ -170,5 +170,18 @@ describe('log HTTP endpoints', () => {
 
             expect(response.status).toBe(400);
         });
+    });
+
+    // the restricted user's grants reach its own realm only, a log names none
+    it.each([
+        ['GET', PermissionName.LOG_READ],
+        ['DELETE', PermissionName.LOG_DELETE],
+    ])('%s /logs should answer 403 for a realm-limited %s grant', async (method, permission) => {
+        const response = await fetch(`${baseURL}/logs?filter[foo]=bar`, {
+            method,
+            headers: { Authorization: `Bearer ${await createRestrictedAccessToken([permission])}` },
+        });
+
+        expect(response.status).toBe(403);
     });
 });

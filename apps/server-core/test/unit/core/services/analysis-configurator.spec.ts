@@ -16,16 +16,16 @@ import {
     it,
 } from 'vitest';
 import { AnalysisConfigurator } from '../../../../src/core/services/analysis-configurator/module.ts';
-import { FakeEntityRepository } from '@privateaim/server-test-kit';
 import { FakeAnalysisRepository } from '../entities/analysis/fake-repository.ts';
 import { FakeAnalysisMetadataRecalculator } from '../entities/analysis/fake-metadata-recalculator.ts';
+import { FakeAnalysisNodeRepository } from '../entities/analysis-node/fake-repository.ts';
 import { FakeAnalysisNodeMetadataRecalculator } from '../entities/analysis-node/fake-metadata-recalculator.ts';
 import { FakeAnalysisFileMetadataRecalculator } from '../entities/analysis-bucket-file/fake-metadata-recalculator.ts';
 import { createFullAnalysis, createTestAnalysisNode } from '../../../utils/domains/index.ts';
 
 describe('AnalysisConfigurator', () => {
     let repository: FakeAnalysisRepository;
-    let analysisNodeRepository: FakeEntityRepository<AnalysisNode>;
+    let analysisNodeRepository: FakeAnalysisNodeRepository;
     let analysisRecalculator: FakeAnalysisMetadataRecalculator;
     let nodeRecalculator: FakeAnalysisNodeMetadataRecalculator;
     let fileRecalculator: FakeAnalysisFileMetadataRecalculator;
@@ -33,7 +33,7 @@ describe('AnalysisConfigurator', () => {
 
     beforeEach(() => {
         repository = new FakeAnalysisRepository();
-        analysisNodeRepository = new FakeEntityRepository<AnalysisNode>();
+        analysisNodeRepository = new FakeAnalysisNodeRepository();
         analysisRecalculator = new FakeAnalysisMetadataRecalculator(repository);
         nodeRecalculator = new FakeAnalysisNodeMetadataRecalculator(repository);
         fileRecalculator = new FakeAnalysisFileMetadataRecalculator(repository);

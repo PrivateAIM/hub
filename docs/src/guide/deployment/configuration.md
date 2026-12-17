@@ -672,6 +672,10 @@ reaches the record's realm:
 - A record out of reach answers **403**. On an update, the grant's policies must
   allow both the stored and the updated record.
 
+Telemetry **logs** name no realm, so `GET /logs` and `DELETE /logs` on server-telemetry need
+`log_read` / `log_delete` at `any`, without a policy that depends on the row. A realm-limited
+grant answers **403**, also for the build logs on the master image page.
+
 Behaviour changes on top:
 
 - **Analysis commands check a permission.** Starting a build or a distribution
