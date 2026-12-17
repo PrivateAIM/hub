@@ -26,7 +26,6 @@ import {
     AnalysisBucketFileEntity,
     AnalysisEntity,
     AnalysisNodeEntity,
-    AnalysisNodeEventEntity,
     NodeEntity,
     ProjectEntity,
     RegistryEntity,
@@ -37,7 +36,6 @@ import { DatabaseInjectionKey } from '../../../src/app/modules/database/index.ts
 import {
     AnalysisBucketFileService,
     AnalysisBucketService,
-    AnalysisNodeEventService,
     AnalysisNodeService,
     AnalysisService,
     RegistryProjectService,
@@ -140,7 +138,6 @@ describe('a post verdict through the database repositories', () => {
     let analysisBucketService: AnalysisBucketService;
     let analysisBucketFileService: AnalysisBucketFileService;
     let analysisNodeService: AnalysisNodeService;
-    let analysisNodeEventService: AnalysisNodeEventService;
     let analysisBucketAccess: AnalysisBucketAccess;
     let analysisLogAccess: AnalysisLogAccessService;
 
@@ -232,17 +229,6 @@ describe('a post verdict through the database repositories', () => {
         }));
     }
 
-    async function seedAnalysisNodeEvent(target: SeededAnalysis, nodeId: string, nodeRealmId: string) {
-        const repository = dataSource.getRepository(AnalysisNodeEventEntity);
-
-        return repository.save(repository.create({
-            analysisId: target.analysis.id,
-            analysisRealmId: target.analysis.realmId,
-            nodeId,
-            nodeRealmId,
-        }));
-    }
-
     const analysisIds = () => all.map((entry) => entry.analysis.id).join(',');
 
     beforeAll(async () => {
@@ -306,10 +292,6 @@ describe('a post verdict through the database repositories', () => {
             recalculator: container.resolve(AnalysisInjectionKey.NodeRecalculator),
             reach,
         });
-        analysisNodeEventService = new AnalysisNodeEventService({
-            repository: container.resolve(DatabaseInjectionKey.AnalysisNodeEventRepository),
-            reach,
-        });
         analysisLogAccess = new AnalysisLogAccessService({
             analysisRepository,
             analysisNodeRepository,
@@ -355,10 +337,6 @@ describe('a post verdict through the database repositories', () => {
         await seedAnalysisNode(foreignOpen, thirdNodeId, THIRD_REALM, AnalysisNodeApprovalStatus.APPROVED);
         await seedAnalysisNode(ownClosed, thirdNodeId, THIRD_REALM, AnalysisNodeApprovalStatus.APPROVED);
         await seedAnalysisNode(joinedPending, thirdNodeId, THIRD_REALM, AnalysisNodeApprovalStatus.APPROVED);
-
-        for (const target of all) {
-            await seedAnalysisNodeEvent(target, thirdNodeId, THIRD_REALM);
-        }
     }, 120_000);
 
     afterAll(async () => {
@@ -695,7 +673,7 @@ describe('a post verdict through the database repositories', () => {
         });
     });
 
-    describe('analysis nodes and their events', () => {
+    describe('analysis nodes', () => {
         it('lists every row of a reached analysis, none of an unreached one', async () => {
             const result = await analysisNodeService.getMany({ filter: { analysisId: analysisIds() } }, createActor());
 
@@ -706,13 +684,6 @@ describe('a post verdict through the database repositories', () => {
             expect(result.data.every((row) => reached.has(row.analysisId))).toBe(true);
             // The candidate count: denied rows stay in the total.
             expect(result.meta.total).toEqual(5);
-        });
-
-        it('lists the events of the reached analyses', async () => {
-            const result = await analysisNodeEventService.getMany({ filter: { analysisId: analysisIds() } }, createActor());
-
-            expect(result.data.map((row) => row.analysisId).sort())
-                .toEqual([ownOpen, foreignOpen, joinedPending, joinedApproved].map((entry) => entry.analysis.id).sort());
         });
     });
 

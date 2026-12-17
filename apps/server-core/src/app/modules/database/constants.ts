@@ -11,7 +11,6 @@ import type { DataSource } from 'typeorm';
 import type {
     IAnalysisBucketFileRepository,
     IAnalysisBucketRepository,
-    IAnalysisNodeEventRepository,
     IAnalysisNodeRepository,
     IAnalysisRepository,
     IMasterImageGroupRepository,
@@ -42,7 +41,6 @@ export const DatabaseInjectionKey = {
     AnalysisBucketFileRepository: new TypedToken<IAnalysisBucketFileRepository>('AnalysisBucketFileRepository'),
     ProjectNodeRepository: new TypedToken<IProjectNodeRepository>('ProjectNodeRepository'),
     AnalysisNodeRepository: new TypedToken<IAnalysisNodeRepository>('AnalysisNodeRepository'),
-    AnalysisNodeEventRepository: new TypedToken<IAnalysisNodeEventRepository>('AnalysisNodeEventRepository'),
 
     /** Shared by the node status report routes and the offline sweep. */
     NodeStatusService: new TypedToken<INodeStatusService>('NodeStatusService'),

@@ -55,7 +55,7 @@ relations (`analysis.project`, `node.registry`) are present only when the reques
 | `Analysis` | A distributed computation: configuration flags, `buildStatus` / `distributionStatus` / `executionStatus`, its master image and its Authup `clientId` |
 | `AnalysisBucket` / `AnalysisBucketFile` | The `CODE`, `RESULT` and `TEMP` storage buckets of an analysis and the files linked into them |
 | `AnalysisNode` | The assignment of a node to an analysis, with approval and execution state |
-| `AnalysisNodeEvent` / `AnalysisNodeLog` / `AnalysisLog` | Events and log lines of an analysis or one of its nodes |
+| `AnalysisNodeLog` / `AnalysisLog` | Log lines of an analysis or one of its nodes |
 | `AnalysisStorageToken` / `AnalysisStorageTokenCreatePayload` | Response and request body of the storage capability token mint route |
 | `Project` / `ProjectNode` | A project grouping nodes and analyses, and a node's membership with its approval status |
 | `Node` | A compute node (`type` is `default` or `aggregator`), bound to its Authup client by `clientId` |

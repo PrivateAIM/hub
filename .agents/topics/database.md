@@ -184,7 +184,6 @@ database module alike.
 - A scoped tag needs its column in `caseSensitive` and leading an `indexes` sequence of the schema,
   spelled through `QUERY_CACHE_SCOPED_VALUE_NORMALIZER` on both sides. A new entity needs its
   `SCHEMA_ENTITY_TARGETS` entry (parity spec), or its writes invalidate nothing.
-  `analysisNodeEvent` is untracked (append-only, read by no cached query).
 - TypeORM's own result cache is forced off in `DataSourceOptionsBuilder` (`DB_CACHE` ignored): it
   would answer reads the tags never invalidate.
 

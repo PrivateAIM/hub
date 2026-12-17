@@ -24,7 +24,6 @@ import {
 import {
     AnalysisBucketFileSubscriber,
     AnalysisBucketSubscriber,
-    AnalysisNodeEventSubscriber,
     AnalysisNodeSubscriber,
     AnalysisSubscriber,
     MasterImageGroupSubscriber,
@@ -124,7 +123,6 @@ export class DatabaseModule implements IModule {
             new AnalysisNodeSubscriber(),
 
             new AnalysisBucketSubscriber(),
-            new AnalysisNodeEventSubscriber(),
             new MasterImageSubscriber(),
             new MasterImageGroupSubscriber(),
             new ProjectSubscriber(),

@@ -12,7 +12,6 @@ export * from './analysis-client-credential/index.ts';
 export * from './analysis-client-permission/index.ts';
 export * from './analysis-log/index.ts';
 export * from './analysis-node/index.ts';
-export * from './analysis-node-event/index.ts';
 export * from './analysis-node-log/index.ts';
 export * from './master-image/index.ts';
 export * from './master-image-group/index.ts';

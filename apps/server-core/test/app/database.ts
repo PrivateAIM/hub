@@ -23,7 +23,6 @@ import {
 import {
     AnalysisBucketFileSubscriber,
     AnalysisBucketSubscriber,
-    AnalysisNodeEventSubscriber,
     AnalysisNodeSubscriber,
     AnalysisSubscriber,
     MasterImageGroupSubscriber,
@@ -90,7 +89,6 @@ export function createTestDatabaseModule(): IModule {
                 new AnalysisBucketFileSubscriber(),
                 new AnalysisNodeSubscriber(),
                 new AnalysisBucketSubscriber(),
-                new AnalysisNodeEventSubscriber(),
                 new MasterImageSubscriber(),
                 new MasterImageGroupSubscriber(),
                 new ProjectSubscriber(),

@@ -22,11 +22,9 @@ import { applyQuery } from '../../../../src/app/modules/database/repositories/qu
 import { decodeQuery } from '../../../../src/core/query/index.ts';
 import { analysisNodeSchema } from '../../../../src/core/entities/analysis-node/schema.ts';
 import { projectNodeSchema } from '../../../../src/core/entities/project-node/schema.ts';
-import { analysisNodeEventSchema } from '../../../../src/core/entities/analysis-node-event/schema.ts';
 import { masterImageGroupSchema } from '../../../../src/core/entities/master-image-group/schema.ts';
 import {
     AnalysisNodeEntity,
-    AnalysisNodeEventEntity,
     MasterImageGroupEntity,
     ProjectNodeEntity,
 } from '../../../../src/adapters/database/entities/index.ts';
@@ -95,16 +93,6 @@ describe('core/query default field projection', () => {
             nodeId: 'n-2',
             nodeRealmId: 'nr-2',
             comment: 'note',
-        });
-    });
-
-    it('analysis-node-event projects all default fields', async () => {
-        await expectRoundTrip(AnalysisNodeEventEntity, analysisNodeEventSchema, {
-            analysisId: 'a-2',
-            analysisRealmId: 'ar-2',
-            nodeId: 'n-3',
-            nodeRealmId: 'nr-3',
-            eventId: 'e-1',
         });
     });
 

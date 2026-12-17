@@ -22,7 +22,6 @@ import { isObject } from '@privateaim/kit';
 export const EVENT_REFERENCE_KEYS : Record<string, Record<string, string>> = {
     projectNode: { projectId: 'project', nodeId: 'node' },
     analysisNode: { analysisId: 'analysis', nodeId: 'node' },
-    analysisNodeEvent: { analysisId: 'analysis', nodeId: 'node' },
     analysisBucket: { analysisId: 'analysis' },
     analysisBucketFile: { analysisId: 'analysis', analysisBucketId: 'analysisBucket' },
     analysis: { projectId: 'project' },
@@ -48,7 +47,6 @@ export const EVENT_REFERENCE_EXCLUDED_TYPE_KEYS : Record<string, string[]> = {
 export const EVENT_REALM_KEYS : Record<string, string> = {
     projectNode: 'projectRealmId',
     analysisNode: 'analysisRealmId',
-    analysisNodeEvent: 'analysisRealmId',
 };
 
 const EVENT_REALM_DEFAULT_KEY = 'realmId';

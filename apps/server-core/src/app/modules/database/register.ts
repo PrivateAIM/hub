@@ -20,7 +20,6 @@ import { AnalysisBucketRepositoryAdapter } from './repositories/analysis-bucket/
 import { AnalysisBucketFileRepositoryAdapter } from './repositories/analysis-bucket-file/index.ts';
 import { ProjectNodeRepositoryAdapter } from './repositories/project-node/index.ts';
 import { AnalysisNodeRepositoryAdapter } from './repositories/analysis-node/index.ts';
-import { AnalysisNodeEventRepositoryAdapter } from './repositories/analysis-node-event/index.ts';
 import { NodeStatusService } from '../../../core/services/node-status/index.ts';
 import { ComponentsInjectionKey } from '../components/constants.ts';
 import { RegistryManagerAdapter } from '../registry/index.ts';
@@ -43,7 +42,6 @@ export function registerRepositories(container: IContainer, dataSource: DataSour
     container.register(DatabaseInjectionKey.AnalysisBucketFileRepository, { useValue: new AnalysisBucketFileRepositoryAdapter(dataSource) });
     container.register(DatabaseInjectionKey.ProjectNodeRepository, { useValue: new ProjectNodeRepositoryAdapter(dataSource) });
     container.register(DatabaseInjectionKey.AnalysisNodeRepository, { useValue: new AnalysisNodeRepositoryAdapter(dataSource) });
-    container.register(DatabaseInjectionKey.AnalysisNodeEventRepository, { useValue: new AnalysisNodeEventRepositoryAdapter(dataSource) });
     container.register(DatabaseInjectionKey.RegistryManager, {
         useValue: new RegistryManagerAdapter({
             dataSource,

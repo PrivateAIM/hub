@@ -52,7 +52,6 @@ const SCHEMA_ENDPOINTS: [string, string][] = [
     ['analysisBucket', 'analysis-buckets'],
     ['analysisBucketFile', 'analysis-bucket-files'],
     ['analysisNode', 'analysis-nodes'],
-    ['analysisNodeEvent', 'analysis-node-events'],
     ['masterImage', 'master-images'],
     ['masterImageGroup', 'master-image-groups'],
     ['node', 'nodes'],

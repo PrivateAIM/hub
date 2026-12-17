@@ -12,7 +12,6 @@ import type {
     IAnalysisBucketFileAPI,
     IAnalysisLogAPI,
     IAnalysisNodeAPI,
-    IAnalysisNodeEventAPI,
     IAnalysisNodeLogAPI,
     IEntityAPI,
     IMasterImageAPI,
@@ -57,7 +56,6 @@ export interface ICoreClient extends IBaseClient {
     readonly analysisBucketFile : IAnalysisBucketFileAPI;
     readonly analysisLog : IAnalysisLogAPI;
     readonly analysisNode : IAnalysisNodeAPI;
-    readonly analysisNodeEvent : IAnalysisNodeEventAPI;
     readonly analysisNodeLog : IAnalysisNodeLogAPI;
     readonly service : IServiceAPI;
 }
@@ -77,9 +75,9 @@ export interface ICoreClient extends IBaseClient {
 export type ClientEntityAPIKey =    Exclude<keyof ICoreClient & keyof DomainTypeMap, 'analysisLog' | 'analysisNodeLog'>;
 
 /**
- * Every verb is OPTIONAL: read-only APIs (`analysisNodeEvent`) and no-create
- * APIs (`masterImage`, `masterImageGroup`) are members too. Callers guard per
- * method, exactly as the client-vue dispatch sites already do.
+ * Every verb is OPTIONAL: no-create APIs (`masterImage`, `masterImageGroup`)
+ * are members too. Callers guard per method, exactly as the client-vue
+ * dispatch sites already do.
  */
 export type EntityAPIDispatch<T extends ObjectLiteral> = Partial<IEntityAPI<T, any, any>>;
 

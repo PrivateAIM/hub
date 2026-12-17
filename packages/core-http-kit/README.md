@@ -54,7 +54,7 @@ const { data: removed } = await client.analysis.delete(analyses[0].id);
 ```
 
 `Client` takes hapic's client options (`baseURL`, `headers`, `timeout`, `transport`, …). The client exposes one sub-API per
-entity: `analysis`, `analysisBucket`, `analysisBucketFile`, `analysisLog`, `analysisNode`, `analysisNodeEvent`,
+entity: `analysis`, `analysisBucket`, `analysisBucketFile`, `analysisLog`, `analysisNode`,
 `analysisNodeLog`, `masterImage`, `masterImageGroup`, `node`, `nodeComponent`, `project`, `projectNode`, `registry`, `registryProject` and
 `service`.
 
@@ -177,7 +177,6 @@ async function countOnlineNodes(client: ICoreClient) {
 | `analysisBucket` / `analysisBucketFile` | `IAnalysisBucketAPI` / `IAnalysisBucketFileAPI` |
 | `analysisLog` / `analysisNodeLog` | `IAnalysisLogAPI` / `IAnalysisNodeLogAPI` (telemetry `Log` records, query-keyed `delete`) |
 | `analysisNode` | `IAnalysisNodeAPI` |
-| `analysisNodeEvent` | `IAnalysisNodeEventAPI` (read-only) |
 | `masterImage` / `masterImageGroup` | `IMasterImageAPI` / `IMasterImageGroupAPI` (`getMany`, `getOne`, `delete`; `masterImage` adds `runCommand`) |
 | `node` | `INodeAPI` (entity verbs, credentials, `reportStatus`, `reportComponentStatus`) |
 | `nodeComponent` | `INodeComponentAPI` (`getMany` only) |

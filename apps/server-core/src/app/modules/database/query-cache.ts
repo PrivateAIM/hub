@@ -5,7 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { DomainType } from '@privateaim/core-kit';
 import { QueryCache } from '@privateaim/server-db-kit';
 import {
     LoggerInjectionKey,
@@ -25,14 +24,8 @@ import { schemaRegistry } from '../../../core/index.ts';
 import { DatabaseInjectionKey } from './constants.ts';
 import { SCHEMA_ENTITY_TARGETS } from './schema-targets.ts';
 
-// append-only event log no cached read carries a tag of, so a write bumps nothing.
-const CACHE_SCHEMA_NAMES_UNTRACKED = new Set<string>([
-    DomainType.ANALYSIS_NODE_EVENT,
-]);
-
 const CACHE_SCHEMA_NAMES = new Map<EntityTarget<ObjectLiteral>, string>(
     Object.entries(SCHEMA_ENTITY_TARGETS)
-        .filter(([name]) => !CACHE_SCHEMA_NAMES_UNTRACKED.has(name))
         .map(([name, target]) => [target, name] as const),
 );
 

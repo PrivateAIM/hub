@@ -217,7 +217,7 @@ The client exposes a property per domain entity. These carry `getMany`, `getOne`
 - `client.registry`
 - `client.registryProject`
 
-`client.analysisBucket` has no `update`. `client.masterImage` and `client.masterImageGroup` have neither `create` nor `update` (master images arrive through `masterImage.runCommand('sync' | 'build')`), and `client.analysisNodeEvent` is read-only.
+`client.analysisBucket` has no `update`. `client.masterImage` and `client.masterImageGroup` have neither `create` nor `update` (master images arrive through `masterImage.runCommand('sync' | 'build')`).
 
 `client.node.reportStatus(id, report)` sends the adapter snapshot (`PUT /nodes/:id/status`, replaces the component set) and resolves to the stored components as a collection. `client.node.reportComponentStatus(id, name, report)` upserts one component (`PUT /nodes/:id/components/:name/status`) and resolves to the record. Both are accepted only from the node's own client. `client.nodeComponent.getMany(query?)` lists reported components (read-only, no `getOne`).
 
@@ -291,7 +291,6 @@ function doWork(client: ICoreClient) { /* … */ }
 | `analysisBucketFile` | `IAnalysisBucketFileAPI` |
 | `analysisLog` | `IAnalysisLogAPI` (standalone — query-keyed `delete`, returns telemetry `Log`) |
 | `analysisNode` | `IAnalysisNodeAPI` |
-| `analysisNodeEvent` | `IAnalysisNodeEventAPI` (read-only) |
 | `analysisNodeLog` | `IAnalysisNodeLogAPI` (standalone) |
 | `masterImage` | `IMasterImageAPI` (no `create`, no `update`) |
 | `masterImageGroup` | `IMasterImageGroupAPI` (no `create`, no `update`) |

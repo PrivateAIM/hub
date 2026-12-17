@@ -47,7 +47,6 @@ describe('DI module wiring', () => {
             DatabaseInjectionKey.AnalysisBucketFileRepository,
             DatabaseInjectionKey.ProjectNodeRepository,
             DatabaseInjectionKey.AnalysisNodeRepository,
-            DatabaseInjectionKey.AnalysisNodeEventRepository,
         ];
 
         for (const key of keys) {

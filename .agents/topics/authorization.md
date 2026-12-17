@@ -245,7 +245,7 @@ steps: [deployment configuration](../../docs/src/guide/deployment/configuration.
 
 ## Analysis family reach
 
-`/analysis-nodes`, `/analysis-node-events`, `/analysis-buckets` and
+`/analysis-nodes`, `/analysis-buckets` and
 `/analysis-bucket-files` go through `AnalysisReachService` (#1957).
 
 - **The grant is compiled against the analysis (no `realmAttributeName`) and re-rooted
