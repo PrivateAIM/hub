@@ -6,17 +6,16 @@
  */
 
 import { EntityNotFoundError } from '@privateaim/errors';
-import type { Analysis, AnalysisNode } from '@privateaim/core-kit';
+import type { Analysis } from '@privateaim/core-kit';
 import { AnalysisConfiguratorCommandChecker, NodeType } from '@privateaim/core-kit';
-import type { IEntityRepository } from '@privateaim/server-kit';
 import type { IAnalysisMetadataRecalculator, IAnalysisRepository } from '../../entities/analysis/types.ts';
-import type { IAnalysisNodeMetadataRecalculator } from '../../entities/analysis-node/types.ts';
+import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from '../../entities/analysis-node/types.ts';
 import type { IAnalysisFileMetadataRecalculator } from '../../entities/analysis-bucket-file/types.ts';
 import type { AnalysisConfiguratorLockOptions, AnalysisConfiguratorUnlockOptions } from './types.ts';
 
 type AnalysisConfiguratorContext = {
     repository: IAnalysisRepository;
-    analysisNodeRepository: IEntityRepository<AnalysisNode>;
+    analysisNodeRepository: IAnalysisNodeRepository;
     analysisRecalculator: IAnalysisMetadataRecalculator;
     nodeRecalculator: IAnalysisNodeMetadataRecalculator;
     fileRecalculator: IAnalysisFileMetadataRecalculator;
@@ -25,7 +24,7 @@ type AnalysisConfiguratorContext = {
 export class AnalysisConfigurator {
     protected repository: IAnalysisRepository;
 
-    protected analysisNodeRepository: IEntityRepository<AnalysisNode>;
+    protected analysisNodeRepository: IAnalysisNodeRepository;
 
     protected analysisRecalculator: IAnalysisMetadataRecalculator;
 
@@ -75,7 +74,8 @@ export class AnalysisConfigurator {
 
         AnalysisConfiguratorCommandChecker.canUnlock(entity);
 
-        const analysisNodes = await this.analysisNodeRepository.findManyBy({ analysisId: entity.id });
+        // with the node relation: without it an aggregator is not recognized and loses its approval
+        const analysisNodes = await this.analysisNodeRepository.findManyWithNodeByAnalysis(entity.id);
 
         for (const analysisNode of analysisNodes) {
             if (
