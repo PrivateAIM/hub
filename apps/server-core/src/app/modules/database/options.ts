@@ -10,7 +10,6 @@ import {
     AnalysisBucketFileEntity,
     AnalysisEntity,
     AnalysisNodeEntity,
-    AnalysisNodeEventEntity,
     MasterImageEntity,
     MasterImageGroupEntity,
     NodeComponentEntity,
@@ -40,7 +39,6 @@ export class DataSourceOptionsBuilder extends BaseBuilder {
             AnalysisBucketEntity,
             AnalysisBucketFileEntity,
             AnalysisNodeEntity,
-            AnalysisNodeEventEntity,
         ]);
 
         // Subscribers are instantiated and pushed onto dataSource.subscribers

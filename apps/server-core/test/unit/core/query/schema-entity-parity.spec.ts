@@ -17,7 +17,7 @@ import {
     it,
 } from 'vitest';
 import { DomainType } from '@privateaim/core-kit';
-import { AnalysisNodeEventEntity, NodeEntity } from '../../../../src/adapters/database/index.ts';
+import { NodeEntity } from '../../../../src/adapters/database/index.ts';
 import { entitySchemas } from '../../../../src/core/index.ts';
 import {
     DataSourceOptionsBuilder,
@@ -70,14 +70,13 @@ describe('core/query (schema ↔ entity parity)', () => {
         }
     });
 
-    it('should name the cache schema of every entity but the untracked event log', () => {
+    it('should name the cache schema of every entity', () => {
         expect(resolveCacheSchemaName(dataSource.getMetadata(NodeEntity))).toEqual(DomainType.NODE);
-        expect(resolveCacheSchemaName(dataSource.getMetadata(AnalysisNodeEventEntity))).toBeUndefined();
 
         const tracked = SCHEMA_ENTITY_TARGETS
             .filter(([, , target]) => typeof resolveCacheSchemaName(dataSource.getMetadata(target)) === 'string');
 
-        expect(tracked).toHaveLength(SCHEMA_ENTITY_TARGETS.length - 1);
+        expect(tracked).toHaveLength(SCHEMA_ENTITY_TARGETS.length);
     });
 
     // The other direction, which `assertSchemaMatchesEntity` does not check: a

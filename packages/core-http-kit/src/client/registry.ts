@@ -37,7 +37,6 @@ const ENTITY_API_KEYS : Record<ClientEntityAPIKey, true> = {
     analysisBucket: true,
     analysisBucketFile: true,
     analysisNode: true,
-    analysisNodeEvent: true,
 };
 
 /**
@@ -56,8 +55,7 @@ const ENTITY_API_KEYS : Record<ClientEntityAPIKey, true> = {
  * are generic over ALL `DomainTypeMap` keys — including the two excluded logs
  * and the four `DomainSubType` keys, none of which this registry covers. The
  * returned verbs are therefore all OPTIONAL, and callers must guard the ones
- * they use (`typeof api.create === 'function'`): `masterImage` has no `create`
- * and `analysisNodeEvent` is read-only.
+ * they use (`typeof api.create === 'function'`): `masterImage` has no `create`.
  */
 export function pickEntityAPI<TYPE extends ObjectLiteral>(
     client: ICoreClient,

@@ -14,7 +14,6 @@ import { AuthupClientInjectionKey, MessageBusInjectionKey } from '@privateaim/se
 import {
     AnalysisBucketFileService,
     AnalysisBucketService,
-    AnalysisNodeEventService,
     AnalysisNodeService,
     AnalysisService,
     MasterImageGroupService,
@@ -39,7 +38,6 @@ import { AnalysisBucketController } from '../../../adapters/http/controllers/ent
 import { AnalysisBucketFileController } from '../../../adapters/http/controllers/entities/analysis-bucket-file/module.ts';
 import { ProjectNodeController } from '../../../adapters/http/controllers/entities/project-node/module.ts';
 import { AnalysisNodeController } from '../../../adapters/http/controllers/entities/analysis-node/module.ts';
-import { AnalysisNodeEventController } from '../../../adapters/http/controllers/entities/analysis-node-event/module.ts';
 import { AnalysisClientPermissionController } from '../../../adapters/http/controllers/entities/analysis-client-permission/module.ts';
 import { AuthupClientPermissionStore } from '../database/analysis-client-permission.ts';
 import { AnalysisBucketAccess } from '../../../core/services/analysis-bucket-access/index.ts';
@@ -76,7 +74,6 @@ export function createControllers(container: IContainer): Record<string, any>[] 
     const analysisBucketFileRepository = container.resolve(DatabaseInjectionKey.AnalysisBucketFileRepository);
     const projectNodeRepository = container.resolve(DatabaseInjectionKey.ProjectNodeRepository);
     const analysisNodeRepository = container.resolve(DatabaseInjectionKey.AnalysisNodeRepository);
-    const analysisNodeEventRepository = container.resolve(DatabaseInjectionKey.AnalysisNodeEventRepository);
     const registryManager = container.resolve(DatabaseInjectionKey.RegistryManager);
 
     // Create services
@@ -158,7 +155,6 @@ export function createControllers(container: IContainer): Record<string, any>[] 
         reach: analysisReachService,
         skipAnalysisApproval: config.skipAnalysisApproval,
     });
-    const analysisNodeEventService = new AnalysisNodeEventService({ repository: analysisNodeEventRepository, reach: analysisReachService });
     const nodeRegistryCredentialService = new NodeRegistryCredentialService({
         repository: nodeRepository,
         registryRepository,
@@ -197,7 +193,6 @@ export function createControllers(container: IContainer): Record<string, any>[] 
         new AnalysisBucketFileController({ service: analysisBucketFileService }),
         new ProjectNodeController({ service: projectNodeService }),
         new AnalysisNodeController({ service: analysisNodeService }),
-        new AnalysisNodeEventController({ service: analysisNodeEventService }),
     ];
 
     if (dispatcherResult.success) {

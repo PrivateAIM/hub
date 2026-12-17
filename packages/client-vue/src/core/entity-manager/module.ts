@@ -49,8 +49,8 @@ export function createEntityManager<
     // `ctx.type` spans every DomainTypeMap key, including the ones the core
     // client has no entity API for (the two log types and the four sub-types).
     // The resolved verbs are individually optional — `masterImage` has no
-    // `create`, `analysisNodeEvent` is read-only — so each operation below
-    // guards the verb it needs instead of assuming the full entity surface.
+    // `create` — so each operation below guards the verb it needs instead of
+    // assuming the full entity surface.
     const domainAPI = pickEntityAPI<RECORD>(client, ctx.type);
 
     const entity : Ref<RECORD | null> = ref(null);

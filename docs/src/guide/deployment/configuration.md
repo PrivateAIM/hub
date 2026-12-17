@@ -580,9 +580,8 @@ yielding a client that gets 403 later.
 ## Reading analyses requires `analysis_read` and reach
 
 **Breaking for every deployment.** `GET /analyses`, `GET /analysis-nodes`,
-`GET /analysis-node-events`, `GET /analysis-buckets` and
-`GET /analysis-bucket-files` (list and record) now need a grant and return
-only rows of the analyses the caller reaches.
+`GET /analysis-buckets` and `GET /analysis-bucket-files` (list and record)
+now need a grant and return only rows of the analyses the caller reaches.
 
 **Which permissions allow a read.** `analysis_read`, or any analysis write or
 lifecycle permission: `analysis_create`, `analysis_update`, `analysis_delete`,
@@ -612,8 +611,8 @@ lists analyses; pair it with `analysis_read`.
   the rows of exactly the analyses the grant allows (plus those reached through
   a node), in whichever realm they are. Such a page can hold fewer rows than
   its `limit` or none, while `meta.total` counts every candidate row.
-- `GET /analysis-nodes` and `GET /analysis-node-events` return every row of a
-  reachable analysis, so nodes see each other's approval and execution status.
+- `GET /analysis-nodes` returns every row of a reachable analysis, so nodes see
+  each other's approval and execution status.
 - **Buckets and their files depend on the bucket type:**
   - `CODE`: everyone who reaches the analysis, including a node realm whose
     approval is still pending (it needs the code to review it).
@@ -951,6 +950,14 @@ include `id`.
    `bucket_delete` in the bucket's realm, or must own the bucket.
 3. Roll out server-storage, then server-core, then client-ui.
 
+## Removal of `analysis_node_events`
+
+**Breaking for API clients.** `GET /analysis-node-events` (list and record) is removed and answers
+404, and the server-core migration `DropAnalysisNodeEvents` drops the table. Nothing ever wrote it,
+so no events are lost. `AnalysisNodeEvent` (`@privateaim/core-kit`) and `client.analysisNodeEvent`
+(`@privateaim/core-http-kit`) are gone too. Find the events of an analysis through the
+[event references](#event-references) instead, which needs `event_read`.
+
 ## Event references
 
 server-telemetry stores the entities every audit event touches, so `GET /events` can filter by
@@ -958,7 +965,7 @@ them ([Find the events of an entity](/reference/telemetry/#find-the-events-of-an
 
 - References start at the upgrade. Events stored before it have none and are not backfilled; they
   stay findable by their own `refType` / `refId` only.
-- A junction event (`projectNode`, `analysisNode`, `analysisNodeEvent`) now carries its owner's
+- A junction event (`projectNode`, `analysisNode`) now carries its owner's
   realm: the project's or the analysis'. Before, it was stored without a realm, so every reader
   with an `ownOrNull` grant saw it. Now a reader of the owner's realm sees it, and readers of other
   realms no longer do, **the node's realm included**: a node's own realm does not see the events of

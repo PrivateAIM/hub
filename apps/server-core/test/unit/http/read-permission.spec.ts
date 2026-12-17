@@ -17,7 +17,7 @@ import {
     expect,
     it,
 } from 'vitest';
-import { AnalysisNodeEventEntity, NodeComponentEntity, RegistryProjectEntity } from '../../../src/adapters/database/entities/index.ts';
+import { NodeComponentEntity, RegistryProjectEntity } from '../../../src/adapters/database/entities/index.ts';
 import { createTestApplication } from '../../app';
 import { createTestProject } from '../../utils/domains';
 
@@ -72,12 +72,6 @@ describe('read permission on global catalogs', () => {
 
         await client.analysisNode.create({ analysisId: analysis.id, nodeId: node.id });
 
-        await suite.dataSource.getRepository(AnalysisNodeEventEntity).save({
-            analysisId: analysis.id,
-            analysisRealmId: analysis.realmId,
-            nodeId: node.id,
-            nodeRealmId: node.realmId,
-        });
         await suite.dataSource.getRepository(NodeComponentEntity).save({
             nodeId: node.id,
             name: 'storage',
@@ -139,7 +133,6 @@ describe('read permission on global catalogs', () => {
         ['/analysis-buckets?include=analysis', PermissionName.ANALYSIS_READ],
         ['/analysis-bucket-files', PermissionName.ANALYSIS_READ],
         ['/analysis-bucket-files?include=analysisBucket', PermissionName.ANALYSIS_READ],
-        ['/analysis-node-events', PermissionName.ANALYSIS_READ],
         // A sparse fieldset without `id` must survive the reach join (paged DISTINCT-ids query).
         ['/analysis-bucket-files?fields=path', PermissionName.ANALYSIS_READ],
         ['/analysis-nodes?fields=approvalStatus', PermissionName.ANALYSIS_READ],
@@ -172,7 +165,7 @@ describe('read permission on global catalogs', () => {
         ['/node-components?include=node.registryProject', [PermissionName.NODE_READ], anyRealm(PermissionName.REGISTRY_PROJECT_READ), 'node.registryProject'],
         ['/node-components?fields=node.registry.name', [PermissionName.NODE_READ], PermissionName.REGISTRY_READ, 'node.registry'],
         ['/analysis-nodes?include=node.registryProject', [PermissionName.ANALYSIS_READ], anyRealm(PermissionName.REGISTRY_PROJECT_READ), 'node.registryProject'],
-        ['/analysis-node-events?fields=node.registryProject.name', [PermissionName.ANALYSIS_READ], anyRealm(PermissionName.REGISTRY_PROJECT_READ), 'node.registryProject'],
+        ['/analysis-nodes?fields=node.registryProject.name', [PermissionName.ANALYSIS_READ], anyRealm(PermissionName.REGISTRY_PROJECT_READ), 'node.registryProject'],
     ];
 
     it.each(relationCases)('GET %s joins the relation only with its read permission', async (path, basePermissions, relatedPermission, relation) => {

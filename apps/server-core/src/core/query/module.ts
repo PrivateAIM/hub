@@ -20,7 +20,6 @@ import { analysisSchema } from '../entities/analysis/schema.ts';
 import { analysisBucketSchema } from '../entities/analysis-bucket/schema.ts';
 import { analysisBucketFileSchema } from '../entities/analysis-bucket-file/schema.ts';
 import { analysisNodeSchema } from '../entities/analysis-node/schema.ts';
-import { analysisNodeEventSchema } from '../entities/analysis-node-event/schema.ts';
 import { masterImageSchema } from '../entities/master-image/schema.ts';
 import { masterImageGroupSchema } from '../entities/master-image-group/schema.ts';
 import { nodeSchema } from '../entities/node/schema.ts';
@@ -65,7 +64,6 @@ export const entitySchemas: Schema<any>[] = [
     analysisBucketSchema,
     analysisBucketFileSchema,
     analysisNodeSchema,
-    analysisNodeEventSchema,
     masterImageSchema,
     masterImageGroupSchema,
     nodeSchema,

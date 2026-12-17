@@ -18,7 +18,6 @@ export * from './analysis-bucket';
 export * from './analysis-bucket-file';
 export * from './analysis-log';
 export * from './analysis-node';
-export * from './analysis-node-event';
 export * from './analysis-node-log';
 export * from './service';
 export * from './helpers';

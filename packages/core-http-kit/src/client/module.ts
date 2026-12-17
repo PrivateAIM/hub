@@ -12,7 +12,6 @@ import {
     AnalysisBucketFileAPI,
     AnalysisLogAPI,
     AnalysisNodeAPI,
-    AnalysisNodeEventAPI,
     AnalysisNodeLogAPI,
     MasterImageAPI,
     MasterImageGroupAPI,
@@ -54,7 +53,6 @@ export class Client extends BaseClient implements ICoreClient {
 
     public readonly analysisNode : AnalysisNodeAPI;
 
-    public readonly analysisNodeEvent: AnalysisNodeEventAPI;
 
     public readonly analysisNodeLog: AnalysisNodeLogAPI;
 
@@ -82,7 +80,6 @@ export class Client extends BaseClient implements ICoreClient {
         this.analysisBucketFile = new AnalysisBucketFileAPI({ client: this });
         this.analysisLog = new AnalysisLogAPI({ client: this });
         this.analysisNode = new AnalysisNodeAPI({ client: this });
-        this.analysisNodeEvent = new AnalysisNodeEventAPI({ client: this });
         this.analysisNodeLog = new AnalysisNodeLogAPI({ client: this });
         this.service = new ServiceAPI({ client: this });
 
