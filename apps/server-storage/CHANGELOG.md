@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.24.1](https://github.com/PrivateAIM/hub/compare/v0.24.0...v0.24.1) (2026-12-15)
+
+
+### Features
+
+* event references and statistics ([#2158](https://github.com/PrivateAIM/hub/issues/2158)) ([3344f68](https://github.com/PrivateAIM/hub/commit/3344f689b4794865f56ef36cf285d770c0cad6a5))
+* mint entity ids as UUIDv7 and page the mailbox pull by message id ([#2155](https://github.com/PrivateAIM/hub/issues/2155)) ([8500a52](https://github.com/PrivateAIM/hub/commit/8500a524d708a62b96c3d077e60c40f5fdcde3d8))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-db-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-http-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-storage-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-telemetry-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/storage-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/telemetry-kit bumped from ^0.24.0 to ^0.24.1
+  * devDependencies
+    * @privateaim/server-test-kit bumped from ^0.24.0 to ^0.24.1
+
 ## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
 
 

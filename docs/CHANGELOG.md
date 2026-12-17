@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.24.1](https://github.com/PrivateAIM/hub/compare/v0.24.0...v0.24.1) (2026-12-15)
+
+
+### Features
+
+* **client-ui:** adopt authup's shell with the realm switcher in the sidebar ([97d4ded](https://github.com/PrivateAIM/hub/commit/97d4ded9b57302593b653666aa031c257be98e29))
+* **client-ui:** align lists, forms and navigation with authup's console ([#2154](https://github.com/PrivateAIM/hub/issues/2154)) ([9d8f527](https://github.com/PrivateAIM/hub/commit/9d8f527398057ac277c65d49fa7b0acc989678f6))
+* event references and statistics ([#2158](https://github.com/PrivateAIM/hub/issues/2158)) ([3344f68](https://github.com/PrivateAIM/hub/commit/3344f689b4794865f56ef36cf285d770c0cad6a5))
+* mint entity ids as UUIDv7 and page the mailbox pull by message id ([#2155](https://github.com/PrivateAIM/hub/issues/2155)) ([8500a52](https://github.com/PrivateAIM/hub/commit/8500a524d708a62b96c3d077e60c40f5fdcde3d8))
+* **server-telemetry:** cache event statistics in redis or a bounded lru cache ([#2159](https://github.com/PrivateAIM/hub/issues/2159)) ([78e5286](https://github.com/PrivateAIM/hub/commit/78e5286504ab48c014d94e3b9c6b34362abf5b9f))
+
 ## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
 
 

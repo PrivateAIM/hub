@@ -262,7 +262,7 @@ const FProjectForm = defineComponent({
                                 key: props.data.id,
                                 nodeId: props.data.id,
                                 projectId: manager.data.value.id,
-                                realmId: manager.data.value.id,
+                                realmId: manager.data.value.realmId,
                             }) :
                             renderEntityAssignAction({
                                 item: nodeIds.value.includes(props.data.id) ? props.data.id : undefined,

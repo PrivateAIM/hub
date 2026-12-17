@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.24.1](https://github.com/PrivateAIM/hub/compare/v0.24.0...v0.24.1) (2026-12-15)
+
+
+### Features
+
+* mint entity ids as UUIDv7 and page the mailbox pull by message id ([#2155](https://github.com/PrivateAIM/hub/issues/2155)) ([8500a52](https://github.com/PrivateAIM/hub/commit/8500a524d708a62b96c3d077e60c40f5fdcde3d8))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/messenger-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-db-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-http-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-realtime-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-telemetry-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/telemetry-kit bumped from ^0.24.0 to ^0.24.1
+  * devDependencies
+    * @privateaim/messenger-http-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/server-test-kit bumped from ^0.24.0 to ^0.24.1
+
 ## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
 
 

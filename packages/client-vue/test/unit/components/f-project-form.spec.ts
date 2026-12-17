@@ -5,7 +5,17 @@
  *  view the LICENSE file that was distributed with this source code.
  */
 
+import { injectStore } from '@authup/client-web-kit';
+import { PermissionName } from '@privateaim/kit';
+import installOverlays from '@vuecs/overlays';
+import {
+    Suspense,
+    defineComponent,
+    getCurrentInstance,
+    h,
+} from 'vue';
 import { describe, expect, it } from 'vitest';
+import FProjectNodeAssignAction from '../../../src/components/project-node/FProjectNodeAssignAction';
 import { FProjectForm } from '../../../src/components/project/FProjectForm';
 import { mountClientVueComponent } from '../../utils';
 
@@ -58,5 +68,52 @@ describe('FProjectForm', () => {
         expect(nodes.attributes('data-columns')).toBe('1');
         expect(nodes.text()).toContain('requires the project_update permission');
         expect(wrapper.find('hr').exists()).toBe(false);
+    });
+
+    it('should scope the node assignment to the realm of the project', async () => {
+        const entity = {
+            id: 'project-id',
+            name: 'project',
+            realmId: 'realm-id',
+        };
+
+        const { wrapper } = mountClientVueComponent(
+            defineComponent({
+                setup() {
+                    getCurrentInstance()?.appContext.app.use(installOverlays);
+                    injectStore().permissionEvaluator.setPermissions([{ name: PermissionName.PROJECT_UPDATE }]);
+
+                    return () => h('div', [h(Suspense, () => h(FProjectForm, { entity } as Record<string, any>))]);
+                },
+            }),
+            {},
+            {
+                core: {
+                    'GET /master-image-groups': () => ({ data: [], meta: { total: 0 } }),
+                    'GET /nodes': () => ({
+                        data: [{
+                            id: 'node-id', 
+                            name: 'node', 
+                            type: 'default', 
+                        }],
+                        meta: {
+                            total: 1, 
+                            limit: 10, 
+                            offset: 0, 
+                        }, 
+                    }),
+                    'GET /project-nodes': () => ({ data: [], meta: { total: 0 } }),
+                },
+            },
+        );
+
+        await flush();
+        await flush();
+
+        expect(wrapper.findComponent(FProjectNodeAssignAction).props()).toMatchObject({
+            projectId: 'project-id',
+            nodeId: 'node-id',
+            realmId: 'realm-id',
+        });
     });
 });

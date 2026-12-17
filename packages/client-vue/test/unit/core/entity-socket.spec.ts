@@ -16,6 +16,7 @@ import {
     defineComponent,
     getCurrentInstance,
     h,
+    onErrorCaptured,
     ref,
 } from 'vue';
 import { describe, expect, it } from 'vitest';
@@ -86,5 +87,58 @@ describe('entity socket subscription', () => {
         wrapper.unmount();
         await flushPromises();
         expect([listeners('r1'), listeners('r2')]).toEqual([0, 0]);
+    });
+});
+
+// Vue hands a hook's rejected promise to the error boundary, which replaces
+// the whole page: realtime is optional and must never do that.
+describe('entity socket refusal', () => {
+    it('should not raise a component error on mount or unmount', async () => {
+        const manager = new ClientManager<STCEvents, CTSEvents>({ url: 'http://fake.test', options: { autoConnect: false } });
+        let attempts = 0;
+
+        // The server refuses a namespace the caller has no reach for.
+        manager.connect = async () => {
+            attempts++;
+
+            throw new Error('Permission denied.');
+        };
+
+        const errors : Error[] = [];
+
+        const child = defineComponent({
+            setup() {
+                createEntitySocket({
+                    type: DomainType.ANALYSIS,
+                    realmId: 'foreign',
+                    onCreated: () => {},
+                });
+
+                return () => h('div');
+            },
+        });
+
+        const { wrapper } = mountClientVueComponent(defineComponent({
+            setup() {
+                provideSocketManager(manager, getCurrentInstance()?.appContext.app);
+                onErrorCaptured((error) => {
+                    errors.push(error);
+
+                    return false;
+                });
+
+                return () => h(child);
+            },
+        }));
+
+        await flushPromises();
+        expect(attempts).toBe(1);
+
+        wrapper.unmount();
+        await flushPromises();
+
+        expect(errors).toEqual([]);
+        // nothing was joined, so there is nothing to leave
+        expect(attempts).toBe(1);
     });
 });

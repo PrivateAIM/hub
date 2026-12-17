@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.24.1](https://github.com/PrivateAIM/hub/compare/v0.24.0...v0.24.1) (2026-12-15)
+
+
+### Features
+
+* **client-ui:** align lists, forms and navigation with authup's console ([#2154](https://github.com/PrivateAIM/hub/issues/2154)) ([9d8f527](https://github.com/PrivateAIM/hub/commit/9d8f527398057ac277c65d49fa7b0acc989678f6))
+* event references and statistics ([#2158](https://github.com/PrivateAIM/hub/issues/2158)) ([3344f68](https://github.com/PrivateAIM/hub/commit/3344f689b4794865f56ef36cf285d770c0cad6a5))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/core-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/core-realtime-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/storage-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/telemetry-kit bumped from ^0.24.0 to ^0.24.1
+  * peerDependencies
+    * @privateaim/core-http-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/core-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/storage-kit bumped from ^0.24.0 to ^0.24.1
+    * @privateaim/telemetry-kit bumped from ^0.24.0 to ^0.24.1
+
 ## [0.24.0](https://github.com/PrivateAIM/hub/compare/v0.23.0...v0.24.0) (2026-12-15)
 
 
