@@ -18,14 +18,12 @@ import {
 import { PermissionName } from '@privateaim/kit';
 import type { ProjectNode } from '@privateaim/core-kit';
 import { NodeType } from '@privateaim/core-kit';
-import type { Ref } from 'vue';
 import { computed, ref } from 'vue';
 import {
     FDisplayName,
     FNodeAvatar,
     FProjectNodeInActions,
     FProjectNodes,
-    injectCoreHTTPClient,
     toProjectNodeApprovalState,
 } from '@privateaim/client-vue';
 import {
@@ -64,7 +62,7 @@ export default defineNuxtComponent({
         VCLink,
         VCTimeago,
     },
-    async setup() {
+    setup() {
         definePageMeta({
             [LayoutKey.REQUIRED_LOGGED_IN]: true,
             [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
@@ -73,13 +71,10 @@ export default defineNuxtComponent({
             ],
         });
 
-        const api = injectCoreHTTPClient();
         const store = injectStore();
         const { realmId } = storeToRefs(store);
 
         const canManage = usePermissionCheck({ name: PermissionName.PROJECT_APPROVE });
-
-        const nodeId : Ref<string | null> = ref(null);
 
         const view = useDataView({
             filters: ['status'],
@@ -99,20 +94,7 @@ export default defineNuxtComponent({
 
         const listNode = ref<null | typeof FProjectNodes>(null);
 
-        // before the await below: it registers hooks and a watcher
         const { loadOnSetup, reload } = useDataViewList(view, query, listNode);
-
-        try {
-            const response = await api.node.getMany({ filters: { realmId: realmId.value } });
-
-            const node = response.data.pop();
-
-            if (node) {
-                nodeId.value = node.id;
-            }
-        } catch {
-            // do nothing :)
-        }
 
         // a decision moves the request to another status
         const handleUpdated = () => reload();
@@ -161,7 +143,6 @@ export default defineNuxtComponent({
             columns,
             toProjectNodeApprovalState,
             realmId,
-            nodeId,
             filterActive: view.filter.active,
             filterReset: view.filter.reset,
             status: approval.value,
@@ -185,7 +166,6 @@ export default defineNuxtComponent({
             :direction="'in'"
             :target="'project'"
             :realm-id="realmId"
-            :source-id="nodeId ?? undefined"
             :include-project="true"
             :include-node="true"
             :query="query"
