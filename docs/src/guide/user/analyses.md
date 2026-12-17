@@ -35,7 +35,7 @@ An analysis goes through:
 1. **Configuration** — storage buckets are provisioned, configuration is locked
 2. **Build** — the worker builds a Docker image from the analysis code and master image
 3. **Approve** — every node [approves](/guide/user/approval) the built image
-4. **Distribute** — the container image is pushed to target node registries
+4. **Distribute** — the container image is pushed to target node registries. Every node needs a [registry connection](/guide/user/nodes#registry-connection); the start is refused and names the first node without one
 5. **Execute** — nodes pull and run the container against their local data
 6. **Complete** — results are collected and stored
 

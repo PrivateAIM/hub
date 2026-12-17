@@ -28,6 +28,7 @@ export function createTestAnalysisNode(overrides?: Partial<AnalysisNode>): Analy
             name: 'node-1',
             type: NodeType.DEFAULT,
             registryId: 'registry-1',
+            registryProjectId: 'registry-project-1',
         } as Node,
         nodeRealmId: 'realm-1',
         ...overrides,
