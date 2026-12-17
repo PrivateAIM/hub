@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.24.3](https://github.com/PrivateAIM/hub/compare/v0.24.2...v0.24.3) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/messenger-kit bumped from ^0.25.0 to ^0.20.0
+  * peerDependencies
+    * @privateaim/messenger-kit bumped from ^0.25.0 to ^0.20.0
+
 ## [0.24.2](https://github.com/PrivateAIM/hub/compare/v0.24.1...v0.24.2) (2026-12-17)
 
 

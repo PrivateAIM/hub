@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.24.3](https://github.com/PrivateAIM/hub/compare/v0.24.2...v0.24.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** bump authup to v1.0.0-beta.80 ([#2171](https://github.com/PrivateAIM/hub/issues/2171)) ([cc199f7](https://github.com/PrivateAIM/hub/commit/cc199f7eba2af5f8aca226fa12398540abb4a752))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/core-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/core-realtime-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/errors bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/server-core-worker-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/server-db-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/server-http-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/server-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/server-realtime-kit bumped from ^0.25.0 to ^0.26.0
+    * @privateaim/server-storage-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/server-telemetry bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/server-telemetry-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/storage-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/telemetry-kit bumped from ^0.24.2 to ^0.24.3
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.24.2 to ^0.24.3
+    * @privateaim/server-test-kit bumped from ^0.24.2 to ^0.24.3
+
 ## [0.24.2](https://github.com/PrivateAIM/hub/compare/v0.24.1...v0.24.2) (2026-12-17)
 
 
