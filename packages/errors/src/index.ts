@@ -5,6 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+// Error types shared by the Hub services and clients.
+
 export * from './built-in';
 export * from './check';
 export * from './constants';
