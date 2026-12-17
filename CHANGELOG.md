@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.25.0](https://github.com/PrivateAIM/hub/compare/v0.24.1...v0.25.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server-messenger:** server-messenger has no Socket.IO endpoint. Move every node to the node messenger (flame-node chart 1.6.0 or later) before upgrading; the Java node-message-broker can no longer send or receive messages. @privateaim/messenger-kit drops the CTS*/STC* events, types and validators, STSEvents, MessagePendingEvents, EventCallback, EventTarget, isEventCallback and isEventTarget.
+
+### Features
+
+* **server-messenger:** remove the socket.io relay, presence and wakeup ([#2164](https://github.com/PrivateAIM/hub/issues/2164)) ([b680c78](https://github.com/PrivateAIM/hub/commit/b680c787f78cda2467163b3c192bb640f29a15a1))
+
+
+### Bug Fixes
+
+* **client-ui:** show live requests for every node of the realm ([99db834](https://github.com/PrivateAIM/hub/commit/99db834991952f211efd2a08f8cf3769d203636a))
+* **client-vue:** keep the page when a realtime connection is refused ([297140b](https://github.com/PrivateAIM/hub/commit/297140bedc7a1bd380b44bf39155d7d46b34bc1c))
+
 ## [0.24.1](https://github.com/PrivateAIM/hub/compare/v0.24.0...v0.24.1) (2026-12-15)
 
 
