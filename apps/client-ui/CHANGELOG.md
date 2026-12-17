@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.24.2](https://github.com/PrivateAIM/hub/compare/v0.24.1...v0.24.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **client-ui:** show live requests for every node of the realm ([99db834](https://github.com/PrivateAIM/hub/commit/99db834991952f211efd2a08f8cf3769d203636a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/client-vue bumped from ^0.24.1 to ^0.24.2
+    * @privateaim/client-vue-theme bumped from ^0.24.1 to ^0.24.2
+    * @privateaim/core-kit bumped from ^0.24.1 to ^0.24.2
+    * @privateaim/kit bumped from ^0.24.1 to ^0.24.2
+    * @privateaim/storage-kit bumped from ^0.24.1 to ^0.24.2
+    * @privateaim/telemetry-kit bumped from ^0.24.1 to ^0.24.2
+
 ## [0.24.1](https://github.com/PrivateAIM/hub/compare/v0.24.0...v0.24.1) (2026-12-15)
 
 
