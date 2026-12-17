@@ -20,9 +20,9 @@
     "license": "Apache-2.0",
     "description": "Log and audit event service of FLAME Hub, backed by VictoriaLogs and a database.",
     "dependencies": {
-        "@authup/access": "^1.0.0-beta.79",
-        "@authup/core-kit": "^1.0.0-beta.79",
-        "@authup/kit": "^1.0.0-beta.79",
+        "@authup/access": "^1.0.0-beta.80",
+        "@authup/core-kit": "^1.0.0-beta.80",
+        "@authup/kit": "^1.0.0-beta.80",
         "@hapic/victorialogs": "^2.1.4",
         "@privateaim/errors": "^0.24.2",
         "@privateaim/kit": "^0.24.2",
