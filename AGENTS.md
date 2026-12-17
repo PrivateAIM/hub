@@ -82,7 +82,7 @@ Open work is tracked in GitHub issues and in the local roadmap `.agents/plans/00
 
 - **Analysis check hardening**: race-safe verdicts shipped (#1954); narrow ports, precise registry classification and check observability remain.
 - **Per-analysis Authup client**: `analysis.clientId` provisioning (#1693), capability management and credential rotation exist; typed HTTP-client methods, capability UI and verified node consumption remain.
-- **Analysis capability tokens**: storage tokens shipped (mint route, storage verification, client-vue use). Storage reads and uploads are enforced (`bucket_update`/`bucket_delete` reach, owner); telemetry and messenger remain.
+- **Analysis capability tokens**: storage tokens shipped (mint route, storage verification, client-vue use). Storage reads and uploads are enforced (`bucket_update`/`bucket_delete` reach, owner). Messenger and telemetry get no tokens: the receiving node checks the sender (PrivateAIM/node#87), server-core serves analysis logs.
 - **Open findings**: run ids for process status. `TRUST_PROXY` defaults to every hop, so audit IPs stay forgeable until a deployment sets it.
 
 Delivered work is recorded as invariants in the [topic files](.agents/architecture.md#topic-files), not here.
