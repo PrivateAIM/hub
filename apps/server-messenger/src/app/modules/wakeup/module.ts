@@ -7,20 +7,15 @@
 
 import type { IContainer } from 'eldin';
 import type { IModule } from 'orkos';
-import type { MessageParty } from '@privateaim/messenger-kit';
-import { WakeupEventName } from '@privateaim/messenger-kit';
 import { LoggerInjectionKey, RedisClientInjectionKey } from '@privateaim/server-kit';
 import { MemoryMessageWakeup } from '../../../core/services/wakeup/index.ts';
 import type { IMessageWakeup } from '../../../core/services/wakeup/index.ts';
-import { buildConnectionRoomForIdentity } from '../../../adapters/socket/controllers/connection/helpers.ts';
-import { HTTPInjectionKey } from '../http/constants.ts';
 import { RedisMessageWakeup } from './redis.ts';
 import { WakeupInjectionKey } from './constants.ts';
 
 /**
  * Wires the message wakeup. Picks the redis pub/sub transport when redis is
- * available (cross-instance), otherwise an in-process fallback. On every wakeup
- * it emits a payload-free `messagePending` to the recipient's local socket room.
+ * available (cross-instance), otherwise an in-process fallback.
  */
 export class WakeupModule implements IModule {
     readonly name = 'wakeup';
@@ -36,25 +31,6 @@ export class WakeupModule implements IModule {
         const loggerResult = container.tryResolve(LoggerInjectionKey);
         const logger = loggerResult.success ? loggerResult.data : undefined;
 
-        const onPending = (recipient: MessageParty) => {
-            const socketResult = container.tryResolve(HTTPInjectionKey.SocketServer);
-
-            if (!socketResult.success) {
-                return;
-            }
-
-            try {
-                const room = buildConnectionRoomForIdentity(recipient);
-
-                // `.local`: every instance already receives the wakeup via our own pub/sub and
-                // emits to its own sockets — bypass the socket.io redis adapter to avoid duplicates.
-                socketResult.data.local.in(room).emit(WakeupEventName.MESSAGE_PENDING, { recipient });
-            } catch (error) {
-                // best-effort: a socket-emit failure must not propagate into notify()/send()
-                logger?.warn(`Message wakeup socket emit failed: ${(error as Error).message}`);
-            }
-        };
-
         const redisResult = container.tryResolve(RedisClientInjectionKey);
 
         let wakeup: IMessageWakeup;
@@ -63,7 +39,6 @@ export class WakeupModule implements IModule {
             const redis = new RedisMessageWakeup({
                 publishClient: redisResult.data,
                 subscribeClient: redisResult.data.duplicate(),
-                onPending,
                 logger,
             });
 
@@ -76,12 +51,12 @@ export class WakeupModule implements IModule {
                 // optimization — close the half-started subscribe connection and degrade to
                 // the in-memory wakeup (pull/long-poll still deliver, just not cross-instance).
                 await redis.stop().catch(() => undefined);
-                wakeup = new MemoryMessageWakeup({ onPending });
-                logger?.warn(`Message wakeup redis start failed (${(error as Error).message}) — falling back to in-memory; cross-instance long-poll/socket wakeup disabled`);
+                wakeup = new MemoryMessageWakeup();
+                logger?.warn(`Message wakeup redis start failed (${(error as Error).message}) — falling back to in-memory; cross-instance long-poll/SSE wakeup disabled`);
             }
         } else {
-            wakeup = new MemoryMessageWakeup({ onPending });
-            logger?.warn('Message wakeup running in-memory — cross-instance long-poll/socket wakeup disabled (no redis)');
+            wakeup = new MemoryMessageWakeup();
+            logger?.warn('Message wakeup running in-memory — cross-instance long-poll/SSE wakeup disabled (no redis)');
         }
 
         container.register(WakeupInjectionKey, { useValue: wakeup });

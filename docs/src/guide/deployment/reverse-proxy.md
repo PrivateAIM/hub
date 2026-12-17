@@ -13,7 +13,7 @@ All services are accessible on a single port (default: `3000`):
 | `/auth/` | Authup | No |
 | `/storage/` | Storage | No |
 | `/telemetry/` | Telemetry | No |
-| `/messenger/` | Messenger | Yes (Socket.io) |
+| `/messenger/` | Messenger | No |
 
 ## Nginx Configuration
 
@@ -77,13 +77,12 @@ http {
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         }
 
-        # Messenger with WebSocket support
+        # Messenger (REST and the Server-Sent Events wakeup stream)
         location /messenger/ {
             rewrite ^/messenger/(.*) /$1 break;
             proxy_pass http://messenger:3000;
             proxy_http_version 1.1;
-            proxy_set_header Upgrade $http_upgrade;
-            proxy_set_header Connection "upgrade";
+            proxy_set_header Connection "";
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

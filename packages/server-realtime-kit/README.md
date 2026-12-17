@@ -12,7 +12,7 @@
 
 **Socket.IO helpers for FLAME Hub services: a Redis-adapted server, Authup socket authentication and room subscriptions.**
 
-server-core and server-messenger use it so their socket servers authenticate, log and scale out across replicas the same way.
+server-core uses it so its socket server authenticates, logs and scales out across replicas.
 Part of the [FLAME Hub](https://github.com/PrivateAIM/hub) monorepo.
 
 [Installation](#installation) · [Usage](#usage) · [Authentication](#authentication) · [Rooms](#room-subscriptions) · [API](#api) · [Notes](#notes) · [Documentation](https://hub.docs.privateaim.net/reference/messenger/server-realtime-kit.html)

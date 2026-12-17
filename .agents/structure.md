@@ -16,7 +16,7 @@ Runnable services and the frontend, located in `apps/`.
 | `server-core-worker`   | Background worker — Docker container execution | server-kit, server-core-worker-kit, dockerode |
 | `server-storage`       | File/object storage service (MinIO/S3 or filesystem) | server-kit, server-storage-kit, storage-kit |
 | `server-telemetry`     | Log aggregation via VictoriaLogs             | server-kit, server-telemetry-kit, telemetry-kit |
-| `server-messenger`     | Durable store-and-forward message broker (REST + Socket.io wakeup) | server-kit, messenger-kit |
+| `server-messenger`     | Durable store-and-forward message broker (REST + SSE wakeup) | server-kit, messenger-kit |
 
 ### Frontend
 

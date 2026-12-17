@@ -1194,3 +1194,11 @@ The layout matrix and the upgrade caveat are documented under
 New rows of every Hub service get a UUIDv7 id; existing rows keep their id and no migration runs. Roll out **server-telemetry before the other services**: an instance older than this change accepts only UUIDv4 and drops every audit event that refers to a newer id.
 
 The messenger pages its mailbox by message id. Let a client use `after` on `GET /messages` only 24 hours (the message TTL) after every server-messenger instance was updated: pending messages with a UUIDv4 id mostly sort after newer ones, so a client reading on behind one misses new messages until it pulls without `after`.
+
+## server-messenger has no Socket.IO endpoint
+
+**Breaking.** The messenger's Socket.IO endpoint is removed: the direct `send` relay, the presence events and the `messagePending` socket event. Messages go through `POST /messages` and `GET /messages`, wakeups through `GET /messages/stream`.
+
+Before upgrading, move **every** node to the node messenger (`flame-node` chart 1.6.0 or later). A node on the Java `node-message-broker` can neither send nor receive messages after the Hub upgrade, and a node can no longer be rolled back to it. See the [cutover runbook](https://github.com/PrivateAIM/node/blob/master/docs/cutover-runbook.md).
+
+`@privateaim/messenger-kit` drops the matching exports (`CTS*`, `STC*`, `STSEvents`, `MessagePendingEvents`, `EventCallback`, `EventTarget`, `isEventCallback`, `isEventTarget`).

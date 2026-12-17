@@ -6,13 +6,8 @@
  */
 
 import { TypedToken } from 'eldin';
-import type { Server as SocketServer } from 'socket.io';
 import type { HTTPServer } from './types.ts';
 
 export const HTTPInjectionKey : {
     Server: TypedToken<HTTPServer>,
-    SocketServer: TypedToken<SocketServer>,
-} = {
-    Server: new TypedToken<HTTPServer>('Server'),
-    SocketServer: new TypedToken<SocketServer>('SocketServer'),
-};
+} = { Server: new TypedToken<HTTPServer>('Server') };

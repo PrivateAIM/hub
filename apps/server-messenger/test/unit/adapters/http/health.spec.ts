@@ -64,6 +64,12 @@ describe('health endpoints', () => {
         expect(typeof (await response.json()).timestamp).toBe('number');
     });
 
+    it('serves no Socket.IO endpoint', async () => {
+        const response = await fetch(`${baseURL}/socket.io/?EIO=4&transport=polling`);
+
+        expect(response.status).toBe(404);
+    });
+
     it('turns unready, not dead, when the database stops answering', async () => {
         await suite.dataSource.destroy();
 

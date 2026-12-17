@@ -5,9 +5,9 @@ Read before changing apps/server-messenger.
 ## Architecture
 
 Durable store-and-forward message broker: messages are persisted to a mailbox and
-delivered by `send` / `pull` / `ack` over REST, with the socket reduced to a
-payload-free wakeup signal. The legacy relay/presence surface stays alongside it for
-coexistence until decommission.
+delivered by `send` / `pull` / `ack` over REST, with a payload-free wakeup over SSE
+(`GET /messages/stream`) or a parked long-poll. There is no Socket.IO server: the wakeup
+needs no rooms, and SSE spares the nodes a Socket.IO client (#1707).
 
 **Core:** `core/entities/message/` (service, ports, `MESSAGE_SWEEP_BATCH_SIZE` = 1000) and
 `core/services/wakeup/` (`AbstractMessageWakeup`, `MemoryMessageWakeup`).
@@ -16,21 +16,18 @@ coexistence until decommission.
 - `adapters/database/` — the message mailbox entity + `migrations/{mysql,postgres}/`
 - `adapters/http/controllers/message/` — REST message surface (send/pull/ack). **Not**
   an entity API: no `{ data, meta }` envelope.
-- `adapters/socket/controllers/connection/` — Socket.io connection lifecycle handlers
-- `adapters/socket/controllers/messaging/` — legacy relay handlers
 
 **Service-specific modules:**
 - `DatabaseModule` — `DataSource` + `MessageRepository` (adapter in `app/modules/database/repositories/message/`)
 - `WakeupModule` — `RedisMessageWakeup` (`app/modules/wakeup/redis.ts`) when redis is present
-  (cross-instance), else `MemoryMessageWakeup`; emits the payload-free `messagePending` into
-  the recipient's local socket room
+  (cross-instance), else `MemoryMessageWakeup`; resolves local long-polls and SSE listeners
 - `SweeperModule` — a hubwire scheduled component (`'* * * * *'`, `runOnStart: false`;
   `teardown()` awaits its `settled?.()` after `stop()`) deleting messages past their absolute
   `expiresAt` via batched `deleteExpired(now, { batchSize })`. The id select uses `Raw`, not
   `LessThan`: `expires_at` is a datetime column behind a `string`-typed property, and `now`
   must stay a bound `Date` — an ISO string satisfies the property type but MySQL truncates
   the trailing `Z` when casting it
-- `HTTPModule` — HTTP server + Socket.io server with Authup auth middleware
+- `HTTPModule` — HTTP server with Authup auth middleware
 
 ## Pull order
 
@@ -49,8 +46,7 @@ apps/server-messenger/src/
 │   └── services/wakeup/
 ├── adapters/
 │   ├── database/                  # entities/, migrations/{mysql,postgres}
-│   ├── http/controllers/message/  # REST message surface
-│   └── socket/controllers/        # connection/, messaging/ (legacy relay)
+│   └── http/controllers/message/  # REST message surface + SSE stream
 ├── app/modules/                   # config, database (+ repositories/), wakeup, sweeper, http
 └── cli/                           # citty CLI
 ```
@@ -63,4 +59,4 @@ apps/server-messenger/src/
 | DatabaseModule | `database` | none | `DataSource`, `MessageRepository` |
 | WakeupModule | `wakeup` | `config`, `redis`? | `WakeupInjectionKey` |
 | SweeperModule | `sweeper` | `database` | nothing (scheduled component expiring stored messages; started in `setup`, stopped in `teardown`) |
-| HTTPModule | `http` | `config`, `database`, `wakeup`, `authupClient`? | `Server`, `SocketServer` |
+| HTTPModule | `http` | `config`, `database`, `wakeup`, `authupClient`? | `Server` |

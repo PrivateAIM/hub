@@ -27,7 +27,7 @@ The service needs Node.js `>=26.0.0`, a database (MySQL or PostgreSQL; SQLite fo
 npm ci
 npm run build
 
-# Start the HTTP and Socket.IO server
+# Start the HTTP server
 npm run cli --workspace=apps/server-messenger -- start
 
 # Database migrations: run | revert | status | generate
@@ -62,23 +62,21 @@ Every route acts as the authenticated identity (a user, robot or client, e.g. a 
 
 - A wakeup carries only the recipient, never the payload: the recipient pulls with `GET /messages` on each event, and once after reconnecting.
 - A message can be stored late with a smaller id, so a client using `after` must also pull without it periodically ([details](https://hub.docs.privateaim.net/reference/messenger/#reading-on-with-after)).
-- Wakeups reach every instance through Redis pub/sub, then each instance notifies its own SSE streams, Socket.IO connections and parked long-polls.
+- Wakeups reach every instance through Redis pub/sub, then each instance notifies its own SSE streams and parked long-polls.
 - Messages expire after 24 hours; a pull never returns an expired message and a sweep removes them every minute.
 - Contract types live in [`@privateaim/messenger-kit`](https://hub.docs.privateaim.net/reference/messenger/messenger-kit.html), the HTTP client in [`@privateaim/messenger-http-kit`](https://hub.docs.privateaim.net/reference/messenger/messenger-http-kit.html).
-
-A legacy Socket.IO relay (direct `send` plus presence) still runs beside the broker on the same port; it is retired together with the socket wakeup.
 
 ## Configuration
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `NODE_ENV` | `development` | `development`, `production` or `test` |
-| `PORT` | `3000` | HTTP and Socket.IO port |
+| `PORT` | `3000` | HTTP port |
 | `AUTHUP_URL` | `http://127.0.0.1:3010/` | Authup identity provider URL |
 | `REALM` | `master` | Authup realm of the service client |
 | `CLIENT_ID` | `system` | Authup client the service authenticates as; needs `permission_read` |
 | `CLIENT_SECRET` | `start123` | Secret of that client |
-| `REDIS_CONNECTION_STRING` | none (**required**) | Redis for cross-instance wakeups and the Socket.IO adapter |
+| `REDIS_CONNECTION_STRING` | none (**required**) | Redis for cross-instance wakeups |
 | `RABBITMQ_CONNECTION_STRING` | none | RabbitMQ to ship the service's logs to server-telemetry |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs and CIDRs |
 | `SHUTDOWN_DELAY` | `0` | Seconds to keep serving after a stop signal while `/readyz` answers 503 (0 to 3600) |
@@ -89,7 +87,7 @@ The database is configured through `DB_TYPE` (`mysql`, `postgres` or `better-sql
 ## Notes
 
 - **The start fails without `REDIS_CONNECTION_STRING`.** The variable is read as required. When Redis is set but unreachable at start, the wakeup falls back to memory and wakes only clients on the same instance.
-- **Authup is mandatory.** Without it every request and socket connection answers 401. The service client reads Authup's authorization catalog for authenticated requests (cached for 60 s), so it needs `permission_read` ([Authup for server-messenger](https://hub.docs.privateaim.net/guide/deployment/configuration.html#server-messenger-authenticates-against-authup)).
+- **Authup is mandatory.** Without it every request answers 401. The service client reads Authup's authorization catalog for authenticated requests (cached for 60 s), so it needs `permission_read` ([Authup for server-messenger](https://hub.docs.privateaim.net/guide/deployment/configuration.html#server-messenger-authenticates-against-authup)).
 - **Delivery is at least once.** A message stays in the mailbox until its recipient acknowledges it or it expires; a client that pulls and crashes before the ack receives it again.
 - **`/livez` and `/readyz` are anonymous** health probes; readiness checks only the database.
 

@@ -7,7 +7,6 @@
 
 import type { IContainer } from 'eldin';
 import type { IModule, ModuleDependency } from 'orkos';
-import type { Server } from 'node:http';
 import { App, defineCoreHandler, serve } from 'routup';
 import {
     AUTHUP_CLIENT_MODULE_NAME,
@@ -17,8 +16,6 @@ import {
     HealthInjectionKey,
     LoggerInjectionKey,
     RedisClientInjectionKey,
-    RedisPublishClientInjectionKey,
-    RedisSubscribeClientInjectionKey,
     createDatabaseHealthCheck,
     createHealthLogObserver,
 } from '@privateaim/server-kit';
@@ -30,14 +27,8 @@ import {
     mountMiddlewares,
 } from '@privateaim/server-http-kit';
 import type { AuthupTokenCacheCreateResult } from '@privateaim/server-http-kit';
-import {
-    createServer as createSocketServer,
-    mountAuthorizationMiddleware,
-    mountLoggingMiddleware,
-} from '@privateaim/server-realtime-kit';
 import { ConfigInjectionKey } from '../config/constants.ts';
 import { DatabaseInjectionKey } from '../database/constants.ts';
-import { registerControllers } from '../../../adapters/socket/register.ts';
 import { createControllers } from './controller.ts';
 import type { HTTPServer } from './types.ts';
 import { HTTPInjectionKey } from './constants.ts';
@@ -47,9 +38,8 @@ export class HTTPModule implements IModule {
 
     /**
      * `authupClient` is OPTIONAL but declared: this module `tryResolve`s the Authup
-     * client to mount the authorization middleware (HTTP and socket), and that
-     * middleware fails CLOSED without one - every route answers 401, every
-     * socket is refused. Undeclared, `authupClient` was set up first only by
+     * client to mount the authorization middleware, and that middleware fails
+     * CLOSED without one - every route answers 401. Undeclared, `authupClient` was set up first only by
      * accident of graph depth, so a dependency change elsewhere could have
      * flipped the order and locked every caller out without a startup error.
      */
@@ -68,8 +58,8 @@ export class HTTPModule implements IModule {
 
     /**
      * Aborted first in teardown: ends the open SSE streams and parked
-     * long-polls, which Socket.IO's and the HTTP server's close() would
-     * otherwise wait on (#2036). In-flight requests still finish.
+     * long-polls, which the HTTP server's close() would otherwise wait on
+     * (#2036). In-flight requests still finish.
      */
     private shutdown: AbortController | undefined;
 
@@ -156,39 +146,6 @@ export class HTTPModule implements IModule {
             }
 
             container.register(HTTPInjectionKey.Server, { useValue: server });
-
-            // Socket.io server
-            const redisPublishResult = container.tryResolve(RedisPublishClientInjectionKey);
-            const redisSubscribeResult = container.tryResolve(RedisSubscribeClientInjectionKey);
-
-            const socketServer = createSocketServer(server.node!.server as Server, {
-                redisPublishClient: redisPublishResult.success ? redisPublishResult.data : undefined,
-                redisSubscribeClient: redisSubscribeResult.success ? redisSubscribeResult.data : undefined,
-                logger,
-            });
-
-            mountLoggingMiddleware(socketServer, { logger });
-
-            mountAuthorizationMiddleware(socketServer, {
-                authupClient: authupResult.success ? authupResult.data : undefined,
-                baseURL: config.authupURL,
-                tokenVerifier: createAuthupTokenVerifier({
-                    baseURL: config.authupURL,
-                    client: {
-                        id: config.clientId,
-                        secret: config.clientSecret,
-                        realm: config.realm,
-                    },
-                    cache: tokenCache.cache,
-                }),
-                logger,
-            });
-
-            registerControllers(socketServer, { logger });
-
-            logger.debug(`Socket.io server mounted on path: ${socketServer.path()}`);
-
-            container.register(HTTPInjectionKey.SocketServer, { useValue: socketServer });
         } catch (e) {
             await server.close().catch(() => undefined);
             this.disposeTokenCache();
@@ -208,12 +165,6 @@ export class HTTPModule implements IModule {
 
         this.shutdown?.abort();
         this.shutdown = undefined;
-
-        const socketResult = container.tryResolve(HTTPInjectionKey.SocketServer);
-
-        if (socketResult.success) {
-            await socketResult.data.close();
-        }
 
         if (!this.instance) {
             this.disposeTokenCache();

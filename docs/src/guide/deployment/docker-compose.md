@@ -69,7 +69,7 @@ Nginx routes requests by path prefix:
 | `/auth/` | Authup |
 | `/storage/` | Storage |
 | `/telemetry/` | Telemetry |
-| `/messenger/` | Messenger (WebSocket enabled) |
+| `/messenger/` | Messenger |
 
 ## Environment Variables
 

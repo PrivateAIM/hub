@@ -9,7 +9,7 @@ import type { MessageParty } from '@privateaim/messenger-kit';
 
 /**
  * Payload-free wakeup port. `notify` signals that a message is pending for a
- * recipient (waking connected sockets and parked long-polls, cross-instance);
+ * recipient (waking SSE streams and parked long-polls, cross-instance);
  * `wait` parks a long-poll until such a signal arrives or the timeout elapses.
  */
 export interface IMessageWakeup {

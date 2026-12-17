@@ -1,13 +1,11 @@
 # Messenger (server-messenger)
 
-The Messenger service is the Hub's **durable store-and-forward message broker** for analysis-to-analysis (and, generally, identity-to-identity) messaging. It persists messages in a database and exposes a REST send/pull/ack API, with a payload-free Socket.io **wakeup** that tells a recipient to pull. It is analysis-agnostic — the payload is opaque (end-to-end ciphertext for analysis messaging) and `analysisId`, when present, rides in message metadata.
-
-> A legacy Socket.io **relay** (direct `send` + presence) still runs alongside the broker during the migration to the dedicated node broker; it is removed at decommission.
+The Messenger service is the Hub's **durable store-and-forward message broker** for analysis-to-analysis (and, generally, identity-to-identity) messaging. It persists messages in a database and exposes a REST send/pull/ack API, with a payload-free **wakeup** that tells a recipient to pull. It is analysis-agnostic — the payload is opaque (end-to-end ciphertext for analysis messaging) and `analysisId`, when present, rides in message metadata.
 
 ## Running
 
 ```bash
-# From the repo root: build every workspace, then start the HTTP and Socket.io server
+# From the repo root: build every workspace, then start the HTTP server
 npm run build
 npm run cli --workspace=apps/server-messenger -- start
 
@@ -23,12 +21,12 @@ docker run -e ... ghcr.io/privateaim/hub messenger cli start
 ## Dependencies
 
 - **Database** (MySQL / PostgreSQL; SQLite for tests) — durable mailbox
-- **Redis** (required) — cross-instance wakeup pub/sub + Socket.io adapter. When Redis is set but unreachable at start, the wakeup falls back to memory and wakes only clients on the same instance.
+- **Redis** (required) — cross-instance wakeup pub/sub. When Redis is set but unreachable at start, the wakeup falls back to memory and wakes only clients on the same instance.
 - **RabbitMQ** (optional) — ships the service's logs to server-telemetry
-- **Authup** — OAuth2 identity provider (token validation on REST + socket connect).
-  **Mandatory**: without it every request and socket connection is rejected as
+- **Authup** — OAuth2 identity provider (token validation).
+  **Mandatory**: without it every request is rejected as
   unauthenticated (401). The service's own client (`CLIENT_ID`) must hold
-  `permission_read` — authenticated requests and socket connections read
+  `permission_read` — authenticated requests read
   Authup's authorization catalog (`GET /authorization`, cached for 60 seconds). See
   [Configuration — Authup is mandatory for server-messenger](/guide/deployment/configuration#server-messenger-authenticates-against-authup).
 
@@ -64,8 +62,7 @@ A message can be stored with an id **smaller** than one you already pulled: afte
 
 When a message is sent, the broker publishes a payload-free wakeup. Across instances it fans out via Redis pub/sub; each instance then notifies its locally-connected recipients through whichever channel they use:
 
-- **SSE** (`GET /messages/stream`) — the preferred push channel: HTTP-native, one-way, no socket.io dependency on the consumer.
-- **Socket.io** `messagePending` — the legacy push channel; retired together with the legacy relay at decommission.
+- **SSE** (`GET /messages/stream`) — the push channel: HTTP-native and one-way.
 - **Long-poll** (`GET /messages?wait`) — the universal fallback when no stream is held; the parked request resolves on the wakeup.
 
 The payload is never sent over any wakeup channel — it carries only the recipient identity, and the recipient pulls the actual message(s) via REST. A recipient reconnecting a stream should pull once to catch up (the durable mailbox means nothing is lost across gaps).
@@ -103,7 +100,7 @@ data: {"recipient":{"type":"client","id":"<subject id>"}}
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `NODE_ENV` | `development` | Environment |
-| `PORT` | `3000` | HTTP/WebSocket server port |
+| `PORT` | `3000` | HTTP server port |
 | `REALM` | `master` | Authup realm |
 | `CLIENT_ID` | `system` | Authup client ID |
 | `CLIENT_SECRET` | `start123` | Authup client secret |
@@ -116,6 +113,5 @@ Hexagonal, like the other Hub services:
 
 - **`adapters/database/`** — single `message` TypeORM entity (UUIDv7 pk, which is the pull order, bigint-epoch `expiresAt`), PostgreSQL + MySQL migrations
 - **`adapters/http/`** — thin REST controllers (`/messages` send/pull/ack) + the SSE wakeup stream (`/messages/stream`, via `routup.createEventStream`)
-- **`adapters/socket/`** — connection room-join (keyed by identity) + the legacy `messagePending` socket emit; the legacy relay/presence handlers (and this socket wakeup) retire at decommission
 - **`core/`** — `MessageService` (send/pull/ack + long-poll), `IMessageRepository` port, `IMessageWakeup` port (in-memory + redis implementations)
-- **`app/modules/`** — `ConfigModule`, `DatabaseModule`, `WakeupModule`, `SweeperModule` (TTL reaper), `HTTPModule` (REST + slimmed Socket.io server)
+- **`app/modules/`** — `ConfigModule`, `DatabaseModule`, `WakeupModule`, `SweeperModule` (TTL reaper), `HTTPModule` (REST + SSE)
