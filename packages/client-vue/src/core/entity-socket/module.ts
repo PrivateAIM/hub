@@ -187,7 +187,7 @@ export function createEntitySocket<
     // (management realm switch) while subscribed, and unsubscribe must leave
     // the namespace it joined, not the recomputed one.
     let activeRealmId : string | undefined;
-    const subscribe = async () => {
+    const join = async () => {
         if ((ctx.target && !targetId.value) || isActive) {
             return;
         }
@@ -195,7 +195,22 @@ export function createEntitySocket<
         isActive = true;
         activeRealmId = realmId.value;
 
-        const socket = await socketManager.connect(buildDomainNamespaceName(activeRealmId));
+        const requestedRealmId = activeRealmId;
+
+        let socket : Awaited<ReturnType<typeof socketManager.connect>>;
+
+        try {
+            socket = await socketManager.connect(buildDomainNamespaceName(requestedRealmId));
+        } catch (e) {
+            // Nothing was joined, so there is nothing to leave. A switch to
+            // another realm may have started its own subscription meanwhile.
+            if (activeRealmId === requestedRealmId) {
+                isActive = false;
+            }
+
+            throw e;
+        }
+
         let event : DomainEventFullName<string, DomainEventSubscriptionName> | undefined;
 
         if (ctx.buildSubscribeEventName) {
@@ -231,7 +246,7 @@ export function createEntitySocket<
         await emitEvent(socket, event);
     };
 
-    const unsubscribe = async () => {
+    const leave = async () => {
         if ((ctx.target && !targetId.value) || !isActive) {
             return;
         }
@@ -274,6 +289,20 @@ export function createEntitySocket<
 
         await emitEvent(socket, event);
     };
+
+    // Realtime is optional: a refused or lost connection must not reject, as
+    // Vue hands a lifecycle hook's rejection to the error boundary, which
+    // replaces the whole page.
+    const guard = (fn: () => Promise<void>) => async () => {
+        try {
+            await fn();
+        } catch (e) {
+            console.warn(`Realtime updates for ${ctx.type} are not available.`, e);
+        }
+    };
+
+    const subscribe = guard(join);
+    const unsubscribe = guard(leave);
 
     let isMounted : boolean = false;
 
