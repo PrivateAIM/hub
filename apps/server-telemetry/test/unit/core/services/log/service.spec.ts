@@ -6,9 +6,9 @@
  */
 
 import { PermissionError } from '@authup/access';
-import { BadRequestError } from '@privateaim/errors';
+import { BadRequestError, PermissionDeniedError } from '@privateaim/errors';
 import { PermissionName } from '@privateaim/kit';
-import { createAllowAllActor, createDenyAllActor } from '@privateaim/server-test-kit';
+import { createAllowAllActor, createDenyAllActor, createScopedActor } from '@privateaim/server-test-kit';
 import { LogChannel, LogLevel } from '@privateaim/telemetry-kit';
 import {
     beforeEach,
@@ -54,7 +54,7 @@ describe('LogService', () => {
 
     describe('getMany', () => {
         it('should accept either LOG_READ or LOG_DELETE', async () => {
-            const actor = createAllowAllActor();
+            const actor = createScopedActor({ realmScope: 'any' });
 
             await service.getMany({ filter: { foo: 'bar' } }, actor);
 
@@ -63,7 +63,7 @@ describe('LogService', () => {
         });
 
         it('should query by labels and cap the limit at 100', async () => {
-            const result = await service.getMany({ filter: { foo: 'bar' }, page: { limit: 500, offset: 2 } }, createAllowAllActor());
+            const result = await service.getMany({ filter: { foo: 'bar' }, page: { limit: 500, offset: 2 } }, createScopedActor({ realmScope: 'any' }));
 
             expect(result.meta).toEqual({
                 total: 0,
@@ -79,7 +79,19 @@ describe('LogService', () => {
         });
 
         it('should reject a query without labels', async () => {
-            await expect(service.getMany({}, createAllowAllActor())).rejects.toThrow(BadRequestError);
+            await expect(service.getMany({}, createScopedActor({ realmScope: 'any' }))).rejects.toThrow(BadRequestError);
+            expect(store.queryCalls).toHaveLength(0);
+        });
+
+        it.each(['ownOrNull', 'own', 'none'] as const)('should deny a grant scoped %s', async (realmScope) => {
+            await expect(service.getMany({ filter: { foo: 'bar' } }, createScopedActor({ realmScope })))
+                .rejects.toThrow(PermissionDeniedError);
+            expect(store.queryCalls).toHaveLength(0);
+        });
+
+        it('should deny a grant of every realm that depends on a row policy', async () => {
+            await expect(service.getMany({ filter: { foo: 'bar' } }, createAllowAllActor()))
+                .rejects.toThrow(PermissionDeniedError);
             expect(store.queryCalls).toHaveLength(0);
         });
 
@@ -91,7 +103,7 @@ describe('LogService', () => {
 
     describe('deleteMany', () => {
         it('should check LOG_DELETE and delete by labels from the given time', async () => {
-            const actor = createAllowAllActor();
+            const actor = createScopedActor({ realmScope: 'any' });
 
             await service.deleteMany({ filter: { foo: 'bar', time: '123' } }, actor);
 
@@ -100,13 +112,19 @@ describe('LogService', () => {
         });
 
         it('should reject a time that is not a number', async () => {
-            await expect(service.deleteMany({ filter: { foo: 'bar', time: 'x' } }, createAllowAllActor()))
+            await expect(service.deleteMany({ filter: { foo: 'bar', time: 'x' } }, createScopedActor({ realmScope: 'any' })))
                 .rejects.toThrow(BadRequestError);
             expect(store.deleteCalls).toHaveLength(0);
         });
 
         it('should reject a query without labels', async () => {
-            await expect(service.deleteMany({ filter: { time: '1' } }, createAllowAllActor())).rejects.toThrow(BadRequestError);
+            await expect(service.deleteMany({ filter: { time: '1' } }, createScopedActor({ realmScope: 'any' }))).rejects.toThrow(BadRequestError);
+            expect(store.deleteCalls).toHaveLength(0);
+        });
+
+        it.each(['ownOrNull', 'own', 'none'] as const)('should deny a grant scoped %s', async (realmScope) => {
+            await expect(service.deleteMany({ filter: { foo: 'bar' } }, createScopedActor({ realmScope })))
+                .rejects.toThrow(PermissionDeniedError);
             expect(store.deleteCalls).toHaveLength(0);
         });
 

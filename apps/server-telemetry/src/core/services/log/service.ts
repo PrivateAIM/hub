@@ -5,7 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { BadRequestError } from '@privateaim/errors';
+import { hasUnboundedReach } from '@authup/access';
+import { BadRequestError, PermissionDeniedError } from '@privateaim/errors';
 import { PermissionName } from '@privateaim/kit';
 import type { Log, LogInput } from '@privateaim/telemetry-kit';
 import { LogValidator } from '@privateaim/telemetry-kit';
@@ -47,6 +48,7 @@ export class LogService implements ILogService {
      */
     async getMany(query: unknown, actor: ActorContext): Promise<LogServiceGetManyResult> {
         await actor.permissionEvaluator.preEvaluateOneOf({ name: READ_PERMISSIONS });
+        await this.assertUnboundedReach(actor, READ_PERMISSIONS);
 
         const decoded = decodeQueryOpen(query);
 
@@ -79,6 +81,7 @@ export class LogService implements ILogService {
 
     async deleteMany(query: unknown, actor: ActorContext): Promise<void> {
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.LOG_DELETE });
+        await this.assertUnboundedReach(actor, [PermissionName.LOG_DELETE]);
 
         const { labels, time } = collectLogFilters(decodeQueryOpen(query), { extractTime: true });
 
@@ -95,6 +98,21 @@ export class LogService implements ILogService {
         this.assertLabels(labels);
 
         await this.store.delete({ start, labels });
+    }
+
+    /**
+     * A log names no realm, so a grant limited to one cannot be applied to it: only a grant of
+     * every realm reaches the store. Analysis logs are served by server-core, which checks the
+     * caller against the analysis.
+     */
+    protected async assertUnboundedReach(actor: ActorContext, names: PermissionName[]): Promise<void> {
+        for (const name of names) {
+            if (await hasUnboundedReach(actor.permissionEvaluator, name)) {
+                return;
+            }
+        }
+
+        throw new PermissionDeniedError();
     }
 
     /**

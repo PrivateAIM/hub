@@ -296,6 +296,8 @@ server-telemetry use the `@authup/access` record helpers (#1961). Operator steps
   `realm_scope`.** `attributes` alone apply no reach, and the context field `realmId` is
   the permission's binding realm, not the resource's. Out of reach → 403.
 - "Reaches every realm" is `hasUnboundedReach` (compiled verdict `allow`).
+- Telemetry logs name no realm, so `GET`/`DELETE /logs` require it: `preEvaluate` alone ignores
+  `realm_scope` and would open every realm's logs to a realm-limited grant.
 - Analysis commands: `ANALYSIS_EXECUTION_START` for build/distribution start,
   `ANALYSIS_UPDATE` for every other command (it does not cover a start). The mapping is
   `getAnalysisCommandPermissionName` (core-kit), shared with client-vue's

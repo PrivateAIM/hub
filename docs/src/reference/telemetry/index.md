@@ -170,6 +170,14 @@ Two surfaces stay outside the `{ data, meta }` contract:
 | `GET /` | `{ version, timestamp }` — service metadata, flat |
 | `DELETE /logs` | `null` (202), flat |
 
+::: warning `GET /logs` and `DELETE /logs` need a grant of every realm
+A log names no realm, so a grant limited to one cannot be applied to it. Reading needs `log_read`
+or `log_delete`, deleting needs `log_delete`, each at `realm_scope: any` and without a policy that
+depends on the row. Any other grant answers `403`. The built-in `admin` role and the `system`
+client qualify. Analysis logs are read through server-core (`GET /analysis-logs`,
+`GET /analysis-node-logs`), which checks the caller against the analysis.
+:::
+
 ::: warning `GET /logs` is deliberately schemaless
 The log collection is decoded as an **open** query: its filters are dynamic VictoriaLogs labels
 rather than a declared rapiq vocabulary, so there is nothing to describe. It is the one query
