@@ -20,8 +20,8 @@
     "license": "Apache-2.0",
     "description": "Durable store-and-forward message broker of FLAME Hub, with REST send, pull and ack and a push wakeup.",
     "dependencies": {
-        "@authup/core-kit": "^1.0.0-beta.79",
-        "@authup/kit": "^1.0.0-beta.79",
+        "@authup/core-kit": "^1.0.0-beta.80",
+        "@authup/kit": "^1.0.0-beta.80",
         "@privateaim/errors": "^0.24.2",
         "@privateaim/kit": "^0.24.2",
         "@privateaim/messenger-kit": "^0.25.0",
