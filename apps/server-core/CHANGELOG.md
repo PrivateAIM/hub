@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.24.3...v0.27.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server-core:** GET /analysis-node-events, the AnalysisNodeEvent type and client.analysisNodeEvent are removed.
+
+### Features
+
+* **server-core:** remove analysis node events ([#2174](https://github.com/PrivateAIM/hub/issues/2174)) ([9b0ec9d](https://github.com/PrivateAIM/hub/commit/9b0ec9d040d64c55b345e014823cb7ab90729e08))
+
+
+### Bug Fixes
+
+* **deps:** bump the minorandpatch group across 1 directory with 5 updates ([#2180](https://github.com/PrivateAIM/hub/issues/2180)) ([450b48e](https://github.com/PrivateAIM/hub/commit/450b48ed148b74397f0e06d3cc36c9cbef608ebe))
+* require a grant of every realm for telemetry logs and keep the aggregator's approval on unlock ([#2175](https://github.com/PrivateAIM/hub/issues/2175)) ([4fe9aca](https://github.com/PrivateAIM/hub/commit/4fe9aca5c3df432aeb8ce302692525296b3a44c9))
+* **server-core:** refuse a distribution to a node without a registry project ([#2176](https://github.com/PrivateAIM/hub/issues/2176)) ([8e1e3f5](https://github.com/PrivateAIM/hub/commit/8e1e3f53c0d69cc888d6ae54b76f8048c03378fc))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/core-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/core-realtime-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/errors bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-core-worker-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-db-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-http-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-realtime-kit bumped from ^0.26.0 to ^0.27.0
+    * @privateaim/server-storage-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-telemetry bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-telemetry-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/storage-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/telemetry-kit bumped from ^0.24.3 to ^0.27.0
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-test-kit bumped from ^0.24.3 to ^0.27.0
+
 ## [0.24.3](https://github.com/PrivateAIM/hub/compare/v0.24.2...v0.24.3) (2026-12-17)
 
 
