@@ -6,16 +6,15 @@
   -->
 <script lang="ts">
 import { injectTelemetryHTTPClient } from '@privateaim/client-vue';
-import type {
-    Event,
-} from '@privateaim/telemetry-kit';
-import { defineComponent } from 'vue';
+import type { Event } from '@privateaim/telemetry-kit';
 import { VCIcon } from '@vuecs/icon';
-import {
-    useRoute,
-} from '#imports';
+import { computed, defineComponent } from 'vue';
+import { useRoute } from '#imports';
 import { useEntityRecord } from '../../../composables/entity-record';
 
+/**
+ * An event: what happened to which records, who did it and from where.
+ */
 export default defineComponent({
     components: { VCIcon },
     async setup() {
@@ -28,25 +27,35 @@ export default defineComponent({
         const entity = await useEntityRecord<Event>(
             `event:${route.params.id}`,
             () => httpClient.event
-                .getOne(route.params.id as string)
+                .getOne(route.params.id as string, { relations: ['references'] })
                 .then((response) => response.data),
             '/admin/events',
         );
 
-        // The ref itself — the template unwraps it, so `entity.id` still
-        // resolves, while the plain value this used to return pinned the page
-        // to the record as it stood during setup.
-        return { entity };
+        // The record the event is about, else the scoped event name.
+        const subTitle = computed(() => {
+            const { refType, refId } = entity.value;
+
+            return refType ? `${refType} · ${refId ?? '–'}` : `${entity.value.scope}.${entity.value.name}`;
+        });
+
+        return { entity, subTitle };
     },
 });
 </script>
 <template>
     <div>
-        <h1 class="title no-border mb-3">
-            <VCIcon name="fa6-solid:bullhorn" />
-            Event
-            <span class="sub-title">{{ entity.id }}</span>
-        </h1>
+        <div class="mb-4">
+            <h1 class="title no-border mb-0">
+                <VCIcon
+                    name="fa6-solid:bullhorn"
+                    class="me-1"
+                /> {{ entity.name }}
+            </h1>
+            <p class="sub-title">
+                {{ subTitle }}
+            </p>
+        </div>
 
         <NuxtPage
             :entity="entity"

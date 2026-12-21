@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+export * from './event';
 export * from './filter';
 export * from './object';
 export * from './recent-realms';

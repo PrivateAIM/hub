@@ -9,21 +9,20 @@ import {
     AEntityCollectionView,
     AEntityTable,
     ENTITY_COLLECTION_VIEW_PAGE_LIMIT,
+    buildFilterDateConditions,
     buildFilterValueCondition,
+    compactConditions,
     composeFilters,
+    useDateRangeFilter,
 } from '@authup/client-web-components';
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
-import {
-    FEntityDelete,
-    FEventActor,
-    FEventExpiring,
-    FEvents,
-} from '@privateaim/client-vue';
+import { FEntityDelete, FEvents } from '@privateaim/client-vue';
 import { PermissionName } from '@privateaim/kit';
 import type { Event } from '@privateaim/telemetry-kit';
 import { EventScope } from '@privateaim/telemetry-kit';
 import { VCButton } from '@vuecs/button';
 import { VCFilterField, VCFilterSearch, VCFilterSelect } from '@vuecs/filters';
+import { VCFormDateRange } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
@@ -33,7 +32,12 @@ import { computed } from 'vue';
 import { definePageMeta } from '#imports';
 import { useCollectionView } from '../../../../composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
-import { buildEnumOptions, buildSearchCondition } from '../../../../utils';
+import {
+    EVENT_REF_TYPE_OPTIONS,
+    buildEnumOptions,
+    buildSearchCondition,
+    shortenId,
+} from '../../../../utils';
 
 // the only sort key the telemetry service allows
 const SORT_KEYS = ['createdAt'];
@@ -50,7 +54,7 @@ const canView = usePermissionCheck({ name: PermissionName.EVENT_READ });
 const canDrop = usePermissionCheck({ name: PermissionName.EVENT_DELETE });
 
 const view = useCollectionView({
-    filters: ['q', 'in', 'scope'],
+    filters: ['q', 'in', 'from', 'to', 'scope', 'ref'],
     sort: {
         allowed: SORT_KEYS,
         fallback: [{ key: 'createdAt', direction: 'desc' }],
@@ -59,11 +63,15 @@ const view = useCollectionView({
 
 const { set, values } = view.filter;
 
+const date = useDateRangeFilter(view.filter);
+
 const query = computed(() => ({
-    filters: composeFilters({ realmId: [realmManagementId.value ?? null, null] }, [
+    filters: composeFilters({ realmId: [realmManagementId.value ?? null, null] }, compactConditions([
         buildSearchCondition(values.value.q, values.value.in, ['name', 'refType']),
+        ...buildFilterDateConditions('createdAt', values.value.from, values.value.to),
         buildFilterValueCondition('scope', values.value.scope),
-    ]),
+        buildFilterValueCondition('refType', values.value.ref),
+    ])),
     sorts: view.sorts.value,
     pagination: { limit: ENTITY_COLLECTION_VIEW_PAGE_LIMIT },
 }));
@@ -76,38 +84,26 @@ const columns: TableColumn<Event>[] = withSortableColumns([
         cellClass: 'text-left',
     },
     {
-        key: 'scope',
-        label: 'Scope',
-        headerClass: 'text-left',
-        cellClass: 'text-left',
-    },
-    {
-        key: 'refType',
-        label: 'Ref Type',
-        headerClass: 'text-left',
-        cellClass: 'text-left',
-    },
-    {
-        key: 'refId',
-        label: 'Ref ID',
+        key: 'ref',
+        label: 'Ref',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },
     {
         key: 'actor',
         label: 'Actor',
-        headerClass: 'text-center',
-        cellClass: 'text-center',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
     },
     {
-        key: 'expiring',
-        label: 'Expiring?',
-        headerClass: 'text-center',
-        cellClass: 'text-center',
+        key: 'requestIpAddress',
+        label: 'IP address',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
     },
     {
         key: 'createdAt',
-        label: 'Created At',
+        label: 'Created at',
         initialSortDirection: 'desc',
         headerClass: 'text-center',
         cellClass: 'text-center',
@@ -115,7 +111,7 @@ const columns: TableColumn<Event>[] = withSortableColumns([
     {
         key: 'options',
         label: '',
-        cellClass: 'text-left',
+        cellClass: 'text-center',
     },
 ], SORT_KEYS);
 
@@ -138,37 +134,67 @@ const searchFields = [
                 :page="page"
                 :columns="columns"
             >
-                <template #cell-scope="{ row }">
-                    {{ row.scope || '-' }}
+                <template #cell-name="{ row }">
+                    <div class="leading-tight">
+                        {{ row.name }}
+                        <div class="text-xs text-fg-muted">
+                            {{ row.scope }}.{{ row.name }}
+                        </div>
+                    </div>
+                </template>
+                <template #cell-ref="{ row }">
+                    <div
+                        v-if="row.refType"
+                        class="leading-tight"
+                    >
+                        {{ row.refType }}
+                        <div
+                            v-if="row.refId"
+                            class="text-xs text-fg-muted font-mono"
+                            :title="row.refId"
+                        >
+                            {{ shortenId(row.refId) }}
+                        </div>
+                    </div>
+                    <span v-else>&ndash;</span>
                 </template>
                 <template #cell-actor="{ row }">
-                    <FEventActor
-                        :key="row.id"
-                        :entity="row"
-                    />
+                    <div
+                        v-if="row.actorName || row.actorId"
+                        class="leading-tight"
+                    >
+                        {{ row.actorName ?? row.actorId }}
+                        <div
+                            v-if="row.actorType"
+                            class="text-xs text-fg-muted"
+                        >
+                            {{ row.actorType }}
+                        </div>
+                    </div>
+                    <span v-else>&ndash;</span>
                 </template>
-                <template #cell-expiring="{ row }">
-                    <FEventExpiring
-                        :key="row.id"
-                        :entity="row"
-                        direction="row"
-                    />
+                <template #cell-requestIpAddress="{ row }">
+                    <span v-if="row.requestIpAddress">{{ row.requestIpAddress }}</span>
+                    <span v-else>&ndash;</span>
                 </template>
                 <template #cell-createdAt="{ row }">
                     <VCTimeago :datetime="row.createdAt" />
                 </template>
                 <template #cell-options="{ row, deleted }">
-                    <div class="flex items-center">
+                    <div class="flex items-center justify-center">
                         <VCButton
                             v-if="canView"
                             :as="VCLink"
                             :to="'/admin/events/' + row.id"
                             aria-label="Details"
-                            size="xs"
+                            title="Details"
+                            size="sm"
                             color="primary"
                             variant="outline"
                         >
-                            <VCIcon name="fa6-solid:share-from-square" />
+                            <template #leading>
+                                <VCIcon name="fa6-solid:bars" />
+                            </template>
                         </VCButton>
                         <FEntityDelete
                             v-if="canDrop"
@@ -193,11 +219,29 @@ const searchFields = [
                 @update:model-value="set({ q: $event })"
                 @update:field="set({ in: $event })"
             />
+            <VCFilterField label="Created at">
+                <VCFormDateRange
+                    v-model="date.range.value"
+                    :presets="date.presets.value"
+                    :from-label="date.labels.from"
+                    :to-label="date.labels.to"
+                    :presets-label="date.labels.presets"
+                />
+            </VCFilterField>
             <VCFilterField label="Scope">
                 <VCFilterSelect
+                    multiple
                     v-bind="view.filter.bind('scope')"
                     :options="scopeOptions"
                     label="Scope"
+                />
+            </VCFilterField>
+            <VCFilterField label="Ref">
+                <VCFilterSelect
+                    multiple
+                    v-bind="view.filter.bind('ref')"
+                    :options="EVENT_REF_TYPE_OPTIONS"
+                    label="Ref"
                 />
             </VCFilterField>
         </template>
