@@ -96,7 +96,7 @@ export class EventController {
         @DContext() event: IAppEvent,
     ): Promise<EntityRecordResponse<Event>> {
         const actor = buildActorContext(event);
-        const entity = await this.service.getOne(id, actor);
+        const entity = await this.service.getOne(id, actor, useRequestQuery(event));
 
         return {
             data: entity,

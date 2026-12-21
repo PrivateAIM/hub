@@ -98,6 +98,15 @@ describe('controllers/event', () => {
         );
     });
 
+    it('should read resource with its references', async () => {
+        const client = suite.client();
+        const { data } = await client.event.getOne(details.id, { relations: ['references'] });
+
+        expect(data.references).toEqual([
+            expect.objectContaining({ refType: details.refType, refId: details.refId }),
+        ]);
+    });
+
     it('should delete resource', async () => {
         const client = suite.client();
 

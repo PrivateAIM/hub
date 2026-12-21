@@ -47,7 +47,7 @@ export interface IEventRepository extends IEntityRepository<Event> {
 
 export interface IEventService {
     getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Event>>;
-    getOne(id: string, actor: ActorContext): Promise<Event>;
+    getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Event>;
     create(data: Partial<EventInput>, actor: ActorContext): Promise<Event>;
     delete(id: string, actor: ActorContext): Promise<Event>;
 }

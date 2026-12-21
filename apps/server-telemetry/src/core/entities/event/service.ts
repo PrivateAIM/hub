@@ -10,9 +10,9 @@ import { EventValidator } from '@privateaim/telemetry-kit';
 import { PermissionName } from '@privateaim/kit';
 import { EntityNotFoundError } from '@privateaim/errors';
 import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
-import { AbstractEntityService, findManyScoped } from '@privateaim/server-kit';
+import { AbstractEntityService, RECORD_QUERY_PARAMETERS, findManyScoped } from '@privateaim/server-kit';
 import { appendQueryConditions, evaluateRecord } from '@authup/access';
-import { Query, eq } from '@rapiq/core';
+import { eq } from '@rapiq/core';
 import { decodeQuery } from '../../query/index.ts';
 import { withOwnReference } from './references.ts';
 import { eventSchema } from './schema.ts';
@@ -40,10 +40,13 @@ export class EventService extends AbstractEntityService implements IEventService
         return findManyScoped(this.repository, await scopeEventRead(decoded, actor), actor);
     }
 
-    async getOne(id: string, actor: ActorContext): Promise<Event> {
+    async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Event> {
+        // Only the record parameters: no filter, sort or page applies to one row.
+        const decoded = decodeQuery(query, { schema: eventSchema, parameters: RECORD_QUERY_PARAMETERS });
+
         // Read through the collection's scope, so an event outside the
         // actor's reach answers 404 exactly like a missing one.
-        const scope = await scopeEventRead(new Query({}), actor);
+        const scope = await scopeEventRead(decoded, actor);
         const { data } = await findManyScoped(
             this.repository,
             { ...scope, query: appendQueryConditions(scope.query, eq('id', id)) },
