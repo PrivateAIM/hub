@@ -398,10 +398,10 @@ socket authorization of core, storage, telemetry and messenger:
   Authup may see that data.
 - The service client (`CLIENT_ID`) asks about another identity than its own, so
   it needs Authup's `permission_check` permission.
-- Storage list reads do not honour it: they lower the permission into the query
-  (`compileReadReach`), where a verdict that needs a per-row decision matches no
-  row, so such a permission reaches no row of a storage list. A single record
-  read asks Authup.
+- Storage reads do not honour it, lists and single records alike: they lower
+  the permission into the query (`compileReadReach`), where a verdict that needs
+  a per-row decision matches no row, so such a permission reaches no bucket or
+  file.
 
 ## server-messenger authenticates against Authup
 

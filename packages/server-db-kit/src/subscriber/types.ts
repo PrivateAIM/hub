@@ -28,3 +28,11 @@ export type BaseSubscriberContext<
     destinations: EntityEventDestinations | EntityEventDestinationsFn<RECORD>,
     publisher?: IEntityEventPublisher,
 };
+
+export type SubscriberPendingEvent<T> = {
+    /**
+     * Transaction depth the event was raised at (1 = outermost).
+     */
+    depth: number,
+    payload: SubscriberPublishPayload<T>,
+};

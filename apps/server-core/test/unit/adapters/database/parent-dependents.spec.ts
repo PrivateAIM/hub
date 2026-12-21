@@ -226,9 +226,10 @@ describe('parent repository remove', () => {
         expectAnalysisDependentsDeleted(second);
     });
 
-    it('should keep the dependents when the analysis removal fails', async () => {
+    it('should keep the dependents, and publish no DELETED for them, when the analysis removal fails', async () => {
         const seeded = await seedAnalysis();
 
+        publisher.clear();
         refusing.refusedId = seeded.analysis.id;
 
         try {
@@ -241,6 +242,9 @@ describe('parent repository remove', () => {
         await expect(dataSource.getRepository(AnalysisNodeEntity).findOneBy({ id: seeded.analysisNode.id })).resolves.not.toBeNull();
         await expect(dataSource.getRepository(AnalysisBucketEntity).findOneBy({ id: seeded.bucket.id })).resolves.not.toBeNull();
         await expect(dataSource.getRepository(AnalysisBucketFileEntity).findOneBy({ id: seeded.file.id })).resolves.not.toBeNull();
+
+        // the rolled-back removal published nothing
+        expect(publisher.published.filter((ctx) => ctx.metadata.event === DomainEventName.DELETED)).toEqual([]);
     });
 
     it('should publish DELETED for the node assignments of a removed project', async () => {

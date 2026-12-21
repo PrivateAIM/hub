@@ -314,4 +314,30 @@ describe('Authup decision point (AUTHUP_DECISION_POINT)', () => {
         expect(calls).toEqual(['/access/v1/evaluation']);
         expect(errors.length).toBeGreaterThan(0);
     });
+
+    it('stays denied in time when the service token renewal stalls', async () => {
+        const errors: unknown[] = [];
+        const { client, calls } = setup(allow);
+        const cache = createAuthupCatalogCache({
+            client,
+            decisionPoint: {
+                timeout: 20,
+                onError: (e) => {
+                    errors.push(e);
+                },
+            },
+        });
+        const evaluator = await createAuthupPermissionEvaluator(cache, { identity, grants });
+
+        // the catalog is read; from now on every request waits on a token
+        // renewal that never ends and does not observe the decision signal
+        client.on('request', () => new Promise(() => {}));
+
+        const started = Date.now();
+
+        expect(isPermissionError(await denial(evaluator.evaluate({ name: 'custom_read', data: record() })))).toBe(true);
+        expect(Date.now() - started).toBeLessThan(1000);
+        expect(calls).toEqual([]);
+        expect(errors.length).toBeGreaterThan(0);
+    });
 });

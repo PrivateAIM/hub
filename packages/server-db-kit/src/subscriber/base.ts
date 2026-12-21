@@ -16,10 +16,13 @@ import type {
     EntityMetadata,
     EntitySubscriberInterface,
     InsertEvent,
+    QueryRunner,
     RemoveEvent,
+    TransactionCommitEvent,
+    TransactionRollbackEvent,
     UpdateEvent,
 } from 'typeorm';
-import type { BaseSubscriberContext, SubscriberPublishPayload } from './types';
+import type { BaseSubscriberContext, SubscriberPendingEvent, SubscriberPublishPayload } from './types';
 
 /**
  * Columns declared `select: false` are secret-bearing (today `registry.accountSecret`
@@ -75,6 +78,15 @@ export class BaseSubscriber<
 
     private publisher?: IEntityEventPublisher;
 
+    /**
+     * Events raised inside a transaction, per query runner, with the
+     * transaction depth they were raised at. They are published once the
+     * outermost transaction commits and dropped when the (savepoint)
+     * transaction they belong to rolls back, so a consumer never learns of a
+     * change that did not happen.
+     */
+    private readonly pending = new WeakMap<QueryRunner, SubscriberPendingEvent<RECORD>[]>();
+
     constructor(ctx: BaseSubscriberContext<RECORD>) {
         this.refType = ctx.refType;
         this.destinations = ctx.destinations;
@@ -86,7 +98,7 @@ export class BaseSubscriber<
     }
 
     async afterInsert(event: InsertEvent<RECORD>): Promise<any> {
-        await this.publish({
+        await this.enqueue(event.queryRunner, {
             data: withoutHiddenColumns(event.metadata, event.entity),
             type: DomainEventName.CREATED,
             metadata: event.queryRunner.data,
@@ -94,7 +106,7 @@ export class BaseSubscriber<
     }
 
     async afterUpdate(event: UpdateEvent<RECORD>): Promise<any> {
-        await this.publish({
+        await this.enqueue(event.queryRunner, {
             type: DomainEventName.UPDATED,
             data: withoutHiddenColumns(event.metadata, event.entity as RECORD),
             dataPrevious: event.databaseEntity ?
@@ -106,12 +118,80 @@ export class BaseSubscriber<
 
     async beforeRemove(event: RemoveEvent<RECORD>): Promise<any> {
         if (event.entity) {
-            await this.publish({
+            await this.enqueue(event.queryRunner, {
                 type: DomainEventName.DELETED,
                 data: withoutHiddenColumns(event.metadata, event.entity as RECORD),
                 metadata: event.queryRunner.data,
             });
         }
+    }
+
+    async afterTransactionCommit(event: TransactionCommitEvent): Promise<void> {
+        const entries = this.pending.get(event.queryRunner);
+
+        if (!entries) {
+            return;
+        }
+
+        if (event.queryRunner.isTransactionActive) {
+            // a savepoint was released: its events now belong to the
+            // enclosing transaction
+            const depth = readTransactionDepth(event.queryRunner);
+
+            for (const entry of entries) {
+                entry.depth = Math.min(entry.depth, depth);
+            }
+
+            return;
+        }
+
+        this.pending.delete(event.queryRunner);
+
+        for (const entry of entries) {
+            await this.publish(entry.payload);
+        }
+    }
+
+    async afterTransactionRollback(event: TransactionRollbackEvent): Promise<void> {
+        const entries = this.pending.get(event.queryRunner);
+
+        if (!entries) {
+            return;
+        }
+
+        const depth = event.queryRunner.isTransactionActive ?
+            readTransactionDepth(event.queryRunner) :
+            0;
+
+        const kept = entries.filter((entry) => entry.depth <= depth);
+
+        if (kept.length > 0) {
+            this.pending.set(event.queryRunner, kept);
+        } else {
+            this.pending.delete(event.queryRunner);
+        }
+    }
+
+    protected async enqueue(queryRunner: QueryRunner, payload: SubscriberPublishPayload<RECORD>) {
+        if (!queryRunner.isTransactionActive) {
+            await this.publish(payload);
+
+            return;
+        }
+
+        // A snapshot: TypeORM keeps mutating the entity after the hook (a
+        // removed row loses its id), and the event goes out only at commit.
+        const snapshot: SubscriberPublishPayload<RECORD> = {
+            ...payload,
+            data: { ...payload.data },
+            ...(payload.dataPrevious ? { dataPrevious: { ...payload.dataPrevious } } : {}),
+            ...(payload.metadata ? { metadata: { ...payload.metadata } } : {}),
+        };
+
+        const entries = this.pending.get(queryRunner) ?? [];
+
+        entries.push({ depth: readTransactionDepth(queryRunner), payload: snapshot });
+        this.pending.set(queryRunner, entries);
     }
 
     async publish(payload: SubscriberPublishPayload<RECORD>) {
@@ -132,4 +212,15 @@ export class BaseSubscriber<
             destinations: this.destinations,
         });
     }
+}
+
+/**
+ * The nesting depth of the runner's open transaction (1 for the outermost,
+ * one more per savepoint). TypeORM keeps it on every driver's query runner
+ * without declaring it on the interface.
+ */
+function readTransactionDepth(queryRunner: QueryRunner): number {
+    const depth: unknown = Reflect.get(queryRunner, 'transactionDepth');
+
+    return typeof depth === 'number' ? depth : 1;
 }

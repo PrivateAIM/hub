@@ -15,6 +15,7 @@ import { createAuthZENClient } from '@authup/core-http-kit';
 import { ScopeName } from '@authup/core-kit';
 import { unwrapOAuth2Scope } from '@authup/specs';
 import type { Logger } from '../logger/types.ts';
+import { SignalBoundAuthZENClient } from './authzen.ts';
 import { AUTHUP_DECISION_POINT_TIMEOUT } from './constants.ts';
 import type {
     AuthupCatalogCacheCreateOptions,
@@ -67,7 +68,8 @@ export function resolveAuthupPolicySubject(data: AuthupTokenSubjectData): Authup
  * local evaluator cannot decide (a policy type registered nowhere here, a
  * policy the catalog withholds) is asked of Authup's AuthZEN evaluation
  * endpoint instead of being denied. A locally settled denial is never asked
- * about. Every call is bounded by `timeout`; a failure, a timeout or a
+ * about. Every call is bounded by `timeout`, a service token renewal before
+ * it included; a failure, a timeout or a
  * missing decision is reported to `onError` and abstains, so the permission
  * stays denied (fail closed). The request forwards the record's attributes
  * to Authup.
@@ -84,7 +86,7 @@ export function createAuthupCatalogCache(options: AuthupCatalogCacheCreateOption
         evaluator: {
             decisionPoints: [
                 new AuthZENPolicyDecisionPoint({
-                    client: createAuthZENClient(client),
+                    client: new SignalBoundAuthZENClient(createAuthZENClient(client)),
                     timeout: decisionPoint.timeout ?? AUTHUP_DECISION_POINT_TIMEOUT,
                     onError: decisionPoint.onError,
                 }),
