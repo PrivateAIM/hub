@@ -11,6 +11,7 @@ import type {
     Analysis,
     AnalysisBucket,
     AnalysisNode,
+    Node,
 } from '@privateaim/core-kit';
 import {
     AnalysisBucketType,
@@ -86,6 +87,7 @@ describe('AnalysisEventService', () => {
     let analysisRepository: FakeAnalysisRepository;
     let analysisNodeRepository: FakeAnalysisNodeRepository;
     let analysisBucketRepository: FakeEntityRepository<AnalysisBucket>;
+    let nodeRepository: FakeNodeRepository;
     let analysis: Analysis;
     let buckets: Record<AnalysisBucketType, AnalysisBucket>;
     let events: Event[];
@@ -96,6 +98,7 @@ describe('AnalysisEventService', () => {
         analysisRepository = new FakeAnalysisRepository();
         analysisNodeRepository = new FakeAnalysisNodeRepository();
         analysisBucketRepository = new FakeEntityRepository<AnalysisBucket>();
+        nodeRepository = new FakeNodeRepository();
 
         analysis = {
             id: randomUUID(),
@@ -135,12 +138,14 @@ describe('AnalysisEventService', () => {
         const reach = new AnalysisReachService({
             analysisNodeRepository,
             analysisRepository,
-            nodeRepository: new FakeNodeRepository(),
+            nodeRepository,
         });
 
         service = new AnalysisEventService({
             analysisRepository,
             analysisBucketRepository,
+            analysisNodeRepository,
+            nodeRepository,
             bucketAccess: new AnalysisBucketAccess({
                 reach,
                 analysisRepository,
@@ -151,14 +156,27 @@ describe('AnalysisEventService', () => {
         });
     });
 
-    function seedAnalysisNode(approvalStatus: AnalysisNodeApprovalStatus | null) {
-        analysisNodeRepository.seed({
+    function seedAnalysisNode(approvalStatus: AnalysisNodeApprovalStatus | null, nodeName?: string) {
+        const node = {
+            id: randomUUID(),
+            name: nodeName ?? `node-${randomUUID().slice(0, 8)}`,
+            realmId: NODE_REALM,
+        } as Node;
+
+        nodeRepository.seed(node);
+
+        const analysisNode = {
             id: randomUUID(),
             analysisId: analysis.id,
+            nodeId: node.id,
             nodeRealmId: NODE_REALM,
             analysisRealmId: OWNER_REALM,
             approvalStatus,
-        } as AnalysisNode);
+        } as AnalysisNode;
+
+        analysisNodeRepository.seed(analysisNode);
+
+        return { node, analysisNode };
     }
 
     /** A user of the node's realm, with an `own` analysis read grant and no `event_read`. */
@@ -328,6 +346,38 @@ describe('AnalysisEventService', () => {
         expect(withoutResultRead.data.map((event) => event.id)).toEqual([tempFile.id]);
     });
 
+    it('should name the node or bucket type an event is about', async () => {
+        const first = seedAnalysisNode(AnalysisNodeApprovalStatus.APPROVED, 'node-a');
+        const second = seedAnalysisNode(null, 'node-b');
+
+        const approval = (analysisNode: AnalysisNode) => createEvent({
+            refType: DomainType.ANALYSIS_NODE,
+            refId: analysisNode.id,
+            name: 'updated',
+            data: { diff: { approvalStatus: { next: AnalysisNodeApprovalStatus.APPROVED, previous: null } } },
+        });
+
+        const bucketEvent = createEvent({ refType: DomainType.ANALYSIS_BUCKET, refId: buckets.CODE.id });
+        const codeFile = createFileEvent(buckets.CODE);
+        const removedNode = createEvent({
+            refType: DomainType.ANALYSIS_NODE, 
+            refId: randomUUID(), 
+            name: 'deleted', 
+        });
+
+        events = [approval(first.analysisNode), approval(second.analysisNode), bucketEvent, codeFile, removedNode];
+
+        const { data } = await service.getMany(analysis.id, {}, createNodeActor());
+
+        expect(data.map((event) => event.target)).toEqual([
+            { nodeId: first.node.id, nodeName: 'node-a' },
+            { nodeId: second.node.id, nodeName: 'node-b' },
+            { bucketType: AnalysisBucketType.CODE },
+            { bucketType: AnalysisBucketType.CODE },
+            undefined,
+        ]);
+    });
+
     it('should list nothing without a telemetry service', async () => {
         seedAnalysisNode(null);
 
@@ -339,6 +389,8 @@ describe('AnalysisEventService', () => {
         const unconfigured = new AnalysisEventService({
             analysisRepository,
             analysisBucketRepository,
+            analysisNodeRepository,
+            nodeRepository,
             bucketAccess: new AnalysisBucketAccess({
                 reach, 
                 analysisRepository, 

@@ -121,6 +121,9 @@ events from server-telemetry by reference, with its own credentials (`CLIENT_ID`
   `data.diff` reduced to `approvalStatus`, `buildStatus`, `distributionStatus` and
   `executionStatus`. The request path, method, IP address and user agent, the actor id and every
   other `data` key stay behind `event_read` on `GET /events`.
+- **Target**: `target` names what an event is about: `nodeId` and `nodeName` for an analysis-node
+  event, `bucketType` for a bucket or bucket-file event. It is absent for an event of the analysis
+  itself and once the node or bucket is gone.
 - **Bucket files**: bucket events show to every participant. An event of a bucket file shows only
   when the caller may read that bucket's files (code for every participant, temp through an
   approved node, results additionally with `analysis_result_read`). Such events are dropped from

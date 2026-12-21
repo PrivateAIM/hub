@@ -10,7 +10,12 @@ import {
     and,
     eq,
 } from '@rapiq/core';
-import type { AnalysisBucket, AnalysisEvent, AnalysisEventDiff } from '@privateaim/core-kit';
+import type {
+    AnalysisBucket,
+    AnalysisEvent,
+    AnalysisEventDiff,
+    AnalysisEventTarget,
+} from '@privateaim/core-kit';
 import { ANALYSIS_EVENT_DIFF_KEYS, DomainType } from '@privateaim/core-kit';
 import { isObject } from '@privateaim/kit';
 import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
@@ -45,6 +50,10 @@ export class AnalysisEventService implements IAnalysisEventService {
 
     protected analysisBucketRepository: AnalysisEventServiceContext['analysisBucketRepository'];
 
+    protected analysisNodeRepository: AnalysisEventServiceContext['analysisNodeRepository'];
+
+    protected nodeRepository: AnalysisEventServiceContext['nodeRepository'];
+
     protected bucketAccess: AnalysisEventServiceContext['bucketAccess'];
 
     protected reach: AnalysisEventServiceContext['reach'];
@@ -54,6 +63,8 @@ export class AnalysisEventService implements IAnalysisEventService {
     constructor(ctx: AnalysisEventServiceContext) {
         this.analysisRepository = ctx.analysisRepository;
         this.analysisBucketRepository = ctx.analysisBucketRepository;
+        this.analysisNodeRepository = ctx.analysisNodeRepository;
+        this.nodeRepository = ctx.nodeRepository;
         this.bucketAccess = ctx.bucketAccess;
         this.reach = ctx.reach;
         this.eventAPI = ctx.eventAPI;
@@ -113,12 +124,17 @@ export class AnalysisEventService implements IAnalysisEventService {
             pagination: { limit, offset },
         });
 
-        const readable = await this.createBucketFileGate(analysisId, events, actor);
+        const hasBucketEvents = events.some((event) => isBucketEvent(event) || isFileEvent(event));
+        const buckets = hasBucketEvents ?
+            await this.analysisBucketRepository.findManyBy({ analysisId }) :
+            [];
+
+        const readable = await this.createBucketFileGate(buckets, events, actor);
+        const visible = events.filter((event) => readable(event));
+        const resolveTarget = await this.createTargetResolver(analysisId, buckets, visible);
 
         return {
-            data: events
-                .filter((event) => readable(event))
-                .map((event) => toAnalysisEvent(event)),
+            data: visible.map((event) => toAnalysisEvent(event, resolveTarget(event))),
             meta: {
                 total: meta.total,
                 limit: meta.limit ?? limit,
@@ -135,19 +151,16 @@ export class AnalysisEventService implements IAnalysisEventService {
      * is unknown.
      */
     protected async createBucketFileGate(
-        analysisId: string,
+        buckets: AnalysisBucket[],
         events: Event[],
         actor: ActorContext,
     ): Promise<(event: Event) => boolean> {
-        const isFileEvent = (event: Event) => event.refType === DomainType.ANALYSIS_BUCKET_FILE;
-
         const hasFileEvents = events.some(isFileEvent);
 
         if (!hasFileEvents) {
             return () => true;
         }
 
-        const buckets: AnalysisBucket[] = await this.analysisBucketRepository.findManyBy({ analysisId });
         const readable = new Set<string>();
 
         for (const bucket of buckets) {
@@ -161,19 +174,85 @@ export class AnalysisEventService implements IAnalysisEventService {
                 return true;
             }
 
-            const bucketId = (event.references ?? [])
-                .find((reference) => reference.refType === DomainType.ANALYSIS_BUCKET)?.refId;
+            const bucketId = readBucketId(event);
 
             return !!bucketId && readable.has(bucketId);
         };
     }
+
+    /**
+     * Names what each event of the page is about (`target`): the node of an
+     * analysis-node event, the bucket type of a bucket or bucket-file event.
+     * The analysis nodes are read once per page, and only when the page
+     * holds an analysis-node event; their nodes once each.
+     */
+    protected async createTargetResolver(
+        analysisId: string,
+        buckets: AnalysisBucket[],
+        events: Event[],
+    ): Promise<(event: Event) => AnalysisEventTarget | undefined> {
+        const bucketTypes = new Map(buckets.map((bucket) => [bucket.id, bucket.type]));
+        const nodes = new Map<string, { id: string, name: string }>();
+
+        const hasNodeEvents = events.some((event) => event.refType === DomainType.ANALYSIS_NODE);
+
+        if (hasNodeEvents) {
+            const analysisNodes = await this.analysisNodeRepository.findManyBy({ analysisId });
+            const names = new Map<string, string>();
+
+            for (const nodeId of new Set(analysisNodes.map((analysisNode) => analysisNode.nodeId))) {
+                const node = await this.nodeRepository.findOneById(nodeId);
+
+                if (node) {
+                    names.set(node.id, node.name);
+                }
+            }
+
+            for (const analysisNode of analysisNodes) {
+                const name = names.get(analysisNode.nodeId);
+
+                if (name) {
+                    nodes.set(analysisNode.id, { id: analysisNode.nodeId, name });
+                }
+            }
+        }
+
+        return (event) => {
+            if (event.refType === DomainType.ANALYSIS_NODE && event.refId) {
+                const node = nodes.get(event.refId);
+
+                return node ? { nodeId: node.id, nodeName: node.name } : undefined;
+            }
+
+            const bucketId = isBucketEvent(event) ? event.refId : readBucketId(event);
+            const bucketType = bucketId ? bucketTypes.get(bucketId) : undefined;
+
+            return bucketType ? { bucketType } : undefined;
+        };
+    }
+}
+
+function isFileEvent(event: Event): boolean {
+    return event.refType === DomainType.ANALYSIS_BUCKET_FILE;
+}
+
+function isBucketEvent(event: Event): boolean {
+    return event.refType === DomainType.ANALYSIS_BUCKET;
+}
+
+/**
+ * The bucket a bucket-file event's references name.
+ */
+function readBucketId(event: Event): string | undefined {
+    return (event.references ?? [])
+        .find((reference) => reference.refType === DomainType.ANALYSIS_BUCKET)?.refId ?? undefined;
 }
 
 /**
  * A field-by-field copy: never spread the stored event, whose request and
  * `data` fields must not pass.
  */
-function toAnalysisEvent(event: Event): AnalysisEvent {
+function toAnalysisEvent(event: Event, target?: AnalysisEventTarget): AnalysisEvent {
     const output: AnalysisEvent = {
         id: event.id,
         scope: event.scope,
@@ -190,6 +269,10 @@ function toAnalysisEvent(event: Event): AnalysisEvent {
 
     if (diff) {
         output.data.diff = diff;
+    }
+
+    if (target) {
+        output.target = target;
     }
 
     return output;

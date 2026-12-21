@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { AnalysisBucketType } from '../analysis-bucket';
 import type { ANALYSIS_EVENT_DIFF_KEYS } from './constants';
 
 export type AnalysisEventDiffKey = typeof ANALYSIS_EVENT_DIFF_KEYS[number];
@@ -14,6 +15,17 @@ export type AnalysisEventDiff = {
         next: unknown,
         previous?: unknown
     }
+};
+
+/**
+ * What an event is about, beyond `refType` and `refId`: the node of an
+ * analysis-node event, the bucket type of a bucket or bucket-file event.
+ * Unset when the record is gone (a removed node or bucket).
+ */
+export type AnalysisEventTarget = {
+    nodeId?: string,
+    nodeName?: string,
+    bucketType?: `${AnalysisBucketType}`,
 };
 
 /**
@@ -49,6 +61,8 @@ export type AnalysisEvent = {
     data: {
         diff?: AnalysisEventDiff
     },
+
+    target?: AnalysisEventTarget,
 
     createdAt: string,
 };

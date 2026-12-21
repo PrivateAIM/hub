@@ -15,6 +15,7 @@ import { defineComponent, ref, watch } from 'vue';
 import type { ListMeta, ListSlotLoadInput } from '../../core';
 import { injectCoreHTTPClient } from '../../core';
 import FAnalysisEventChanges from './FAnalysisEventChanges.vue';
+import FAnalysisEventTarget from './FAnalysisEventTarget.vue';
 import type { AnalysisEventsSlotsType } from './types';
 
 /**
@@ -24,7 +25,11 @@ import type { AnalysisEventsSlotsType } from './types';
  * to `load` is ignored.
  */
 export default defineComponent({
-    components: { FAnalysisEventChanges, VCTimeago },
+    components: {
+        FAnalysisEventChanges, 
+        FAnalysisEventTarget, 
+        VCTimeago, 
+    },
     // A host view passes list props this list has no use for (`body`,
     // `footer`, `realtime`, `reload`, ...): they must not reach the DOM.
     inheritAttrs: false,
@@ -53,11 +58,22 @@ export default defineComponent({
         const denied = ref(false);
         const data = ref<AnalysisEvent[]>([]);
 
+        // Every request gets a number; only the latest one may write the
+        // list, so a slow answer to an earlier order or page never replaces
+        // the answer to the current one.
+        let requestId = 0;
+
         const resolve = async (query?: QueryBuildInput<AnalysisEvent>) => {
+            const current = ++requestId;
+
             busy.value = true;
 
             try {
                 const response = await httpClient.analysis.getEvents(props.entityId, query);
+
+                if (current !== requestId) {
+                    return;
+                }
 
                 data.value = response.data;
                 denied.value = false;
@@ -68,6 +84,10 @@ export default defineComponent({
                 };
                 meta.value.total = response.meta.total;
             } catch (e) {
+                if (current !== requestId) {
+                    return;
+                }
+
                 // Out of the caller's reach: no events, not an error.
                 if (!isClientErrorWithStatusCode(e, [403, 404])) {
                     throw e;
@@ -77,7 +97,9 @@ export default defineComponent({
                 data.value = [];
                 meta.value.total = 0;
             } finally {
-                busy.value = false;
+                if (current === requestId) {
+                    busy.value = false;
+                }
             }
         };
 
@@ -128,6 +150,7 @@ export default defineComponent({
                     >
                         <div class="min-w-0">
                             <strong>{{ item.refType }}</strong> {{ item.name }}
+                            <FAnalysisEventTarget :entity="item" />
                             <template v-if="item.actorType">
                                 by {{ item.actorName || item.actorType }}
                             </template>

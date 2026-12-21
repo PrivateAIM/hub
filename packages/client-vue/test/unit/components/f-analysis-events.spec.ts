@@ -43,6 +43,77 @@ describe('FAnalysisEvents', () => {
         expect(wrapper.text()).toContain('alice');
     });
 
+    it('should name the node or bucket each event is about', async () => {
+        const { wrapper } = mountClientVueComponent(
+            FAnalysisEvents,
+            { entityId: 'a1' },
+            {
+                core: {
+                    'GET /analyses/:id/events': () => ({
+                        data: [
+                            createEvent({
+                                id: 'e1', 
+                                refId: 'an1', 
+                                target: { nodeId: 'n1', nodeName: 'node-a' }, 
+                            }),
+                            createEvent({
+                                id: 'e2', 
+                                refId: 'an2', 
+                                target: { nodeId: 'n2', nodeName: 'node-b' }, 
+                            }),
+                            createEvent({
+                                id: 'e3', 
+                                refType: 'analysisBucket', 
+                                target: { bucketType: 'CODE' }, 
+                            }),
+                            createEvent({ id: 'e4', refType: 'analysis' }),
+                        ],
+                        meta: { total: 4 },
+                    }),
+                },
+            },
+        );
+
+        await flushPromises();
+
+        const rows = wrapper.findAll('[data-analysis-event]');
+
+        expect(rows[0].find('[data-analysis-event-target]').text()).toBe('(node-a)');
+        expect(rows[1].find('[data-analysis-event-target]').text()).toBe('(node-b)');
+        expect(rows[2].find('[data-analysis-event-target]').text()).toBe('(CODE bucket)');
+        expect(rows[3].find('[data-analysis-event-target]').exists()).toBe(false);
+    });
+
+    it('should keep the answer to the latest query when an earlier one arrives last', async () => {
+        const pending: Record<string, (value: unknown) => void> = {};
+
+        const { wrapper } = mountClientVueComponent(
+            FAnalysisEvents,
+            { entityId: 'a1', query: { sorts: { createdAt: 'DESC' } } },
+            {
+                core: {
+                    'GET /analyses/:id/events': ({ url }) => new Promise((resolve) => {
+                        pending[decodeURIComponent(url).includes('-createdAt') ? 'DESC' : 'ASC'] = resolve;
+                    }),
+                },
+            },
+        );
+
+        await flushPromises();
+        await wrapper.setProps({ query: { sorts: { createdAt: 'ASC' } } });
+        await flushPromises();
+
+        pending.ASC({ data: [createEvent({ id: 'oldest', actorName: 'oldest' })], meta: { total: 1 } });
+        await flushPromises();
+
+        pending.DESC({ data: [createEvent({ id: 'newest', actorName: 'newest' })], meta: { total: 1 } });
+        await flushPromises();
+
+        expect(wrapper.text()).toContain('oldest');
+        expect(wrapper.text()).not.toContain('newest');
+        expect(wrapper.vm.busy).toBe(false);
+    });
+
     it('should show no events when the analysis is out of reach', async () => {
         const { wrapper } = mountClientVueComponent(
             FAnalysisEvents,

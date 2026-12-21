@@ -6,5 +6,6 @@
  */
 
 export { default as FAnalysisEventChanges } from './FAnalysisEventChanges.vue';
+export { default as FAnalysisEventTarget } from './FAnalysisEventTarget.vue';
 export { default as FAnalysisEvents } from './FAnalysisEvents.vue';
 export * from './types';

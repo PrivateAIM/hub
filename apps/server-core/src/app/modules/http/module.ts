@@ -144,6 +144,8 @@ export class HTTPModule implements IModule {
         const analysisEventService = new AnalysisEventService({
             analysisRepository,
             analysisBucketRepository: container.resolve(DatabaseInjectionKey.AnalysisBucketRepository),
+            analysisNodeRepository,
+            nodeRepository,
             bucketAccess: new AnalysisBucketAccess({
                 reach: analysisReach,
                 analysisRepository,

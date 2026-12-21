@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { FAnalysisEventChanges, FAnalysisEvents } from '@privateaim/client-vue';
+import { FAnalysisEventChanges, FAnalysisEventTarget, FAnalysisEvents } from '@privateaim/client-vue';
 import type { Analysis, AnalysisEvent } from '@privateaim/core-kit';
 import type { QueryBuildInput } from '@rapiq/core';
 import { VCButton } from '@vuecs/button';
@@ -21,6 +21,7 @@ const PAGE_LIMIT = 25;
 export default defineComponent({
     components: {
         FAnalysisEventChanges,
+        FAnalysisEventTarget,
         FAnalysisEvents,
         VCButton,
         VCIcon,
@@ -125,6 +126,7 @@ export default defineComponent({
                                     <td class="text-left">
                                         <strong>{{ item.refType }}</strong>
                                         {{ item.name }}
+                                        <FAnalysisEventTarget :entity="item" />
                                     </td>
                                     <td class="text-left">
                                         <FAnalysisEventChanges :entity="item" />

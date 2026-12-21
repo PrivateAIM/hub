@@ -10,12 +10,19 @@ import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/s
 import type { IEventAPI } from '@privateaim/telemetry-kit';
 import type { IAnalysisRepository } from '../analysis/types.ts';
 import type { IAnalysisBucketRepository } from '../analysis-bucket/types.ts';
+import type { IAnalysisNodeRepository } from '../analysis-node/types.ts';
+import type { INodeRepository } from '../node/types.ts';
 import type { IAnalysisBucketAccess } from '../../services/analysis-bucket-access/types.ts';
 import type { IAnalysisReachService } from '../../services/analysis-reach/types.ts';
 
 export type AnalysisEventServiceContext = {
     analysisRepository: IAnalysisRepository;
     analysisBucketRepository: Pick<IAnalysisBucketRepository, 'findManyBy'>;
+    /**
+     * Resolve the node an analysis-node event is about (`target`).
+     */
+    analysisNodeRepository: Pick<IAnalysisNodeRepository, 'findManyBy'>;
+    nodeRepository: Pick<INodeRepository, 'findOneById'>;
     bucketAccess: Pick<IAnalysisBucketAccess, 'canRead'>;
     reach: IAnalysisReachService;
     /**
