@@ -12,6 +12,7 @@ import FAnalysisBasicForm from '../../../src/components/analysis/FAnalysisBasicF
 import FNodeClientCredentials from '../../../src/components/node/FNodeClientCredentials.vue';
 import FNodeCrypto from '../../../src/components/node/FNodeCrypto.vue';
 import FNodeRegistryCredentials from '../../../src/components/node/FNodeRegistryCredentials.vue';
+import FRegistryProjectForm from '../../../src/components/registry-project/FRegistryProjectForm';
 import { mountClientVueComponent } from '../../utils';
 
 /**
@@ -130,5 +131,35 @@ describe('VCFormGroup labels and hints', () => {
         await flushPromises();
 
         expectLabelledWithoutButtons(wrapper.findAll('textarea'), ['PublicKey', 'PrivateKey']);
+    });
+
+    it('should describe the registry project external name by its hint, without the actions', async () => {
+        const project = {
+            id: 'registry-project-1',
+            name: 'project',
+            externalName: 'external',
+            type: 'node',
+            registryId: 'registry-1',
+        };
+        const { wrapper } = mountClientVueComponent(FRegistryProjectForm, { entity: project, registryId: 'registry-1' });
+
+        await flushPromises();
+
+        const externalName = () => wrapper.findAll('input').find((input) => labelOf(input)?.textContent?.trim() === 'External Name');
+
+        expect(externalName()).toBeDefined();
+        expect(describedBy(externalName()!)).toEqual(['Choose an externalName or generate one.']);
+
+        await externalName()!.setValue('renamed');
+        await flushPromises();
+
+        const description = describedBy(externalName()!).join(' ');
+
+        expect(description).toContain('Renaming queues an artifact copy and verification.');
+        expect(description).toContain('Pause registry writers before renaming.');
+        expect(description).not.toContain('Generate');
+        expect(description).not.toContain('Reset');
+        // The actions are still offered next to the input.
+        expect(wrapper.findAll('button').map((button) => button.text())).toEqual(expect.arrayContaining(['Generate', 'Reset']));
     });
 });

@@ -41,7 +41,12 @@ export type MountOptions = {
      * option of its own. Omitted by default, which is the "host without server
      * rendering" path every other spec exercises.
      */
-    hydrationStore?: HydrationStore
+    hydrationStore?: HydrationStore,
+    /**
+     * The translator locale (authup's `translatorLocale`). English when
+     * omitted.
+     */
+    locale?: string
 };
 
 /**
@@ -102,6 +107,7 @@ function createPluginStack(
             // authup's install owns `provideHydrationStore` — undefined here is
             // the no-store path, which is what makes the handoff opt-in.
             hydrationStore: options.hydrationStore,
+            translatorLocale: options.locale,
         }],
         [{ install }, {
             coreURL: 'http://core.fake.test',

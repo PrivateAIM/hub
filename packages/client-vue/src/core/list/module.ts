@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { injectHydrationStore, isServerRuntime } from '@authup/client-web-kit';
+import { boolableToObject, injectHydrationStore, isServerRuntime } from '@authup/client-web-kit';
 import { pickEntityAPI } from '@privateaim/core-http-kit';
 import type { DomainTypeMap } from '@privateaim/core-kit';
 import {
@@ -33,7 +33,6 @@ import {
     useId,
 } from 'vue';
 import { createMerger, isObject } from 'smob';
-import { boolableToObject } from '../../utils';
 import { injectCoreHTTPClient } from '../http-client';
 import { createEntitySocket } from '../entity-socket';
 import type { EntitySocketContext } from '../entity-socket';
