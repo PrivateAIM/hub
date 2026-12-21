@@ -34,7 +34,7 @@ docker run -e ... ghcr.io/privateaim/hub core cli start
 |----------|---------|-------------|
 | `PUBLIC_URL` | `http://127.0.0.1:<PORT>/` | Public URL of this service |
 | `HARBOR_URL` | — | Harbor connection string with credentials in the URL; at startup it creates or updates the registry named `default` |
-| `TELEMETRY_URL` | — | server-telemetry URL, for the analysis log endpoints |
+| `TELEMETRY_URL` | — | server-telemetry URL, for the analysis log and event endpoints |
 | `MASTER_IMAGES_OWNER` | `PrivateAim` | GitHub owner for master images |
 | `MASTER_IMAGES_REPOSITORY` | `master-images` | GitHub repository name |
 | `MASTER_IMAGES_BRANCH` | `master` | GitHub branch |
@@ -65,6 +65,7 @@ See [Shared Configuration](/reference/#shared-configuration) and [Database Confi
 | `GET` | `/nodes/:id/registry/credentials` | Read the node's own registry project (Harbor robot) credentials — accessible to the node's own client without any management permission |
 | `GET/POST` | `/analyses/:id/client/credentials` | Read / rotate the analysis's OAuth2 client credentials |
 | `POST` | `/analyses/:id/storage/token` | Mint a storage capability token for buckets and files of the analysis (see below) |
+| `GET` | `/analyses/:id/events` | The events of the analysis for its participants (see [Analysis events](#analysis-events)) |
 | `GET` | `/docs` | Swagger/OpenAPI documentation |
 | `GET`/`HEAD` | `/livez`, `/readyz` | Anonymous liveness and readiness probes (see [Health endpoints](/guide/deployment/configuration#health-endpoints)) |
 
@@ -104,6 +105,34 @@ Authup `ClientPermission` records, for which no Hub-side query schema exists.
 
 See [API Reference](/guide/development/api#response-shapes) for the full contract and the
 `meta.schema` reading rules.
+
+## Analysis Events
+
+`GET /analyses/:id/events` lists what happened to an analysis, its nodes, buckets and bucket files
+(created, approved, built, distributed, started, stopped, ...) to everyone who reads the analysis,
+without `event_read`. A node whose approval is still pending is included. server-core reads the
+events from server-telemetry by reference, with its own credentials (`CLIENT_ID`, which needs
+`event_read` reaching the analysis' realm; the `system` client holds it at `any`).
+
+- **Access**: the analysis read (`analysis_read` or an analysis write permission, reached by the
+  grant or by taking part through a node). An analysis out of reach answers `404`, a caller
+  without any of these permissions `403`, a malformed id `400`.
+- **Fields**: `id`, `scope`, `name`, `refType`, `refId`, `actorType`, `actorName`, `createdAt` and
+  `data.diff` reduced to `approvalStatus`, `buildStatus`, `distributionStatus` and
+  `executionStatus`. The request path, method, IP address and user agent, the actor id and every
+  other `data` key stay behind `event_read` on `GET /events`.
+- **Target**: `target` names what an event is about: `nodeId` and `nodeName` for an analysis-node
+  event, `bucketType` for a bucket or bucket-file event. It is absent for an event of the analysis
+  itself and once the node or bucket is gone.
+- **Bucket files**: bucket events show to every participant. An event of a bucket file shows only
+  when the caller may read that bucket's files (code for every participant, temp through an
+  approved node, results additionally with `analysis_result_read`). Such events are dropped from
+  the page, so a page may come back short; `meta.total` counts all events of the analysis.
+- **Query**: `page[limit]` (at most 50), `page[offset]` and `sort=createdAt` / `sort=-createdAt`
+  (newest first by default). No filter.
+- **Limits**: events stored before the upgrade to 0.24.1 carry no references and are not listed
+  (no backfill). Events are removed after `EVENT_RETENTION_DAYS` of server-telemetry. Without
+  `TELEMETRY_URL` the list is empty.
 
 ## Storage Capability Tokens
 

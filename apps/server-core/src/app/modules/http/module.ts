@@ -33,11 +33,14 @@ import {
 } from '@privateaim/server-http-kit';
 import type { AuthupTokenCacheCreateResult, MiddlewareSwaggerOptions } from '@privateaim/server-http-kit';
 import {
+    AnalysisEventController,
     AnalysisLogController,
     AnalysisNodeLogController,
     RootController,
 } from '../../../adapters/http/controllers/index.ts';
 import { createSocketServer } from '../../../adapters/socket/server.ts';
+import { AnalysisEventService } from '../../../core/entities/analysis-event/index.ts';
+import { AnalysisBucketAccess } from '../../../core/services/analysis-bucket-access/index.ts';
 import { AnalysisLogAccessService } from '../../../core/services/analysis-log-access/index.ts';
 import { AnalysisReachService } from '../../../core/services/analysis-reach/index.ts';
 import { ConfigInjectionKey } from '../config/constants.ts';
@@ -127,15 +130,29 @@ export class HTTPModule implements IModule {
         const analysisRepository = container.resolve(DatabaseInjectionKey.AnalysisRepository);
         const analysisNodeRepository = container.resolve(DatabaseInjectionKey.AnalysisNodeRepository);
         const nodeRepository = container.resolve(DatabaseInjectionKey.NodeRepository);
+        const analysisReach = new AnalysisReachService({
+            analysisNodeRepository,
+            analysisRepository,
+            nodeRepository,
+        });
         const analysisLogAccessService = new AnalysisLogAccessService({
             analysisRepository,
             analysisNodeRepository,
             nodeRepository,
-            reach: new AnalysisReachService({
-                analysisNodeRepository,
+            reach: analysisReach,
+        });
+        const analysisEventService = new AnalysisEventService({
+            analysisRepository,
+            analysisBucketRepository: container.resolve(DatabaseInjectionKey.AnalysisBucketRepository),
+            analysisNodeRepository,
+            nodeRepository,
+            bucketAccess: new AnalysisBucketAccess({
+                reach: analysisReach,
                 analysisRepository,
-                nodeRepository,
+                analysisNodeRepository,
             }),
+            reach: analysisReach,
+            eventAPI: telemetryClient?.event,
         });
 
         const authupResult = container.tryResolve(AuthupClientInjectionKey);
@@ -181,6 +198,7 @@ export class HTTPModule implements IModule {
                     // Telemetry-coupled (DI-wired instances)
                     new AnalysisLogController({ accessService: analysisLogAccessService, telemetryClient }),
                     new AnalysisNodeLogController({ accessService: analysisLogAccessService, telemetryClient }),
+                    new AnalysisEventController({ service: analysisEventService }),
 
                     // Workflows
                     RootController,
