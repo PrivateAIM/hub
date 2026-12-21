@@ -15,7 +15,7 @@ npm install @privateaim/client-vue
 The library expects the consuming application to provide:
 
 - `vue` ^3.5, `vue-router`
-- `@authup/client-web-kit`, `@authup/core-kit`, `@authup/core-http-kit`, `@authup/core-realtime-kit`, `@authup/i18n` — Authup UI components and types
+- `@authup/access`, `@authup/client-web-kit`, `@authup/core-kit`, `@authup/core-http-kit`, `@authup/core-realtime-kit`, `@authup/i18n` — Authup UI components, types and permission evaluation
 - `@vuecs/*` — component framework (`forms`, `list`, `table`, `pagination`, `overlays`, `icon`, `button`, `elements`, `link`, `timeago`, `countdown`, …)
 - `validup` + `@validup/vue` + `@validup/zod` + `zod` — form validation
 - `ilingo` + `@ilingo/vue` + `@ilingo/validup` + `@ilingo/validup-vue` — translations
@@ -131,6 +131,19 @@ import {
 const coreClient = injectCoreHTTPClient();       // ICoreClient
 const storageClient = injectStorageHTTPClient(); // IStorageClient
 ```
+
+A control that writes one record checks whether the viewer's grant reaches the record's realm, as the server does, rather than whether the permission is held at all:
+
+```typescript
+import { useRecordPermissionCheck } from '@privateaim/client-vue';
+
+const canEdit = useRecordPermissionCheck(() => ({
+    name: PermissionName.ANALYSIS_UPDATE,
+    realmId: analysis.realmId,
+}));
+```
+
+A record of the viewer's own realm (or of no realm) is decided by the session's permissions. A record of another realm is asked about with `POST /authorization/check` naming that realm, once per user and realm, so a grant of `realm_scope: any` still reaches it.
 
 Translations come from the ilingo instance the plugin installs through `@ilingo/vue`; the `FTranslation` component (props `group`, `name`) renders one entry.
 

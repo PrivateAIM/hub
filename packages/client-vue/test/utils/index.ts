@@ -8,6 +8,7 @@
 import { install as authupInstall } from '@authup/client-web-kit';
 import type { HydrationStore } from '@authup/client-web-kit';
 import { createFakeClient as createFakeAuthupClient } from '@authup/core-http-kit/testing';
+import type { FakeHandlerMap as AuthupFakeHandlerMap } from '@authup/core-http-kit/testing';
 import { createFakeClient as createFakeCoreClient } from '@privateaim/core-http-kit/testing';
 import type { FakeHandlerMap as CoreFakeHandlerMap } from '@privateaim/core-http-kit/testing';
 import { createFakeClient as createFakeStorageClient } from '@privateaim/storage-kit/testing';
@@ -24,6 +25,8 @@ import { install } from '../../src/module';
 const noop = () => undefined;
 
 export type MountHandlers = {
+    /** Authup routes besides `POST /token`, which the harness always answers. */
+    authup?: AuthupFakeHandlerMap,
     core?: CoreFakeHandlerMap,
     storage?: StorageFakeHandlerMap,
     telemetry?: TelemetryFakeHandlerMap
@@ -81,6 +84,16 @@ function createPluginStack(
 ) {
     const pinia = createPinia();
 
+    const authupClient = createFakeAuthupClient({
+        handlers: {
+            'POST /token': () => ({
+                access_token: 'xyz',
+                token_type: 'Bearer',
+                expires_in: 3600,
+            }),
+            ...handlers.authup,
+        },
+    });
     const coreClient = createFakeCoreClient({ handlers: handlers.core ?? {} });
     const storageClient = createFakeStorageClient({ handlers: handlers.storage ?? {} });
     const telemetryClient = createFakeTelemetryClient({ handlers: handlers.telemetry ?? {} });
@@ -90,15 +103,7 @@ function createPluginStack(
         [vuecs, {}],
         [{ install: authupInstall }, {
             baseURL: 'http://authup.fake.test',
-            httpClient: createFakeAuthupClient({
-                handlers: {
-                    'POST /token': () => ({
-                        access_token: 'xyz',
-                        token_type: 'Bearer',
-                        expires_in: 3600,
-                    }),
-                },
-            }),
+            httpClient: authupClient,
             pinia,
             isServer: true,
             cookieGet: noop,
@@ -124,6 +129,7 @@ function createPluginStack(
 
     return {
         plugins,
+        authupClient,
         coreClient,
         storageClient,
         telemetryClient,
@@ -142,6 +148,7 @@ export function mountClientVueComponent(
 ) {
     const {
         plugins,
+        authupClient,
         coreClient,
         storageClient,
         telemetryClient,
@@ -165,6 +172,7 @@ export function mountClientVueComponent(
 
     return {
         wrapper,
+        authupClient,
         coreClient,
         storageClient,
         telemetryClient,

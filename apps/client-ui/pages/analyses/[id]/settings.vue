@@ -6,6 +6,7 @@
   -->
 <script lang="ts">
 import { FAnalysisBasicForm } from '@privateaim/client-vue';
+import { VCAlert } from '@vuecs/elements';
 import type { Analysis } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import type { PropType } from 'vue';
@@ -20,11 +21,16 @@ export default defineNuxtComponent({
             PermissionName.ANALYSIS_UPDATE,
         ],
     },
-    components: { FAnalysisBasicForm },
+    components: { FAnalysisBasicForm, VCAlert },
     props: {
         entity: {
             type: Object as PropType<Analysis>,
             required: true,
+        },
+        /** Whether the viewer's grant reaches the analysis for writing. */
+        writable: {
+            type: Boolean,
+            default: false,
         },
     },
     emits: ['updated'],
@@ -49,9 +55,18 @@ export default defineNuxtComponent({
             </div>
             <div class="card-body">
                 <FAnalysisBasicForm
+                    v-if="writable"
                     :entity="entity"
                     @updated="handleUpdated"
                 />
+                <VCAlert
+                    v-else
+                    color="warning"
+                    variant="soft"
+                    size="sm"
+                >
+                    You are not permitted to change this analysis.
+                </VCAlert>
             </div>
         </div>
     </div>

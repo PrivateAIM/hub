@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { usePermissionCheck } from '@authup/client-web-kit';
+import { useRecordPermissionCheck } from '../../composables';
 import type { Analysis } from '@privateaim/core-kit';
 import {
     AnalysisBuilderCommandChecker,
@@ -73,8 +73,11 @@ const FAnalysisCommand = defineComponent({
             }
         });
 
-        // the same permission the server enforces for this command
-        const isAllowed = usePermissionCheck({ name: getAnalysisCommandPermissionName(props.command) });
+        // the same permission the server enforces for this command, reaching the analysis' realm
+        const isAllowed = useRecordPermissionCheck(() => ({
+            name: getAnalysisCommandPermissionName(props.command),
+            realmId: entity.value.realmId,
+        }));
 
         const shouldDisplay = computed<boolean>(
             () => {

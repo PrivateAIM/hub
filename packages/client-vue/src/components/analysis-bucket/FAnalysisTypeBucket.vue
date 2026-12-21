@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { usePermissionCheck } from '@authup/client-web-kit';
+import { useRecordPermissionCheck } from '../../composables';
 import type { AnalysisBucket, AnalysisBucketType } from '@privateaim/core-kit';
 import { AnalysisCommand } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
@@ -34,6 +34,11 @@ export default defineComponent({
             required: true,
         },
         type: { type: String as PropType<`${AnalysisBucketType}`> },
+        /** The analysis' realm: a retry needs `ANALYSIS_UPDATE` reaching it. */
+        realmId: {
+            type: String as PropType<string | null>,
+            default: null,
+        },
     },
     emits: ['updated', 'executed', 'failed'],
     setup(props, { emit }) {
@@ -49,7 +54,10 @@ export default defineComponent({
         // Only someone who could provision the bucket learns it is missing; for
         // anyone else an empty result also means "not in reach" (e.g. RESULT/TEMP
         // before the own node's approval), so a missing-bucket notice would mislead.
-        const canRetry = usePermissionCheck({ name: PermissionName.ANALYSIS_UPDATE });
+        const canRetry = useRecordPermissionCheck(() => ({
+            name: PermissionName.ANALYSIS_UPDATE,
+            realmId: props.realmId,
+        }));
 
         const execute = wrapFnWithBusyState(isBusy, async () => {
             try {

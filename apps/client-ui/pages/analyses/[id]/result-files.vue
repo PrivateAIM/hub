@@ -34,6 +34,7 @@ export default defineNuxtComponent({
             <div class="card-body">
                 <FAnalysisTypeBucket
                     :entity-id="entity.id"
+                    :realm-id="entity.realmId"
                     :type="'RESULT'"
                 >
                     <template #default="props">

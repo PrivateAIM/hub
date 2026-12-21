@@ -13,6 +13,7 @@ import type { Options } from './types';
 export default { install } satisfies Plugin<Options | undefined>;
 
 export * from './components';
+export * from './composables';
 export * from './core';
 export * from './module';
 export * from './types';

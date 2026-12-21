@@ -5,11 +5,10 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { usePermissionCheck } from '@authup/client-web-kit';
 import {
     DomainType,
 } from '@privateaim/core-kit';
-import { FDisplayName, createEntityManager } from '@privateaim/client-vue';
+import { FDisplayName, createEntityManager, useRecordPermissionCheck } from '@privateaim/client-vue';
 import { PermissionName } from '@privateaim/kit';
 import type { BreadcrumbItem, NavigationItem } from '@vuecs/navigation';
 import { VCBreadcrumb } from '@vuecs/navigation';
@@ -38,8 +37,6 @@ export default defineComponent({
 
         const toast = useToast();
 
-        const canEdit = usePermissionCheck({ name: PermissionName.ANALYSIS_UPDATE });
-
         const manager = createEntityManager({
             type: DomainType.ANALYSIS,
             props: {
@@ -54,6 +51,14 @@ export default defineComponent({
                 }
             },
         });
+
+        // Writes need ANALYSIS_UPDATE reaching the analysis' realm, as the server
+        // checks: a participating realm reads the analysis, it does not edit it.
+        // Created before the first await, where inject() still resolves.
+        const canEdit = useRecordPermissionCheck(() => ({
+            name: PermissionName.ANALYSIS_UPDATE,
+            realmId: manager.data.value?.realmId ?? null,
+        }));
 
         await manager.resolve();
 
@@ -157,6 +162,7 @@ export default defineComponent({
 
         return {
             breadcrumbItems,
+            canEdit,
             tabs,
             entity: manager.data,
             handleFailed: manager.failed,
@@ -203,6 +209,7 @@ export default defineComponent({
                 <div>
                     <NuxtPage
                         :entity="entity"
+                        :writable="canEdit"
                         @updated="handleUpdated"
                         @failed="handleFailed"
                     />

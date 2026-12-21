@@ -19,7 +19,12 @@ import type { Analysis, AnalysisBucketFile } from '@privateaim/core-kit';
 import { VCAlert } from '@vuecs/elements';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
-import { defineComponent, ref, useTemplateRef } from 'vue';
+import {
+    computed,
+    defineComponent,
+    ref,
+    useTemplateRef,
+} from 'vue';
 
 export default defineComponent({
     components: {
@@ -34,9 +39,18 @@ export default defineComponent({
         VCAlert,
         VCIcon,
     },
-    props: { entity: { type: Object as PropType<Analysis> } },
+    props: {
+        entity: { type: Object as PropType<Analysis> },
+        /** Whether the viewer's grant reaches the analysis for writing. */
+        writable: {
+            type: Boolean,
+            default: false,
+        },
+    },
     emits: ['updated'],
-    setup(_props, { emit }) {
+    setup(props, { emit }) {
+        // locked for everyone, or not the viewer's to change
+        const readonly = computed(() => !!props.entity?.configurationLocked || !props.writable);
         const lastRootFileId = ref<string | null>(null);
         const setLastRootFile = (entity: AnalysisBucketFile | null) => {
             if (entity) {
@@ -78,6 +92,7 @@ export default defineComponent({
 
         return {
             handleUpdated,
+            readonly,
 
             handAnalysisBucketFileDeleted,
             handAnalysisBucketFileUpdated,
@@ -109,7 +124,7 @@ export default defineComponent({
                             Your uploaded code will be embedded into this image before distribution.
                         </VCAlert>
                         <FAnalysisMasterImagePicker
-                            :readonly="entity.configurationLocked"
+                            :readonly="readonly"
                             :entity-id="entity.id"
                             :entity="entity"
                             @updated="handleUpdated"
@@ -122,7 +137,7 @@ export default defineComponent({
                     </div>
                     <div class="card-body">
                         <FAnalysisImageCommandArguments
-                            :readonly="entity.configurationLocked"
+                            :readonly="readonly"
                             :entity="entity"
                             @updated="handleUpdated"
                         />
@@ -148,6 +163,7 @@ export default defineComponent({
 
                         <FAnalysisTypeBucket
                             :entity-id="entity.id"
+                            :realm-id="entity.realmId"
                             :type="'CODE'"
                         >
                             <template #default="{ data: bucket }">
@@ -171,7 +187,7 @@ export default defineComponent({
                                                         </div>
 
                                                         <div class="ms-auto">
-                                                            <template v-if="!entity.configurationLocked">
+                                                            <template v-if="!readonly">
                                                                 <FAnalysisBucketFileRootToggler
                                                                     :entity="bucketFileProps.data"
                                                                     @updated="(value) => bucketFileProps.update(value)"

@@ -10,7 +10,7 @@ import type { Analysis } from '@privateaim/core-kit';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
-import { defineComponent, useTemplateRef } from 'vue';
+import { computed, defineComponent, useTemplateRef } from 'vue';
 
 export default defineComponent({
     components: {
@@ -18,8 +18,17 @@ export default defineComponent({
         VCButton, 
         VCIcon, 
     },
-    props: { entity: { type: Object as PropType<Analysis> } },
-    setup() {
+    props: {
+        entity: { type: Object as PropType<Analysis> },
+        /** Whether the viewer's grant reaches the analysis for writing. */
+        writable: {
+            type: Boolean,
+            default: false,
+        },
+    },
+    setup(props) {
+        // locked for everyone, or not the viewer's to change
+        const readonly = computed(() => !!props.entity?.configurationLocked || !props.writable);
         const analysisNodes = useTemplateRef<typeof FAnalysisNodesManager | null>('analysisNodes');
 
         const add = () => {
@@ -28,7 +37,7 @@ export default defineComponent({
             }
         };
 
-        return { add };
+        return { add, readonly };
     },
 });
 </script>
@@ -40,7 +49,7 @@ export default defineComponent({
                     <div>
                         <span class="title">Nodes</span>
                     </div>
-                    <template v-if="!entity.configurationLocked">
+                    <template v-if="!readonly">
                         <div class="ms-auto">
                             <VCButton
                                 style="width: 120px"
@@ -61,6 +70,7 @@ export default defineComponent({
                 <FAnalysisNodesManager
                     ref="analysisNodes"
                     :entity="entity"
+                    :readonly="!writable"
                 />
             </div>
         </div>

@@ -44,6 +44,11 @@ export default defineComponent({
             type: Object as PropType<Analysis>,
             required: true,
         },
+        /** Offer no removal, e.g. to a viewer whose grant does not reach the analysis. */
+        readonly: {
+            type: Boolean,
+            default: false,
+        },
     },
     emits: [
         'created',
@@ -186,7 +191,7 @@ export default defineComponent({
                                                 </h6>
                                             </div>
                                             <div
-                                                v-if="!entity.configurationLocked"
+                                                v-if="!entity.configurationLocked && !readonly"
                                                 class="ms-auto"
                                             >
                                                 <VCButton
