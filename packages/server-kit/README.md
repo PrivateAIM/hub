@@ -129,6 +129,17 @@ presets. A hop count beyond the safe integer range throws.
 is not a plain decimal integer (`1.5`, `30s`, `1e3`) throws envix's `InvalidValueError` (naming the key, not the value) instead of
 being truncated. `source` is an `Envix` instance to read from, the runtime environment by default.
 
+`BaseServerConfigSchema` holds the [confinity](https://github.com/tada5hi/confinity) entries every service shares (`env`, `port`,
+`realm`, `clientId`, `clientSecret`, `trustProxy`, `shutdownDelay` with their variables and defaults); a service spreads it into its
+own schema. `readEnvTrustProxy` is the `TRUST_PROXY` reader it uses.
+
+```typescript
+import { BaseServerConfigSchema } from '@privateaim/server-kit';
+import { defineConfig } from 'confinity';
+
+const config = defineConfig<Config>({ schema: { ...BaseServerConfigSchema, /* the service's own keys */ } });
+```
+
 ## Logger
 
 ```typescript
@@ -287,7 +298,7 @@ The deadline covers dispatch and reading the response body, so a call that strea
 |---|---|
 | Application | `BaseApplicationBuilder`, `startApplication`, `StartApplicationOptions` |
 | Health | `Health`, `HealthInjectionKey`, `createDatabaseHealthCheck`, `runHealthChecks`, `createHealthShutdownHook`, `createHealthLogObserver`, `HEALTH_LIVENESS_PATH`, `HEALTH_READINESS_PATH` |
-| Config | `ConfigInjectionKey`, `CONFIG_MODULE_NAME`, `BaseServerConfig`, `TrustProxy`, `canonicalizeTrustProxy`, `readIntStrict`, `EnvironmentName` |
+| Config | `ConfigInjectionKey`, `CONFIG_MODULE_NAME`, `BaseServerConfig`, `TrustProxy`, `canonicalizeTrustProxy`, `readIntStrict`, `BaseServerConfigSchema`, `readEnvTrustProxy`, `EnvironmentName` |
 | Logger | `LoggerModule`, `LoggerInjectionKey`, `createLogger`, `Logger`, `LoggerConsoleTransport`, `LoggerMemoryTransport` |
 | Message bus | `MessageBusModule`, `MessageBusInjectionKey`, `RemoteMessageBusInjectionKey`, `MESSAGE_BUS_TOPIC_EXCHANGE`, `MESSAGE_BUS_MAX_ATTEMPTS`, the four `create*LogHooks` factories |
 | Redis | `RedisModule`, `RedisClientInjectionKey`, `RedisPublishClientInjectionKey`, `RedisSubscribeClientInjectionKey`, `createRedisClient`, `buildRedisKeyPath` |

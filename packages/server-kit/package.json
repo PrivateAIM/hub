@@ -41,6 +41,8 @@
         "@rapiq/cache-redis": "^0.1.11",
         "@rapiq/core": "^2.12.0",
         "@socket.io/redis-emitter": "^5.1.0",
+        "@validup/zod": "^3.0.1",
+        "confinity": "^3.0.0",
         "eldin": "^1.3.0",
         "envix": "^2.0.1",
         "hapic": "^3.4.0",
@@ -48,7 +50,8 @@
         "orkos": "^1.1.1",
         "triple-beam": "^1.4.1",
         "winston": "^3.19.0",
-        "winston-transport": "^4.9.0"
+        "winston-transport": "^4.9.0",
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@authup/access": "^1.0.0-beta.80",

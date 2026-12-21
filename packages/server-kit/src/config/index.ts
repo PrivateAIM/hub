@@ -7,5 +7,6 @@
 
 export * from './constants';
 export * from './read-int';
+export * from './schema';
 export * from './trust-proxy';
 export * from './types';
