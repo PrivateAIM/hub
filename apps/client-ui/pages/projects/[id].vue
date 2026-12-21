@@ -228,7 +228,6 @@ export default defineComponent({
         return {
             breadcrumbItems,
             entity: manager.data.value,
-            projectNode: projectNode.value,
             backLink,
             tabs,
             handleDeleted,
@@ -262,7 +261,6 @@ export default defineComponent({
 
         <NuxtPage
             :entity="entity"
-            :visitor-project-node="projectNode"
             @deleted="handleDeleted"
             @updated="handleUpdated"
         />

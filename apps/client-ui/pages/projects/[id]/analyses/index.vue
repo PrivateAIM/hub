@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import type { Project, ProjectNode } from '@privateaim/core-kit';
+import type { Project } from '@privateaim/core-kit';
 import { PermissionName, ProcessStatus } from '@privateaim/kit';
 import { computed, useTemplateRef } from 'vue';
 import type { PropType } from 'vue';
@@ -16,7 +16,6 @@ import {
     composeFilters,
 } from '@authup/client-web-components';
 import { FAnalyses } from '@privateaim/client-vue';
-import { VCAlert } from '@vuecs/elements';
 import {
     VCFilterField,
     VCFilterLayout,
@@ -57,7 +56,6 @@ export default defineNuxtComponent({
         AEntityCollectionSort,
         APagination,
         FAnalyses,
-        VCAlert,
         VCFilterField,
         VCFilterLayout,
         VCFilterPanel,
@@ -68,10 +66,6 @@ export default defineNuxtComponent({
         entity: {
             type: Object as PropType<Project>,
             required: true,
-        },
-        visitorProjectNode: {
-            type: Object as PropType<ProjectNode>,
-            default: undefined,
         },
     },
     setup(props) {
@@ -138,69 +132,57 @@ export default defineNuxtComponent({
 <template>
     <div>
         <div class="m-t-10">
-            <template v-if="visitorProjectNode">
-                <VCAlert
-                    color="warning"
-                    variant="soft"
-                    size="sm"
-                    class="mb-3"
+            <VCFilterLayout placement="right">
+                <FAnalyses
+                    ref="list"
+                    :query="query"
+                    :load-on-setup="loadOnSetup"
                 >
-                    You are not permitted to view the analyses list.
-                </VCAlert>
-            </template>
-            <template v-else>
-                <VCFilterLayout placement="right">
-                    <FAnalyses
-                        ref="list"
-                        :query="query"
-                        :load-on-setup="loadOnSetup"
-                    >
-                        <template #header>
-                            <AEntityCollectionSort
-                                :view="view"
-                                :columns="sortColumns"
-                            />
-                        </template>
-                        <template #footer="props">
-                            <!-- the live total: a deletion lowers it, not meta.total -->
-                            <APagination
-                                :busy="props.busy"
-                                :total="props.total"
-                                :state="pagination"
-                                :clamp-page="true"
-                            />
-                        </template>
-                    </FAnalyses>
-                    <template #filters>
-                        <VCFilterPanel
-                            :active="filterActive"
-                            @reset="filter.reset"
-                        >
-                            <VCFilterSearch
-                                :model-value="values.q"
-                                :field="values.in"
-                                :fields="searchFields"
-                                @update:model-value="filter.set({ q: $event })"
-                                @update:field="filter.set({ in: $event })"
-                            />
-                            <VCFilterField label="Build status">
-                                <VCFilterSelect
-                                    v-bind="filter.bind('build')"
-                                    :options="statusOptions"
-                                    label="Build status"
-                                />
-                            </VCFilterField>
-                            <VCFilterField label="Execution status">
-                                <VCFilterSelect
-                                    v-bind="filter.bind('execution')"
-                                    :options="statusOptions"
-                                    label="Execution status"
-                                />
-                            </VCFilterField>
-                        </VCFilterPanel>
+                    <template #header>
+                        <AEntityCollectionSort
+                            :view="view"
+                            :columns="sortColumns"
+                        />
                     </template>
-                </VCFilterLayout>
-            </template>
+                    <template #footer="props">
+                        <!-- the live total: a deletion lowers it, not meta.total -->
+                        <APagination
+                            :busy="props.busy"
+                            :total="props.total"
+                            :state="pagination"
+                            :clamp-page="true"
+                        />
+                    </template>
+                </FAnalyses>
+                <template #filters>
+                    <VCFilterPanel
+                        :active="filterActive"
+                        @reset="filter.reset"
+                    >
+                        <VCFilterSearch
+                            :model-value="values.q"
+                            :field="values.in"
+                            :fields="searchFields"
+                            @update:model-value="filter.set({ q: $event })"
+                            @update:field="filter.set({ in: $event })"
+                        />
+                        <VCFilterField label="Build status">
+                            <VCFilterSelect
+                                v-bind="filter.bind('build')"
+                                :options="statusOptions"
+                                label="Build status"
+                            />
+                        </VCFilterField>
+                        <VCFilterField label="Execution status">
+                            <VCFilterSelect
+                                v-bind="filter.bind('execution')"
+                                :options="statusOptions"
+                                label="Execution status"
+                            />
+                        </VCFilterField>
+                    </VCFilterPanel>
+                </template>
+            </VCFilterLayout>
         </div>
     </div>
 </template>

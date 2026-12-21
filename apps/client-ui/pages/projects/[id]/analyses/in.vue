@@ -13,7 +13,7 @@ import {
     composeFilters,
 } from '@authup/client-web-components';
 import { PermissionName, ProcessStatus } from '@privateaim/kit';
-import type { Project, ProjectNode } from '@privateaim/core-kit';
+import type { Project } from '@privateaim/core-kit';
 import {
     VCFilterField,
     VCFilterLayout,
@@ -64,10 +64,6 @@ export default defineComponent({
         entity: {
             type: Object as PropType<Project>,
             required: true,
-        },
-        visitorProjectNode: {
-            type: Object as PropType<ProjectNode>,
-            default: undefined,
         },
     },
     setup(props) {
