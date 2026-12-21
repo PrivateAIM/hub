@@ -8,7 +8,7 @@
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
 import { computed, toRef } from 'vue';
 import type { PropType } from 'vue';
-import type { Project, ProjectNode } from '@privateaim/core-kit';
+import type { Project } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { FContentAction } from '@privateaim/client-vue';
 import type { NavigationItem } from '@vuecs/navigation';
@@ -20,10 +20,6 @@ export default defineNuxtComponent({
         entity: {
             type: Object as PropType<Project>,
             required: true,
-        },
-        visitorProjectNode: {
-            type: Object as PropType<ProjectNode>,
-            default: undefined,
         },
     },
     setup(props) {
@@ -40,9 +36,11 @@ export default defineNuxtComponent({
 
         // "Add" left the tab set for the row's right-hand action; only the two
         // real directions remain.
+        // A participating realm sent none of the listed analyses, so the
+        // first tab is not "outgoing" for it.
         const tabs = computed<NavigationItem[]>(() => [
             {
-                name: 'Outgoing',
+                name: isOwner.value ? 'Outgoing' : 'All',
                 icon: 'fa6-solid:file-export',
                 url: base.value,
             },
@@ -85,7 +83,6 @@ export default defineNuxtComponent({
 
         <NuxtPage
             :entity="entity"
-            :visitor-project-node="visitorProjectNode"
         />
     </div>
 </template>
