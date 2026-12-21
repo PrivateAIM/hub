@@ -5,42 +5,19 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { EnvironmentName, canonicalizeTrustProxy, readIntStrict } from '@privateaim/server-kit';
-import { read } from 'envix';
-import { ConfigDefaults, EnvironmentInputKey } from './constants.ts';
-import type { TrustProxy } from '@privateaim/server-kit';
+import type { ConfigLoadOptions } from 'confinity';
+import { defineConfig } from 'confinity';
+import { ConfigSchema } from './schema.ts';
 import type { Config } from './types.ts';
 
-export function readConfigFromEnv(): Partial<Config> {
-    return {
-        env: read(EnvironmentInputKey.ENV, { default: EnvironmentName.DEVELOPMENT }) as `${EnvironmentName}`,
-        port: readIntStrict(EnvironmentInputKey.PORT, ConfigDefaults.PORT),
-        publicURL: read(EnvironmentInputKey.PUBLIC_URL, { default: ConfigDefaults.PUBLIC_URL }),
+const config = defineConfig<Config, 'capabilityClientId'>({ schema: ConfigSchema });
 
-        clientId: read(EnvironmentInputKey.CLIENT_ID, { default: ConfigDefaults.CLIENT_ID }),
-        clientSecret: read(EnvironmentInputKey.CLIENT_SECRET, { default: ConfigDefaults.CLIENT_SECRET }),
-        capabilityClientId: read(EnvironmentInputKey.CAPABILITY_CLIENT_ID),
+/**
+ * Read the configuration from `env` (the runtime environment by default)
+ * and `overrides`; throws confinity's `ConfigError` naming every bad key.
+ */
+export async function readConfig(options: Pick<ConfigLoadOptions<Config>, 'env' | 'overrides'> = {}): Promise<Config> {
+    const { data } = await config.load(options);
 
-        realm: read(EnvironmentInputKey.REALM, { default: ConfigDefaults.REALM }),
-
-        rabbitMqConnectionString: read(EnvironmentInputKey.RABBITMQ_CONNECTION_STRING),
-        redisConnectionString: read(EnvironmentInputKey.REDIS_CONNECTION_STRING),
-        minioConnectionString: read(EnvironmentInputKey.MINIO_CONNECTION_STRING),
-        storagePath: read(EnvironmentInputKey.STORAGE_PATH),
-
-        authupURL: read(EnvironmentInputKey.AUTHUP_URL),
-
-        trustProxy: readTrustProxy(EnvironmentInputKey.TRUST_PROXY),
-        shutdownDelay: readIntStrict(EnvironmentInputKey.SHUTDOWN_DELAY),
-    };
-}
-
-function readTrustProxy(key: string): TrustProxy | undefined {
-    const raw = read(key);
-
-    if (typeof raw !== 'string' || raw.trim().length === 0) {
-        return undefined;
-    }
-
-    return canonicalizeTrustProxy(raw);
+    return data;
 }

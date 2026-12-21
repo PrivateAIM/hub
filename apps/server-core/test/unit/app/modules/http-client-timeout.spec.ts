@@ -10,14 +10,14 @@ import { HTTPClientTimeout } from '@privateaim/server-kit';
 import { describe, expect, it } from 'vitest';
 import { createBasicHarborAPIClient } from '../../../../src/app/components/registry/handlers/utils.ts';
 import { ConfigInjectionKey } from '../../../../src/app/modules/config/index.ts';
-import { normalizeConfig } from '../../../../src/app/modules/config/normalize.ts';
+import { readConfig } from '../../../../src/app/modules/config/read.ts';
 import { TelemetryClientInjectionKey, TelemetryClientModule } from '../../../../src/app/modules/telemetry-client/index.ts';
 
 describe('outbound client timeouts', () => {
     it('should bound the telemetry client', async () => {
         const container = new Container();
 
-        container.register(ConfigInjectionKey, { useValue: await normalizeConfig({ telemetryURL: 'http://telemetry.test/' }) });
+        container.register(ConfigInjectionKey, { useValue: await readConfig({ env: {}, overrides: { telemetryURL: 'http://telemetry.test/' } }) });
         await new TelemetryClientModule().setup(container);
 
         expect(container.resolve(TelemetryClientInjectionKey).toOptions().timeout).toBe(HTTPClientTimeout.SERVICE);

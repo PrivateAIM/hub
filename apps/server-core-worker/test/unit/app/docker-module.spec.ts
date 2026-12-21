@@ -16,7 +16,7 @@ import {
     it,
 } from 'vitest';
 import { ConfigInjectionKey } from '../../../src/app/modules/config/index.ts';
-import { normalizeConfig } from '../../../src/app/modules/config/normalize.ts';
+import { readConfig } from '../../../src/app/modules/config/read.ts';
 import { DockerInjectionKey, DockerModule } from '../../../src/app/modules/docker/index.ts';
 
 // The module creates its client from the environment, as in production;
@@ -26,11 +26,14 @@ async function createContainer(dockerDaemonWaitTimeout: number) : Promise<Contai
     const container = new Container();
 
     container.register(ConfigInjectionKey, {
-        useValue: await normalizeConfig({
-            authupURL: 'http://authup.test/',
-            coreURL: 'http://core.test/',
-            storageURL: 'http://storage.test/',
-            dockerDaemonWaitTimeout,
+        useValue: await readConfig({
+            env: {},
+            overrides: {
+                authupURL: 'http://authup.test/',
+                coreURL: 'http://core.test/',
+                storageURL: 'http://storage.test/',
+                dockerDaemonWaitTimeout,
+            }, 
         }),
     });
 

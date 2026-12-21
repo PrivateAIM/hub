@@ -125,9 +125,16 @@ registers it from its own `ConfigModule`; server-kit reads no environment variab
 boolean word (`true`, `yes`, `on`, ...) trusts every hop or none, anything else is a comma-separated allowlist of IPs, CIDRs or
 presets. A hop count beyond the safe integer range throws.
 
-`readIntStrict(key, default?, source?)` reads an integer environment variable: unset or blank yields the default, a set value that
-is not a plain decimal integer (`1.5`, `30s`, `1e3`) throws envix's `InvalidValueError` (naming the key, not the value) instead of
-being truncated. `source` is an `Envix` instance to read from, the runtime environment by default.
+`BaseServerConfigSchema` holds the [confinity](https://github.com/tada5hi/confinity) entries every service shares (`env`, `port`,
+`realm`, `clientId`, `clientSecret`, `trustProxy`, `shutdownDelay` with their variables and defaults); a service spreads it into its
+own schema. `readEnvTrustProxy` is the `TRUST_PROXY` reader it uses.
+
+```typescript
+import { BaseServerConfigSchema } from '@privateaim/server-kit';
+import { defineConfig } from 'confinity';
+
+const config = defineConfig<Config>({ schema: { ...BaseServerConfigSchema, /* the service's own keys */ } });
+```
 
 ## Logger
 
@@ -256,7 +263,7 @@ const scope = await scopeReadQuery(query, actor, { names: ['node_read'], schema:
 const { data, meta } = await findManyScoped(repository, scope, actor);
 ```
 
-- `scopeReadQuery` runs authup's `scopeReadQuery` (`@authup/access`), which pre-gates the read permissions (any of `names`, a missing grant throws) and lowers the caller's reach onto the
+- `scopeReadQuery` runs authup's `scopeQuery` (`@authup/access`), which pre-gates the read permissions (any of `names`, a missing grant throws) and lowers the caller's reach onto the
   query: unchanged for `allow`, the compiled condition AND-appended for `conditional`, matching nothing for `deny`. For `post` (a
   grant policy that does not lower) the query stays unnarrowed and `findManyScoped` decides each row by evaluation on one read,
   widening the projection for the check and trimming it again. `compile: false` skips the reach for global catalogs.
@@ -287,7 +294,7 @@ The deadline covers dispatch and reading the response body, so a call that strea
 |---|---|
 | Application | `BaseApplicationBuilder`, `startApplication`, `StartApplicationOptions` |
 | Health | `Health`, `HealthInjectionKey`, `createDatabaseHealthCheck`, `runHealthChecks`, `createHealthShutdownHook`, `createHealthLogObserver`, `HEALTH_LIVENESS_PATH`, `HEALTH_READINESS_PATH` |
-| Config | `ConfigInjectionKey`, `CONFIG_MODULE_NAME`, `BaseServerConfig`, `TrustProxy`, `canonicalizeTrustProxy`, `readIntStrict`, `EnvironmentName` |
+| Config | `ConfigInjectionKey`, `CONFIG_MODULE_NAME`, `BaseServerConfig`, `TrustProxy`, `canonicalizeTrustProxy`, `BaseServerConfigSchema`, `readEnvTrustProxy`, `EnvironmentName` |
 | Logger | `LoggerModule`, `LoggerInjectionKey`, `createLogger`, `Logger`, `LoggerConsoleTransport`, `LoggerMemoryTransport` |
 | Message bus | `MessageBusModule`, `MessageBusInjectionKey`, `RemoteMessageBusInjectionKey`, `MESSAGE_BUS_TOPIC_EXCHANGE`, `MESSAGE_BUS_MAX_ATTEMPTS`, the four `create*LogHooks` factories |
 | Redis | `RedisModule`, `RedisClientInjectionKey`, `RedisPublishClientInjectionKey`, `RedisSubscribeClientInjectionKey`, `createRedisClient`, `buildRedisKeyPath` |

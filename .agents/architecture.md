@@ -113,7 +113,7 @@ Invariants a change outside the owning area breaks silently. Details and reasons
 
 ## Configuration
 
-Environment-based via `envix`, managed by `ConfigModule` in `app/modules/config/`.
+Environment-based, declared once per service with `confinity` in `app/modules/config/schema.ts` (the shared keys come from server-kit's `BaseServerConfigSchema`) and loaded by `ConfigModule`. A bad value fails the start with one `ConfigError` naming every variable, never a value.
 
 Common variables: `DB_TYPE` (`mysql`, `postgres`, `better-sqlite3`), `DB_HOST`/`DB_PORT`, `AUTHUP_URL`, `REDIS_CONNECTION_STRING`, `RABBITMQ_CONNECTION_STRING`, `MINIO_CONNECTION_STRING` (storage). Per-service variables are documented in `docs/src/reference/<service>/`.
 

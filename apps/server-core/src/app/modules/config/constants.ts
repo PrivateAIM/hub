@@ -12,14 +12,6 @@ import type { Config } from './types.ts';
 export const ConfigInjectionKey = BaseConfigInjectionKey as unknown as TypedToken<Config>;
 
 export enum EnvironmentInputKey {
-    ENV = 'NODE_ENV',
-    PORT = 'PORT',
-
-    CLIENT_ID = 'CLIENT_ID',
-    CLIENT_SECRET = 'CLIENT_SECRET',
-
-    REALM = 'REALM',
-
     RABBITMQ_CONNECTION_STRING = 'RABBITMQ_CONNECTION_STRING',
     REDIS_CONNECTION_STRING = 'REDIS_CONNECTION_STRING',
     HARBOR_URL = 'HARBOR_URL',
@@ -28,9 +20,6 @@ export enum EnvironmentInputKey {
     TELEMETRY_URL = 'TELEMETRY_URL',
 
     PUBLIC_URL = 'PUBLIC_URL',
-
-    TRUST_PROXY = 'TRUST_PROXY',
-    SHUTDOWN_DELAY = 'SHUTDOWN_DELAY',
 
     MASTER_IMAGES_OWNER = 'MASTER_IMAGES_OWNER',
     MASTER_IMAGES_REPOSITORY = 'MASTER_IMAGES_REPOSITORY',
@@ -44,13 +33,6 @@ export enum EnvironmentInputKey {
 }
 
 export const ConfigDefaults = {
-    PORT: 3000,
-
-    REALM: 'master',
-
-    CLIENT_ID: 'system',
-    CLIENT_SECRET: 'start123',
-
     REDIS: 'redis://127.0.0.1',
 
     RABBITMQ: 'amqp://root:start123@127.0.0.1',

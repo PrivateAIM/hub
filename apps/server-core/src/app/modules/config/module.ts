@@ -8,8 +8,7 @@
 import type { IContainer } from 'eldin';
 import type { IModule } from 'orkos';
 import { ConfigInjectionKey } from './constants.ts';
-import { normalizeConfig } from './normalize.ts';
-import { readConfigFromEnv } from './read.ts';
+import { readConfig } from './read.ts';
 import type { Config } from './types.ts';
 
 export class ConfigModule implements IModule {
@@ -30,8 +29,6 @@ export class ConfigModule implements IModule {
     }
 
     private async read(): Promise<Config> {
-        const raw = readConfigFromEnv();
-
-        return normalizeConfig(raw);
+        return readConfig();
     }
 }

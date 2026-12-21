@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { GitHubClient } from '../../../src/adapters/github/index.ts';
 import { isTransientError } from '../../../src/app/components/helpers.ts';
 import { ConfigInjectionKey } from '../../../src/app/modules/config/index.ts';
-import { normalizeConfig } from '../../../src/app/modules/config/normalize.ts';
+import { readConfig } from '../../../src/app/modules/config/read.ts';
 import { CoreClientInjectionKey, CoreClientModule } from '../../../src/app/modules/core-client/index.ts';
 import { StorageClientInjectionKey, StorageClientModule } from '../../../src/app/modules/storage-client/index.ts';
 
@@ -20,10 +20,13 @@ async function createContainer() : Promise<Container> {
     const container = new Container();
 
     container.register(ConfigInjectionKey, {
-        useValue: await normalizeConfig({
-            authupURL: 'http://authup.test/',
-            coreURL: 'http://core.test/',
-            storageURL: 'http://storage.test/',
+        useValue: await readConfig({
+            env: {},
+            overrides: {
+                authupURL: 'http://authup.test/',
+                coreURL: 'http://core.test/',
+                storageURL: 'http://storage.test/',
+            }, 
         }),
     });
 
