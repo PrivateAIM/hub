@@ -6,11 +6,13 @@
   -->
 <script lang="ts">
 import { ProcessStatus } from '@privateaim/kit';
+import { VCPrimitive } from '@vuecs/core';
 import type { PropType } from 'vue';
 import { computed, defineComponent } from 'vue';
 import { resolveTextColorClass } from '../../core';
 
 export default defineComponent({
+    components: { VCPrimitive },
     props: {
         status: {
             type: String as PropType<`${ProcessStatus}` | null>,
@@ -57,12 +59,12 @@ export default defineComponent({
 });
 </script>
 <template>
-    <component :is="tag">
+    <VCPrimitive :as="tag">
         <slot
             :class-suffix="classSuffix"
             :status-text="statusText"
         >
             <span :class="resolveTextColorClass(classSuffix)">{{ statusText }}</span>
         </slot>
-    </component>
+    </VCPrimitive>
 </template>

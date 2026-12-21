@@ -6,6 +6,8 @@
   -->
 <script lang="ts">
 import { AColorModeSwitcher } from '@authup/client-web-components';
+import { useTranslation } from '@authup/client-web-kit';
+import { TranslatorTranslationAppKey, TranslatorTranslationNamespace } from '@authup/i18n';
 import { VCIcon } from '@vuecs/icon';
 import { VCNavItems } from '@vuecs/navigation';
 import { useColorMode } from '#imports';
@@ -34,8 +36,14 @@ export default defineNuxtComponent({
         const { items: topItems, watch: topItemsWatch } = useTopNavigation();
         const { isDark } = useColorMode();
 
+        const openNavigationLabel = useTranslation({
+            namespace: TranslatorTranslationNamespace.APP,
+            key: TranslatorTranslationAppKey.OPEN_NAVIGATION,
+        });
+
         return {
             isDark,
+            openNavigationLabel,
             topItems,
             topItemsWatch,
             topRegistryId: LayoutTopNavigationRegistryId,
@@ -52,7 +60,7 @@ export default defineNuxtComponent({
                     class="navigation-trigger"
                     aria-haspopup="dialog"
                     :aria-expanded="navigationOpen"
-                    aria-label="Open navigation"
+                    :aria-label="openNavigationLabel"
                     @click="$emit('openNavigation')"
                 >
                     <VCIcon name="fa6-solid:bars" />

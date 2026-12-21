@@ -27,7 +27,7 @@ import type {
     NodeComponentWriteOptions,
 } from '../../../../../core/index.ts';
 import { mergeNodeComponent } from '../../../../../core/services/node-status/merge.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 export class NodeComponentRepositoryAdapter implements INodeComponentRepository {
     protected dataSource: DataSource;
@@ -42,17 +42,7 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
     async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<NodeComponent>> {
         const qb = this.repository.createQueryBuilder('nodeComponent');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<NodeComponent | null> {

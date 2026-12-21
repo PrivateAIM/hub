@@ -178,4 +178,19 @@ describe('FEntityDelete', () => {
         expect(wrapper.emitted('deleted')).toBeFalsy();
         expect(wrapper.emitted('failed')).toBeFalsy();
     });
+
+    it('should label the button in the active locale', async () => {
+        const { wrapper } = mountClientVueComponent(
+            FEntityDelete,
+            {
+                entityId: 'abc',
+                entityType: 'project',
+                withPrompt: false,
+            },
+            {},
+            { locale: 'de' },
+        );
+
+        expect(wrapper.text()).toBe('Löschen');
+    });
 });

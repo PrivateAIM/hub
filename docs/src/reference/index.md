@@ -41,6 +41,7 @@ All backend services read a common set of environment variables. The worker read
 | `RABBITMQ_CONNECTION_STRING` | — | RabbitMQ (AMQP) connection string |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs and CIDRs ([details](/guide/deployment/configuration#client-addresses-and-rate-limiting)); the worker ignores it |
 | `SHUTDOWN_DELAY` | `0` | Seconds core, storage, telemetry and messenger keep serving after a stop signal while `/readyz` answers 503 (the worker ignores it) |
+| `AUTHUP_DECISION_POINT` | `false` | Ask Authup's AuthZEN endpoint about a permission core, storage or telemetry cannot evaluate locally; forwards the record's attributes to Authup, not honoured by storage reads, no effect in the messenger ([details](/guide/deployment/configuration#authup-decision-point)); the worker ignores it |
 
 ## Database Configuration
 

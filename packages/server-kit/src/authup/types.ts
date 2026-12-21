@@ -6,6 +6,7 @@
  */
 
 import type { AuthorizationEvaluatorInput } from '@authup/access';
+import type { IClient } from '@authup/core-http-kit';
 import type { OAuth2TokenPayload, OAuth2TokenPermission } from '@authup/specs';
 
 export type AuthupPolicySubject = Omit<AuthorizationEvaluatorInput, 'catalog'>;
@@ -71,4 +72,31 @@ export type AuthupTokenExchangeBody = {
     expires_in?: number,
     error?: string,
     error_description?: string,
+};
+
+export type AuthupDecisionPointOptions = {
+    /**
+     * Milliseconds to wait for a decision of Authup's AuthZEN endpoint.
+     * Default: `AUTHUP_DECISION_POINT_TIMEOUT`.
+     */
+    timeout?: number,
+    /**
+     * Called when the endpoint gave no decision (an error, a timeout, a
+     * missing answer); the permission then stays denied.
+     */
+    onError?: (error: unknown) => void,
+};
+
+export type AuthupCatalogCacheCreateOptions = {
+    /**
+     * The service's Authup client: it reads the catalog and, with
+     * `decisionPoint`, asks the AuthZEN endpoint.
+     */
+    client: Pick<IClient, 'authorization' | 'authzen'>,
+    /**
+     * Set, a permission the local evaluator cannot decide is asked of
+     * Authup's AuthZEN evaluation endpoint. Unset (the default), every check
+     * runs locally.
+     */
+    decisionPoint?: AuthupDecisionPointOptions,
 };

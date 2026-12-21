@@ -18,7 +18,7 @@ import type { Schema } from '@rapiq/core';
 import { AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import { DataSourceOptionsBuilder } from '../../../../src/app/modules/database/index.ts';
-import { applyQuery } from '../../../../src/app/modules/database/repositories/query.ts';
+import { findManyAndCount } from '../../../../src/app/modules/database/repositories/query.ts';
 import { decodeQuery } from '../../../../src/core/query/index.ts';
 import { analysisNodeSchema } from '../../../../src/core/entities/analysis-node/schema.ts';
 import { projectNodeSchema } from '../../../../src/core/entities/project-node/schema.ts';
@@ -62,9 +62,7 @@ describe('core/query default field projection', () => {
 
         const qb = repository.createQueryBuilder('e');
 
-        applyQuery(qb, await decodeQuery({}, { schema }));
-
-        const row = await qb.getOneOrFail();
+        const { data: [row] } = await findManyAndCount(qb, await decodeQuery({}, { schema }));
 
         for (const [key, value] of Object.entries(seed)) {
             expect(row[key], `${schema.name}.${key}`).toEqual(value);

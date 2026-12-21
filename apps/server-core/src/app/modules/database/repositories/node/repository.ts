@@ -9,11 +9,8 @@ import type { Node } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import type { IQueryCache } from '@privateaim/server-db-kit';
 import { buildCollectionTag } from '@rapiq/cache';
-import type { DataSource, EntityManager, Repository } from 'typeorm';
-import {
-    removeEntityDependents,
-    validateEntityJoinColumns,
-} from 'typeorm-extension';
+import type { DataSource, Repository } from 'typeorm';
+import { validateEntityJoinColumns } from 'typeorm-extension';
 import type { IQuery } from '@rapiq/core';
 import { defineQuery } from '@rapiq/core';
 import {
@@ -30,8 +27,8 @@ import type {
     INodeRepository,
     NodeClientBinding,
 } from '../../../../../core/index.ts';
-import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
-import { applyQuery } from '../query.ts';
+import { removeWithDependents } from '../dependents.ts';
+import { findManyAndCount } from '../query.ts';
 
 /**
  * The rows of a node the database would otherwise remove by `ON DELETE
@@ -59,17 +56,7 @@ export class NodeRepositoryAdapter implements INodeRepository {
 
         qb.groupBy('node.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<Node | null> {
@@ -148,30 +135,11 @@ export class NodeRepositoryAdapter implements INodeRepository {
      * counters of projects and analyses are the entity services' concern.
      */
     async remove(entity: Node, ctx?: EntityPersistContext): Promise<void> {
-        await this.removeWithDependents([entity as NodeEntity], ctx);
+        await removeWithDependents(this.dataSource, NodeEntity, [entity as NodeEntity], NODE_DEPENDENTS, ctx);
     }
 
     async removeMany(entities: Node[], ctx?: EntityPersistContext): Promise<void> {
-        await this.removeWithDependents(entities as NodeEntity[], ctx);
-    }
-
-    protected async removeWithDependents(entities: NodeEntity[], ctx?: EntityPersistContext): Promise<void> {
-        await this.dataSource.transaction(async (manager: EntityManager) => {
-            // the dependents' events carry the audit data of the node removal
-            if (ctx?.data && manager.queryRunner) {
-                manager.queryRunner.data = ctx.data;
-            }
-
-            for (const entity of entities) {
-                await removeEntityDependents(manager, NodeEntity, entity, {
-                    transaction: 'caller',
-                    chunkSize: REMOVE_MANY_CHUNK_SIZE,
-                    filter: (metadata) => NODE_DEPENDENTS.has(metadata.target),
-                });
-            }
-
-            await manager.getRepository(NodeEntity).remove(entities, { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
-        });
+        await removeWithDependents(this.dataSource, NodeEntity, entities as NodeEntity[], NODE_DEPENDENTS, ctx);
     }
 
     async validateJoinColumns(data: Partial<Node>): Promise<void> {

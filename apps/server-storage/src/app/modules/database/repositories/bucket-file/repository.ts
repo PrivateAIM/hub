@@ -12,7 +12,7 @@ import { validateEntityJoinColumns } from 'typeorm-extension';
 import { BucketFileEntity } from '../../../../../adapters/database/entities/bucket-file.ts';
 import type { EntityPersistContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
 import type { IBucketFileRepository } from '../../../../../core/entities/index.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 export class BucketFileRepositoryAdapter implements IBucketFileRepository {
     protected dataSource: DataSource;
@@ -27,17 +27,7 @@ export class BucketFileRepositoryAdapter implements IBucketFileRepository {
     async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<BucketFile>> {
         const qb = this.repository.createQueryBuilder('bucketFile');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<BucketFile | null> {

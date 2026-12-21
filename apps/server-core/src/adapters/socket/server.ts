@@ -14,6 +14,7 @@ import type {
 import { createAuthupTokenVerifier } from '@privateaim/server-http-kit';
 import type { AuthupTokenCacheCreateResult } from '@privateaim/server-http-kit';
 import type { BaseServerConfig, Logger } from '@privateaim/server-kit';
+import { resolveAuthupDecisionPoint } from '@privateaim/server-kit';
 import {
     createServer,
     mountAuthorizationMiddleware,
@@ -62,6 +63,7 @@ export function createSocketServer(
 
     mountAuthorizationMiddleware(nsp, {
         authupClient: ctx.authupClient,
+        decisionPoint: resolveAuthupDecisionPoint(ctx.config.authupDecisionPoint, ctx.logger),
         baseURL: ctx.config.authupURL,
         tokenVerifier: createAuthupTokenVerifier({
             baseURL: ctx.config.authupURL,

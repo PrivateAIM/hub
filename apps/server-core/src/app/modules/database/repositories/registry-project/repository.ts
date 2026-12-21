@@ -18,7 +18,7 @@ import type {
     IRegistryProjectRepository,
 } from '../../../../../core/index.ts';
 import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 export class RegistryProjectRepositoryAdapter implements IRegistryProjectRepository {
     protected dataSource: DataSource;
@@ -35,17 +35,7 @@ export class RegistryProjectRepositoryAdapter implements IRegistryProjectReposit
 
         qb.groupBy('registryProject.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<RegistryProject | null> {

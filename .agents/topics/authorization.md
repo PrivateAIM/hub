@@ -15,8 +15,11 @@ with the caller's complete introspection grants and identity.
   otherwise, so every permission denies with 403). Identity-based checks (credential
   ownership, messenger mailbox, bucket ownership, socket rooms) still see the real
   caller. Same rule as authup#3723.
-- The catalog is cached per process for 60 s through authup's `AuthorizationCatalogCache`
-  (one per middleware): a policy edit applies within 60 s; a stale catalog is re-read once.
+- The catalog is cached per process for 60 s through `AuthorizationCatalogCache` of
+  `@authup/access`, built by `createAuthupCatalogCache` (one per middleware): a policy edit
+  applies within 60 s; a stale catalog is re-read once. Its AuthZEN decision point is opt-in
+  (`AUTHUP_DECISION_POINT`, off by default): it forwards record attributes to Authup, and
+  `compileReadReach` reads still match nothing on a `post` verdict.
 - The service credential needs `permission_read` at `ownOrNull` or wider. Fetch failures
   propagate; there is no name-only fallback.
 - Every authup error keeps authup's code and status (`HubError.status`): denial 403,
@@ -71,7 +74,7 @@ The evaluator enforces only the data a call supplies: a service using only
   snapshots (CodeRabbit on #2023; authup#3832). A gated column (`select: false`, outside
   `fields.default`) is never a check field, and never shown to the policy even when the
   read asks for it: the verdict would be an oracle on the secret. `id` is not trimmed:
-  `applyQuery` projects it anyway. Never answer `post` with the actor's realm, not even as a pre-filter: it
+  `findManyAndCount` projects it anyway. Never answer `post` with the actor's realm, not even as a pre-filter: it
   returns own-realm rows the policy denies and drops reachable global and foreign rows.
   A `post` page may be short or empty and `meta.total` stays the candidate count: a
   reduced total would end a total-driven pager before later pages with reachable rows.
@@ -260,7 +263,7 @@ steps: [deployment configuration](../../docs/src/guide/deployment/configuration.
   node-storage-service lists RESULT/TEMP *buckets* to upload.
 - The storage aggregator builds its own `AnalysisReachService`; reach is required, since an
   optional one would silently mean an unscoped read.
-- **`applyQuery` adds `<alias>.id` to a sparse fieldset that omits it**
+- **`findManyAndCount` adds `<alias>.id` to a sparse fieldset that omits it**
   (`app/modules/database/repositories/query.ts`): typeorm's paged DISTINCT-ids query over
   a join needs it, else 500.
 - client-vue's `FAnalysisTypeBucket` shows the missing-bucket notice and retry only to

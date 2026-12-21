@@ -208,6 +208,21 @@ on the record read that displays them.
 Never give an authenticated route an `swr` or `isr` route rule — the payload is
 per-request (`nuxt.config.ts` declares exactly one route rule, `'/login/callback': { ssr: false }`).
 
+### Sessions that need a refresh
+
+A request that carries a refresh token but no usable access token (missing, or expiring
+within 30 seconds) is **not** rendered on the server. `@authup/client-web-nuxt` registers a
+server middleware that marks such a request client-only (`noSSR`): the browser receives the
+app shell, refreshes the token and only then runs its route guards. Rendering it on the
+server would redirect a returning user to `/login`, because the server neither refreshes
+nor rotates the refresh cookie. The middleware reads the cookie names with the configured
+`cookiePrefix` (see [Session cookies](#session-cookies)).
+
+So an empty server render on a returning visit, with no payload and the page filled in
+after a short delay, is this fallback, not a broken server render. Hub registers nothing
+for it and must not disable SSR globally to get the same effect; it is independent of the
+client-only `/login/callback` route rule, which exists for the OAuth2 code exchange.
+
 ### Consequences
 
 The server render now **waits** for a list's request (`onServerPrefetch`) where it

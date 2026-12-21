@@ -12,7 +12,7 @@ import {
     isEntityUnique,
     validateEntityJoinColumns,
 } from 'typeorm-extension';
-import { ProjectEntity } from '../../../../../adapters/database/entities/project.ts';
+import { ProjectEntity, ProjectNodeEntity } from '../../../../../adapters/database/entities/index.ts';
 import { DatabaseConflictError } from '../../../../../adapters/database/error/index.ts';
 import type {
     EntityPersistContext,
@@ -21,8 +21,15 @@ import type {
 import type {
     IProjectRepository,
 } from '../../../../../core/index.ts';
-import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
-import { applyQuery } from '../query.ts';
+import { removeWithDependents } from '../dependents.ts';
+import { findManyAndCount } from '../query.ts';
+
+/**
+ * The rows of a project the database would otherwise remove by `ON DELETE
+ * CASCADE` without their subscribers seeing it: node assignments. Analyses
+ * are not walked: the service refuses to remove a project that has any.
+ */
+const PROJECT_DEPENDENTS = new Set<unknown>([ProjectNodeEntity]);
 
 export class ProjectRepositoryAdapter implements IProjectRepository {
     protected dataSource: DataSource;
@@ -39,17 +46,7 @@ export class ProjectRepositoryAdapter implements IProjectRepository {
 
         qb.groupBy('project.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<Project | null> {
@@ -81,11 +78,11 @@ export class ProjectRepositoryAdapter implements IProjectRepository {
     }
 
     async remove(entity: Project, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as ProjectEntity, ctx);
+        await removeWithDependents(this.dataSource, ProjectEntity, [entity as ProjectEntity], PROJECT_DEPENDENTS, ctx);
     }
 
     async removeMany(entities: Project[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as ProjectEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
+        await removeWithDependents(this.dataSource, ProjectEntity, entities as ProjectEntity[], PROJECT_DEPENDENTS, ctx);
     }
 
     async validateJoinColumns(data: Partial<Project>): Promise<void> {

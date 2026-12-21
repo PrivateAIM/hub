@@ -61,7 +61,8 @@ node/analysis client-credential and node registry-credential routes;
 `server-messenger` message surface. `POST /buckets/:id/upload` stays a **collection**.
 
 **Collections without `schema`:** `GET /logs` (telemetry; `decodeQueryOpen()`, filters
-are dynamic VictoriaLogs labels); `GET /analyses/:id/client/permissions` (proxied Authup
+are dynamic VictoriaLogs labels, decoded with `coerce: false` so `007` stays the label `007`;
+telemetry-kit encodes with `coerce: false` to match); `GET /analyses/:id/client/permissions` (proxied Authup
 records); `POST /buckets/:id/upload`.
 
 ## Controller Conventions

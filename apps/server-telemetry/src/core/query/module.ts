@@ -70,12 +70,15 @@ export function decodeQuery<RECORD extends ObjectLiteral = ObjectLiteral>(
 /**
  * Decode a wire query WITHOUT a schema (open) — accepts any filter key.
  * Used by the log endpoint, whose filters are dynamic VictoriaLogs labels
- * rather than a fixed entity allow-list.
+ * rather than a fixed entity allow-list. `coerce: false` keeps every
+ * operand as the text the wire carried: a label value is text, and `007`
+ * read as the number 7 would match the label `7` (also on deletion). The
+ * bare `null` literal stays the null check.
  */
 export function decodeQueryOpen(input: unknown): IQuery {
     const normalized = isObject(input) || typeof input === 'string' ? input : {};
 
-    return queryCodec.decode(normalized) ?? new Query({});
+    return queryCodec.decode(normalized, { coerce: false }) ?? new Query({});
 }
 
 /**

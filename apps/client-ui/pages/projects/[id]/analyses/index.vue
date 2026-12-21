@@ -10,6 +10,7 @@ import { PermissionName, ProcessStatus } from '@privateaim/kit';
 import { computed, useTemplateRef } from 'vue';
 import type { PropType } from 'vue';
 import {
+    AEntityCollectionSort,
     APagination,
     buildFilterValueCondition,
     composeFilters,
@@ -26,7 +27,6 @@ import {
 import type { TableColumn } from '@vuecs/table';
 import { definePageMeta } from '#imports';
 import { defineNuxtComponent } from '#app';
-import SortBar from '../../../../components/collection-view/SortBar.vue';
 import { useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildEnumOptions, buildSearchCondition } from '../../../../utils';
@@ -54,7 +54,7 @@ const SORT_COLUMNS: TableColumn[] = [
 
 export default defineNuxtComponent({
     components: {
-        SortBar,
+        AEntityCollectionSort,
         APagination,
         FAnalyses,
         VCAlert,
@@ -127,9 +127,9 @@ export default defineNuxtComponent({
                 { value: 'name', label: 'Name' },
                 { value: 'displayName', label: 'Display name' },
             ],
-            sort: view.sort,
             sortColumns: SORT_COLUMNS,
             statusOptions: buildEnumOptions(ProcessStatus),
+            view,
             values: view.filter.values,
         };
     },
@@ -156,16 +156,18 @@ export default defineNuxtComponent({
                         :load-on-setup="loadOnSetup"
                     >
                         <template #header>
-                            <SortBar
-                                v-model:sort="sort"
+                            <AEntityCollectionSort
+                                :view="view"
                                 :columns="sortColumns"
                             />
                         </template>
                         <template #footer="props">
+                            <!-- the live total: a deletion lowers it, not meta.total -->
                             <APagination
                                 :busy="props.busy"
-                                :meta="props.meta"
+                                :total="props.total"
                                 :state="pagination"
+                                :clamp-page="true"
                             />
                         </template>
                     </FAnalyses>

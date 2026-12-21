@@ -19,7 +19,7 @@ import type {
 } from '@privateaim/server-kit';
 import type { EventDeleteExpiredOptions, IEventRepository } from '../../../../../core/entities/index.ts';
 import { EVENT_RETENTION_SWEEP_BATCH_SIZE } from '../../../../../core/entities/index.ts';
-import { applyGroupedQuery, applyQuery } from '../query.ts';
+import { applyGroupedQuery, applyQuery, findManyAndCount } from '../query.ts';
 
 /**
  * A reference is a machine identifier (a `DomainType` value, a uuid as the
@@ -41,17 +41,7 @@ export class EventRepositoryAdapter implements IEventRepository {
     async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Event>> {
         const qb = this.repository.createQueryBuilder('ev');
 
-        const { pagination } = applyQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
     }
 
     async aggregate(query: IQuery): Promise<Record<string, unknown>[]> {

@@ -16,7 +16,12 @@ import {
 } from 'typeorm-extension';
 import type { IQuery } from '@rapiq/core';
 import { defineQuery } from '@rapiq/core';
-import { AnalysisEntity } from '../../../../../adapters/database/entities/analysis.ts';
+import {
+    AnalysisBucketEntity,
+    AnalysisBucketFileEntity,
+    AnalysisEntity,
+    AnalysisNodeEntity,
+} from '../../../../../adapters/database/entities/index.ts';
 import { updateLockedEntity } from '../../../../../adapters/database/locked-update.ts';
 import type {
     EntityPersistContext,
@@ -26,8 +31,16 @@ import type {
     AnalysisClientBinding,
     IAnalysisRepository,
 } from '../../../../../core/index.ts';
-import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
-import { applyQuery } from '../query.ts';
+import { removeWithDependents } from '../dependents.ts';
+import { findManyAndCount } from '../query.ts';
+
+/**
+ * The rows of an analysis the database would otherwise remove by `ON DELETE
+ * CASCADE` without their subscribers seeing it: node participations,
+ * buckets and bucket files. Their storage is removed by the analysis service
+ * before the analysis.
+ */
+const ANALYSIS_DEPENDENTS = new Set<unknown>([AnalysisNodeEntity, AnalysisBucketEntity, AnalysisBucketFileEntity]);
 
 export class AnalysisRepositoryAdapter implements IAnalysisRepository {
     protected dataSource: DataSource;
@@ -47,17 +60,7 @@ export class AnalysisRepositoryAdapter implements IAnalysisRepository {
 
         qb.groupBy('analysis.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<Analysis | null> {
@@ -148,11 +151,11 @@ export class AnalysisRepositoryAdapter implements IAnalysisRepository {
     }
 
     async remove(entity: Analysis, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as AnalysisEntity, ctx);
+        await removeWithDependents(this.dataSource, AnalysisEntity, [entity as AnalysisEntity], ANALYSIS_DEPENDENTS, ctx);
     }
 
     async removeMany(entities: Analysis[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as AnalysisEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
+        await removeWithDependents(this.dataSource, AnalysisEntity, entities as AnalysisEntity[], ANALYSIS_DEPENDENTS, ctx);
     }
 
     async validateJoinColumns(data: Partial<Analysis>): Promise<void> {

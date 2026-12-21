@@ -8,19 +8,24 @@
 import type { IQuery } from '@rapiq/core';
 import { Query } from '@rapiq/core';
 import { TypeormAdapter } from '@rapiq/adapter-typeorm';
-import type { SelectQueryBuilder } from 'typeorm';
-import type { EntityRepositoryPaginationMeta } from '@privateaim/server-kit';
+import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
+import type { EntityRepositoryFindManyResult } from '@privateaim/server-kit';
 
 /**
- * Apply a decoded rapiq query (IR) to the given TypeORM query builder.
+ * Read the entities a decoded rapiq query (IR) selects, with their total
+ * before pagination and the pagination the adapter applied, in one adapter
+ * call (`execute()`, `getManyAndCount()`, then the output's `complete()`).
  * Schema allow-lists, defaults and pagination bounds were already applied
- * at decode time (`decodeQuery` in core/query) — this helper only executes
- * the IR. Returns the applied pagination for the response meta block.
+ * at decode time (`decodeQuery` in core/query).
+ *
+ * Joins triggered by the parsed relations replicate the DISTINCT-id
+ * pattern: when the builder already groups by the root id, every join
+ * contributes its own `GROUP BY <alias>.id`.
  */
-export function applyQuery(
-    queryBuilder: SelectQueryBuilder<any>,
+export async function findManyAndCount<T extends ObjectLiteral>(
+    queryBuilder: SelectQueryBuilder<T>,
     query?: IQuery,
-): { pagination: EntityRepositoryPaginationMeta } {
+): Promise<EntityRepositoryFindManyResult<T>> {
     const adapter = new TypeormAdapter({
         queryBuilder,
         relations: {
@@ -34,7 +39,14 @@ export function applyQuery(
 
     // With a join and a page the adapter projects the paging id and sort
     // columns a sparse fieldset omits (@rapiq/adapter-typeorm >= 2.7).
-    const { pagination } = adapter.execute(query ?? new Query({}));
+    const [data, total] = await adapter.findManyAndCount<T>(query ?? new Query({}));
 
-    return { pagination };
+    return {
+        data,
+        meta: {
+            total,
+            limit: adapter.pagination.limit,
+            offset: adapter.pagination.offset,
+        },
+    };
 }

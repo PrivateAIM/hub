@@ -6,6 +6,7 @@
   -->
 <script lang="ts">
 import type { MasterImageCommandArgument } from '@privateaim/core-kit';
+import { VCPrimitive } from '@vuecs/core';
 import type { PropType } from 'vue';
 import { computed, defineComponent } from 'vue';
 
@@ -21,6 +22,7 @@ const filterImageCommandArgumentsForPosition = (
 };
 
 export default defineComponent({
+    components: { VCPrimitive },
     props: {
         tag: {
             type: String,
@@ -57,8 +59,8 @@ export default defineComponent({
 });
 </script>
 <template>
-    <component
-        :is="tag"
+    <VCPrimitive
+        :as="tag"
         class="command-box flex flex-row gap-1 flex-wrap"
     >
         <div class="shell-sign">
@@ -96,5 +98,5 @@ export default defineComponent({
         >
             <div>{{ item }}</div>
         </template>
-    </component>
+    </VCPrimitive>
 </template>

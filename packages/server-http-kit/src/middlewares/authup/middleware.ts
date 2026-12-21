@@ -7,10 +7,9 @@
 
 import type { ITokenVerifier } from '@authup/server-adapter-kit';
 import { extractBearerToken } from '@authup/server-adapter-kit';
-import { AuthorizationCatalogCache } from '@authup/server-kit/core';
 import { OAuth2TokenKind } from '@authup/specs';
 import { UnauthorizedError } from '@privateaim/errors';
-import { createAuthupPermissionEvaluator, resolveAuthupPolicySubject } from '@privateaim/server-kit';
+import { createAuthupCatalogCache, createAuthupPermissionEvaluator, resolveAuthupPolicySubject } from '@privateaim/server-kit';
 import type { App, IAppEvent } from 'routup';
 import { defineCoreHandler } from 'routup';
 import { setRequestEnv } from '../../request/index.ts';
@@ -110,7 +109,7 @@ export function mountAuthorizationMiddleware(
     } else if (authupClient) {
         // One catalog cache per mount: the catalog is read at most once per
         // `maxAge` (60 s) instead of once per request.
-        const catalogCache = new AuthorizationCatalogCache({ read: () => authupClient.authorization.get() });
+        const catalogCache = createAuthupCatalogCache({ client: authupClient, decisionPoint: options.decisionPoint });
 
         createPermissionEvaluator = (data) => createAuthupPermissionEvaluator(
             catalogCache,

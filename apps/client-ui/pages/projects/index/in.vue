@@ -6,6 +6,7 @@
   -->
 <script lang="ts">
 import { 
+    AEntityCollectionSort,
     APagination, 
     ARealm, 
     composeFilters,
@@ -38,7 +39,6 @@ import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
-import SortBar from '../../../components/collection-view/SortBar.vue';
 import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
@@ -48,7 +48,7 @@ const SORT_KEYS = ['createdAt', 'updatedAt'];
 
 export default defineNuxtComponent({
     components: {
-        SortBar,
+        AEntityCollectionSort,
         APagination,
         ARealm,
         FDisplayName,
@@ -149,6 +149,7 @@ export default defineNuxtComponent({
             statusOptions: approval.options,
             sort: view.sort,
             pagination: view.pagination,
+            view,
             loadOnSetup,
             query,
             handleFailed,
@@ -173,8 +174,8 @@ export default defineNuxtComponent({
             :no-more="{ content: 'No pending requests' }"
         >
             <template #header>
-                <SortBar
-                    v-model:sort="sort"
+                <AEntityCollectionSort
+                    :view="view"
                     :columns="columns"
                 />
             </template>

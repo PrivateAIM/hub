@@ -39,4 +39,11 @@ export type BaseServerConfig = {
      * to the process before it closes (`SHUTDOWN_DELAY`, default 0).
      */
     shutdownDelay?: number;
+
+    /**
+     * Ask Authup's AuthZEN endpoint about a permission the local evaluator
+     * cannot decide, instead of denying it (`AUTHUP_DECISION_POINT`,
+     * default false). It forwards the record's attributes to Authup.
+     */
+    authupDecisionPoint?: boolean;
 };

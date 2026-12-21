@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { useTranslation } from '@authup/client-web-kit';
+import { useTranslation, useTranslations } from '@authup/client-web-kit';
 import {
     TranslatorTranslationActionKey,
     TranslatorTranslationAppKey,
@@ -165,10 +165,20 @@ export default defineComponent({
             busy.value = false;
         };
 
-        const translation = useTranslation({
-            namespace: TranslatorTranslationNamespace.ACTION,
-            key: TranslatorTranslationActionKey.DELETE,
-        });
+        const labels = useTranslations([
+            {
+                namespace: TranslatorTranslationNamespace.ACTION,
+                key: TranslatorTranslationActionKey.DELETE,
+            },
+            {
+                namespace: TranslatorTranslationNamespace.ACTION,
+                key: TranslatorTranslationActionKey.ABORT,
+            },
+            {
+                namespace: TranslatorTranslationNamespace.APP,
+                key: TranslatorTranslationAppKey.DELETE_CONFIRM_DESCRIPTION,
+            },
+        ] as const);
 
         // Imperative confirmation dialog, resolved ONLY when prompting is
         // enabled — so `<FEntityDelete :with-prompt="false">` never injects the
@@ -187,18 +197,10 @@ export default defineComponent({
             key: props.entityType,
             count: 1,
         });
-        const abortLabel = useTranslation({
-            namespace: TranslatorTranslationNamespace.ACTION,
-            key: TranslatorTranslationActionKey.ABORT,
-        });
         const promptTitle = useTranslation({
             namespace: TranslatorTranslationNamespace.APP,
             key: TranslatorTranslationAppKey.DELETE_CONFIRM_TITLE,
             data: { entity: entityLabel },
-        });
-        const promptDescription = useTranslation({
-            namespace: TranslatorTranslationNamespace.APP,
-            key: TranslatorTranslationAppKey.DELETE_CONFIRM_DESCRIPTION,
         });
 
         const onClick = async ($event: any) => {
@@ -225,9 +227,9 @@ export default defineComponent({
                 try {
                     confirmed = await confirmDialog({
                         title: promptTitle.value,
-                        description: promptDescription.value,
-                        confirmLabel: translation.value,
-                        cancelLabel: abortLabel.value,
+                        description: labels[TranslatorTranslationAppKey.DELETE_CONFIRM_DESCRIPTION],
+                        confirmLabel: labels[TranslatorTranslationActionKey.DELETE],
+                        cancelLabel: labels[TranslatorTranslationActionKey.ABORT],
                         tone: 'error',
                     });
                 } finally {
@@ -253,7 +255,7 @@ export default defineComponent({
                     variant: props.variant,
                     size: props.size,
                     iconLeft: props.elementIcon || undefined,
-                    label: props.withText ? translation.value : undefined,
+                    label: props.withText ? labels[TranslatorTranslationActionKey.DELETE] : undefined,
                     disabled: busy.value || props.disabled,
                     onClick,
                 });
@@ -287,7 +289,7 @@ export default defineComponent({
 
             if (props.withText) {
                 text = [
-                    translation.value,
+                    labels[TranslatorTranslationActionKey.DELETE],
                 ];
             }
 

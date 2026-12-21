@@ -177,6 +177,9 @@ export default defineComponent({
                     }),
                 },
             );
+            // The explanation sits in the group's hint, so the input is
+            // described by it (`aria-describedby`); the actions stay outside,
+            // or their labels would be announced as part of the description.
             const externalName = h(
                 VCFormGroup,
                 {
@@ -192,48 +195,44 @@ export default defineComponent({
                             form.externalName = input;
                         },
                     }),
+                    hint: () => h(VCAlert, {
+                        color: !isExternalNameUnchanged.value ? 'error' : 'info',
+                        variant: 'soft',
+                        size: 'sm',
+                    }, () => (!isExternalNameUnchanged.value ?
+                        'Renaming queues an artifact copy and verification. The active namespace changes only after success; the source is retained. Pause registry writers before renaming.' :
+                        'Choose an externalName or generate one.'
+                    )),
                 },
             );
 
-            const externalNameHint = h(VCAlert, {
-                color: !isExternalNameUnchanged.value ? 'error' : 'info',
-                variant: 'soft',
-                size: 'sm',
-                align: 'center',
-                class: 'mb-3',
-            }, {
-                default: () => (!isExternalNameUnchanged.value ?
-                    'Renaming queues an artifact copy and verification. The active namespace changes only after success; the source is retained. Pause registry writers before renaming.' :
-                    'Choose an externalName or generate one.'
-                ),
-                actions: () => [
-                    h(VCButton, {
-                        color: 'neutral',
-                        size: 'xs',
-                        onClick($event: any) {
-                            $event.preventDefault();
+            const externalNameActions = h('div', { class: 'mt-2 mb-3 flex flex-row gap-2' }, [
+                h(VCButton, {
+                    color: 'neutral',
+                    size: 'xs',
+                    onClick($event: any) {
+                        $event.preventDefault();
 
-                            generateAlias();
-                        },
-                    }, () => [
-                        h(VCIcon, { name: 'fa6-solid:wrench', class: 'pe-1' }),
-                        'Generate',
-                    ]),
-                    h(VCButton, {
-                        color: 'neutral',
-                        size: 'xs',
-                        disabled: isExternalNameUnchanged.value,
-                        onClick($event: any) {
-                            $event.preventDefault();
+                        generateAlias();
+                    },
+                }, () => [
+                    h(VCIcon, { name: 'fa6-solid:wrench', class: 'pe-1' }),
+                    'Generate',
+                ]),
+                h(VCButton, {
+                    color: 'neutral',
+                    size: 'xs',
+                    disabled: isExternalNameUnchanged.value,
+                    onClick($event: any) {
+                        $event.preventDefault();
 
-                            resetAlias();
-                        },
-                    }, () => [
-                        h(VCIcon, { name: 'fa6-solid:rotate-left', class: 'pe-1' }),
-                        'Reset',
-                    ]),
-                ],
-            });
+                        resetAlias();
+                    },
+                }, () => [
+                    h(VCIcon, { name: 'fa6-solid:rotate-left', class: 'pe-1' }),
+                    'Reset',
+                ]),
+            ]);
 
             const type = h(
                 VCFormGroup,
@@ -299,7 +298,7 @@ export default defineComponent({
                     type,
                     h('div', { class: 'vc-form-section-full' }, [
                         externalName,
-                        externalNameHint,
+                        externalNameActions,
                     ]),
                 ]),
                 registry,

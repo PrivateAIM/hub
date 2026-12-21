@@ -6,6 +6,8 @@
   -->
 <script lang="ts">
 import { AColorModeSwitcher } from '@authup/client-web-components';
+import { useTranslationsForNamespace } from '@authup/client-web-kit';
+import { TranslatorTranslationAppKey, TranslatorTranslationNamespace } from '@authup/i18n';
 import { VCNavItems } from '@vuecs/navigation';
 import { VCDrawer } from '@vuecs/overlays';
 import { useColorMode, useRoute, watch } from '#imports';
@@ -41,8 +43,17 @@ export default defineNuxtComponent({
         const { items: topItems, watch: topItemsWatch } = useTopNavigation();
         const { isDark } = useColorMode();
 
+        const labels = useTranslationsForNamespace(TranslatorTranslationNamespace.APP, [
+            { key: TranslatorTranslationAppKey.NAVIGATION },
+            { key: TranslatorTranslationAppKey.CLOSE_NAVIGATION },
+            { key: TranslatorTranslationAppKey.MENU },
+            { key: TranslatorTranslationAppKey.LIGHT_MODE },
+            { key: TranslatorTranslationAppKey.DARK_MODE },
+        ] as const);
+
         return {
             isDark,
+            labels,
             registryId: LayoutDrawerNavigationRegistryId,
             setOpen: (value: boolean) => emit('update:open', value),
             topItems,
@@ -56,8 +67,8 @@ export default defineNuxtComponent({
         class="page-navigation-drawer"
         side="left"
         :open="open"
-        title="Navigation"
-        close-label="Close navigation"
+        :title="labels.navigation"
+        :close-label="labels.closeNavigation"
         @update:open="setOpen"
     >
         <PageSidebar
@@ -67,7 +78,7 @@ export default defineNuxtComponent({
             <template #top>
                 <div class="navigation-drawer-section">
                     <div class="navigation-drawer-label">
-                        Menu
+                        {{ labels.menu }}
                     </div>
                     <VCNavItems
                         class="flex flex-col list-none"
@@ -84,7 +95,7 @@ export default defineNuxtComponent({
                         v-model:dark="isDark"
                         class="navigation-drawer-gadget"
                     >
-                        <span>{{ isDark ? 'Light mode' : 'Dark mode' }}</span>
+                        <span>{{ isDark ? labels.lightMode : labels.darkMode }}</span>
                     </AColorModeSwitcher>
                 </div>
             </template>

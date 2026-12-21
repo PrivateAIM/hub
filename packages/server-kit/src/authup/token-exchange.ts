@@ -6,6 +6,7 @@
  */
 
 import type { OAuth2TokenExchangeExtensionParameters } from '@authup/core-http-kit';
+import { stripClientErrorRequest } from '@authup/core-http-kit';
 import { getOAuth2TokenGrantExpiresIn } from '@authup/specs';
 import { OAuth2Client, TokenTypeIdentifier } from '@hapic/oauth2';
 import type { TokenGrantResponse } from '@hapic/oauth2';
@@ -33,8 +34,17 @@ export async function exchangeAuthupToken(
     input: AuthupTokenExchangeInput,
 ): Promise<AuthupTokenExchangeResult> {
     // hapic bounds dispatch and body read alike and keeps a sub-path of the
-    // base URL (`https://host/auth` + `/token`).
-    const client = new OAuth2Client({ request: { baseURL: ctx.baseURL, timeout: HTTPClientTimeout.AUTHUP } });
+    // base URL (`https://host/auth` + `/token`). The request carries the
+    // client secret and the subject token: an error (kept as the `cause` of
+    // the HubError below, which the error middleware logs) escapes with the
+    // request reduced to method and url, also in nested client-error causes.
+    const client = new OAuth2Client({
+        request: {
+            baseURL: ctx.baseURL,
+            timeout: HTTPClientTimeout.AUTHUP,
+            errorTransform: stripClientErrorRequest,
+        },
+    });
 
     let data: TokenGrantResponse;
 

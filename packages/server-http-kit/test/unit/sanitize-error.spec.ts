@@ -142,6 +142,30 @@ describe('core/error/sanitize', () => {
         expect(isInternalError(sanitizeError(AdapterError.operatorUnsupported('regex')))).toBeTruthy();
     });
 
+    it('should carry the trace of a traced adapter refusal onto the bad request error', () => {
+        const valueInvalid = AdapterError.keyValueInvalid('id');
+        const valueOutput = sanitizeError(valueInvalid);
+
+        expect(isBadRequestError(valueOutput)).toBeTruthy();
+        expect(valueOutput.issues).toEqual(valueInvalid.issues);
+        expect(valueOutput.issues.length).toBeGreaterThan(0);
+
+        const comparison = AdapterError.keyComparisonUnsupported('data');
+        const comparisonOutput = sanitizeError(comparison);
+
+        expect(isBadRequestError(comparisonOutput)).toBeTruthy();
+        expect(comparisonOutput.message).toEqual(comparison.message);
+        expect(comparisonOutput.issues).toEqual(comparison.issues);
+    });
+
+    it('should keep trace-less rapiq refusals as before', () => {
+        // a decode failure without a trace is still the client's
+        expect(isBadRequestError(sanitizeError(ParseError.syntaxInvalid('x')))).toBeTruthy();
+        // schema/configuration errors and unsupported backend features are not
+        expect(isInternalError(sanitizeError(SchemaError.notResolvable('x')))).toBeTruthy();
+        expect(isInternalError(sanitizeError(AdapterError.featureUnsupported('filters:or')))).toBeTruthy();
+    });
+
     it('should answer the postgres invalid_text_representation backstop as a bad request', () => {
         expect(isBadRequestError(sanitizeError({ code: '22P02', message: 'invalid input syntax for type uuid' }))).toBeTruthy();
     });

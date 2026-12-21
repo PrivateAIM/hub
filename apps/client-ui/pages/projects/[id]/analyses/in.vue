@@ -7,6 +7,7 @@
 <script lang="ts">
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
 import {
+    AEntityCollectionSort,
     APagination,
     buildFilterValueCondition,
     composeFilters,
@@ -28,7 +29,6 @@ import {
 } from 'vue';
 import { FAnalysisNodeInCard, FAnalysisNodes } from '@privateaim/client-vue';
 import { definePageMeta } from '#imports';
-import SortBar from '../../../../components/collection-view/SortBar.vue';
 import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildEnumOptions } from '../../../../utils';
@@ -51,7 +51,7 @@ const SORT_COLUMNS: TableColumn[] = [
 
 export default defineComponent({
     components: {
-        SortBar,
+        AEntityCollectionSort,
         APagination,
         FAnalysisNodeInCard,
         FAnalysisNodes,
@@ -129,9 +129,9 @@ export default defineComponent({
             pagination: view.pagination,
             query,
             realmId,
-            sort: view.sort,
             sortColumns: SORT_COLUMNS,
             statusOptions: buildEnumOptions(ProcessStatus),
+            view,
         };
     },
 });
@@ -150,8 +150,8 @@ export default defineComponent({
                     :no-more="{ content: 'No pending requests' }"
                 >
                     <template #header>
-                        <SortBar
-                            v-model:sort="sort"
+                        <AEntityCollectionSort
+                            :view="view"
                             :columns="sortColumns"
                         />
                     </template>

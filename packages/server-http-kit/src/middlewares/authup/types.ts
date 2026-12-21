@@ -10,6 +10,7 @@ import type { ITokenCache, ITokenVerifier, TokenVerificationData } from '@authup
 import type { Client as RedisClient } from 'redis-extension';
 import type { IAppEvent } from 'routup';
 import type { Client as AuthupClient } from '@authup/core-http-kit';
+import type { AuthupDecisionPointOptions } from '@privateaim/server-kit';
 
 export type AuthTokenVerifierClientContext = {
     id: string,
@@ -126,6 +127,14 @@ export type AuthorizationMiddlewareRegistrationOptions = {
      * `GET /authorization`, cached 60 s), over the token's grants.
      */
     permissionEvaluator?: AuthorizationMiddlewarePermissionEvaluatorFactory,
+    /**
+     * Set, a permission the catalog evaluator cannot decide (a policy type
+     * registered nowhere here, a policy the catalog withholds) is asked of
+     * Authup's AuthZEN endpoint instead of being denied
+     * (`createAuthupCatalogCache`). Default: off. Not read when
+     * `permissionEvaluator` is set.
+     */
+    decisionPoint?: AuthupDecisionPointOptions,
     redisClient?: RedisClient,
     /**
      * Build it with `createAuthupTokenVerifier`, which refuses malformed

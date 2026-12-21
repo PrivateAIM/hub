@@ -6,11 +6,13 @@
   -->
 <script lang="ts">
 import { ProcessStatus } from '@privateaim/kit';
+import { VCPrimitive } from '@vuecs/core';
 import type { PropType } from 'vue';
 import { computed, defineComponent } from 'vue';
 import { resolveTextColorClass } from '../core';
 
 export default defineComponent({
+    components: { VCPrimitive },
     props: {
         value: { type: String as PropType<`${ProcessStatus}` | null> },
         defaultValue: {
@@ -86,11 +88,11 @@ export default defineComponent({
         name="default"
         v-bind="{ iconName, iconClass, value: value || defaultValue, classSuffix }"
     >
-        <component
-            :is="tag"
+        <VCPrimitive
+            :as="tag"
             :class="resolveTextColorClass(classSuffix)"
         >
             {{ value || defaultValue }}
-        </component>
+        </VCPrimitive>
     </slot>
 </template>

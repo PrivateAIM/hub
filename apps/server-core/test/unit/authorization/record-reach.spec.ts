@@ -6,9 +6,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { hasUnboundedReach, reachesRecord } from '@authup/access';
+import { AuthorizationCatalogCache, hasUnboundedReach, reachesRecord } from '@authup/access';
 import { Client } from '@authup/core-http-kit';
-import { AuthorizationCatalogCache } from '@authup/server-kit/core';
 import { PermissionName } from '@privateaim/kit';
 import type { ActorContext } from '@privateaim/server-kit';
 import {

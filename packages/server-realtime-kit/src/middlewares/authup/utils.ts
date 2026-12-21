@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { IAuthorizationCatalogCache } from '@authup/server-kit/core';
+import type { IAuthorizationCatalogCache } from '@authup/access';
 import { createAuthupPermissionEvaluator, resolveAuthupPolicySubject } from '@privateaim/server-kit';
 import type { TokenVerificationData } from '@authup/server-adapter-kit';
 import type { Socket } from '../../types';
