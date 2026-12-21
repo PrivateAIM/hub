@@ -160,6 +160,31 @@ describe('FakeClient', () => {
         });
     });
 
+    it('should serve the events of an analysis', async () => {
+        const event = {
+            id: 'e1',
+            scope: 'entity',
+            name: 'updated',
+            refType: 'analysisNode',
+            refId: 'an1',
+            actorType: 'user',
+            actorName: 'admin',
+            data: { diff: { approvalStatus: { next: 'approved', previous: null } } },
+            createdAt: '2026-01-01T00:00:00.000Z',
+        };
+        const client = createFakeClient({ handlers: { 'GET /analyses/:id/events': () => ({ data: [event], meta: { total: 1 } }) } });
+
+        const response = await client.analysis.getEvents('a1', { sorts: { createdAt: 'ASC' }, pagination: { limit: 10 } });
+
+        expect(response).toEqual({ data: [event], meta: { total: 1 } });
+        expect(client.requests[0]).toMatchObject({
+            method: 'GET',
+            url: expect.stringContaining('analyses/a1/events'),
+            params: { id: 'a1' },
+        });
+        expect(decodeURIComponent(client.requests[0].url)).toContain('createdAt');
+    });
+
     it('should include a baseURL path prefix in the matched pathname', async () => {
         // Documented footgun: a path-bearing baseURL shifts every pathname, so
         // 'GET /projects' silently falls through to the fallback.

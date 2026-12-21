@@ -288,6 +288,11 @@ so `AnalysisLogAccessService` (`core/services/analysis-log-access/`) is the only
   unknown node id is indistinguishable; malformed id → 400.
 - client-vue's `FAnalysisLogs` / `FAnalysisNodeLogs` treat a refusal as "no logs" and stop
   auto-refreshing.
+- **Analysis events** (`GET /analyses/:id/events`, `AnalysisEventService`, #2173), also read under
+  server-core's own credentials: the analysis read reach, pending nodes included; a bucket-file
+  event only when `IAnalysisBucketAccess.canRead` allows its bucket. Copy fields one by one and
+  `data.diff` only through `ANALYSIS_EVENT_DIFF_KEYS`; spreading the stored event leaks the request IP,
+  user agent and path.
 
 ## Record writes reach through grant `realm_scope`
 

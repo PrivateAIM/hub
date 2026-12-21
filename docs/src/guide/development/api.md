@@ -172,7 +172,8 @@ Mutations (`POST`, `DELETE`) describe nothing — their `meta` is exactly `{}`.
   `indexes: null` means the schema declares none — and two live endpoints do publish it:
   `GET /analysis-logs` and `GET /analysis-node-logs` describe the VictoriaLogs-backed log
   schemas, which have no TypeORM entity (and so no database index) behind them, so their
-  `meta.schema` carries `indexes: null` with both policies `false`. For a client, anchor mode
+  `meta.schema` carries `indexes: null` with both policies `false`; so does
+  `GET /analyses/:id/events`, which reads server-telemetry. For a client, anchor mode
   means every and-group of a `filter` expression must contain at least one filter on a key that
   **leads** (is position 0 of) one of the `indexes` sequences; a disallowed or unanchored
   expression-dialect filter answers 400. Hub keeps every `filters.allowed` key index-leading, so
@@ -273,6 +274,7 @@ The **Shape** column tells you which envelope from [Response Shapes](#response-s
 | `POST` | `/analyses/:id` | Update analysis | record, `meta: {}` |
 | `POST` | `/analyses/:id/command` | Run an analysis command | record, `meta: {}` |
 | `POST` | `/analyses/:id/storage/token` | Mint a storage capability token (body `{ cap: string[], lifetime?: number }`) | flat `{ token, expiresAt }` |
+| `GET` | `/analyses/:id/events` | The analysis' events for its participants, reduced fields ([Analysis events](/reference/core/#analysis-events)) | collection + `schema` |
 | `DELETE` | `/analyses/:id` | Delete analysis | record, `meta: {}` |
 
 ### Projects

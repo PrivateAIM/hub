@@ -8,10 +8,17 @@
 import type {
     Analysis,
     AnalysisCommand,
+    AnalysisEvent,
     AnalysisStorageToken,
     AnalysisStorageTokenCreatePayload,
 } from '@privateaim/core-kit';
-import type { APIRequestOptions, EntityRecordResponse, IEntityAPI } from '../types';
+import type { EntityQueryInput } from '../../utils';
+import type {
+    APIRequestOptions,
+    EntityCollectionResponse,
+    EntityRecordResponse,
+    IEntityAPI,
+} from '../types';
 
 export type AnalysisCreatePayload =    & Pick<Analysis, 'projectId'> &
     Partial<Pick<Analysis, 'name' | 'displayName' | 'description' | 'masterImageId' | 'registryId' | 'imageCommandArguments'>>;
@@ -28,6 +35,18 @@ export interface IAnalysisAPI extends IEntityAPI<Analysis, AnalysisCreatePayload
         data?: Record<string, any>,
         options?: APIRequestOptions,
     ) : Promise<EntityRecordResponse<Analysis>>;
+
+    /**
+     * The events of the analysis, its nodes, buckets and bucket files, reduced
+     * for its participants (`GET /analyses/:id/events`): paged and sorted by
+     * `createdAt`, newest first by default. A page may come back short,
+     * since events of bucket files the caller cannot read are left out.
+     */
+    getEvents(
+        id: Analysis['id'],
+        record?: EntityQueryInput<AnalysisEvent>,
+        options?: APIRequestOptions,
+    ) : Promise<EntityCollectionResponse<AnalysisEvent>>;
 
     /**
      * Mint a storage capability token for buckets of this analysis. Credential

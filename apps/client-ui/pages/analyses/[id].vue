@@ -137,6 +137,11 @@ export default defineComponent({
                     icon: 'fa6-solid:chart-bar',
                     url: `${base}/result-files`,
                 },
+                {
+                    name: 'Events',
+                    icon: 'fa6-solid:clock-rotate-left',
+                    url: `${base}/events`,
+                },
             ];
 
             if (canEdit.value) {

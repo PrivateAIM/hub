@@ -1,0 +1,218 @@
+/*
+ * Copyright (c) 2026.
+ * Author Peter Placzek (tada5hi)
+ * For the full copyright and license information,
+ * view the LICENSE file that was distributed with this source code.
+ */
+
+import {
+    Query,
+    and,
+    eq,
+} from '@rapiq/core';
+import type { AnalysisBucket, AnalysisEvent, AnalysisEventDiff } from '@privateaim/core-kit';
+import { ANALYSIS_EVENT_DIFF_KEYS, DomainType } from '@privateaim/core-kit';
+import { isObject } from '@privateaim/kit';
+import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
+import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { Event } from '@privateaim/telemetry-kit';
+import { appendQueryConditions } from '@authup/access';
+import { z } from 'zod';
+import { decodeQuery } from '../../query/index.ts';
+import type { AnalysisReachTarget } from '../../services/analysis-reach/types.ts';
+import { analysisEventSchema } from './schema.ts';
+import type { AnalysisEventServiceContext, IAnalysisEventService } from './types.ts';
+
+const REACH_TARGET: AnalysisReachTarget = { analysisPath: '', analysisIdAttributeName: 'id' };
+
+/**
+ * Participants read what happened to an analysis without `event_read`
+ * (#2173):
+ *
+ * - **Who**: whoever reads the analysis (`AnalysisReachService`, the
+ *   analysis read one-of), a node whose approval is still pending included.
+ *   Out of reach answers 404, like the analysis read.
+ * - **Which events**: every event referencing the analysis (its own, its
+ *   nodes', buckets' and bucket files'). A bucket file's event shows only
+ *   when the actor may read that bucket's files (`IAnalysisBucketAccess`,
+ *   the rule of the bucket-file read), since it names the file.
+ * - **Which fields**: those of {@link AnalysisEvent}; the request path, IP
+ *   address and user agent, the actor id and every `data` key but the
+ *   allow-listed diff stay behind `event_read`.
+ */
+export class AnalysisEventService implements IAnalysisEventService {
+    protected analysisRepository: AnalysisEventServiceContext['analysisRepository'];
+
+    protected analysisBucketRepository: AnalysisEventServiceContext['analysisBucketRepository'];
+
+    protected bucketAccess: AnalysisEventServiceContext['bucketAccess'];
+
+    protected reach: AnalysisEventServiceContext['reach'];
+
+    protected eventAPI: AnalysisEventServiceContext['eventAPI'];
+
+    constructor(ctx: AnalysisEventServiceContext) {
+        this.analysisRepository = ctx.analysisRepository;
+        this.analysisBucketRepository = ctx.analysisBucketRepository;
+        this.bucketAccess = ctx.bucketAccess;
+        this.reach = ctx.reach;
+        this.eventAPI = ctx.eventAPI;
+    }
+
+    async getMany(
+        analysisId: string,
+        query: Record<string, any>,
+        actor: ActorContext,
+    ): Promise<EntityRepositoryFindManyResult<AnalysisEvent>> {
+        // On postgres a non-UUID compared against a `uuid` column is a driver
+        // error (a 500), not "not found".
+        if (!z.uuid().safeParse(analysisId).success) {
+            throw new BadRequestError('The analysis id must be a UUID.');
+        }
+
+        const decoded = await decodeQuery(query, {
+            schema: analysisEventSchema,
+            parameters: ['sorts', 'pagination'],
+            actor,
+        });
+
+        const reach = await this.reach.resolve(actor, REACH_TARGET);
+        const { data: analyses } = await this.reach.findMany(
+            this.analysisRepository,
+            appendQueryConditions(new Query({}), eq('id', analysisId)),
+            reach,
+        );
+
+        if (analyses.length === 0) {
+            throw new EntityNotFoundError({ entity: 'analysis' });
+        }
+
+        const { limit, offset } = decoded.pagination;
+
+        if (!this.eventAPI) {
+            return {
+                data: [],
+                meta: {
+                    total: 0, 
+                    limit, 
+                    offset, 
+                }, 
+            };
+        }
+
+        const [sort] = decoded.sorts.value;
+
+        // server-core's own credentials: the store cannot tell callers apart.
+        const { data: events, meta } = await this.eventAPI.getMany({
+            filters: and(
+                eq('references.refType', DomainType.ANALYSIS),
+                eq('references.refId', analysisId),
+            ),
+            relations: { references: true },
+            sorts: { createdAt: sort?.operator ?? 'DESC' },
+            pagination: { limit, offset },
+        });
+
+        const readable = await this.createBucketFileGate(analysisId, events, actor);
+
+        return {
+            data: events
+                .filter((event) => readable(event))
+                .map((event) => toAnalysisEvent(event)),
+            meta: {
+                total: meta.total,
+                limit: meta.limit ?? limit,
+                offset: meta.offset ?? offset,
+            },
+        };
+    }
+
+    /**
+     * Decides which events of the page the actor sees: a bucket file's
+     * event only when its bucket belongs to the analysis and the actor may
+     * read that bucket's files. An event naming no bucket, or a bucket that
+     * no longer exists, is left out: its bucket type, which the rule needs,
+     * is unknown.
+     */
+    protected async createBucketFileGate(
+        analysisId: string,
+        events: Event[],
+        actor: ActorContext,
+    ): Promise<(event: Event) => boolean> {
+        const isFileEvent = (event: Event) => event.refType === DomainType.ANALYSIS_BUCKET_FILE;
+
+        const hasFileEvents = events.some(isFileEvent);
+
+        if (!hasFileEvents) {
+            return () => true;
+        }
+
+        const buckets: AnalysisBucket[] = await this.analysisBucketRepository.findManyBy({ analysisId });
+        const readable = new Set<string>();
+
+        for (const bucket of buckets) {
+            if (await this.bucketAccess.canRead(actor, bucket)) {
+                readable.add(bucket.id);
+            }
+        }
+
+        return (event) => {
+            if (!isFileEvent(event)) {
+                return true;
+            }
+
+            const bucketId = (event.references ?? [])
+                .find((reference) => reference.refType === DomainType.ANALYSIS_BUCKET)?.refId;
+
+            return !!bucketId && readable.has(bucketId);
+        };
+    }
+}
+
+/**
+ * A field-by-field copy: never spread the stored event, whose request and
+ * `data` fields must not pass.
+ */
+function toAnalysisEvent(event: Event): AnalysisEvent {
+    const output: AnalysisEvent = {
+        id: event.id,
+        scope: event.scope,
+        name: event.name,
+        refType: event.refType,
+        refId: event.refId ?? null,
+        actorType: event.actorType ?? null,
+        actorName: event.actorName ?? null,
+        data: {},
+        createdAt: event.createdAt,
+    };
+
+    const diff = pickDiff(isObject(event.data) ? event.data.diff : undefined);
+
+    if (diff) {
+        output.data.diff = diff;
+    }
+
+    return output;
+}
+
+function pickDiff(input: unknown): AnalysisEventDiff | undefined {
+    if (!isObject(input)) {
+        return undefined;
+    }
+
+    const output: AnalysisEventDiff = {};
+    let found = false;
+
+    for (const key of ANALYSIS_EVENT_DIFF_KEYS) {
+        const entry = input[key];
+
+        if (!isObject(entry) || !('next' in entry)) {
+            continue;
+        }
+
+        output[key] = { next: entry.next, previous: entry.previous };
+        found = true;
+    }
+
+    return found ? output : undefined;
+}

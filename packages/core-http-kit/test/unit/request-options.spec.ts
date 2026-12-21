@@ -41,6 +41,7 @@ const METHODS : Record<string, MethodTable> = {
     analysis: {
         runCommand: (o) => [ID, 'spinUp', {}, o],
         createStorageToken: (o) => [ID, { cap: [] }, o],
+        getEvents: (o) => [ID, undefined, o],
         streamFiles: (o) => [ID, o],
         downloadResult: (o) => [ID, o],
     },

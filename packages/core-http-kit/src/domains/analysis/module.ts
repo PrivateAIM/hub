@@ -10,6 +10,7 @@ import { buildQueryString, nullifyEmptyObjectProperties } from '../../utils';
 import type {
     Analysis,
     AnalysisCommand,
+    AnalysisEvent,
     AnalysisStorageToken,
     AnalysisStorageTokenCreatePayload,
 } from '@privateaim/core-kit';
@@ -103,6 +104,20 @@ export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
                 command,
                 ...data,
             },
+            ...buildRequestConfig(options),
+        });
+
+        return response;
+    }
+
+    async getEvents(
+        id: Analysis['id'],
+        record?: EntityQueryInput<AnalysisEvent>,
+        options?: APIRequestOptions,
+    ): Promise<EntityCollectionResponse<AnalysisEvent>> {
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: `analyses/${encodePathSegment(id)}/events${buildQueryString(record)}`,
             ...buildRequestConfig(options),
         });
 

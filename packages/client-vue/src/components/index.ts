@@ -8,6 +8,7 @@
 export * from './analysis';
 export * from './analysis-bucket';
 export * from './analysis-bucket-file';
+export * from './analysis-event';
 export * from './analysis-log';
 export * from './analysis-node';
 export * from './analysis-node-log';

@@ -39,6 +39,10 @@ An analysis goes through:
 5. **Execute** — nodes pull and run the container against their local data
 6. **Complete** — results are collected and stored
 
+## Events
+
+The **Events** tab of an analysis lists what happened to it: who approved which node, when it was built, distributed, started and stopped, and which buckets and files were created. Everyone who can open the analysis sees it, nodes still waiting for their approval included; events of a file show only to those who may read its bucket's files. Events from before Hub 0.24.1 are not listed, and every event is removed after the telemetry retention (`EVENT_RETENTION_DAYS`, 7 days by default).
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
@@ -50,6 +54,7 @@ An analysis goes through:
 | `DELETE` | `/analyses/:id` | Delete analysis |
 | `GET` | `/analysis-buckets` | List analysis storage buckets |
 | `GET` | `/analysis-bucket-files` | List analysis bucket files |
+| `GET` | `/analyses/:id/events` | List the events of an analysis |
 
 ## Analysis Buckets
 
