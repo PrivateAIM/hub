@@ -20,7 +20,7 @@ import type {
 import type {
     IMasterImageRepository,
 } from '../../../../../core/index.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 export class MasterImageRepositoryAdapter implements IMasterImageRepository {
     protected dataSource: DataSource;
@@ -37,17 +37,7 @@ export class MasterImageRepositoryAdapter implements IMasterImageRepository {
 
         qb.groupBy('image.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<MasterImage | null> {

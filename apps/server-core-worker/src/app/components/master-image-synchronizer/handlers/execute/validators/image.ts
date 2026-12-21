@@ -39,22 +39,16 @@ export class DockenImageAttributesValidator extends TypedContainer<DockenImageAt
             ),
         );
 
-        this.mount('commandArguments', { optional: true }, compose([
+        this.mount('commandArguments', { optional: true }, arrayOf(compose([
             // a bare string is the argument's value
             (ctx) => {
-                if (!Array.isArray(ctx.value)) {
-                    return ctx.value;
+                if (typeof ctx.value === 'string') {
+                    return { value: ctx.value } satisfies MasterImageCommandArgument;
                 }
 
-                return ctx.value.map((child: unknown) => {
-                    if (typeof child === 'string') {
-                        return { value: child } satisfies MasterImageCommandArgument;
-                    }
-
-                    return child;
-                });
+                return ctx.value;
             },
-            arrayOf(new DockenImageAttributeCommandArguments()),
-        ]));
+            new DockenImageAttributeCommandArguments(),
+        ])));
     }
 }

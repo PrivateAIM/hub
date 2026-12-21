@@ -6,12 +6,21 @@
  */
 
 import type { AuthorizationCatalog } from '@authup/access';
-import { BuiltInPolicyType, PolicyData, isPermissionError } from '@authup/access';
+import {
+    AuthorizationCatalogCache,
+    BuiltInPolicyType,
+    PolicyData,
+    isPermissionError,
+} from '@authup/access';
 import { Client } from '@authup/core-http-kit';
-import { AuthorizationCatalogCache } from '@authup/server-kit/core';
 import { MemoryTransport } from 'hapic';
 import { describe, expect, it } from 'vitest';
-import { createAuthupPermissionEvaluator, resolveAuthupPolicySubject } from '../../src/authup/authorization.ts';
+import {
+    createAuthupCatalogCache,
+    createAuthupPermissionEvaluator,
+    resolveAuthupDecisionPoint,
+    resolveAuthupPolicySubject,
+} from '../../src/authup/authorization.ts';
 
 const catalog: AuthorizationCatalog = {
     permissions: [{
@@ -175,5 +184,134 @@ describe('Authup authorization catalog', () => {
 
             expect(isPermissionError(error)).toBe(true);
         });
+    });
+});
+
+describe('Authup decision point (AUTHUP_DECISION_POINT)', () => {
+    // `custom` is a policy type no evaluator here is registered for: the
+    // local evaluator cannot decide `custom_read`, only Authup can.
+    const decisionCatalog: AuthorizationCatalog = {
+        permissions: [
+            {
+                name: 'custom_read',
+                realmId: null,
+                clientId: null,
+                decisionStrategy: null,
+                policies: ['custom'],
+            },
+            {
+                name: 'node_update',
+                realmId: null,
+                clientId: null,
+                decisionStrategy: null,
+                policies: ['binding'],
+            },
+        ],
+        policies: { binding: { type: 'permissionBinding' }, custom: { type: 'custom' } },
+    };
+
+    // One evaluation at a time travels on the single endpoint.
+    type Endpoint = () => Promise<{ status: number, body?: unknown }> | { status: number, body?: unknown };
+
+    const setup = (endpoint: Endpoint) => {
+        const calls: string[] = [];
+        const client = new Client({
+            baseURL: 'http://authup.test',
+            transport: new MemoryTransport({
+                fetch: (request) => {
+                    const { pathname } = new URL(request.url);
+
+                    if (pathname === '/authorization') {
+                        return { status: 200, body: decisionCatalog };
+                    }
+
+                    calls.push(pathname);
+
+                    return endpoint();
+                },
+            }),
+        });
+
+        return { client, calls };
+    };
+
+    const allow: Endpoint = () => ({ status: 200, body: { decision: true } });
+
+    const grants = [
+        { name: 'custom_read', realm_scope: 'any' as const },
+        {
+            name: 'node_update', 
+            realm_scope: 'any' as const, 
+            policies: ['restricted'], 
+        },
+    ];
+    const denial = (promise: Promise<void>) => promise.then(() => undefined, (e: unknown) => e);
+    // A full evaluation is asked only with the record (without one Authup
+    // would answer its pre-gate).
+    const record = () => new PolicyData({ [BuiltInPolicyType.ATTRIBUTES]: { name: 'record' } });
+
+    it('denies a permission it cannot evaluate and asks nobody when off', async () => {
+        const { client, calls } = setup(allow);
+        const evaluator = await createAuthupPermissionEvaluator(createAuthupCatalogCache({ client }), { identity, grants });
+
+        expect(isPermissionError(await denial(evaluator.evaluate({ name: 'custom_read', data: record() })))).toBe(true);
+        expect(calls).toEqual([]);
+        expect(resolveAuthupDecisionPoint(false)).toBeUndefined();
+    });
+
+    it('asks Authup about a permission it cannot evaluate when on', async () => {
+        const { client, calls } = setup(allow);
+        const cache = createAuthupCatalogCache({ client, decisionPoint: resolveAuthupDecisionPoint(true) });
+        const evaluator = await createAuthupPermissionEvaluator(cache, { identity, grants });
+
+        await expect(evaluator.evaluate({ name: 'custom_read', data: record() })).resolves.toBeUndefined();
+        expect(calls).toEqual(['/access/v1/evaluation']);
+    });
+
+    it('never asks Authup about a locally settled denial', async () => {
+        const { client, calls } = setup(allow);
+        const cache = createAuthupCatalogCache({ client, decisionPoint: resolveAuthupDecisionPoint(true) });
+        // no grant of node_update: the binding policy denies locally
+        const evaluator = await createAuthupPermissionEvaluator(cache, { identity, grants: [grants[0]] });
+
+        expect(isPermissionError(await denial(evaluator.evaluate({ name: 'node_update' })))).toBe(true);
+        expect(calls).toEqual([]);
+    });
+
+    it('stays denied when Authup answers without a decision', async () => {
+        const errors: unknown[] = [];
+        const { client, calls } = setup(() => ({ status: 200, body: {} }));
+        const cache = createAuthupCatalogCache({
+            client,
+            decisionPoint: {
+                onError: (e) => {
+                    errors.push(e);
+                }, 
+            }, 
+        });
+        const evaluator = await createAuthupPermissionEvaluator(cache, { identity, grants });
+
+        expect(isPermissionError(await denial(evaluator.evaluate({ name: 'custom_read', data: record() })))).toBe(true);
+        expect(calls).toEqual(['/access/v1/evaluation']);
+        expect(errors.length).toBeGreaterThan(0);
+    });
+
+    it('stays denied when Authup does not answer in time', async () => {
+        const errors: unknown[] = [];
+        const { client, calls } = setup(() => new Promise(() => {}));
+        const cache = createAuthupCatalogCache({
+            client,
+            decisionPoint: {
+                timeout: 20,
+                onError: (e) => {
+                    errors.push(e);
+                }, 
+            }, 
+        });
+        const evaluator = await createAuthupPermissionEvaluator(cache, { identity, grants });
+
+        expect(isPermissionError(await denial(evaluator.evaluate({ name: 'custom_read', data: record() })))).toBe(true);
+        expect(calls).toEqual(['/access/v1/evaluation']);
+        expect(errors.length).toBeGreaterThan(0);
     });
 });

@@ -7,6 +7,7 @@
 
 import { createValidator } from '@validup/zod';
 import type { Schema, SchemaEnvReader } from 'confinity';
+import { readEnvBoolStrict } from 'confinity';
 import zod from 'zod';
 import { EnvironmentName } from '../constants';
 import { canonicalizeTrustProxy } from './trust-proxy';
@@ -84,4 +85,14 @@ export const BaseServerConfigSchema = {
         default: 0,
         env: 'SHUTDOWN_DELAY',
     },
-} satisfies Pick<Schema<BaseServerConfig>, 'env' | 'port' | 'realm' | 'clientId' | 'clientSecret' | 'trustProxy' | 'shutdownDelay'>;
+    authupDecisionPoint: {
+        validator: createValidator(zod.boolean()),
+        description: 'Ask Authup\'s AuthZEN endpoint about a permission the service cannot evaluate locally, instead of denying it.',
+        default: false,
+        env: 'AUTHUP_DECISION_POINT',
+        readEnv: readEnvBoolStrict,
+    },
+} satisfies Pick<
+    Schema<BaseServerConfig>,
+    'env' | 'port' | 'realm' | 'clientId' | 'clientSecret' | 'trustProxy' | 'shutdownDelay' | 'authupDecisionPoint'
+>;

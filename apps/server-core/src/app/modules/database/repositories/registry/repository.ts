@@ -11,7 +11,7 @@ import type { DataSource, Repository } from 'typeorm';
 import {
     validateEntityJoinColumns,
 } from 'typeorm-extension';
-import { RegistryEntity } from '../../../../../adapters/database/entities/registry.ts';
+import { RegistryEntity, RegistryProjectEntity } from '../../../../../adapters/database/entities/index.ts';
 import type {
     EntityPersistContext,
     EntityRepositoryFindManyResult,
@@ -19,7 +19,15 @@ import type {
 import type {
     IRegistryRepository,
 } from '../../../../../core/index.ts';
-import { applyQuery } from '../query.ts';
+import { removeWithDependents } from '../dependents.ts';
+import { findManyAndCount } from '../query.ts';
+
+/**
+ * The rows of a registry the database would otherwise remove by `ON DELETE
+ * CASCADE` without their subscribers seeing it: its projects. Nodes and
+ * analyses pointing at it are SET NULL by the database.
+ */
+const REGISTRY_DEPENDENTS = new Set<unknown>([RegistryProjectEntity]);
 
 export class RegistryRepositoryAdapter implements IRegistryRepository {
     protected dataSource: DataSource;
@@ -36,17 +44,7 @@ export class RegistryRepositoryAdapter implements IRegistryRepository {
 
         qb.groupBy('registry.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<Registry | null> {
@@ -82,7 +80,7 @@ export class RegistryRepositoryAdapter implements IRegistryRepository {
     }
 
     async remove(entity: Registry, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as RegistryEntity, ctx);
+        await removeWithDependents(this.dataSource, RegistryEntity, [entity as RegistryEntity], REGISTRY_DEPENDENTS, ctx);
     }
 
     async validateJoinColumns(data: Partial<Registry>): Promise<void> {

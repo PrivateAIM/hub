@@ -17,7 +17,7 @@ import type {
 import type {
     IMasterImageGroupRepository,
 } from '../../../../../core/index.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 export class MasterImageGroupRepositoryAdapter implements IMasterImageGroupRepository {
     protected dataSource: DataSource;
@@ -34,17 +34,7 @@ export class MasterImageGroupRepositoryAdapter implements IMasterImageGroupRepos
 
         qb.groupBy('imageGroup.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<MasterImageGroup | null> {

@@ -6,8 +6,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { AuthorizationCatalogCache } from '@authup/access';
 import { Client } from '@authup/core-http-kit';
-import { AuthorizationCatalogCache } from '@authup/server-kit/core';
 import type { RegistryProject } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import type { ActorContext } from '@privateaim/server-kit';

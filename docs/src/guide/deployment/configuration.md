@@ -22,6 +22,7 @@ These variables are shared across the services. The worker reads only `NODE_ENV`
 | `TRUST_PROXY` | No | Which `X-Forwarded-For` hops core, storage, telemetry and messenger trust when they derive the client address (audit trail, rate-limit key): `true` (every hop, the default), `false` (the socket address), a hop count (`1` for one reverse proxy) or a comma list of IPs, CIDRs or `loopback` / `linklocal` / `uniquelocal`. See [Client addresses and rate limiting](#client-addresses-and-rate-limiting). |
 | `NODE_EXTRA_CA_CERTS` | No | Path to a PEM file of extra CA certificates (Node.js built-in, read at startup: set it in the container environment, not in `.env`), for an Authup, RabbitMQ or other HTTPS endpoint signed by a private CA. Every service verifies TLS certificates; see [TLS certificates are verified](#tls-certificates-are-verified). |
 | `SHUTDOWN_DELAY` | No | Seconds core, storage, telemetry and messenger keep serving after `SIGTERM`/`SIGINT` while `GET /readyz` already answers 503, so a load balancer stops routing to them first (0 to 3600, default `0`). The worker ignores it. See [Graceful shutdown](#graceful-shutdown). |
+| `AUTHUP_DECISION_POINT` | No | `true` lets core, storage, telemetry and messenger ask Authup's AuthZEN endpoint about a permission they cannot evaluate locally, instead of denying it (default `false`; `true`/`false`, `yes`/`no`, `on`/`off`, `1`/`0`, anything else refuses the start). The worker ignores it. See [Authup decision point](#authup-decision-point). |
 
 ## Graceful shutdown
 
@@ -376,6 +377,31 @@ a private CA, mount the CA certificate (PEM) into the container and set
 Node.js reads it once, at startup, so a value in the service's `.env` file
 (loaded after startup) has no effect. Without it the calls fail with a certificate error (e.g.
 `UNABLE_TO_VERIFY_LEAF_SIGNATURE` or `SELF_SIGNED_CERT_IN_CHAIN`).
+
+## Authup decision point
+
+Each service evaluates permissions locally, over the authorization catalog it
+reads from Authup. A permission whose policy it cannot evaluate is denied: a
+policy type registered only in Authup, or a definition policy Authup withholds
+from the service's catalog. No Hub deployment needs more by default.
+
+With `AUTHUP_DECISION_POINT=true` such a permission is asked of Authup's AuthZEN
+evaluation endpoint (`POST /access/v1/evaluation`) instead, by the HTTP and the
+socket authorization of core, storage, telemetry and messenger:
+
+- A permission the service decides locally is never asked about, a local denial
+  included.
+- Each call waits at most 2 seconds. A failure, a timeout or an answer without a
+  decision is logged as a warning and the permission stays denied.
+- The request **forwards the record's attributes** (the row the permission is
+  checked against) and the caller's identity to Authup. Enable it only where
+  Authup may see that data.
+- The service client (`CLIENT_ID`) asks about another identity than its own, so
+  it needs Authup's `permission_check` permission.
+- Storage list reads do not honour it: they lower the permission into the query
+  (`compileReadReach`), where a verdict that needs a per-row decision matches no
+  row, so such a permission reaches no row of a storage list. A single record
+  read asks Authup.
 
 ## server-messenger authenticates against Authup
 
@@ -1037,6 +1063,26 @@ Combine it with the RSA key setting above as one JSON object
 driver follows the mode the server reports, which misses a mode changed later
 in the session: values holding a backslash are then stored or matched
 differently. The option is a MySQL driver option; set it only with `DB_TYPE=mysql`.
+
+### MySQL packet size limit
+
+The MySQL driver refuses a packet from the server larger than
+`maxAllowedPacket` bytes, which defaults to 1 GiB: one oversized result can
+make a service hold that much memory per connection. A MySQL deployment can
+set a lower limit:
+
+```dotenv
+DB_DRIVER_EXTRA={"maxAllowedPacket":67108864}
+```
+
+Derive the value from the largest legitimate result of your workload (large
+analysis or event rows, wide list pages) with headroom, not from a universal
+small cap: a packet above the limit fails the query and closes the connection,
+so a limit set too low turns a valid read into an error. The value must be a
+positive integer. It applies to `server-core`, `server-storage`,
+`server-telemetry` and `server-messenger` alike; combine it with the options
+above in one JSON object. A MySQL driver option; set it only with
+`DB_TYPE=mysql`.
 
 ### SQLite has no upgrade path
 

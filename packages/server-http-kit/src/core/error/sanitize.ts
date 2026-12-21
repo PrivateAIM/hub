@@ -26,6 +26,7 @@ import {
     CodecError,
     ParseError,
     ErrorCode as QueryErrorCode,
+    isBaseError,
 } from '@rapiq/core';
 import { EntityRelationLookupError, readDatabaseErrorCode } from 'typeorm-extension';
 import { buildErrorMessageForAttributes, isValidupError, stringifyPath } from 'validup';
@@ -42,8 +43,9 @@ import { buildErrorMessageForAttributes, isValidupError, stringifyPath } from 'v
  * 4b. outbound hapic request timeout  → HubError `upstream_timeout` (504)
  * 5. rapiq decode error                → BadRequestError carrying its parse trace
  *    (ParseError covers the per-parameter subclasses, CodecError an unresolvable
- *    codec stamp — both are triggered by wire input; Adapter/Build/Merge/Schema
- *    errors stay internal)
+ *    codec stamp — both are triggered by wire input), and any other rapiq error
+ *    with an issue trace (an adapter refusal of a client key); trace-less
+ *    Adapter/Build/Merge/Schema errors stay internal
  * 6. validup Issue error               → BadRequestError carrying issues
  * 7. foreign @ebec/http HTTPError      → HubError with the closest semantic code
  * 8. driver error w/ a recognised code → EntityConflictError or StorageInsufficientError
@@ -134,7 +136,23 @@ export function sanitizeError(input: unknown): HubError {
         });
     }
 
-    // `KEY_VALUE_INVALID` is the one AdapterError a client causes: an operand
+    // A rapiq error of any other class that carries an issue trace was caused
+    // by the client: rapiq traces exactly the refusals of a request key (an
+    // operand the adapter cannot bind, `keyValueInvalid`; a column the
+    // database cannot compare, `keyComparisonUnsupported`; a key-resolver key
+    // where only a column works). Claimed here, before validup's shape
+    // fallback, and with the trace kept as the diagnostic. A server-authored
+    // refusal (schema, configuration, an unsupported backend feature) has no
+    // trace and stays internal.
+    if (isBaseError(input) && input.issues.length > 0) {
+        return new BadRequestError({
+            message: input.message,
+            stack: input.stack,
+            issues: input.issues,
+        });
+    }
+
+    // A trace-less `KEY_VALUE_INVALID` is still the one AdapterError a client causes: an operand
     // the adapter cannot bind to its column — a malformed id on a uuid key
     // (`GET /events/abc`, `filter[id]=abc`), a date that denotes no instant.
     // The other AdapterError codes describe a server-authored condition and

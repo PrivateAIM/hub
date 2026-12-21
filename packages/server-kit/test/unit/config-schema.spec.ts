@@ -38,7 +38,17 @@ describe('BaseServerConfigSchema', () => {
             clientSecret: 'start123',
             trustProxy: undefined,
             shutdownDelay: 0,
+            authupDecisionPoint: false,
         });
+    });
+
+    it('reads the AuthZEN decision point opt-in and refuses an unrecognized value', async () => {
+        expect((await load({ AUTHUP_DECISION_POINT: 'true' })).authupDecisionPoint).toBe(true);
+        expect((await load({ AUTHUP_DECISION_POINT: 'false' })).authupDecisionPoint).toBe(false);
+
+        const error = await refuse({ AUTHUP_DECISION_POINT: 'enabled' });
+
+        expect(error.issues).toEqual([expect.objectContaining({ env: 'AUTHUP_DECISION_POINT' })]);
     });
 
     it('reads a plain integer', async () => {

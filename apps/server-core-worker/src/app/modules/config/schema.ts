@@ -27,6 +27,12 @@ export const ConfigSchema: Schema<Config, ConfigRequiredKey> = {
         description: BaseServerConfigSchema.shutdownDelay.description,
         default: undefined,
     },
+    // The worker evaluates no permission: AUTHUP_DECISION_POINT is not read.
+    authupDecisionPoint: {
+        validator: BaseServerConfigSchema.authupDecisionPoint.validator,
+        description: BaseServerConfigSchema.authupDecisionPoint.description,
+        default: undefined,
+    },
 
     // Neither is read: the worker links to nothing and holds no cache.
     publicURL: {

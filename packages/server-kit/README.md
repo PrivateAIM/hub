@@ -245,7 +245,8 @@ const module = new EntityEventModule({
 | `createAuthupClientTokenCreator(ctx)` / `createAuthupUserTokenCreator(ctx)` | Token creators (client credentials or password grant) for an Authup client hook, bounded by `HTTPClientTimeout.AUTHUP` |
 | `exchangeAuthupToken(ctx, input)` | RFC 8693 token exchange as the acting client, for a capability token (`{ token, expiresIn }`) |
 | `resolveAuthupPolicySubject(data)` | The policy subject of an introspected token: always its identity, its grants only when the scope includes `global` |
-| `createAuthupPermissionEvaluator(cache, subject)` | An `IPermissionEvaluator` over an `AuthorizationCatalogCache` (`@authup/server-kit/core`) |
+| `createAuthupCatalogCache({ client, decisionPoint })` | The authorization catalog cache (`AuthorizationCatalogCache` of `@authup/access`) the HTTP and socket middlewares share; `decisionPoint` opts in to Authup's AuthZEN endpoint for permissions it cannot evaluate locally |
+| `createAuthupPermissionEvaluator(cache, subject)` | An `IPermissionEvaluator` over an `IAuthorizationCatalogCache` |
 | `isIntrospectableToken(token)` / `assertIntrospectableToken(token)` | Compact-JWS shape and length guard run before introspection |
 | `AuthupClient`, `AuthupClientModule`, `AuthupHookModule` | The Authup HTTP client and its DI wiring |
 

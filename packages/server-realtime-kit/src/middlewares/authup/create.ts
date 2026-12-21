@@ -6,9 +6,9 @@
  */
 
 import { UnauthorizedError } from '@privateaim/errors';
+import { createAuthupCatalogCache } from '@privateaim/server-kit';
 import { LogChannel, LogFlag } from '@privateaim/telemetry-kit';
 import { createMiddleware } from '@authup/server-adapter-socket-io';
-import { AuthorizationCatalogCache } from '@authup/server-kit/core';
 import type {
     Middleware,
     Namespace,
@@ -33,7 +33,7 @@ export function createAuthorizationMiddleware(
 
     // One catalog cache per middleware: the catalog is read at most once per
     // `maxAge` (60 s) instead of once per connection.
-    const catalogCache = new AuthorizationCatalogCache({ read: () => authupClient.authorization.get() });
+    const catalogCache = createAuthupCatalogCache({ client: authupClient, decisionPoint: options.decisionPoint });
 
     const { tokenVerifier } = options;
 

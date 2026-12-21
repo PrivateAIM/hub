@@ -106,6 +106,7 @@ data: {"recipient":{"type":"client","id":"<subject id>"}}
 | `CLIENT_SECRET` | `start123` | Authup client secret |
 | `TRUST_PROXY` | every hop | Trusted `X-Forwarded-For` hops: `true`, `false`, a hop count or a comma list of IPs / CIDRs ([details](/guide/deployment/configuration#client-addresses-and-rate-limiting)) |
 | `SHUTDOWN_DELAY` | `0` | Seconds to keep serving after a stop signal while `/readyz` answers 503 |
+| `AUTHUP_DECISION_POINT` | `false` | Ask Authup's AuthZEN endpoint about a permission the messenger cannot evaluate locally; forwards the record's attributes to Authup ([details](/guide/deployment/configuration#authup-decision-point)) |
 
 ## Architecture
 

@@ -18,6 +18,7 @@ import {
     RedisClientInjectionKey,
     createDatabaseHealthCheck,
     createHealthLogObserver,
+    resolveAuthupDecisionPoint,
 } from '@privateaim/server-kit';
 import {
     createAuthupTokenCache,
@@ -105,6 +106,7 @@ export class HTTPModule implements IModule {
             prometheus: !isTestEnvironment,
             rateLimit: isTestEnvironment ? false : { trustProxy: config.trustProxy },
             authorization: {
+                decisionPoint: resolveAuthupDecisionPoint(config.authupDecisionPoint, logger),
                 authupClient: authupResult.success ?
                     authupResult.data :
                     undefined,

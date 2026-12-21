@@ -22,7 +22,7 @@ import type {
     IAnalysisBucketFileRepository,
 } from '../../../../../core/index.ts';
 import { REMOVE_MANY_CHUNK_SIZE } from '../constants.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 export class AnalysisBucketFileRepositoryAdapter implements IAnalysisBucketFileRepository {
     protected dataSource: DataSource;
@@ -39,17 +39,7 @@ export class AnalysisBucketFileRepositoryAdapter implements IAnalysisBucketFileR
 
         qb.groupBy('analysisBucketFile.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<AnalysisBucketFile | null> {

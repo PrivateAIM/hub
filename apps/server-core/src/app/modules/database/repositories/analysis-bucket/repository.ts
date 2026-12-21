@@ -19,7 +19,7 @@ import type {
 import type {
     IAnalysisBucketRepository,
 } from '../../../../../core/index.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 export class AnalysisBucketRepositoryAdapter implements IAnalysisBucketRepository {
     protected dataSource: DataSource;
@@ -36,17 +36,7 @@ export class AnalysisBucketRepositoryAdapter implements IAnalysisBucketRepositor
 
         qb.groupBy('analysisBucket.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<AnalysisBucket | null> {

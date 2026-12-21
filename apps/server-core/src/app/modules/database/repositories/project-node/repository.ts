@@ -15,7 +15,7 @@ import type {
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type { IProjectNodeRepository } from '../../../../../core/entities/project-node/types.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 export class ProjectNodeRepositoryAdapter implements IProjectNodeRepository {
     protected dataSource: DataSource;
@@ -32,17 +32,7 @@ export class ProjectNodeRepositoryAdapter implements IProjectNodeRepository {
 
         qb.groupBy('projectNode.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<ProjectNode | null> {

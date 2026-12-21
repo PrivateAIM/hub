@@ -9,24 +9,13 @@ import type { IQuery } from '@rapiq/core';
 import { Query } from '@rapiq/core';
 import { TypeormAdapter } from '@rapiq/adapter-typeorm';
 import type { TypeormGroupedOutput } from '@rapiq/adapter-typeorm';
-import type { SelectQueryBuilder } from 'typeorm';
-import type { EntityRepositoryPaginationMeta } from '@privateaim/server-kit';
+import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
+import type { EntityRepositoryFindManyResult } from '@privateaim/server-kit';
 
 type ApplyQueryOptions = { caseSensitive?: string[] };
 
-/**
- * Apply a decoded rapiq query (IR) to the given TypeORM query builder.
- * Schema allow-lists, defaults and pagination bounds were already applied
- * at decode time (`decodeQuery` in core/query) — this helper only executes
- * the IR. `caseSensitive` lists the full paths compared byte-exactly instead
- * of through `lower()`. Returns the applied pagination for the response meta block.
- */
-export function applyQuery(
-    queryBuilder: SelectQueryBuilder<any>,
-    query?: IQuery,
-    options: ApplyQueryOptions = {},
-): { pagination: EntityRepositoryPaginationMeta } {
-    const adapter = new TypeormAdapter({
+function createAdapter(queryBuilder: SelectQueryBuilder<any>): TypeormAdapter {
+    return new TypeormAdapter({
         queryBuilder,
         relations: {
             onJoin: (_path, alias, qb) => {
@@ -36,10 +25,49 @@ export function applyQuery(
             },
         },
     });
+}
 
-    const { pagination } = adapter.execute(query ?? new Query({}), { caseSensitive: options.caseSensitive });
+/**
+ * Apply a decoded rapiq query (IR) to the given TypeORM query builder, for
+ * a read of the caller's own (`getCount()`). Schema allow-lists, defaults
+ * and pagination bounds were already applied at decode time (`decodeQuery`
+ * in core/query). `caseSensitive` lists the full paths compared
+ * byte-exactly instead of through `lower()`.
+ */
+export function applyQuery(
+    queryBuilder: SelectQueryBuilder<any>,
+    query?: IQuery,
+    options: ApplyQueryOptions = {},
+): void {
+    createAdapter(queryBuilder).execute(query ?? new Query({}), { caseSensitive: options.caseSensitive });
+}
 
-    return { pagination };
+/**
+ * Read the entities a decoded rapiq query (IR) selects, with their total
+ * before pagination and the pagination the adapter applied, in one adapter
+ * call (`execute()`, `getManyAndCount()`, then the output's `complete()`).
+ * `caseSensitive` as for {@link applyQuery}.
+ */
+export async function findManyAndCount<T extends ObjectLiteral>(
+    queryBuilder: SelectQueryBuilder<T>,
+    query?: IQuery,
+    options: ApplyQueryOptions = {},
+): Promise<EntityRepositoryFindManyResult<T>> {
+    const adapter = createAdapter(queryBuilder);
+
+    const [data, total] = await adapter.findManyAndCount<T>(
+        query ?? new Query({}),
+        { caseSensitive: options.caseSensitive },
+    );
+
+    return {
+        data,
+        meta: {
+            total,
+            limit: adapter.pagination.limit,
+            offset: adapter.pagination.offset,
+        },
+    };
 }
 
 /**

@@ -10,10 +10,10 @@ import { readMigrationGenerateConnections } from '@privateaim/server-db-kit';
 import { defineCommand } from 'citty';
 import path from 'node:path';
 import {
-    checkDatabase,
     createDatabase,
     dropDatabase,
     generateMigration,
+    hasDatabase,
     isMigrationPlanEmpty,
     planDatabaseMigrations,
     runDatabaseMigrations,
@@ -65,9 +65,11 @@ export function defineCLIMigrationCommand() {
                     logger.debug(`Migration-Directory: ${options.migrations}`);
                 }
 
-                const check = await checkDatabase({ options });
-
-                if (!check.exists) {
+                // Existence only: checkDatabase() also plans the migrations and
+                // would refuse a broken history before a revert could repair it.
+                // A connection failure reads as "absent" too; createDatabase()
+                // then reports it.
+                if (!await hasDatabase({ options })) {
                     await createDatabase({
                         options,
                         synchronize: false,

@@ -15,7 +15,7 @@ import type {
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type { AnalysisNodeActivity, AnalysisParticipationWhere, IAnalysisNodeRepository } from '../../../../../core/entities/analysis-node/types.ts';
-import { applyQuery } from '../query.ts';
+import { findManyAndCount } from '../query.ts';
 
 /** A sqlite text carries no zone; the connection is UTC-pinned. */
 function toUtcDate(value: Date | string): Date {
@@ -41,17 +41,7 @@ export class AnalysisNodeRepositoryAdapter implements IAnalysisNodeRepository {
 
         qb.groupBy('analysisNode.id');
 
-        const { pagination } = applyQuery(qb, query);
-
-        const [entities, total] = await qb.getManyAndCount();
-
-        return {
-            data: entities,
-            meta: {
-                total,
-                ...pagination,
-            },
-        };
+        return findManyAndCount(qb, query);
     }
 
     async findOneById(id: string): Promise<AnalysisNode | null> {

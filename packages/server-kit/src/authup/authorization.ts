@@ -5,11 +5,23 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { AuthorizationEvaluatorInput, IPermissionEvaluator } from '@authup/access';
-import type { IAuthorizationCatalogCache } from '@authup/server-kit/core';
+import type {
+    AuthorizationEvaluatorInput,
+    IAuthorizationCatalogCache,
+    IPermissionEvaluator,
+} from '@authup/access';
+import { AuthZENPolicyDecisionPoint, AuthorizationCatalogCache } from '@authup/access';
+import { createAuthZENClient } from '@authup/core-http-kit';
 import { ScopeName } from '@authup/core-kit';
 import { unwrapOAuth2Scope } from '@authup/specs';
-import type { AuthupPolicySubject, AuthupTokenSubjectData } from './types.ts';
+import type { Logger } from '../logger/types.ts';
+import { AUTHUP_DECISION_POINT_TIMEOUT } from './constants.ts';
+import type {
+    AuthupCatalogCacheCreateOptions,
+    AuthupDecisionPointOptions,
+    AuthupPolicySubject,
+    AuthupTokenSubjectData,
+} from './types.ts';
 
 /**
  * What a policy may see for a token: ALWAYS its identity, and its grants only
@@ -43,6 +55,62 @@ export function resolveAuthupPolicySubject(data: AuthupTokenSubjectData): Authup
             clientId: data.sub_kind === 'client' ? data.sub : null,
         },
         grants: scopes.includes(ScopeName.GLOBAL) ? data.permissions : [],
+    };
+}
+
+/**
+ * The authorization catalog cache of a resource server, shared by the HTTP
+ * and the socket middleware: `GET /authorization` read with the service's
+ * own Authup client, at most once per 60 s.
+ *
+ * With `decisionPoint` (opt-in, `AUTHUP_DECISION_POINT`), a permission the
+ * local evaluator cannot decide (a policy type registered nowhere here, a
+ * policy the catalog withholds) is asked of Authup's AuthZEN evaluation
+ * endpoint instead of being denied. A locally settled denial is never asked
+ * about. Every call is bounded by `timeout`; a failure, a timeout or a
+ * missing decision is reported to `onError` and abstains, so the permission
+ * stays denied (fail closed). The request forwards the record's attributes
+ * to Authup.
+ */
+export function createAuthupCatalogCache(options: AuthupCatalogCacheCreateOptions): IAuthorizationCatalogCache {
+    const { client, decisionPoint } = options;
+
+    if (!decisionPoint) {
+        return new AuthorizationCatalogCache({ read: () => client.authorization.get() });
+    }
+
+    return new AuthorizationCatalogCache({
+        read: () => client.authorization.get(),
+        evaluator: {
+            decisionPoints: [
+                new AuthZENPolicyDecisionPoint({
+                    client: createAuthZENClient(client),
+                    timeout: decisionPoint.timeout ?? AUTHUP_DECISION_POINT_TIMEOUT,
+                    onError: decisionPoint.onError,
+                }),
+            ],
+        },
+    });
+}
+
+/**
+ * The decision point options of a service's `AUTHUP_DECISION_POINT`
+ * (`config.authupDecisionPoint`): undefined when off, else the default
+ * timeout and a warning per call the endpoint left undecided.
+ */
+export function resolveAuthupDecisionPoint(
+    enabled: boolean | undefined,
+    logger?: Logger,
+): AuthupDecisionPointOptions | undefined {
+    if (!enabled) {
+        return undefined;
+    }
+
+    return {
+        timeout: AUTHUP_DECISION_POINT_TIMEOUT,
+        onError: (error) => {
+            logger?.warn(`Authup decision point gave no decision: ${Error.isError(error) ? error.message : String(error)}`);
+        },
     };
 }
 
