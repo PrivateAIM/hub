@@ -29,7 +29,7 @@ import {
     expect,
     it,
 } from 'vitest';
-import { AnalysisBucketEntity, NodeEntity } from '../../../src/adapters/database/entities/index.ts';
+import { AnalysisBucketEntity, AnalysisNodeEntity, NodeEntity } from '../../../src/adapters/database/entities/index.ts';
 import { createTestApplication } from '../../app';
 import { createTestNode, createTestProject } from '../../utils/domains';
 
@@ -170,8 +170,11 @@ describe('analysis events', () => {
         [, unassignedNodeToken] = await createNodeWithToken();
 
         await suite.client.projectNode.create({ nodeId: assignedNode.id, projectId: project.id });
-        // approval stays pending
-        await suite.client.analysisNode.create({ analysisId: analysis.id, nodeId: assignedNode.id });
+
+        const { data: analysisNode } = await suite.client.analysisNode.create({ analysisId: analysis.id, nodeId: assignedNode.id });
+
+        // approval stays pending, also where SKIP_ANALYSIS_APPROVAL approves on creation (CI)
+        await suite.dataSource.getRepository(AnalysisNodeEntity).save({ id: analysisNode.id, approvalStatus: null });
 
         const bucketRepository = suite.dataSource.getRepository(AnalysisBucketEntity);
 
