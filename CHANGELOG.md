@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
+
+
+### Features
+
+* **client-ui:** align the admin events list and details with authup ([3be772c](https://github.com/PrivateAIM/hub/commit/3be772cd558d41e2c11841d45fca06a50f117b42))
+* let participants read the events of an analysis ([#2185](https://github.com/PrivateAIM/hub/issues/2185)) ([174637e](https://github.com/PrivateAIM/hub/commit/174637ecf0097437b2b474fdff6b20cb98179605))
+* **server-telemetry:** apply fields and relations to an event record read ([1282a8a](https://github.com/PrivateAIM/hub/commit/1282a8aea33fab3f3578aa5da7eea43963a18301))
+
+
+### Bug Fixes
+
+* **client-ui:** list a project's analyses for participating realms ([#2187](https://github.com/PrivateAIM/hub/issues/2187)) ([281f35f](https://github.com/PrivateAIM/hub/commit/281f35f05169c3456854cb3413f30f1b180b4715))
+* show analysis write controls only where the grant reaches the analysis' realm ([363a2cd](https://github.com/PrivateAIM/hub/commit/363a2cd5560d1e093d3413c6a8670ecd77fd8874))
+
 ## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.20.0...v0.27.0) (2026-12-21)
 
 

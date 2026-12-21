@@ -1,7 +1,7 @@
 {
     "name": "@privateaim/server-kit",
     "type": "module",
-    "version": "0.27.0",
+    "version": "0.27.1",
     "module": "./dist/index.mjs",
     "types": "./dist/index.d.mts",
     "files": [
@@ -34,8 +34,8 @@
         "@authup/specs": "^1.0.0-beta.81",
         "@hapic/oauth2": "^4.4.1",
         "@hubwire/amqp": "^0.2.3",
-        "@privateaim/errors": "^0.27.0",
-        "@privateaim/kit": "^0.27.0",
+        "@privateaim/errors": "^0.27.1",
+        "@privateaim/kit": "^0.27.1",
         "@rapiq/cache": "^0.2.9",
         "@rapiq/cache-redis": "^0.1.11",
         "@rapiq/core": "^2.12.0",

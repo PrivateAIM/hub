@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
+
+
+### Features
+
+* **client-ui:** align the admin events list and details with authup ([3be772c](https://github.com/PrivateAIM/hub/commit/3be772cd558d41e2c11841d45fca06a50f117b42))
+* let participants read the events of an analysis ([#2185](https://github.com/PrivateAIM/hub/issues/2185)) ([174637e](https://github.com/PrivateAIM/hub/commit/174637ecf0097437b2b474fdff6b20cb98179605))
+
+
+### Bug Fixes
+
+* **client-ui:** list a project's analyses for participating realms ([#2187](https://github.com/PrivateAIM/hub/issues/2187)) ([281f35f](https://github.com/PrivateAIM/hub/commit/281f35f05169c3456854cb3413f30f1b180b4715))
+* show analysis write controls only where the grant reaches the analysis' realm ([363a2cd](https://github.com/PrivateAIM/hub/commit/363a2cd5560d1e093d3413c6a8670ecd77fd8874))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/client-vue bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/client-vue-theme bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/core-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/storage-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/telemetry-kit bumped from ^0.27.0 to ^0.27.1
+
 ## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.24.3...v0.27.0) (2026-12-21)
 
 

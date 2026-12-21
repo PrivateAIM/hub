@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
+
+
+### Features
+
+* let participants read the events of an analysis ([#2185](https://github.com/PrivateAIM/hub/issues/2185)) ([174637e](https://github.com/PrivateAIM/hub/commit/174637ecf0097437b2b474fdff6b20cb98179605))
+
+
+### Bug Fixes
+
+* show analysis write controls only where the grant reaches the analysis' realm ([363a2cd](https://github.com/PrivateAIM/hub/commit/363a2cd5560d1e093d3413c6a8670ecd77fd8874))
+
 ## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.26.0...v0.27.0) (2026-12-21)
 
 
