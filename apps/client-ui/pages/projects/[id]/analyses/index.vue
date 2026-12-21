@@ -26,8 +26,8 @@ import {
 import type { TableColumn } from '@vuecs/table';
 import { definePageMeta } from '#imports';
 import { defineNuxtComponent } from '#app';
-import SortBar from '../../../../components/data-view/SortBar.vue';
-import { useDataView, useDataViewList } from '../../../../composables/data-view';
+import SortBar from '../../../../components/collection-view/SortBar.vue';
+import { useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildEnumOptions, buildSearchCondition } from '../../../../utils';
 
@@ -91,7 +91,7 @@ export default defineNuxtComponent({
             ],
         });
 
-        const view = useDataView({
+        const view = useCollectionView({
             filters: ['q', 'in', 'build', 'execution'],
             sort: {
                 allowed: SORT_COLUMNS.map((column) => column.key),
@@ -114,7 +114,7 @@ export default defineNuxtComponent({
         });
 
         const list = useTemplateRef('list');
-        const { loadOnSetup } = useDataViewList(view, query, list);
+        const { loadOnSetup } = useCollectionViewList(view, query, list);
 
         return {
             filter: view.filter,

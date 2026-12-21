@@ -7,7 +7,7 @@
 
 import { isBoolTrue } from '@privateaim/kit';
 import { EnvironmentName, canonicalizeTrustProxy, readIntStrict } from '@privateaim/server-kit';
-import type { Envix } from 'envix';
+import type { IEnvix } from 'envix';
 import { envix, oneOf } from 'envix';
 import { ConfigDefaults, EnvironmentInputKey } from './constants.ts';
 import type { TrustProxy } from '@privateaim/server-kit';
@@ -16,7 +16,7 @@ import type { Config } from './types.ts';
 /**
  * Read the configuration from `env`, the runtime environment by default.
  */
-export function readConfigFromEnv(env: Envix = envix): Partial<Config> {
+export function readConfigFromEnv(env: IEnvix = envix): Partial<Config> {
     const port = readIntStrict(EnvironmentInputKey.PORT, ConfigDefaults.PORT, env);
 
     const config: Partial<Config> = {
@@ -78,7 +78,7 @@ export function readConfigFromEnv(env: Envix = envix): Partial<Config> {
     return config;
 }
 
-function readTrustProxy(env: Envix, key: string): TrustProxy | undefined {
+function readTrustProxy(env: IEnvix, key: string): TrustProxy | undefined {
     const raw = env.read(key);
 
     if (typeof raw !== 'string' || raw.trim().length === 0) {

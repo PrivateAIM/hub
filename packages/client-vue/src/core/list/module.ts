@@ -47,11 +47,13 @@ import type {
     ListHydrationSnapshot,
     ListItemContentSections,
     ListItemSlotProps,
+    ListLoadFn,
     ListLoadingOptions,
     ListMeta,
     ListNoMoreOptions,
     ListRenderOptions,
     ListSearchResetFn,
+    ListSlotLoadInput,
     ListSlotProps,
 } from './types';
 import {
@@ -419,7 +421,10 @@ export function createListRaw<
             data: data.value,
             busy: busy.value,
             total: total.value,
-            load,
+            // `load` reads a condition as filters (a search), but `ListMeta`
+            // cannot name rapiq's `ICondition` (see `load`), so the narrower
+            // slot input is not assignable to it for a generic RECORD.
+            load: load as ListLoadFn<ListSlotLoadInput>,
             meta: meta.value,
             created: (value: RECORD) => handlers.created(value),
             updated: (value: RECORD) => handlers.updated(value),
@@ -665,7 +670,7 @@ export function createListRaw<
                 let noMoreVNode: VNodeChild | null;
 
                 if (!slots[EntityListSlotName.NO_MORE] && typeof noMoreOpt?.content === 'string') {
-                    noMoreVNode = searched.value || pageFilter?.active.value ?
+                    noMoreVNode = searched.value || pageFilter?.active.value || context.props.hasAppliedFilters ?
                         h(VCEmptyState, {
                             variant: 'noResults',
                             role: 'status',

@@ -6,7 +6,7 @@
  */
 
 import type { AuthorizationCatalog } from '@authup/access';
-import { BuiltInPolicyType, definePolicyData, isPermissionError } from '@authup/access';
+import { BuiltInPolicyType, PolicyData, isPermissionError } from '@authup/access';
 import { Client } from '@authup/core-http-kit';
 import { AuthorizationCatalogCache } from '@authup/server-kit/core';
 import { MemoryTransport } from 'hapic';
@@ -53,7 +53,7 @@ describe('Authup authorization catalog', () => {
                 policies: ['restricted'],
             }],
         });
-        const data = (realm: string, name: string) => definePolicyData({
+        const data = (realm: string, name: string) => new PolicyData({
             [BuiltInPolicyType.REALM_MATCH]: realm,
             [BuiltInPolicyType.ATTRIBUTES]: { name },
         });

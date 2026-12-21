@@ -5,15 +5,15 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { provideDataViewStore } from '@authup/client-web-components';
+import { provideEntityCollectionViewStore } from '@authup/client-web-components';
 import { createRouteFilterStore } from '@vuecs/filters/router';
 import { defineNuxtPlugin, useRouter } from '#app';
 
 /**
- * Every data view keeps its filters, sort and page in the route query, so a
+ * Every collection view keeps its filters, sort and page in the route query, so a
  * filtered list survives a reload and can be shared as a link. Without a
  * provided store the views fall back to one in memory.
  */
 export default defineNuxtPlugin((ctx) => {
-    provideDataViewStore(createRouteFilterStore(useRouter()), ctx.vueApp);
+    provideEntityCollectionViewStore(createRouteFilterStore(useRouter()), ctx.vueApp);
 });

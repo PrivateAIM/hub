@@ -4,8 +4,8 @@
   - For the full copyright and license information,
   - view the LICENSE file that was distributed with this source code.
   -->
-<script lang="ts">
-import { AEntityDataView, composeFilters } from '@authup/client-web-components';
+<script setup lang="ts">
+import { AEntityCollectionView, AEntityTable, composeFilters } from '@authup/client-web-components';
 import { usePermissionCheck } from '@authup/client-web-kit';
 import { FEntityDelete, RegistryList } from '@privateaim/client-vue';
 import type { Registry } from '@privateaim/core-kit';
@@ -18,131 +18,113 @@ import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
 import { computed } from 'vue';
-import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
-import { useDataView } from '~/composables/data-view';
+import { useCollectionView } from '~/composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '~/config/layout';
 import { buildSearchCondition } from '~/utils';
 
 // `name` is not in the registry endpoint's sort allow-list
 const SORT_KEYS = ['createdAt', 'updatedAt'];
 
-export default defineNuxtComponent({
-    components: {
-        AEntityDataView,
-        FEntityDelete,
-        VCButton,
-        VCFilterSearch,
-        VCIcon,
-        VCTimeago,
-    },
-    emits: ['deleted'],
-    setup(_props, { emit }) {
-        definePageMeta({
-            [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
-            [LayoutKey.REQUIRED_LOGGED_IN]: true,
-        });
+definePageMeta({
+    [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
+    [LayoutKey.REQUIRED_LOGGED_IN]: true,
+});
 
-        const canManage = usePermissionCheck({ name: PermissionName.REGISTRY_MANAGE });
+const canManage = usePermissionCheck({ name: PermissionName.REGISTRY_MANAGE });
 
-        const view = useDataView({
-            filters: ['q'],
-            sort: {
-                allowed: SORT_KEYS,
-                fallback: [{ key: 'updatedAt', direction: 'desc' }],
-                multiple: true,
-            },
-        });
-
-        const query = computed(() => ({
-            filters: composeFilters(undefined, [
-                buildSearchCondition(view.filter.values.value.q, '', ['name']),
-            ]),
-            sorts: view.sorts.value,
-        }));
-
-        const columns: TableColumn<Registry>[] = withSortableColumns([
-            {
-                key: 'name',
-                label: 'Name',
-                headerClass: 'text-left',
-                cellClass: 'text-left',
-            },
-            {
-                key: 'createdAt',
-                label: 'Created At',
-                initialSortDirection: 'desc',
-                headerClass: 'text-center',
-                cellClass: 'text-center',
-            },
-            {
-                key: 'updatedAt',
-                label: 'Updated At',
-                initialSortDirection: 'desc',
-                headerClass: 'text-left',
-                cellClass: 'text-left',
-            },
-            {
-                key: 'options',
-                label: '',
-                cellClass: 'text-left',
-            },
-        ], SORT_KEYS);
-
-        return {
-            RegistryList,
-            VCLink,
-            canManage,
-            columns,
-            handleDeleted: (item: Registry) => emit('deleted', item),
-            query,
-            set: view.filter.set,
-            values: view.filter.values,
-            view,
-        };
+const view = useCollectionView({
+    filters: ['q'],
+    sort: {
+        allowed: SORT_KEYS,
+        fallback: [{ key: 'updatedAt', direction: 'desc' }],
+        multiple: true,
     },
 });
+
+const { set, values } = view.filter;
+
+const query = computed(() => ({
+    filters: composeFilters(undefined, [
+        buildSearchCondition(values.value.q, '', ['name']),
+    ]),
+    sorts: view.sorts.value,
+}));
+
+const columns: TableColumn<Registry>[] = withSortableColumns([
+    {
+        key: 'name',
+        label: 'Name',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
+    },
+    {
+        key: 'createdAt',
+        label: 'Created At',
+        initialSortDirection: 'desc',
+        headerClass: 'text-center',
+        cellClass: 'text-center',
+    },
+    {
+        key: 'updatedAt',
+        label: 'Updated At',
+        initialSortDirection: 'desc',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
+    },
+    {
+        key: 'options',
+        label: '',
+        cellClass: 'text-left',
+    },
+], SORT_KEYS);
 </script>
 <template>
-    <AEntityDataView
+    <AEntityCollectionView
         :view="view"
         :component="RegistryList"
         :query="query"
-        :columns="columns"
-        @deleted="handleDeleted"
     >
-        <template #cell-options="{ row, deleted }">
-            <div
-                v-if="canManage"
-                class="flex items-center"
+        <template #body="page">
+            <AEntityTable
+                :view="view"
+                :page="page"
+                :columns="columns"
             >
-                <VCButton
-                    :as="VCLink"
-                    :to="'/admin/registry/' + row.id"
-                    aria-label="Overview"
-                    title="Overview"
-                    size="xs"
-                    color="primary"
-                    variant="outline"
-                >
-                    <VCIcon name="fa6-solid:bars" />
-                </VCButton>
-                <FEntityDelete
-                    :key="row.id"
-                    size="sm"
-                    class="ms-1"
-                    :entity-id="row.id"
-                    entity-type="registry"
-                    :with-text="false"
-                    @deleted="deleted"
-                />
-            </div>
-        </template>
-        <template #cell-createdAt="{ row }">
-            <VCTimeago :datetime="row.createdAt" />
-        </template>
-        <template #cell-updatedAt="{ row }">
-            <VCTimeago :datetime="row.updatedAt" />
+                <template #cell-options="{ row, deleted }">
+                    <div
+                        v-if="canManage"
+                        class="flex items-center"
+                    >
+                        <VCButton
+                            :as="VCLink"
+                            :to="'/admin/registry/' + row.id"
+                            aria-label="Overview"
+                            title="Overview"
+                            size="xs"
+                            color="primary"
+                            variant="outline"
+                        >
+                            <VCIcon name="fa6-solid:bars" />
+                        </VCButton>
+                        <FEntityDelete
+                            :key="row.id"
+                            size="sm"
+                            class="ms-1"
+                            :entity-id="row.id"
+                            entity-type="registry"
+                            :with-text="false"
+                            @deleted="deleted"
+                        />
+                    </div>
+                </template>
+                <template #cell-createdAt="{ row }">
+                    <VCTimeago :datetime="row.createdAt" />
+                </template>
+                <template #cell-updatedAt="{ row }">
+                    <VCTimeago :datetime="row.updatedAt" />
+                </template>
+            </AEntityTable>
         </template>
         <template #filters>
             <VCFilterSearch
@@ -150,5 +132,5 @@ export default defineNuxtComponent({
                 @update:model-value="set({ q: $event })"
             />
         </template>
-    </AEntityDataView>
+    </AEntityCollectionView>
 </template>

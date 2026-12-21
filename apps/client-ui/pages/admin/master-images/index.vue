@@ -5,8 +5,8 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 
-<script lang="ts">
-import { AEntityDataView, composeFilters } from '@authup/client-web-components';
+<script setup lang="ts">
+import { AEntityCollectionView, AEntityTable, composeFilters } from '@authup/client-web-components';
 import {
     FMasterImageCommand,
     FMasterImageStatusSummary,
@@ -27,149 +27,114 @@ import { VCBreadcrumb } from '@vuecs/navigation';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
-import { computed, defineComponent, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { definePageMeta } from '#imports';
 import { useSectionBreadcrumb } from '../../../composables/breadcrumb';
 import { useToast } from '../../../composables/toast';
-import { useDataView } from '../../../composables/data-view';
+import { useCollectionView } from '../../../composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 import { buildSearchCondition } from '../../../utils';
 
 const SORT_KEYS = ['virtualPath', 'updatedAt'];
 
-export default defineComponent({
-    components: {
-        AEntityDataView,
-        FMasterImageCommand,
-        FMasterImageStatusSummary,
-        FProcessStatus,
-        VCBreadcrumb,
-        VCButton,
-        VCFilterField,
-        VCFilterSearch,
-        VCIcon,
-        VCLink,
-        VCTimeago,
+definePageMeta({
+    [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
+    [LayoutKey.REQUIRED_LOGGED_IN]: true,
+    [LayoutKey.REQUIRED_PERMISSIONS]: [
+        PermissionName.MASTER_IMAGE_MANAGE,
+    ],
+});
+
+const toast = useToast();
+
+const breadcrumbItems = useSectionBreadcrumb({
+    root: {
+        label: 'Admin',
+        url: '/admin',
+        icon: 'fa6-solid:gear',
     },
-    setup() {
-        definePageMeta({
-            [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
-            [LayoutKey.REQUIRED_LOGGED_IN]: true,
-            [LayoutKey.REQUIRED_PERMISSIONS]: [
-                PermissionName.MASTER_IMAGE_MANAGE,
-            ],
-        });
-
-        const toast = useToast();
-
-        const breadcrumbItems = useSectionBreadcrumb({
-            root: {
-                label: 'Admin',
-                url: '/admin',
-                icon: 'fa6-solid:gear',
-            },
-            section: {
-                label: 'Master Images',
-                url: '/admin/master-images',
-                icon: 'fa6-solid:atom',
-            },
-        });
-
-        const columns: TableColumn<MasterImage>[] = withSortableColumns([
-            {
-                key: 'buildStatus', 
-                label: 'Status', 
-                headerClass: 'text-left', 
-                cellClass: 'text-left',
-            },
-            {
-                key: 'virtualPath', 
-                label: 'Path', 
-                headerClass: 'text-left', 
-                cellClass: 'text-left',
-            },
-            {
-                key: 'buildSize', 
-                label: 'Size', 
-                headerClass: 'text-right', 
-                cellClass: 'text-right',
-            },
-            {
-                key: 'updatedAt', 
-                label: 'Updated', 
-                headerClass: 'text-left', 
-                cellClass: 'text-left',
-            },
-            {
-                key: 'options', 
-                label: '', 
-                cellClass: 'text-right', 
-            },
-        ], SORT_KEYS);
-
-        const summary = useTemplateRef<{ reload: () => Promise<void> }>('summary');
-
-        const view = useDataView({
-            filters: ['q', 'in', 'status'],
-            sort: {
-                allowed: SORT_KEYS,
-                fallback: [{ key: 'virtualPath', direction: 'asc' }],
-                multiple: true,
-            },
-        });
-
-        // The summary is the status filter; "all" is the absent value.
-        const statuses = Object.values(MasterImageStatusFilter);
-        const status = computed<`${MasterImageStatusFilter}`>({
-            get: () => statuses.find((el) => el === view.filter.values.value.status) ?? MasterImageStatusFilter.ALL,
-            set: (value) => {
-                void view.filter.set({ status: value === MasterImageStatusFilter.ALL ? '' : value });
-            },
-        });
-
-        const query = computed(() => {
-            const values = view.filter.values.value;
-
-            return {
-                filters: composeFilters(buildMasterImageStatusFilters(status.value), [
-                    buildSearchCondition(values.q, values.in, MASTER_IMAGE_SEARCH_FIELDS),
-                ]),
-                sorts: view.sorts.value,
-            };
-        });
-
-        const handleExecuted = () => {
-            summary.value?.reload();
-        };
-
-        const handleFailed = (e: Error) => {
-            toast.show({ body: e.message, variant: 'warning' }, { pos: 'top-center' });
-        };
-
-        const formatSize = (value: number | null) => (typeof value === 'number' ? humanFileSize(value) : '–');
-
-        return {
-            FMasterImages,
-            VCLink,
-            columns,
-            formatSize,
-            handleExecuted,
-            handleFailed,
-            query,
-            resolveTextColorClass,
-            searchFields: [
-                { value: 'name', label: 'Name' },
-                { value: 'virtualPath', label: 'Path' },
-            ],
-            set: view.filter.set,
-            status,
-            summary,
-            breadcrumbItems,
-            values: view.filter.values,
-            view,
-        };
+    section: {
+        label: 'Master Images',
+        url: '/admin/master-images',
+        icon: 'fa6-solid:atom',
     },
 });
+
+const columns: TableColumn<MasterImage>[] = withSortableColumns([
+    {
+        key: 'buildStatus', 
+        label: 'Status', 
+        headerClass: 'text-left', 
+        cellClass: 'text-left',
+    },
+    {
+        key: 'virtualPath', 
+        label: 'Path', 
+        headerClass: 'text-left', 
+        cellClass: 'text-left',
+    },
+    {
+        key: 'buildSize', 
+        label: 'Size', 
+        headerClass: 'text-right', 
+        cellClass: 'text-right',
+    },
+    {
+        key: 'updatedAt', 
+        label: 'Updated', 
+        headerClass: 'text-left', 
+        cellClass: 'text-left',
+    },
+    {
+        key: 'options', 
+        label: '', 
+        cellClass: 'text-right', 
+    },
+], SORT_KEYS);
+
+const summary = useTemplateRef<{ reload: () => Promise<void> }>('summary');
+
+const view = useCollectionView({
+    filters: ['q', 'in', 'status'],
+    sort: {
+        allowed: SORT_KEYS,
+        fallback: [{ key: 'virtualPath', direction: 'asc' }],
+        multiple: true,
+    },
+});
+
+const { set, values } = view.filter;
+
+// The summary is the status filter; "all" is the absent value.
+const statuses = Object.values(MasterImageStatusFilter);
+const status = computed<`${MasterImageStatusFilter}`>({
+    get: () => statuses.find((el) => el === values.value.status) ?? MasterImageStatusFilter.ALL,
+    set: (value) => {
+        void set({ status: value === MasterImageStatusFilter.ALL ? '' : value });
+    },
+});
+
+const query = computed(() => ({
+    filters: composeFilters(buildMasterImageStatusFilters(status.value), [
+        buildSearchCondition(values.value.q, values.value.in, MASTER_IMAGE_SEARCH_FIELDS),
+    ]),
+    sorts: view.sorts.value,
+}));
+
+const handleExecuted = () => {
+    summary.value?.reload();
+};
+
+const handleFailed = (e: Error) => {
+    toast.show({ body: e.message, variant: 'warning' }, { pos: 'top-center' });
+};
+
+const formatSize = (value: number | null) => (typeof value === 'number' ? humanFileSize(value) : '–');
+
+const searchFields = [
+    { value: 'name', label: 'Name' },
+    { value: 'virtualPath', label: 'Path' },
+];
 </script>
 <template>
     <div>
@@ -210,60 +175,67 @@ export default defineComponent({
                 </FMasterImageCommand>
             </div>
         </div>
-        <AEntityDataView
+        <AEntityCollectionView
             :view="view"
             :component="FMasterImages"
             :query="query"
-            :columns="columns"
         >
-            <template #cell-buildStatus="{ row }">
-                <FProcessStatus :value="row.buildStatus">
-                    <template #default="{ value, iconName, iconClass, classSuffix }">
-                        <span class="whitespace-nowrap">
-                            <VCIcon
-                                :name="iconName"
-                                :class="[iconClass, resolveTextColorClass(classSuffix)]"
-                            /> <span class="ms-1">{{ value }}</span>
-                        </span>
-                    </template>
-                </FProcessStatus>
-            </template>
-            <template #cell-virtualPath="{ row }">
-                <VCLink
-                    :to="'/admin/master-images/' + row.id"
-                    class="font-mono text-sm"
+            <template #body="page">
+                <AEntityTable
+                    :view="view"
+                    :page="page"
+                    :columns="columns"
                 >
-                    {{ row.virtualPath }}
-                </VCLink>
-            </template>
-            <template #cell-buildSize="{ row }">
-                <span class="tabular-nums">{{ formatSize(row.buildSize) }}</span>
-            </template>
-            <template #cell-updatedAt="{ row }">
-                <VCTimeago :datetime="row.updatedAt" />
-            </template>
-            <template #cell-options="{ row }">
-                <div class="flex items-center justify-end gap-1">
-                    <FMasterImageCommand
-                        :key="row.id"
-                        :command="'build'"
-                        :entity="row"
-                        :with-icon="true"
-                        :with-text="false"
-                        @executed="handleExecuted"
-                        @failed="handleFailed"
-                    />
-                    <VCButton
-                        :as="VCLink"
-                        aria-label="Details"
-                        size="xs"
-                        color="primary"
-                        variant="outline"
-                        :to="'/admin/master-images/' + row.id"
-                    >
-                        <VCIcon name="fa6-solid:bars" />
-                    </VCButton>
-                </div>
+                    <template #cell-buildStatus="{ row }">
+                        <FProcessStatus :value="row.buildStatus">
+                            <template #default="{ value, iconName, iconClass, classSuffix }">
+                                <span class="whitespace-nowrap">
+                                    <VCIcon
+                                        :name="iconName"
+                                        :class="[iconClass, resolveTextColorClass(classSuffix)]"
+                                    /> <span class="ms-1">{{ value }}</span>
+                                </span>
+                            </template>
+                        </FProcessStatus>
+                    </template>
+                    <template #cell-virtualPath="{ row }">
+                        <VCLink
+                            :to="'/admin/master-images/' + row.id"
+                            class="font-mono text-sm"
+                        >
+                            {{ row.virtualPath }}
+                        </VCLink>
+                    </template>
+                    <template #cell-buildSize="{ row }">
+                        <span class="tabular-nums">{{ formatSize(row.buildSize) }}</span>
+                    </template>
+                    <template #cell-updatedAt="{ row }">
+                        <VCTimeago :datetime="row.updatedAt" />
+                    </template>
+                    <template #cell-options="{ row }">
+                        <div class="flex items-center justify-end gap-1">
+                            <FMasterImageCommand
+                                :key="row.id"
+                                :command="'build'"
+                                :entity="row"
+                                :with-icon="true"
+                                :with-text="false"
+                                @executed="handleExecuted"
+                                @failed="handleFailed"
+                            />
+                            <VCButton
+                                :as="VCLink"
+                                aria-label="Details"
+                                size="xs"
+                                color="primary"
+                                variant="outline"
+                                :to="'/admin/master-images/' + row.id"
+                            >
+                                <VCIcon name="fa6-solid:bars" />
+                            </VCButton>
+                        </div>
+                    </template>
+                </AEntityTable>
             </template>
             <template #filters>
                 <VCFilterSearch
@@ -280,6 +252,6 @@ export default defineComponent({
                     />
                 </VCFilterField>
             </template>
-        </AEntityDataView>
+        </AEntityCollectionView>
     </div>
 </template>

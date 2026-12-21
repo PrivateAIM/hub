@@ -12,8 +12,9 @@ import type { PropType } from 'vue';
 import { computed, defineComponent } from 'vue';
 
 /**
- * The sort chips `<AEntityDataView>` shows above its table, for the lists it
- * cannot host. A list always sorts: the last chip has no remove button.
+ * The sort chips `<AEntityTable>` shows above its table, for the lists
+ * `<AEntityCollectionView>` cannot host. A list always sorts: the last chip
+ * has no remove button.
  */
 export default defineComponent({
     components: { VCTableSortIndicators },

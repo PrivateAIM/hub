@@ -5,13 +5,19 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { EntityDataView } from '@authup/client-web-components';
-import { createCollectionReloader, useEntityDataView } from '@authup/client-web-components';
+import type {
+    EntityCollectionView,
+    EntityCollectionViewFilterKey,
+    EntityCollectionViewFilterValues,
+    EntityCollectionViewFilters,
+    EntityCollectionViewOptions,
+} from '@authup/client-web-components';
+import { createCollectionReloader, useEntityCollectionView } from '@authup/client-web-components';
 import { ListFilterInjectionKey } from '@privateaim/client-vue';
 import { ProjectNodeApprovalStatus } from '@privateaim/core-kit';
 import type { ICondition } from '@rapiq/core';
 import { eq } from '@rapiq/core';
-import type { FilterState } from '@vuecs/filters';
+import type { FilterState, FilterStateSchema, FilterStore } from '@vuecs/filters';
 import type { Ref } from 'vue';
 import {
     computed,
@@ -21,44 +27,62 @@ import {
 } from 'vue';
 import { buildEnumOptions } from '../utils';
 
+function isFilterKeyList(input: EntityCollectionViewFilters) : input is readonly string[] {
+    return Array.isArray(input);
+}
+
 /**
- * authup's `useEntityDataView`, also telling the page's list about the filter
- * panel: an empty result then reads "no results" with a reset, not
+ * authup's `useEntityCollectionView`, also telling the page's list about the
+ * filter panel: an empty result then reads "no results" with a reset, not
  * "No nodes yet".
  */
-export const useDataView : typeof useEntityDataView = (options: any, source?: any) => {
-    const view = useEntityDataView(options, source);
+export function useCollectionView<const K extends string>(
+    options: EntityCollectionViewOptions<readonly K[]>,
+    source?: FilterStore,
+) : EntityCollectionView<K>;
+export function useCollectionView<const S extends FilterStateSchema>(
+    options: EntityCollectionViewOptions<S>,
+    source?: FilterStore,
+) : EntityCollectionView<EntityCollectionViewFilterKey<S>, EntityCollectionViewFilterValues<S>>;
+export function useCollectionView(
+    options: EntityCollectionViewOptions<EntityCollectionViewFilters>,
+    source?: FilterStore,
+) : EntityCollectionView<string, Record<string, unknown>> {
+    // The two overloads of useEntityCollectionView, one per form of the keys.
+    const view : EntityCollectionView<string, Record<string, unknown>> = isFilterKeyList(options.filters) ?
+        useEntityCollectionView({ ...options, filters: options.filters }, source) :
+        useEntityCollectionView({ ...options, filters: options.filters }, source);
 
     provide(ListFilterInjectionKey, { active: view.filter.active, reset: view.filter.reset });
 
-    return view as any;
-};
+    return view;
+}
 
-type DataViewList = {
+type CollectionViewList = {
     busy?: boolean,
     load: (input: any) => Promise<void>,
 };
 
 /**
- * Loads a list whenever the query or the page of its data view changes.
+ * Loads a list whenever the query or the page of its collection view changes.
  *
- * For the lists `<AEntityDataView>` cannot host: it passes a fixed set of
- * props and renders a table, so a list with props of its own or with cards
- * renders the filter panel and the sort bar itself.
+ * For the lists `<AEntityCollectionView>` cannot host: it passes a fixed set
+ * of props to the list, so a list with props of its own renders the filter
+ * panel and the sort bar itself.
  *
  * `loadOnSetup` is the list's prop: a page named in the URL is loaded once
  * mounted, instead of page 1 first. `reload` re-applies the filters, e.g. once
  * a row changed the status the list is filtered by.
  */
-export function useDataViewList(
-    view: Pick<EntityDataView<string, any>, 'pagination'>,
+export function useCollectionViewList(
+    view: Pick<EntityCollectionView<string>, 'pagination'>,
     query: Ref<unknown>,
     list: Readonly<Ref<unknown>>,
 ) : { loadOnSetup: boolean, reload: () => Promise<boolean> } {
     const { pagination } = view;
 
     const reload = createCollectionReloader(
-        () => list.value as DataViewList | null,
+        () => list.value as CollectionViewList | null,
         () => false,
         () => ({ limit: pagination.limit.value, offset: pagination.offset.value }),
     );

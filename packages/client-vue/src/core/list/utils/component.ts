@@ -48,6 +48,22 @@ export function defineListProps<T extends Record<string, any>>() {
             type: Boolean,
             default: true,
         },
+        /**
+         * The surrounding view narrows the query with filters of its own
+         * (authup's `<AEntityCollectionView>` passes it): an empty result
+         * reads "no results" rather than the list's empty state.
+         */
+        hasAppliedFilters: {
+            type: Boolean,
+            default: false,
+        },
+        /**
+         * The reload of the surrounding view, which authup's
+         * `<AEntityCollectionView>` passes for socket refreshes. Declared so
+         * that it does not fall through to the DOM: the list refreshes
+         * nothing on a socket event, it inserts or drops the row itself.
+         */
+        reload: { type: Function as PropType<() => Promise<void>> },
         /** Live socket inserts, updates and removals. */
         realtime: {
             type: Boolean,

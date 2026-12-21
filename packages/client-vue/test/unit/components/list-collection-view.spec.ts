@@ -5,20 +5,22 @@
  *  view the LICENSE file that was distributed with this source code.
  */
 
+import { VCEmptyState } from '@vuecs/elements';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import FEvents from '../../../src/components/event/FEvents.vue';
+import FAnalyses from '../../../src/components/analysis/FAnalyses';
 import FNodes from '../../../src/components/node/FNodes';
 import { mountClientVueComponent } from '../../utils';
 
 type Exposed = { busy: boolean, load: (input: Record<string, any>) => Promise<void> };
 
 /**
- * What authup's `<AEntityDataView>` asks of the component it hosts: no load
+ * What authup's `<AEntityCollectionView>` asks of the component it hosts: no load
  * on setup when told so, `load()` with a page, `busy` and `meta.total`.
  */
-describe('lists hosted by a data view', () => {
+describe('lists hosted by a collection view', () => {
     it.each([
         ['FNodes', FNodes, 'core', 'GET /nodes'],
         ['FEvents', FEvents, 'telemetry', 'GET /events'],
@@ -70,5 +72,32 @@ describe('lists hosted by a data view', () => {
         expect(client.requests).toHaveLength(1);
         expect(decodeURIComponent(client.requests[0]!.url)).toContain('page[offset]=10');
         expect(totals.at(-1)).toBe(12);
+    });
+
+    it('should take the props the view passes, not render them as attributes', async () => {
+        const { wrapper } = mountClientVueComponent(FAnalyses, {
+            hasAppliedFilters: true,
+            reload: async () => {},
+        }, { core: { 'GET /analyses': () => ({ data: [], meta: { total: 0 } }) } });
+
+        await flushPromises();
+
+        // the view narrows the query: an empty page is no result, not "No analyses yet"
+        expect(wrapper.findComponent(VCEmptyState).props('variant')).toBe('noResults');
+        expect(wrapper.attributes()).not.toHaveProperty('reload');
+        expect(wrapper.attributes()).not.toHaveProperty('has-applied-filters');
+    });
+
+    it('should keep the list props FEvents has no use for off the DOM', async () => {
+        const { wrapper } = mountClientVueComponent(FEvents, {
+            realtime: true,
+            footer: true,
+            reload: async () => {},
+        }, { telemetry: { 'GET /events': () => ({ data: [], meta: { total: 0 } }) } });
+
+        await flushPromises();
+
+        expect(wrapper.attributes()).not.toHaveProperty('reload');
+        expect(wrapper.attributes()).not.toHaveProperty('realtime');
     });
 });

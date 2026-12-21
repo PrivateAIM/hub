@@ -9,6 +9,7 @@ import type { ObjectLiteralKeys } from '@privateaim/kit';
 import type {
     FieldsBuildInput,
     FiltersBuildInput,
+    ICondition,
     PaginationBuildInput,
     Parameter,
     QueryBuildInput,
@@ -80,11 +81,22 @@ export type ListSearchContext = {
     register(reset: ListSearchResetFn) : () => void
 };
 
+/**
+ * What a slot hands its list's `load`: a page, and the condition of a
+ * search (`FSearch`). Narrower than `ListMeta`, so the slots of a list fit
+ * the collection contract of authup's `<AEntityCollectionView>`, which hosts
+ * hub lists and bounds its rapiq inputs at depth 2.
+ */
+export type ListSlotLoadInput = {
+    [Parameter.PAGINATION]?: PaginationBuildInput,
+    [Parameter.FILTERS]?: ICondition,
+};
+
 export type ListSlotProps<T, M = any> = {
     data: T[];
     busy: boolean;
     total: number;
-    load: ListLoadFn<M>;
+    load: ListLoadFn<ListSlotLoadInput>;
     meta: M;
     created(item: T): void;
     updated(item: T): void;
@@ -144,6 +156,8 @@ export type ListProps<T extends Record<string, any>> = {
     realmId?: string,
     query?: QueryBuildInput<Entity<T>, 3>,
     loadOnSetup?: boolean,
+    hasAppliedFilters?: boolean,
+    reload?: () => Promise<void>,
     realtime?: boolean,
 } & ListRenderOptions<T>;
 

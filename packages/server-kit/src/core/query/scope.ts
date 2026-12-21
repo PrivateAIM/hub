@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { BuiltInPolicyType, reachesRecordOneOf, scopeReadQuery as scopeAuthupReadQuery } from '@authup/access';
+import { BuiltInPolicyType, reachesRecordOneOf, scopeQuery } from '@authup/access';
 import type { ICondition, IQuery } from '@rapiq/core';
 import { inArray } from '@rapiq/core';
 import type { ActorContext } from '../actor/index.ts';
@@ -19,7 +19,7 @@ import {
 import type { CompileReadReachOptions, ReadScope, ScopeReadQueryOptions } from './types.ts';
 
 /**
- * The gate every read runs: authup's `scopeReadQuery` pre-gates the read
+ * The gate every read runs: authup's `scopeQuery` pre-gates the read
  * permissions (a missing grant throws, i.e. 403), then lowers the caller's
  * reach onto the query; hub adds the fields a `post` decision reads.
  *
@@ -45,7 +45,7 @@ export async function scopeReadQuery(
         ...(options.realm === false ? { realm: false as const } : {}),
     };
 
-    const scope = await scopeAuthupReadQuery(query, actor.permissionEvaluator, {
+    const scope = await scopeQuery(query, actor.permissionEvaluator, {
         names: options.names,
         ...(typeof options.compile !== 'undefined' ? { compile: options.compile } : {}),
         // Forward the realm column only when set: naming one tells authup the

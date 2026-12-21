@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Envix } from 'envix';
+import type { IEnvix } from 'envix';
 import { envix } from 'envix';
 
 /**
@@ -20,9 +20,9 @@ import { envix } from 'envix';
  * `source` is the envix instance to read from, the runtime environment by
  * default.
  */
-export function readIntStrict(key: string, defaultValue?: undefined, source?: Envix): number | undefined;
-export function readIntStrict(key: string, defaultValue: number, source?: Envix): number;
-export function readIntStrict(key: string, defaultValue?: number, source: Envix = envix): number | undefined {
+export function readIntStrict(key: string, defaultValue?: undefined, source?: IEnvix): number | undefined;
+export function readIntStrict(key: string, defaultValue: number, source?: IEnvix): number;
+export function readIntStrict(key: string, defaultValue?: number, source: IEnvix = envix): number | undefined {
     const raw = source.read(key);
 
     if (typeof raw === 'undefined' || raw.trim().length === 0) {
