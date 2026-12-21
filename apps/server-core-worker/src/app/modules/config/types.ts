@@ -24,3 +24,8 @@ export type Config = BaseServerConfig & {
      */
     dockerDaemonWaitTimeout: number,
 };
+
+/**
+ * The keys without a default: a source must supply them.
+ */
+export type ConfigRequiredKey = 'coreURL' | 'authupURL' | 'storageURL';

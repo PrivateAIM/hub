@@ -11,32 +11,11 @@ import type { Config } from './types.ts';
 
 export const ConfigInjectionKey = BaseConfigInjectionKey as unknown as TypedToken<Config>;
 
-export const ConfigDefaults = {
-    PORT: 3000,
-
-    REALM: 'master',
-
-    CLIENT_ID: 'system',
-    CLIENT_SECRET: 'start123',
-
-    AUTHUP_URL: 'http://127.0.0.1:3010/',
-    REDIS_CONNECTION_STRING: 'redis://127.0.0.1',
-} as const;
+export const ConfigDefaults = { AUTHUP_URL: 'http://127.0.0.1:3010/' } as const;
 
 export enum EnvironmentInputKey {
-    ENV = 'NODE_ENV',
-    PORT = 'PORT',
-
-    CLIENT_ID = 'CLIENT_ID',
-    CLIENT_SECRET = 'CLIENT_SECRET',
-
-    REALM = 'REALM',
-
     RABBITMQ_CONNECTION_STRING = 'RABBITMQ_CONNECTION_STRING',
     REDIS_CONNECTION_STRING = 'REDIS_CONNECTION_STRING',
 
     AUTHUP_URL = 'AUTHUP_URL',
-
-    TRUST_PROXY = 'TRUST_PROXY',
-    SHUTDOWN_DELAY = 'SHUTDOWN_DELAY',
 }

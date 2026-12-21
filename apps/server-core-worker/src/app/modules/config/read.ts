@@ -5,28 +5,19 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { EnvironmentName, readIntStrict } from '@privateaim/server-kit';
-import { read } from 'envix';
-import { ConfigDefaults, EnvironmentInputKey } from './constants.ts';
-import type { Config } from './types.ts';
+import type { ConfigLoadOptions } from 'confinity';
+import { defineConfig } from 'confinity';
+import { ConfigSchema } from './schema.ts';
+import type { Config, ConfigRequiredKey } from './types.ts';
 
-export function readConfigFromEnv(): Partial<Config> {
-    return {
-        env: read(EnvironmentInputKey.ENV, { default: EnvironmentName.DEVELOPMENT }) as `${EnvironmentName}`,
-        port: readIntStrict(EnvironmentInputKey.PORT, ConfigDefaults.PORT),
+const config = defineConfig<Config, ConfigRequiredKey>({ schema: ConfigSchema });
 
-        clientId: read(EnvironmentInputKey.CLIENT_ID, { default: ConfigDefaults.CLIENT_ID }),
-        clientSecret: read(EnvironmentInputKey.CLIENT_SECRET, { default: ConfigDefaults.CLIENT_SECRET }),
+/**
+ * Read the configuration from `env` (the runtime environment by default)
+ * and `overrides`; throws confinity's `ConfigError` naming every bad key.
+ */
+export async function readConfig(options: Pick<ConfigLoadOptions<Config>, 'env' | 'overrides'> = {}): Promise<Config> {
+    const { data } = await config.load(options);
 
-        realm: read(EnvironmentInputKey.REALM, { default: ConfigDefaults.REALM }),
-
-        rabbitMqConnectionString: read(EnvironmentInputKey.RABBITMQ_CONNECTION_STRING, { default: ConfigDefaults.RABBITMQ }),
-
-        coreURL: read(EnvironmentInputKey.CORE_URL, { required: true }),
-        authupURL: read(EnvironmentInputKey.AUTHUP_URL, { required: true }),
-        storageURL: read(EnvironmentInputKey.STORAGE_URL, { required: true }),
-
-        dockerOperationTimeout: readIntStrict(EnvironmentInputKey.DOCKER_OPERATION_TIMEOUT, ConfigDefaults.DOCKER_OPERATION_TIMEOUT),
-        dockerDaemonWaitTimeout: readIntStrict(EnvironmentInputKey.DOCKER_DAEMON_WAIT_TIMEOUT, ConfigDefaults.DOCKER_DAEMON_WAIT_TIMEOUT),
-    };
+    return data;
 }

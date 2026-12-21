@@ -1,6 +1,6 @@
 # Configuration
 
-All Hub services are configured via environment variables, managed by `envix` through each service's `ConfigModule`.
+All Hub services are configured via environment variables, declared with `confinity` and read by each service's `ConfigModule`. A service refuses to start on an invalid value and names every offending variable at once, never its value.
 
 Integer variables (`PORT`, `SHUTDOWN_DELAY`, `ANALYSIS_TEMP_SWEEP_DAYS`, `EVENT_RETENTION_DAYS`, `DOCKER_OPERATION_TIMEOUT`, `DOCKER_DAEMON_WAIT_TIMEOUT`) take a plain decimal integer. A service refuses to start on any other value, such as `1.5` or `30s`, instead of truncating it; an empty value counts as unset.
 
