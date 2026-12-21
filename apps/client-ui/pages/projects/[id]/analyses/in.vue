@@ -28,8 +28,8 @@ import {
 } from 'vue';
 import { FAnalysisNodeInCard, FAnalysisNodes } from '@privateaim/client-vue';
 import { definePageMeta } from '#imports';
-import SortBar from '../../../../components/data-view/SortBar.vue';
-import { useApprovalFilter, useDataView, useDataViewList } from '../../../../composables/data-view';
+import SortBar from '../../../../components/collection-view/SortBar.vue';
+import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildEnumOptions } from '../../../../utils';
 
@@ -84,7 +84,7 @@ export default defineComponent({
 
         const canManage = usePermissionCheck({ name: PermissionName.ANALYSIS_APPROVE });
 
-        const view = useDataView({
+        const view = useCollectionView({
             filters: ['approval', 'execution'],
             sort: {
                 allowed: SORT_COLUMNS.map((column) => column.key),
@@ -112,7 +112,7 @@ export default defineComponent({
         });
 
         const listNode = useTemplateRef<typeof FAnalysisNodes>('listNode');
-        const { loadOnSetup, reload } = useDataViewList(view, query, listNode);
+        const { loadOnSetup, reload } = useCollectionViewList(view, query, listNode);
 
         // a decision moves the request to another status
         const handleUpdated = () => reload();

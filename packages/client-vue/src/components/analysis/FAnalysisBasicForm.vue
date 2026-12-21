@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { AFormSubmit } from '@authup/client-web-components';
+import { AFormSubmit, useServerIssues } from '@authup/client-web-components';
 import { IFieldValidation } from '@ilingo/validup-vue';
 import type { Analysis, Project } from '@privateaim/core-kit';
 import { AnalysisValidator, DomainType } from '@privateaim/core-kit';
@@ -75,6 +75,7 @@ export default defineComponent({
             type: DomainType.ANALYSIS,
             setup,
             props,
+            onFailed: (error) => showServerIssues(error),
         });
 
         const isEditing = computed(() => !!manager.data.value);
@@ -84,6 +85,8 @@ export default defineComponent({
             form,
             { group: computed(() => (isEditing.value ? ValidatorGroup.UPDATE : ValidatorGroup.CREATE)) },
         );
+
+        const showServerIssues = useServerIssues(v);
 
         if (props.projectId) {
             form.projectId = props.projectId as string;

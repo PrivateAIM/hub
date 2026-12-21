@@ -6,6 +6,7 @@
  */
 import { usePermissionCheck } from '@authup/client-web-kit';
 import { useFieldValidation } from '@ilingo/validup-vue';
+import { useServerIssues } from '@authup/client-web-components';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';
 import { VCAlert } from '@vuecs/elements';
@@ -81,6 +82,7 @@ const FProjectForm = defineComponent({
             type: `${DomainType.PROJECT}`,
             setup,
             props,
+            onFailed: (error) => showServerIssues(error),
         });
 
         const $v = useValidup(
@@ -88,6 +90,8 @@ const FProjectForm = defineComponent({
             form,
             { group: computed(() => (manager.data.value ? ValidatorGroup.UPDATE : ValidatorGroup.CREATE)) },
         );
+
+        const showServerIssues = useServerIssues($v);
 
         const nameValidation = useFieldValidation($v.fields.name);
         const displayNameValidation = useFieldValidation($v.fields.displayName);

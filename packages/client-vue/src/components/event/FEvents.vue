@@ -10,7 +10,7 @@ import type {
     Event,
 } from '@privateaim/telemetry-kit';
 import type { QueryBuildInput } from '@rapiq/core';
-import type { PropType, Ref } from 'vue';
+import type { PropType, Ref, SlotsType } from 'vue';
 import {
     defineComponent,
     ref,
@@ -18,9 +18,13 @@ import {
 import type { ListMeta } from '../../core';
 import { combineFilters, injectTelemetryHTTPClient } from '../../core';
 import FEvent from './FEvent';
+import type { EventsSlotsType } from './types';
 
 export default defineComponent({
     components: { FEvent },
+    // A host view passes list props this list has no use for (`body`,
+    // `footer`, `realtime`, `reload`, ...): they must not reach the DOM.
+    inheritAttrs: false,
     props: {
         query: { type: Object as PropType<QueryBuildInput<Event, 3>> },
         loadOnSetup: {
@@ -30,6 +34,7 @@ export default defineComponent({
     },
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     emits: { deleted: (_item: Event) => true },
+    slots: Object as SlotsType<EventsSlotsType>,
     setup(props, { emit }) {
         const httpClient = injectTelemetryHTTPClient();
 
@@ -63,7 +68,7 @@ export default defineComponent({
             }
         };
 
-        const load = (input: ListMeta<Event>) => resolve({
+        const load = (input: ListMeta<Event> = {}) => resolve({
             ...props.query,
             pagination: {
                 ...(props.query?.pagination || {}),

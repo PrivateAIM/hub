@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { appendQueryConditions, narrowReadScope } from '@authup/access';
+import { appendQueryConditions, narrowScopedQuery } from '@authup/access';
 import { BadRequestError } from '@privateaim/errors';
 import type { ActorContext } from '@privateaim/server-kit';
 import type { EventStatsRow } from '@privateaim/telemetry-kit';
@@ -91,7 +91,7 @@ export class EventStatsService implements IEventStatsService {
         // the request, not of the identity
         const split = splitWindowConditions(decoded);
         const scope = await scopeEventRead(split.query, actor);
-        const unwindowed = narrowReadScope({ ...scope, ownership: null });
+        const unwindowed = narrowScopedQuery({ ...scope, ownership: null });
         const scoped = appendQueryConditions(unwindowed, ...split.window);
 
         const window = resolveStatsWindow(scoped, { now: this.now(), retentionDays: this.retentionDays });

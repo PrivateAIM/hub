@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { AFormSubmit } from '@authup/client-web-components';
+import { AFormSubmit, useServerIssues } from '@authup/client-web-components';
 import { useFieldValidation } from '@ilingo/validup-vue';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';
@@ -56,6 +56,7 @@ export default defineComponent({
             type: `${DomainType.REGISTRY}`,
             setup,
             props,
+            onFailed: (error) => showServerIssues(error),
         });
 
         const $v = useValidup(
@@ -63,6 +64,8 @@ export default defineComponent({
             form,
             { group: computed(() => (manager.data.value ? ValidatorGroup.UPDATE : ValidatorGroup.CREATE)) },
         );
+
+        const showServerIssues = useServerIssues($v);
 
         const nameValidation = useFieldValidation($v.fields.name);
         const hostValidation = useFieldValidation($v.fields.host);

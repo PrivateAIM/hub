@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 import { useFieldValidation } from '@ilingo/validup-vue';
+import { useServerIssues } from '@authup/client-web-components';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';
 import type {
@@ -62,6 +63,7 @@ export default defineComponent({
         const form = reactive({ secret: '' });
 
         const $v = useValidup(new RegistryProjectSecretValidator(), form);
+        const showServerIssues = useServerIssues($v);
 
         const secretValidation = useFieldValidation($v.fields.secret);
 
@@ -129,6 +131,8 @@ export default defineComponent({
 
                 setup.emit('updated', manager.data.value);
             } catch (e) {
+                showServerIssues(e);
+
                 if (e instanceof Error) {
                     setup.emit('failed', e);
                 }

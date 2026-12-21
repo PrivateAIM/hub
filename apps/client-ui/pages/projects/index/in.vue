@@ -38,8 +38,8 @@ import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta } from '#imports';
-import SortBar from '../../../components/data-view/SortBar.vue';
-import { useApprovalFilter, useDataView, useDataViewList } from '../../../composables/data-view';
+import SortBar from '../../../components/collection-view/SortBar.vue';
+import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 // Only keys the project-node endpoint allows (and indexes) are sortable; the
@@ -76,7 +76,7 @@ export default defineNuxtComponent({
 
         const canManage = usePermissionCheck({ name: PermissionName.PROJECT_APPROVE });
 
-        const view = useDataView({
+        const view = useCollectionView({
             filters: ['status'],
             sort: {
                 allowed: SORT_KEYS,
@@ -94,7 +94,7 @@ export default defineNuxtComponent({
 
         const listNode = ref<null | typeof FProjectNodes>(null);
 
-        const { loadOnSetup, reload } = useDataViewList(view, query, listNode);
+        const { loadOnSetup, reload } = useCollectionViewList(view, query, listNode);
 
         // a decision moves the request to another status
         const handleUpdated = () => reload();

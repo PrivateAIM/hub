@@ -6,6 +6,7 @@
  */
 
 import { useFieldValidation } from '@ilingo/validup-vue';
+import { useServerIssues } from '@authup/client-web-components';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';
 import type { ProjectNode } from '@privateaim/core-kit';
@@ -62,6 +63,7 @@ const FProjectInForm = defineComponent({
             type: `${DomainType.PROJECT_NODE}`,
             setup,
             props,
+            onFailed: (error) => showServerIssues(error),
         });
 
         const $v = useValidup(
@@ -69,6 +71,8 @@ const FProjectInForm = defineComponent({
             form,
             { group: ValidatorGroup.UPDATE },
         );
+
+        const showServerIssues = useServerIssues($v);
 
         const commentValidation = useFieldValidation($v.fields.comment);
         const approvalStatusValidation = useFieldValidation($v.fields.approvalStatus);

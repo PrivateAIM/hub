@@ -29,19 +29,19 @@
         "test": "cross-env NODE_ENV=test vitest run --config test/vitest.config.ts"
     },
     "dependencies": {
-        "@authup/core-kit": "^1.0.0-beta.80",
+        "@authup/core-kit": "^1.0.0-beta.81",
         "@privateaim/errors": "^0.24.3",
         "@validup/zod": "^3.0.1",
         "validup": "^3.1.0",
         "zod": "^4.6.7"
     },
     "devDependencies": {
-        "@authup/core-kit": "^1.0.0-beta.80",
+        "@authup/core-kit": "^1.0.0-beta.81",
         "@privateaim/kit": "^0.24.3",
         "@privateaim/telemetry-kit": "^0.24.3"
     },
     "peerDependencies": {
-        "@authup/core-kit": "^1.0.0-beta.80",
+        "@authup/core-kit": "^1.0.0-beta.81",
         "@privateaim/kit": "^0.24.3",
         "@privateaim/telemetry-kit": "^0.24.3"
     },
