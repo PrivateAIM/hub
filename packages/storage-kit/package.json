@@ -1,7 +1,7 @@
 {
     "name": "@privateaim/storage-kit",
     "type": "module",
-    "version": "0.24.3",
+    "version": "0.27.0",
     "license": "Apache-2.0",
     "description": "Bucket and file types, capability tokens and a typed HTTP client for the FLAME Hub storage service.",
     "exports": {
@@ -26,7 +26,7 @@
         "url": "https://github.com/tada5hi"
     },
     "dependencies": {
-        "@privateaim/errors": "^0.24.3",
+        "@privateaim/errors": "^0.27.0",
         "@validup/zod": "^3.0.1",
         "validup": "^3.1.0",
         "zod": "^4.6.7"
@@ -34,7 +34,7 @@
     "devDependencies": {
         "@authup/core-http-kit": "^1.0.0-beta.81",
         "@authup/core-kit": "^1.0.0-beta.81",
-        "@privateaim/kit": "^0.24.3",
+        "@privateaim/kit": "^0.27.0",
         "@rapiq/codec-url": "^2.12.0",
         "@rapiq/core": "^2.12.0",
         "hapic": "^3.4.0",
@@ -43,7 +43,7 @@
     "peerDependencies": {
         "@authup/core-http-kit": "^1.0.0-beta.81",
         "@authup/core-kit": "^1.0.0-beta.81",
-        "@privateaim/kit": "^0.24.3",
+        "@privateaim/kit": "^0.27.0",
         "@rapiq/codec-url": "^2.12.0",
         "@rapiq/core": "^2.12.0",
         "hapic": "^3.4.0"

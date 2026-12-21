@@ -1,5 +1,86 @@
 # Changelog
 
+## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.20.0...v0.27.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server-core:** GET /analysis-node-events, the AnalysisNodeEvent type and client.analysisNodeEvent are removed.
+* **server-messenger:** server-messenger has no Socket.IO endpoint. Move every node to the node messenger (flame-node chart 1.6.0 or later) before upgrading; the Java node-message-broker can no longer send or receive messages. @privateaim/messenger-kit drops the CTS*/STC* events, types and validators, STSEvents, MessagePendingEvents, EventCallback, EventTarget, isEventCallback and isEventTarget.
+* **core-kit:** NODE_COMPONENT_NAME_PATTERN is removed. A component name outside NodeComponentName, including kebab-case or snake_case spellings such as message-broker, is rejected with 400.
+* a logged-in identity without one of the bucket permissions no longer reads buckets or files it does not own.
+
+### Features
+
+* add ValidationError, show stopped nodes, escalate stuck TEMP sweeps ([#2137](https://github.com/PrivateAIM/hub/issues/2137)) ([e74239f](https://github.com/PrivateAIM/hub/commit/e74239f8b9404ade62bac166912defe1368df9c3)), refs [#2136](https://github.com/PrivateAIM/hub/issues/2136)
+* adopt docken, routup, rapiq, vuecs and hapic upstream features ([#2092](https://github.com/PrivateAIM/hub/issues/2092)) ([308a8f7](https://github.com/PrivateAIM/hub/commit/308a8f779a9b16bff7e9823f5800667ae457b9b1))
+* adopt tar, typeorm-extension, envix, authup, rapiq, nuxt and vuecs features ([#2150](https://github.com/PrivateAIM/hub/issues/2150)) ([afccfb0](https://github.com/PrivateAIM/hub/commit/afccfb0f972707e1efa44a2b230aa1a7f27f4add))
+* adopt upstream features of rapiq, typeorm-extension, vuecs and authup ([#2184](https://github.com/PrivateAIM/hub/issues/2184)) ([bbace5f](https://github.com/PrivateAIM/hub/commit/bbace5f9330020d3dfd2f2348072f0520f340b6f))
+* bump authup to 1.0.0-beta.77 and adopt new upstream features ([#2063](https://github.com/PrivateAIM/hub/issues/2063)) ([39985d0](https://github.com/PrivateAIM/hub/commit/39985d0c00bbff785bb4467eccbd36934b7fc22e))
+* **client-ui:** adopt authup's shell with the realm switcher in the sidebar ([97d4ded](https://github.com/PrivateAIM/hub/commit/97d4ded9b57302593b653666aa031c257be98e29))
+* **client-ui:** align lists, forms and navigation with authup's console ([#2154](https://github.com/PrivateAIM/hub/issues/2154)) ([9d8f527](https://github.com/PrivateAIM/hub/commit/9d8f527398057ac277c65d49fa7b0acc989678f6))
+* **client-vue:** share one log view with filters, columns and entry details ([#2096](https://github.com/PrivateAIM/hub/issues/2096)) ([8fd49aa](https://github.com/PrivateAIM/hub/commit/8fd49aa0044ba93821af15a9f34dd4df96e34c87))
+* **client-vue:** show only time and level log columns by default, add channel column ([242c7af](https://github.com/PrivateAIM/hub/commit/242c7af807984c43a3dba3cb963bcfa0f7a03dbe))
+* **client-vue:** show outgoing and incoming projects as tables with node avatars ([#2103](https://github.com/PrivateAIM/hub/issues/2103)) ([8b6aebd](https://github.com/PrivateAIM/hub/commit/8b6aebd8ea27765bd428644068fb0a31a2bd4314))
+* **client-vue:** sort the project tables by their column headers ([#2104](https://github.com/PrivateAIM/hub/issues/2104)) ([ebbb4d4](https://github.com/PrivateAIM/hub/commit/ebbb4d4c29c06330e754f22b308811b64d5211e7))
+* **core-kit:** restrict node component names to a fixed set ([#2106](https://github.com/PrivateAIM/hub/issues/2106)) ([db8bcee](https://github.com/PrivateAIM/hub/commit/db8bceef9f33b399bb5bc793b3c9ca517ce6c2fa))
+* enforce storage read access and drop the cookie and download proxy ([#2019](https://github.com/PrivateAIM/hub/issues/2019)) ([ab16e77](https://github.com/PrivateAIM/hub/commit/ab16e778ae48ec69730ec3d2f3406ae391c85ea2))
+* event references and statistics ([#2158](https://github.com/PrivateAIM/hub/issues/2158)) ([3344f68](https://github.com/PrivateAIM/hub/commit/3344f689b4794865f56ef36cf285d770c0cad6a5))
+* load the service configs with confinity ([#2183](https://github.com/PrivateAIM/hub/issues/2183)) ([ef77597](https://github.com/PrivateAIM/hub/commit/ef77597c5cf4d404c7df4368b45f3863f7f62bba))
+* mint entity ids as UUIDv7 and page the mailbox pull by message id ([#2155](https://github.com/PrivateAIM/hub/issues/2155)) ([8500a52](https://github.com/PrivateAIM/hub/commit/8500a524d708a62b96c3d077e60c40f5fdcde3d8))
+* node status reporting with adapter snapshots and component self-reports ([#2072](https://github.com/PrivateAIM/hub/issues/2072)) ([e3914ea](https://github.com/PrivateAIM/hub/commit/e3914ea09d3eafe0c37c2179e68e8c63bb5dbc3e))
+* redesign the master-image admin page with search, status filters and failure details ([#2069](https://github.com/PrivateAIM/hub/issues/2069)) ([ff51110](https://github.com/PrivateAIM/hub/commit/ff511100dcf6dd53aec2b59e6cee65d2b7ec6566))
+* **server-core-worker:** log the build output tail when an image build fails ([#2065](https://github.com/PrivateAIM/hub/issues/2065)) ([ecb3822](https://github.com/PrivateAIM/hub/commit/ecb3822cd7427b3cca872e69e0efd5bf5d963745))
+* **server-core:** remove analysis node events ([#2174](https://github.com/PrivateAIM/hub/issues/2174)) ([9b0ec9d](https://github.com/PrivateAIM/hub/commit/9b0ec9d040d64c55b345e014823cb7ab90729e08))
+* **server-core:** sweep stale analysis TEMP buckets ([#2115](https://github.com/PrivateAIM/hub/issues/2115)) ([c9e1142](https://github.com/PrivateAIM/hub/commit/c9e1142c6a5fafe9acc43429181e21d158e681a9))
+* **server-http-kit:** accept a permission evaluator factory in the authorization middleware ([#2131](https://github.com/PrivateAIM/hub/issues/2131)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+* **server-messenger:** remove the socket.io relay, presence and wakeup ([#2164](https://github.com/PrivateAIM/hub/issues/2164)) ([b680c78](https://github.com/PrivateAIM/hub/commit/b680c787f78cda2467163b3c192bb640f29a15a1))
+* **server-telemetry:** cache event statistics in redis or a bounded lru cache ([#2159](https://github.com/PrivateAIM/hub/issues/2159)) ([78e5286](https://github.com/PrivateAIM/hub/commit/78e5286504ab48c014d94e3b9c6b34362abf5b9f))
+
+
+### Bug Fixes
+
+* adopt hapic, authup, routup and validup features in the HTTP kits ([#2149](https://github.com/PrivateAIM/hub/issues/2149)) ([bd077ba](https://github.com/PrivateAIM/hub/commit/bd077bad479b2033d8f33582957573d56b15f25b))
+* bound json bodies at 1 MiB and cap messenger messages ([#2122](https://github.com/PrivateAIM/hub/issues/2122)) ([6f48bad](https://github.com/PrivateAIM/hub/commit/6f48badf64f412af2e3bdc973e8d4959d08f42b6))
+* chunk bulk entity removes so entity events stay bounded ([#2101](https://github.com/PrivateAIM/hub/issues/2101)) ([8b968c2](https://github.com/PrivateAIM/hub/commit/8b968c26e007ee09e49817588bb3ed59688d37d6)), refs [#2100](https://github.com/PrivateAIM/hub/issues/2100)
+* **client-ui:** show live requests for every node of the realm ([99db834](https://github.com/PrivateAIM/hub/commit/99db834991952f211efd2a08f8cf3769d203636a))
+* **client-vue-theme:** align a log line's level label with its message ([f117e76](https://github.com/PrivateAIM/hub/commit/f117e76f6e3a5d837660872e60658c507295bd11))
+* **client-vue-theme:** center the empty-state description under its icon ([#2070](https://github.com/PrivateAIM/hub/issues/2070)) ([05076db](https://github.com/PrivateAIM/hub/commit/05076dbe656c3804807f62c2935248a8726634ea))
+* **client-vue-theme:** narrow the log level column to the common levels ([78cbfdc](https://github.com/PrivateAIM/hub/commit/78cbfdccadc009e34986c7dba3819bc75ee98e58))
+* **client-vue-theme:** publish src/styles so src/index.css resolves ([0480d10](https://github.com/PrivateAIM/hub/commit/0480d10d80c317e95fcb13f615043fd8e366ba30)), refs [#2054](https://github.com/PrivateAIM/hub/issues/2054)
+* **client-vue-theme:** start every log message at the same column ([0ee8431](https://github.com/PrivateAIM/hub/commit/0ee84311acd07043a7b654bddfcb57d9e0a6ee8d))
+* **client-vue:** keep list filters on search and realtime inserts ([#2052](https://github.com/PrivateAIM/hub/issues/2052)) ([f0077bf](https://github.com/PrivateAIM/hub/commit/f0077bf1c6cd84fe49102c4222fda0a157136289))
+* **client-vue:** keep the active search when a project table changes its sort ([#2105](https://github.com/PrivateAIM/hub/issues/2105)) ([f9844b2](https://github.com/PrivateAIM/hub/commit/f9844b244170e57fb68441d67b68c2694a01a6e3))
+* **client-vue:** keep the layout of multi-line log messages ([#2093](https://github.com/PrivateAIM/hub/issues/2093)) ([a3c2b09](https://github.com/PrivateAIM/hub/commit/a3c2b09c6d89c5ee4d734fde104a1c3eb6b5f8e5))
+* **client-vue:** keep the page when a realtime connection is refused ([297140b](https://github.com/PrivateAIM/hub/commit/297140bedc7a1bd380b44bf39155d7d46b34bc1c))
+* **client-vue:** render every log message in one monospace face at full size ([44dc535](https://github.com/PrivateAIM/hub/commit/44dc5356200879f7abe7a9429f4271b1d0b62937))
+* **client-vue:** skip un-awaited setup fetches during a server render ([#2071](https://github.com/PrivateAIM/hub/issues/2071)) ([5ca71e1](https://github.com/PrivateAIM/hub/commit/5ca71e1decf389087f2383d0fc4005a416402006))
+* correct defects found in the README audit ([#2053](https://github.com/PrivateAIM/hub/issues/2053)) ([7c27fea](https://github.com/PrivateAIM/hub/commit/7c27fea2c7217236f557e2fac0d585214f321f79))
+* **deps:** bump all dependencies ([#2182](https://github.com/PrivateAIM/hub/issues/2182)) ([1285591](https://github.com/PrivateAIM/hub/commit/12855918c8610651c09227e705420ec808c484ec))
+* **deps:** bump authup to v1.0.0-beta.80 ([#2171](https://github.com/PrivateAIM/hub/issues/2171)) ([cc199f7](https://github.com/PrivateAIM/hub/commit/cc199f7eba2af5f8aca226fa12398540abb4a752))
+* **deps:** bump dependencies to authup beta.79, vuecs 4, validup 3 and rapiq 2.12 ([#2147](https://github.com/PrivateAIM/hub/issues/2147)) ([25e5184](https://github.com/PrivateAIM/hub/commit/25e5184925db5ceab37bca42f1585590b96aede4))
+* **deps:** bump github/codeql-action from 4.39.3 to 4.39.4 ([#2055](https://github.com/PrivateAIM/hub/issues/2055)) ([1717b68](https://github.com/PrivateAIM/hub/commit/1717b68553f17105ac8c2502d396714103a1e821))
+* **deps:** bump github/codeql-action from 4.39.5 to 4.39.6 ([#2144](https://github.com/PrivateAIM/hub/issues/2144)) ([631d3e4](https://github.com/PrivateAIM/hub/commit/631d3e41f1f775c9114d47f878f068b3d2bf00b8))
+* **deps:** bump github/codeql-action from 4.39.6 to 4.39.7 ([#2178](https://github.com/PrivateAIM/hub/issues/2178)) ([7c66360](https://github.com/PrivateAIM/hub/commit/7c663606af8f1217ddde4c4a1a7a9868b2fe5616))
+* **deps:** bump protobufjs from 7.6.5 to 7.6.6 ([#2143](https://github.com/PrivateAIM/hub/issues/2143)) ([dcaa970](https://github.com/PrivateAIM/hub/commit/dcaa970f7bd2398323a97dbf5a02b34de71b2cb2))
+* **deps:** bump tar ([#2118](https://github.com/PrivateAIM/hub/issues/2118)) ([d7004a7](https://github.com/PrivateAIM/hub/commit/d7004a7fbc867a236b46ac58428efa7e79323db3))
+* **deps:** bump tar from 8.1.2 to 8.1.3 ([#2088](https://github.com/PrivateAIM/hub/issues/2088)) ([6baa5c3](https://github.com/PrivateAIM/hub/commit/6baa5c3ce4eaaa94c001e99d5506442ea8707e9e))
+* **deps:** bump the minorandpatch group across 1 directory with 20 updates ([#2097](https://github.com/PrivateAIM/hub/issues/2097)) ([53c6333](https://github.com/PrivateAIM/hub/commit/53c6333e893564d1bc3c8387699c574962dabfb3))
+* **deps:** bump the minorandpatch group across 1 directory with 5 updates ([#2180](https://github.com/PrivateAIM/hub/issues/2180)) ([450b48e](https://github.com/PrivateAIM/hub/commit/450b48ed148b74397f0e06d3cc36c9cbef608ebe))
+* **deps:** bump the minorandpatch group with 2 updates ([#2047](https://github.com/PrivateAIM/hub/issues/2047)) ([1a0b6ca](https://github.com/PrivateAIM/hub/commit/1a0b6ca4b8a7f8c73417f56c89f359bccbe09ed2))
+* ensure consistent version for release ([d2d5a08](https://github.com/PrivateAIM/hub/commit/d2d5a08e1b12d29550403ab93e7ca5ebf86e7321))
+* ensure consistent version for release ([#2133](https://github.com/PrivateAIM/hub/issues/2133)) ([f02a062](https://github.com/PrivateAIM/hub/commit/f02a062aa33c4318ee442923bf50f311803f9022))
+* ensure consistent version for release ([#2177](https://github.com/PrivateAIM/hub/issues/2177)) ([5ba7be1](https://github.com/PrivateAIM/hub/commit/5ba7be1c2490b8a5c1d9201961e8961dbe0b0c0d))
+* gate relation reads by target type and require explicit migration generate servers ([#2116](https://github.com/PrivateAIM/hub/issues/2116)) ([f03cbcc](https://github.com/PrivateAIM/hub/commit/f03cbcc8dfd6cfc2a4026278212372d16a70051a))
+* refuse fractional and suffixed integer env vars ([#2114](https://github.com/PrivateAIM/hub/issues/2114)) ([b3b8999](https://github.com/PrivateAIM/hub/commit/b3b8999dceb7bda4e296d4bea0cbc25a8ea0ce43))
+* require a grant of every realm for telemetry logs and keep the aggregator's approval on unlock ([#2175](https://github.com/PrivateAIM/hub/issues/2175)) ([4fe9aca](https://github.com/PrivateAIM/hub/commit/4fe9aca5c3df432aeb8ce302692525296b3a44c9))
+* **server-core:** refuse a distribution to a node without a registry project ([#2176](https://github.com/PrivateAIM/hub/issues/2176)) ([8e1e3f5](https://github.com/PrivateAIM/hub/commit/8e1e3f53c0d69cc888d6ae54b76f8048c03378fc))
+* **server-http-kit:** rate-limit capability requests by their subject ([#2044](https://github.com/PrivateAIM/hub/issues/2044)) ([cbb7f73](https://github.com/PrivateAIM/hub/commit/cbb7f733413d230b125fe34ecbeeacad85b1e8a3))
+* **server-messenger:** end SSE streams and parked long-polls on shutdown ([#2036](https://github.com/PrivateAIM/hub/issues/2036)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+* **server-storage:** drain an upload file when the storage write fails ([#2125](https://github.com/PrivateAIM/hub/issues/2125)) ([d6538a4](https://github.com/PrivateAIM/hub/commit/d6538a41f49b422030d61d44ef9388589b8a7531))
+* **server-storage:** validate and normalize uploaded bucket file paths ([#2123](https://github.com/PrivateAIM/hub/issues/2123)) ([5489ac7](https://github.com/PrivateAIM/hub/commit/5489ac7b7cd732197f0b9dc9618a7c346b2e76ab))
+* stop disabling TLS certificate verification ([#2130](https://github.com/PrivateAIM/hub/issues/2130)) ([55e14d8](https://github.com/PrivateAIM/hub/commit/55e14d83ca0de00b0d02ff55b1e51e1ebfd0a2bc))
+
 ## [0.20.0](https://github.com/PrivateAIM/hub/compare/v0.25.0...v0.20.0) (2026-12-17)
 
 
