@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
+
+
+### Features
+
+* let participants read the events of an analysis ([#2185](https://github.com/PrivateAIM/hub/issues/2185)) ([174637e](https://github.com/PrivateAIM/hub/commit/174637ecf0097437b2b474fdff6b20cb98179605))
+
+
+### Bug Fixes
+
+* show analysis write controls only where the grant reaches the analysis' realm ([363a2cd](https://github.com/PrivateAIM/hub/commit/363a2cd5560d1e093d3413c6a8670ecd77fd8874))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/core-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/core-realtime-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/storage-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/telemetry-kit bumped from ^0.27.0 to ^0.27.1
+  * peerDependencies
+    * @privateaim/core-http-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/core-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/storage-kit bumped from ^0.27.0 to ^0.27.1
+    * @privateaim/telemetry-kit bumped from ^0.27.0 to ^0.27.1
+
 ## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.24.3...v0.27.0) (2026-12-21)
 
 
