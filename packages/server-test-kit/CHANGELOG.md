@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.24.3...v0.27.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** bump all dependencies ([#2182](https://github.com/PrivateAIM/hub/issues/2182)) ([1285591](https://github.com/PrivateAIM/hub/commit/12855918c8610651c09227e705420ec808c484ec))
+* **deps:** bump the minorandpatch group across 1 directory with 5 updates ([#2180](https://github.com/PrivateAIM/hub/issues/2180)) ([450b48e](https://github.com/PrivateAIM/hub/commit/450b48ed148b74397f0e06d3cc36c9cbef608ebe))
+* ensure consistent version for release ([#2177](https://github.com/PrivateAIM/hub/issues/2177)) ([5ba7be1](https://github.com/PrivateAIM/hub/commit/5ba7be1c2490b8a5c1d9201961e8961dbe0b0c0d))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-kit bumped from ^0.24.3 to ^0.27.0
+  * peerDependencies
+    * @privateaim/core-http-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-kit bumped from ^0.24.3 to ^0.27.0
+
 ## [0.24.3](https://github.com/PrivateAIM/hub/compare/v0.24.2...v0.24.3) (2026-12-17)
 
 

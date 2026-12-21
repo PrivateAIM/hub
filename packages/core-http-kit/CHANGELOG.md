@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.24.3...v0.27.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server-core:** GET /analysis-node-events, the AnalysisNodeEvent type and client.analysisNodeEvent are removed.
+
+### Features
+
+* **server-core:** remove analysis node events ([#2174](https://github.com/PrivateAIM/hub/issues/2174)) ([9b0ec9d](https://github.com/PrivateAIM/hub/commit/9b0ec9d040d64c55b345e014823cb7ab90729e08))
+
+
+### Bug Fixes
+
+* **deps:** bump all dependencies ([#2182](https://github.com/PrivateAIM/hub/issues/2182)) ([1285591](https://github.com/PrivateAIM/hub/commit/12855918c8610651c09227e705420ec808c484ec))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/telemetry-kit bumped from ^0.24.3 to ^0.27.0
+  * peerDependencies
+    * @privateaim/core-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/telemetry-kit bumped from ^0.24.3 to ^0.27.0
+
 ## [0.24.3](https://github.com/PrivateAIM/hub/compare/v0.24.2...v0.24.3) (2026-12-17)
 
 

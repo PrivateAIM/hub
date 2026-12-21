@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.20.0...v0.27.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server-messenger:** server-messenger has no Socket.IO endpoint. Move every node to the node messenger (flame-node chart 1.6.0 or later) before upgrading; the Java node-message-broker can no longer send or receive messages. @privateaim/messenger-kit drops the CTS*/STC* events, types and validators, STSEvents, MessagePendingEvents, EventCallback, EventTarget, isEventCallback and isEventTarget.
+
+### Features
+
+* bump authup to 1.0.0-beta.77 and adopt new upstream features ([#2063](https://github.com/PrivateAIM/hub/issues/2063)) ([39985d0](https://github.com/PrivateAIM/hub/commit/39985d0c00bbff785bb4467eccbd36934b7fc22e))
+* mint entity ids as UUIDv7 and page the mailbox pull by message id ([#2155](https://github.com/PrivateAIM/hub/issues/2155)) ([8500a52](https://github.com/PrivateAIM/hub/commit/8500a524d708a62b96c3d077e60c40f5fdcde3d8))
+* **server-messenger:** remove the socket.io relay, presence and wakeup ([#2164](https://github.com/PrivateAIM/hub/issues/2164)) ([b680c78](https://github.com/PrivateAIM/hub/commit/b680c787f78cda2467163b3c192bb640f29a15a1))
+
+
+### Bug Fixes
+
+* adopt hapic, authup, routup and validup features in the HTTP kits ([#2149](https://github.com/PrivateAIM/hub/issues/2149)) ([bd077ba](https://github.com/PrivateAIM/hub/commit/bd077bad479b2033d8f33582957573d56b15f25b))
+* **deps:** bump dependencies to authup beta.79, vuecs 4, validup 3 and rapiq 2.12 ([#2147](https://github.com/PrivateAIM/hub/issues/2147)) ([25e5184](https://github.com/PrivateAIM/hub/commit/25e5184925db5ceab37bca42f1585590b96aede4))
+* **deps:** bump the minorandpatch group across 1 directory with 20 updates ([#2097](https://github.com/PrivateAIM/hub/issues/2097)) ([53c6333](https://github.com/PrivateAIM/hub/commit/53c6333e893564d1bc3c8387699c574962dabfb3))
+
 ## [0.20.0](https://github.com/PrivateAIM/hub/compare/v0.25.0...v0.20.0) (2026-12-17)
 
 

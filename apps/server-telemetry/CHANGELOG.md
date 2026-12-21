@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.24.3...v0.27.0) (2026-12-21)
+
+
+### Features
+
+* adopt upstream features of rapiq, typeorm-extension, vuecs and authup ([#2184](https://github.com/PrivateAIM/hub/issues/2184)) ([bbace5f](https://github.com/PrivateAIM/hub/commit/bbace5f9330020d3dfd2f2348072f0520f340b6f))
+* load the service configs with confinity ([#2183](https://github.com/PrivateAIM/hub/issues/2183)) ([ef77597](https://github.com/PrivateAIM/hub/commit/ef77597c5cf4d404c7df4368b45f3863f7f62bba))
+
+
+### Bug Fixes
+
+* **deps:** bump all dependencies ([#2182](https://github.com/PrivateAIM/hub/issues/2182)) ([1285591](https://github.com/PrivateAIM/hub/commit/12855918c8610651c09227e705420ec808c484ec))
+* **deps:** bump the minorandpatch group across 1 directory with 5 updates ([#2180](https://github.com/PrivateAIM/hub/issues/2180)) ([450b48e](https://github.com/PrivateAIM/hub/commit/450b48ed148b74397f0e06d3cc36c9cbef608ebe))
+* require a grant of every realm for telemetry logs and keep the aggregator's approval on unlock ([#2175](https://github.com/PrivateAIM/hub/issues/2175)) ([4fe9aca](https://github.com/PrivateAIM/hub/commit/4fe9aca5c3df432aeb8ce302692525296b3a44c9))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-db-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-http-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/server-telemetry-kit bumped from ^0.24.3 to ^0.27.0
+    * @privateaim/telemetry-kit bumped from ^0.24.3 to ^0.27.0
+  * devDependencies
+    * @privateaim/server-test-kit bumped from ^0.24.3 to ^0.27.0
+
 ## [0.24.3](https://github.com/PrivateAIM/hub/compare/v0.24.2...v0.24.3) (2026-12-17)
 
 
