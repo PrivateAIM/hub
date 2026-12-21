@@ -12,13 +12,6 @@ import type { Config } from './types.ts';
 export const ConfigInjectionKey = BaseConfigInjectionKey as unknown as TypedToken<Config>;
 
 export const ConfigDefaults = {
-    PORT: 3000,
-
-    REALM: 'master',
-
-    CLIENT_ID: 'system',
-    CLIENT_SECRET: 'start123',
-
     RABBITMQ: 'amqp://root:start123@127.0.0.1',
 
     /**
@@ -32,14 +25,6 @@ export const ConfigDefaults = {
 } as const;
 
 export enum EnvironmentInputKey {
-    ENV = 'NODE_ENV',
-    PORT = 'PORT',
-
-    CLIENT_ID = 'CLIENT_ID',
-    CLIENT_SECRET = 'CLIENT_SECRET',
-
-    REALM = 'REALM',
-
     RABBITMQ_CONNECTION_STRING = 'RABBITMQ_CONNECTION_STRING',
 
     CORE_URL = 'CORE_URL',
