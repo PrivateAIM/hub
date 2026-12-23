@@ -1,27 +1,16 @@
 /*
- * Copyright (c) 2025.
+ * Copyright (c) 2026.
  * Author Peter Placzek (tada5hi)
  * For the full copyright and license information,
  * view the LICENSE file that was distributed with this source code.
  */
 
 import type { Project } from '@privateaim/core-kit';
-import type { IQuery } from '@rapiq/core';
-import type { DataSource, Repository } from 'typeorm';
-import {
-    isEntityUnique,
-    validateEntityJoinColumns,
-} from 'typeorm-extension';
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
+import type { Repository } from 'typeorm';
 import { ProjectEntity, ProjectNodeEntity } from '../../../../../adapters/database/entities/index.ts';
-import { DatabaseConflictError } from '../../../../../adapters/database/error/index.ts';
-import type {
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
-import type {
-    IProjectRepository,
-} from '../../../../../core/index.ts';
+import type { IProjectRepository } from '../../../../../core/index.ts';
 import { removeWithDependents } from '../dependents.ts';
-import { findManyAndCount } from '../query.ts';
 
 /**
  * The rows of a project the database would otherwise remove by `ON DELETE
@@ -30,77 +19,20 @@ import { findManyAndCount } from '../query.ts';
  */
 const PROJECT_DEPENDENTS = new Set<unknown>([ProjectNodeEntity]);
 
-export class ProjectRepositoryAdapter implements IProjectRepository {
-    protected dataSource: DataSource;
-
-    protected repository: Repository<ProjectEntity>;
-
-    constructor(dataSource: DataSource) {
-        this.dataSource = dataSource;
-        this.repository = dataSource.getRepository(ProjectEntity);
-    }
-
-    async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Project>> {
-        const qb = this.repository.createQueryBuilder('project');
-
-        qb.groupBy('project.id');
-
-        return findManyAndCount(qb, query);
-    }
-
-    async findOneById(id: string): Promise<Project | null> {
-        return this.repository.findOneBy({ id });
-    }
-
-    async findOneBy(where: Record<string, any>): Promise<Project | null> {
-        return this.repository.findOneBy(where);
-    }
-
-    async findManyBy(where: Record<string, any>): Promise<Project[]> {
-        return this.repository.findBy(where);
-    }
-
-    create(data: Partial<Project>): Project {
-        return this.repository.create(data) as Project;
-    }
-
-    merge(entity: Project, data: Partial<Project>): Project {
-        return this.repository.merge(entity as ProjectEntity, data) as Project;
-    }
-
-    async save(entity: Project): Promise<Project> {
-        return this.repository.save(entity as ProjectEntity);
-    }
-
-    async saveMany(entities: Project[]): Promise<Project[]> {
-        return this.repository.save(entities as ProjectEntity[]);
-    }
-
-    async remove(entity: Project): Promise<void> {
-        await removeWithDependents(this.dataSource, ProjectEntity, [entity as ProjectEntity], PROJECT_DEPENDENTS);
-    }
-
-    async removeMany(entities: Project[]): Promise<void> {
-        await removeWithDependents(this.dataSource, ProjectEntity, entities as ProjectEntity[], PROJECT_DEPENDENTS);
-    }
-
-    async validateJoinColumns(data: Partial<Project>): Promise<void> {
-        await validateEntityJoinColumns(data, {
-            dataSource: this.dataSource,
-            entityTarget: ProjectEntity,
+export class ProjectRepositoryAdapter extends EntityRepositoryAdapter<Project> implements IProjectRepository {
+    constructor(repository: Repository<Project>) {
+        super(repository, {
+            alias: 'project',
+            target: ProjectEntity,
+            entity: 'project',
         });
     }
 
-    async checkUniqueness(data: Partial<Project>, existing?: Project): Promise<void> {
-        const isUnique = await isEntityUnique({
-            entity: data,
-            entityTarget: ProjectEntity,
-            entityExisting: existing,
-            dataSource: this.dataSource,
-        });
+    override async remove(entity: Project): Promise<void> {
+        await this.removeMany([entity]);
+    }
 
-        if (!isUnique) {
-            throw new DatabaseConflictError();
-        }
+    override async removeMany(entities: Project[]): Promise<void> {
+        await removeWithDependents(this.repository, entities, PROJECT_DEPENDENTS);
     }
 }

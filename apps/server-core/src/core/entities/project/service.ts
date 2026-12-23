@@ -84,7 +84,7 @@ export class ProjectService extends AbstractEntityService implements IProjectSer
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.PROJECT_CREATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (!validated.realmId) {
             validated.realmId = this.getActorRealmId(actor);

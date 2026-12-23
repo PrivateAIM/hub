@@ -1,75 +1,22 @@
 /*
- * Copyright (c) 2025.
+ * Copyright (c) 2026.
  * Author Peter Placzek (tada5hi)
  * For the full copyright and license information,
  * view the LICENSE file that was distributed with this source code.
  */
 
 import type { AnalysisBucket } from '@privateaim/core-kit';
-import type { IQuery } from '@rapiq/core';
-import type { DataSource, Repository } from 'typeorm';
-import {
-    validateEntityJoinColumns,
-} from 'typeorm-extension';
-import { AnalysisBucketEntity } from '../../../../../adapters/database/entities/analysis-bucket.ts';
-import type {
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
-import type {
-    IAnalysisBucketRepository,
-} from '../../../../../core/index.ts';
-import { findManyAndCount } from '../query.ts';
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
+import type { Repository } from 'typeorm';
+import { AnalysisBucketEntity } from '../../../../../adapters/database/entities/index.ts';
+import type { IAnalysisBucketRepository } from '../../../../../core/index.ts';
 
-export class AnalysisBucketRepositoryAdapter implements IAnalysisBucketRepository {
-    protected dataSource: DataSource;
-
-    protected repository: Repository<AnalysisBucketEntity>;
-
-    constructor(dataSource: DataSource) {
-        this.dataSource = dataSource;
-        this.repository = dataSource.getRepository(AnalysisBucketEntity);
-    }
-
-    async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<AnalysisBucket>> {
-        const qb = this.repository.createQueryBuilder('analysisBucket');
-
-        qb.groupBy('analysisBucket.id');
-
-        return findManyAndCount(qb, query);
-    }
-
-    async findOneById(id: string): Promise<AnalysisBucket | null> {
-        return this.repository.findOneBy({ id });
-    }
-
-    async findOneBy(where: Record<string, any>): Promise<AnalysisBucket | null> {
-        return this.repository.findOneBy(where);
-    }
-
-    async findManyBy(where: Record<string, any>): Promise<AnalysisBucket[]> {
-        return this.repository.findBy(where);
-    }
-
-    create(data: Partial<AnalysisBucket>): AnalysisBucket {
-        return this.repository.create(data) as AnalysisBucket;
-    }
-
-    merge(entity: AnalysisBucket, data: Partial<AnalysisBucket>): AnalysisBucket {
-        return this.repository.merge(entity as AnalysisBucketEntity, data) as AnalysisBucket;
-    }
-
-    async save(entity: AnalysisBucket): Promise<AnalysisBucket> {
-        return this.repository.save(entity as AnalysisBucketEntity);
-    }
-
-    async remove(entity: AnalysisBucket): Promise<void> {
-        await this.repository.remove(entity as AnalysisBucketEntity);
-    }
-
-    async validateJoinColumns(data: Partial<AnalysisBucket>): Promise<void> {
-        await validateEntityJoinColumns(data, {
-            dataSource: this.dataSource,
-            entityTarget: AnalysisBucketEntity,
+export class AnalysisBucketRepositoryAdapter extends EntityRepositoryAdapter<AnalysisBucket> implements IAnalysisBucketRepository {
+    constructor(repository: Repository<AnalysisBucket>) {
+        super(repository, {
+            alias: 'analysisBucket',
+            target: AnalysisBucketEntity,
+            entity: 'analysis bucket',
         });
     }
 }

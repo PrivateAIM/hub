@@ -263,8 +263,8 @@ steps: [deployment configuration](../../docs/src/guide/deployment/configuration.
   node-storage-service lists RESULT/TEMP *buckets* to upload.
 - The storage aggregator builds its own `AnalysisReachService`; reach is required, since an
   optional one would silently mean an unscoped read.
-- **`findManyAndCount` adds `<alias>.id` to a sparse fieldset that omits it**
-  (`app/modules/database/repositories/query.ts`): typeorm's paged DISTINCT-ids query over
+- **`findMany` adds `<alias>.id` to a sparse fieldset that omits it**
+  (`@rapiq/adapter-typeorm`, through repoly): typeorm's paged DISTINCT-ids query over
   a join needs it, else 500.
 - client-vue's `FAnalysisTypeBucket` shows the missing-bucket notice and retry only to
   `analysis_update` holders; an empty RESULT/TEMP lookup is normal before approval.

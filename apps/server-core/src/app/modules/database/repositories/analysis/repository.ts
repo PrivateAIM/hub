@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025.
+ * Copyright (c) 2026.
  * Author Peter Placzek (tada5hi)
  * For the full copyright and license information,
  * view the LICENSE file that was distributed with this source code.
@@ -9,29 +9,19 @@ import type { Analysis } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import type { IQueryCache } from '@privateaim/server-db-kit';
-import type { DataSource, Repository } from 'typeorm';
-import { In, Raw } from 'typeorm';
-import {
-    validateEntityJoinColumns,
-} from 'typeorm-extension';
-import type { IQuery } from '@rapiq/core';
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
 import { defineQuery } from '@rapiq/core';
-import {
-    AnalysisBucketEntity,
-    AnalysisBucketFileEntity,
-    AnalysisEntity,
-    AnalysisNodeEntity,
+import type { EntityRepositoryLockMode } from 'repoly';
+import type { EntityManager, Repository } from 'typeorm';
+import { In, Raw } from 'typeorm';
+import { 
+    AnalysisBucketEntity, 
+    AnalysisBucketFileEntity, 
+    AnalysisEntity, 
+    AnalysisNodeEntity, 
 } from '../../../../../adapters/database/entities/index.ts';
-import { updateLockedEntity } from '../../../../../adapters/database/locked-update.ts';
-import type {
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
-import type {
-    AnalysisClientBinding,
-    IAnalysisRepository,
-} from '../../../../../core/index.ts';
+import type { AnalysisClientBinding, IAnalysisRepository } from '../../../../../core/index.ts';
 import { removeWithDependents } from '../dependents.ts';
-import { findManyAndCount } from '../query.ts';
 
 /**
  * The rows of an analysis the database would otherwise remove by `ON DELETE
@@ -41,29 +31,17 @@ import { findManyAndCount } from '../query.ts';
  */
 const ANALYSIS_DEPENDENTS = new Set<unknown>([AnalysisNodeEntity, AnalysisBucketEntity, AnalysisBucketFileEntity]);
 
-export class AnalysisRepositoryAdapter implements IAnalysisRepository {
-    protected dataSource: DataSource;
-
-    protected repository: Repository<AnalysisEntity>;
-
+export class AnalysisRepositoryAdapter extends EntityRepositoryAdapter<Analysis> implements IAnalysisRepository {
     protected cache: IQueryCache;
 
-    constructor(dataSource: DataSource, cache: IQueryCache) {
-        this.dataSource = dataSource;
-        this.repository = dataSource.getRepository(AnalysisEntity);
+    constructor(repository: Repository<Analysis>, cache: IQueryCache) {
+        super(repository, {
+            alias: 'analysis',
+            target: AnalysisEntity,
+            entity: 'analysis',
+        });
+
         this.cache = cache;
-    }
-
-    async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Analysis>> {
-        const qb = this.repository.createQueryBuilder('analysis');
-
-        qb.groupBy('analysis.id');
-
-        return findManyAndCount(qb, query);
-    }
-
-    async findOneById(id: string): Promise<Analysis | null> {
-        return this.repository.findOneBy({ id });
     }
 
     async findOneByClientBinding(clientId: string, realmId: string): Promise<AnalysisClientBinding | null> {
@@ -125,42 +103,20 @@ export class AnalysisRepositoryAdapter implements IAnalysisRepository {
         });
     }
 
-    async findOneBy(where: Record<string, any>): Promise<Analysis | null> {
-        return this.repository.findOneBy(where);
+    protected override withManager(manager: EntityManager, lock: EntityRepositoryLockMode): this {
+        const Constructor = this.constructor as new (repository: Repository<Analysis>, cache: IQueryCache) => this;
+        const instance = new Constructor(manager.withRepository(this.repository), this.cache);
+
+        instance.options = { ...this.options, lock };
+
+        return instance;
     }
 
-    async findManyBy(where: Record<string, any>): Promise<Analysis[]> {
-        return this.repository.findBy(where);
+    override async remove(entity: Analysis): Promise<void> {
+        await this.removeMany([entity]);
     }
 
-    create(data: Partial<Analysis>): Analysis {
-        return this.repository.create(data) as Analysis;
-    }
-
-    merge(entity: Analysis, data: Partial<Analysis>): Analysis {
-        return this.repository.merge(entity as AnalysisEntity, data) as Analysis;
-    }
-
-    async save(entity: Analysis): Promise<Analysis> {
-        return this.repository.save(entity as AnalysisEntity);
-    }
-
-    async updateLocked(id: string, fn: (entity: Analysis) => boolean): Promise<Analysis | null> {
-        return updateLockedEntity(this.dataSource, AnalysisEntity, { id }, fn);
-    }
-
-    async remove(entity: Analysis): Promise<void> {
-        await removeWithDependents(this.dataSource, AnalysisEntity, [entity as AnalysisEntity], ANALYSIS_DEPENDENTS);
-    }
-
-    async removeMany(entities: Analysis[]): Promise<void> {
-        await removeWithDependents(this.dataSource, AnalysisEntity, entities as AnalysisEntity[], ANALYSIS_DEPENDENTS);
-    }
-
-    async validateJoinColumns(data: Partial<Analysis>): Promise<void> {
-        await validateEntityJoinColumns(data, {
-            dataSource: this.dataSource,
-            entityTarget: AnalysisEntity,
-        });
+    override async removeMany(entities: Analysis[]): Promise<void> {
+        await removeWithDependents(this.repository, entities, ANALYSIS_DEPENDENTS);
     }
 }

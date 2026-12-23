@@ -156,7 +156,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.ANALYSIS_CREATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (!validated.masterImageId) {
             validated.masterImageId = validated.project.masterImageId;
@@ -251,7 +251,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.ANALYSIS_UPDATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         const entity = await this.repository.findOneBy({ id });
 

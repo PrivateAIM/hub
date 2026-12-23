@@ -212,7 +212,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.REGISTRY_PROJECT_MANAGE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         const entity = this.repository.create(validated);
 

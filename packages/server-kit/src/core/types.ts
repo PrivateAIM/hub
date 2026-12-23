@@ -40,5 +40,5 @@ export interface IEntityRepository<T> {
 
     remove(entity: T): Promise<void>;
 
-    validateJoinColumns(data: Partial<T>): Promise<void>;
+    validateRelations(data: Partial<T>): Promise<void>;
 }

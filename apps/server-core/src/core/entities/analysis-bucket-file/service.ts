@@ -144,7 +144,7 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
             throw new BadRequestError('An identity is required.');
         }
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         const { bucket, analysis } = await this.resolveScope(validated.analysisBucketId);
 

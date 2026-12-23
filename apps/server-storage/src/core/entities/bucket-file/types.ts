@@ -10,7 +10,7 @@ import type { EntityRepositoryFindManyResult, IEntityRepository } from '@private
 import type { StorageRequester } from '../../capability/types.ts';
 
 export interface IBucketFileRepository extends IEntityRepository<BucketFile> {
-
+    findOneWithBucket(id: string): Promise<BucketFile | null>;
 }
 
 export interface IBucketFileDispatcher {

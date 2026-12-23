@@ -99,7 +99,7 @@ export class AnalysisBucketService extends AbstractEntityService implements IAna
     async create(data: Partial<AnalysisBucket>, actor: ActorContext): Promise<AnalysisBucket> {
         const validated = await this.validator.run(data, { group: ValidatorGroup.CREATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         validated.realmId = validated.analysis.realmId;
 

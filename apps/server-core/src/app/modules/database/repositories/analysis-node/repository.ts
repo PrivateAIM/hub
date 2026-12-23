@@ -1,20 +1,15 @@
 /*
- * Copyright (c) 2025.
+ * Copyright (c) 2026.
  * Author Peter Placzek (tada5hi)
  * For the full copyright and license information,
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { IQuery } from '@rapiq/core';
 import type { AnalysisNode } from '@privateaim/core-kit';
-import type { DataSource, Repository } from 'typeorm';
-import { validateEntityJoinColumns } from 'typeorm-extension';
-import { AnalysisNodeEntity } from '../../../../../adapters/database/entities/analysis-node.ts';
-import type {
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
-import type { AnalysisNodeActivity, AnalysisParticipationWhere, IAnalysisNodeRepository } from '../../../../../core/entities/analysis-node/types.ts';
-import { findManyAndCount } from '../query.ts';
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
+import type { Repository } from 'typeorm';
+import { AnalysisNodeEntity } from '../../../../../adapters/database/entities/index.ts';
+import type { AnalysisNodeActivity, AnalysisParticipationWhere, IAnalysisNodeRepository } from '../../../../../core/index.ts';
 
 /** A sqlite text carries no zone; the connection is UTC-pinned. */
 function toUtcDate(value: Date | string): Date {
@@ -25,34 +20,13 @@ function toUtcDate(value: Date | string): Date {
     return new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value.replace(' ', 'T')}Z`);
 }
 
-export class AnalysisNodeRepositoryAdapter implements IAnalysisNodeRepository {
-    protected dataSource: DataSource;
-
-    protected repository: Repository<AnalysisNodeEntity>;
-
-    constructor(dataSource: DataSource) {
-        this.dataSource = dataSource;
-        this.repository = dataSource.getRepository(AnalysisNodeEntity);
-    }
-
-    async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<AnalysisNode>> {
-        const qb = this.repository.createQueryBuilder('analysisNode');
-
-        qb.groupBy('analysisNode.id');
-
-        return findManyAndCount(qb, query);
-    }
-
-    async findOneById(id: string): Promise<AnalysisNode | null> {
-        return this.repository.findOneBy({ id });
-    }
-
-    async findOneBy(where: Record<string, any>): Promise<AnalysisNode | null> {
-        return this.repository.findOneBy(where);
-    }
-
-    async findManyBy(where: Record<string, any>): Promise<AnalysisNode[]> {
-        return this.repository.findBy(where);
+export class AnalysisNodeRepositoryAdapter extends EntityRepositoryAdapter<AnalysisNode> implements IAnalysisNodeRepository {
+    constructor(repository: Repository<AnalysisNode>) {
+        super(repository, {
+            alias: 'analysisNode',
+            target: AnalysisNodeEntity,
+            entity: 'analysis node',
+        });
     }
 
     async findManyWithNodeByAnalysis(analysisId: string): Promise<AnalysisNode[]> {
@@ -93,28 +67,5 @@ export class AnalysisNodeRepositoryAdapter implements IAnalysisNodeRepository {
             analysisId: row.analysisId,
             lastUpdatedAt: toUtcDate(row.lastUpdatedAt),
         }));
-    }
-
-    create(data: Partial<AnalysisNode>): AnalysisNode {
-        return this.repository.create(data) as AnalysisNode;
-    }
-
-    merge(entity: AnalysisNode, data: Partial<AnalysisNode>): AnalysisNode {
-        return this.repository.merge(entity as AnalysisNodeEntity, data) as AnalysisNode;
-    }
-
-    async save(entity: AnalysisNode): Promise<AnalysisNode> {
-        return this.repository.save(entity as AnalysisNodeEntity);
-    }
-
-    async remove(entity: AnalysisNode): Promise<void> {
-        await this.repository.remove(entity as AnalysisNodeEntity);
-    }
-
-    async validateJoinColumns(data: Partial<AnalysisNode>): Promise<void> {
-        await validateEntityJoinColumns(data, {
-            dataSource: this.dataSource,
-            entityTarget: AnalysisNodeEntity,
-        });
     }
 }

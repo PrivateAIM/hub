@@ -112,7 +112,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.NODE_CREATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (!validated.realmId) {
             validated.realmId = this.getActorRealmId(actor);
@@ -141,7 +141,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.NODE_UPDATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (validated.publicKey && !isHex(validated.publicKey)) {
             validated.publicKey = Buffer

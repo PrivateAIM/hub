@@ -109,7 +109,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.ANALYSIS_UPDATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         validated.analysisRealmId = validated.analysis.realmId;
         validated.nodeRealmId = validated.node.realmId;

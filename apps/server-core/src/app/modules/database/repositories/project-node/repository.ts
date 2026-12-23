@@ -1,78 +1,29 @@
 /*
- * Copyright (c) 2025.
+ * Copyright (c) 2026.
  * Author Peter Placzek (tada5hi)
  * For the full copyright and license information,
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { IQuery } from '@rapiq/core';
 import type { ProjectNode } from '@privateaim/core-kit';
-import type { DataSource, Repository } from 'typeorm';
-import { validateEntityJoinColumns } from 'typeorm-extension';
-import { ProjectNodeEntity } from '../../../../../adapters/database/entities/project-node.ts';
-import type {
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
-import type { IProjectNodeRepository } from '../../../../../core/entities/project-node/types.ts';
-import { findManyAndCount } from '../query.ts';
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
+import type { Repository } from 'typeorm';
+import { ProjectNodeEntity } from '../../../../../adapters/database/entities/index.ts';
+import type { IProjectNodeRepository } from '../../../../../core/index.ts';
 
-export class ProjectNodeRepositoryAdapter implements IProjectNodeRepository {
-    protected dataSource: DataSource;
-
-    protected repository: Repository<ProjectNodeEntity>;
-
-    constructor(dataSource: DataSource) {
-        this.dataSource = dataSource;
-        this.repository = dataSource.getRepository(ProjectNodeEntity);
-    }
-
-    async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<ProjectNode>> {
-        const qb = this.repository.createQueryBuilder('projectNode');
-
-        qb.groupBy('projectNode.id');
-
-        return findManyAndCount(qb, query);
-    }
-
-    async findOneById(id: string): Promise<ProjectNode | null> {
-        return this.repository.findOneBy({ id });
-    }
-
-    async findOneBy(where: Record<string, any>): Promise<ProjectNode | null> {
-        return this.repository.findOneBy(where);
-    }
-
-    async findManyBy(where: Record<string, any>): Promise<ProjectNode[]> {
-        return this.repository.findBy(where);
+export class ProjectNodeRepositoryAdapter extends EntityRepositoryAdapter<ProjectNode> implements IProjectNodeRepository {
+    constructor(repository: Repository<ProjectNode>) {
+        super(repository, {
+            alias: 'projectNode',
+            target: ProjectNodeEntity,
+            entity: 'project node',
+        });
     }
 
     async findManyWithNodeByProject(projectId: string): Promise<ProjectNode[]> {
         return this.repository.find({
             where: { projectId },
             relations: { node: true },
-        });
-    }
-
-    create(data: Partial<ProjectNode>): ProjectNode {
-        return this.repository.create(data) as ProjectNode;
-    }
-
-    merge(entity: ProjectNode, data: Partial<ProjectNode>): ProjectNode {
-        return this.repository.merge(entity as ProjectNodeEntity, data) as ProjectNode;
-    }
-
-    async save(entity: ProjectNode): Promise<ProjectNode> {
-        return this.repository.save(entity as ProjectNodeEntity);
-    }
-
-    async remove(entity: ProjectNode): Promise<void> {
-        await this.repository.remove(entity as ProjectNodeEntity);
-    }
-
-    async validateJoinColumns(data: Partial<ProjectNode>): Promise<void> {
-        await validateEntityJoinColumns(data, {
-            dataSource: this.dataSource,
-            entityTarget: ProjectNodeEntity,
         });
     }
 }

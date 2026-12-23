@@ -24,7 +24,7 @@ export interface IEventRepository extends IEntityRepository<Event> {
      */
     create(data: Partial<EventInput>): Event;
 
-    validateJoinColumns(data: Partial<EventInput>): Promise<void>;
+    validateRelations(data: Partial<EventInput>): Promise<void>;
 
     /**
      * The rows of a grouped query, ordered by its groups: one per group,

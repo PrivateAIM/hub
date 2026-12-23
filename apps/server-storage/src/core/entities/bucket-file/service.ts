@@ -136,7 +136,7 @@ export class BucketFileService extends AbstractEntityService implements IBucketF
     }
 
     async delete(id: string, requester: StorageRequester): Promise<BucketFile> {
-        const entity = await this.repository.findOneBy({ id });
+        const entity = await this.repository.findOneWithBucket(id);
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'bucket-file' });

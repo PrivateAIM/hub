@@ -65,7 +65,7 @@ export class EventService extends AbstractEntityService implements IEventService
 
         const validated = await this.validator.run(data);
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (!validated.realmId) {
             validated.realmId = this.getActorRealmId(actor);

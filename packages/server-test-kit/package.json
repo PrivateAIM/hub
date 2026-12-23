@@ -64,5 +64,8 @@
     },
     "engines": {
         "node": ">=26.0.0"
+    },
+    "dependencies": {
+        "@repoly/memory": "^0.1.0"
     }
 }

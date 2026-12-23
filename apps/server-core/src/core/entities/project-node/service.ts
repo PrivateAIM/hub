@@ -90,7 +90,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
         // the same rule `delete` applies. PROJECT_CREATE alone is not enough.
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.PROJECT_UPDATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         validated.projectRealmId = validated.project.realmId;
         validated.nodeRealmId = validated.node.realmId;

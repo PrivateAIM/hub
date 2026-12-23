@@ -38,9 +38,9 @@ const READ_PERMISSIONS = [
 function createFakeRegistryProjectRepository() {
     const repo = new FakeRegistryProjectRepository();
 
-    const originalValidateJoinColumns = repo.validateJoinColumns.bind(repo);
+    const originalValidateJoinColumns = repo.validateRelations.bind(repo);
 
-    repo.validateJoinColumns = async (data: Partial<RegistryProject>) => {
+    repo.validateRelations = async (data: Partial<RegistryProject>) => {
         await originalValidateJoinColumns(data);
 
         if (!data.registry) {

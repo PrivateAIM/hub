@@ -7,9 +7,10 @@
 
 import type { IContainer } from 'eldin';
 import type { DataSource } from 'typeorm';
+import { EventEntity } from '../../../adapters/database/entities/event.ts';
 import { EventRepositoryAdapter } from './repositories/event/repository.ts';
 import { DatabaseInjectionKey } from './constants.ts';
 
 export function registerRepositories(container: IContainer, dataSource: DataSource): void {
-    container.register(DatabaseInjectionKey.EventRepository, { useValue: new EventRepositoryAdapter(dataSource) });
+    container.register(DatabaseInjectionKey.EventRepository, { useValue: new EventRepositoryAdapter(dataSource.getRepository(EventEntity)) });
 }

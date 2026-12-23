@@ -116,7 +116,7 @@ export class FakeEntityRepository<T extends Record<string, any>> implements IEnt
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    async validateJoinColumns(data: Partial<T>): Promise<void> {
+    async validateRelations(data: Partial<T>): Promise<void> {
         // no-op in fake
     }
 

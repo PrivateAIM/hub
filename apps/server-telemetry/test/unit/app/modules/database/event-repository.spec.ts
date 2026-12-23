@@ -29,7 +29,7 @@ describe('app/modules/database/repositories/event', () => {
         app = createTestDatabaseApplication();
         await app.setup();
 
-        adapter = new EventRepositoryAdapter(app.dataSource);
+        adapter = new EventRepositoryAdapter(app.dataSource.getRepository(EventEntity));
     });
 
     afterAll(async () => {

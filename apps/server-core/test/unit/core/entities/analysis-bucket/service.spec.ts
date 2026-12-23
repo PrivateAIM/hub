@@ -32,9 +32,9 @@ import { FakeNodeRepository } from '../node/fake-repository.ts';
 function createFakeAnalysisBucketRepository() {
     const repo = new FakeEntityRepository<AnalysisBucket>();
 
-    const originalValidateJoinColumns = repo.validateJoinColumns.bind(repo);
+    const originalValidateJoinColumns = repo.validateRelations.bind(repo);
 
-    repo.validateJoinColumns = async (data: Partial<AnalysisBucket>) => {
+    repo.validateRelations = async (data: Partial<AnalysisBucket>) => {
         await originalValidateJoinColumns(data);
 
         if (!data.analysis) {
