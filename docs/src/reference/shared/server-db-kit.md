@@ -103,6 +103,7 @@ const subscriber = new BaseSubscriber<NodeEntity>({
     refType: 'node',
     destinations: (data) => [{ channel: 'nodes' }, { channel: ['nodes', data.id] }],
     publisher,
+    eventContext: useEntityEventContext, // from @privateaim/server-kit
 });
 
 dataSource.subscribers.push(subscriber);
@@ -110,7 +111,8 @@ dataSource.subscribers.push(subscriber);
 
 `BaseSubscriber` publishes a `created` event after insert, `updated` (with `dataPrevious`) after update and `deleted`
 before remove through an `IEntityEventPublisher`. Without a publisher it does nothing; `setPublisher()` attaches one
-later. Columns declared `select: false` are removed from the event payload.
+later. Columns declared `select: false` are removed from the event payload. The actor and the request of an event come
+from `eventContext` (or `setEventContext()`), read when the event is raised; without it the event names nobody.
 
 ## API
 

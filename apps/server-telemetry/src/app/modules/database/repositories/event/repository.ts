@@ -14,7 +14,6 @@ import {
 } from 'typeorm-extension';
 import { EventEntity } from '../../../../../adapters/database/entities/event.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type { EventDeleteExpiredOptions, IEventRepository } from '../../../../../core/entities/index.ts';
@@ -80,12 +79,12 @@ export class EventRepositoryAdapter implements IEventRepository {
         return this.repository.merge(entity as EventEntity, data) as Event;
     }
 
-    async save(entity: Event, ctx?: EntityPersistContext): Promise<Event> {
-        return this.repository.save(entity as EventEntity, ctx);
+    async save(entity: Event): Promise<Event> {
+        return this.repository.save(entity as EventEntity);
     }
 
-    async remove(entity: Event, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as EventEntity, ctx);
+    async remove(entity: Event): Promise<void> {
+        await this.repository.remove(entity as EventEntity);
     }
 
     async deleteExpired(now: string, options: EventDeleteExpiredOptions = {}): Promise<number> {

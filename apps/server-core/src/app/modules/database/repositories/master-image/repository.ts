@@ -14,7 +14,6 @@ import {
 import { MasterImageEntity } from '../../../../../adapters/database/entities/master-image.ts';
 import { updateLockedEntity } from '../../../../../adapters/database/locked-update.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -60,16 +59,16 @@ export class MasterImageRepositoryAdapter implements IMasterImageRepository {
         return this.repository.merge(entity as MasterImageEntity, data) as MasterImage;
     }
 
-    async save(entity: MasterImage, ctx?: EntityPersistContext): Promise<MasterImage> {
-        return this.repository.save(entity as MasterImageEntity, ctx);
+    async save(entity: MasterImage): Promise<MasterImage> {
+        return this.repository.save(entity as MasterImageEntity);
     }
 
-    async updateLocked(id: string, fn: (entity: MasterImage) => boolean, ctx?: EntityPersistContext): Promise<MasterImage | null> {
-        return updateLockedEntity(this.dataSource, MasterImageEntity, { id }, fn, ctx);
+    async updateLocked(id: string, fn: (entity: MasterImage) => boolean): Promise<MasterImage | null> {
+        return updateLockedEntity(this.dataSource, MasterImageEntity, { id }, fn);
     }
 
-    async remove(entity: MasterImage, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as MasterImageEntity, ctx);
+    async remove(entity: MasterImage): Promise<void> {
+        await this.repository.remove(entity as MasterImageEntity);
     }
 
     async validateJoinColumns(data: Partial<MasterImage>): Promise<void> {

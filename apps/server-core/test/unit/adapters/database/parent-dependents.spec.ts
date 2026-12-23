@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { AnalysisBucketType, DomainType, RegistryProjectType } from '@privateaim/core-kit';
 import { DomainEventName } from '@privateaim/kit';
 import { BaseSubscriber } from '@privateaim/server-db-kit';
+import { runWithEntityEventContext } from '@privateaim/server-kit';
 import { FakeEntityEventPublisher } from '@privateaim/server-test-kit';
 import type { DataSource, EntitySubscriberInterface, RemoveEvent } from 'typeorm';
 import {
@@ -205,7 +206,7 @@ describe('parent repository remove', () => {
 
         publisher.clear();
 
-        await analysisRepository.remove(seeded.analysis, { data: { actorId: 'actor-1' } });
+        await runWithEntityEventContext({ actorId: 'actor-1' }, () => analysisRepository.remove(seeded.analysis));
 
         expectAnalysisDependentsDeleted(seeded, 'actor-1');
 
@@ -252,7 +253,7 @@ describe('parent repository remove', () => {
 
         publisher.clear();
 
-        await projectRepository.remove(seeded.project, { data: { actorId: 'actor-2' } });
+        await runWithEntityEventContext({ actorId: 'actor-2' }, () => projectRepository.remove(seeded.project));
 
         const event = findDeleted(DomainType.PROJECT_NODE, seeded.projectNode.id);
 

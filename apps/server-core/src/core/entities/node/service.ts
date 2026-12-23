@@ -133,7 +133,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
         await this.linkRegistryProject(entity);
 
-        return this.repository.save(entity, { data: actor.metadata });
+        return this.repository.save(entity);
     }
 
     async update(id: string, data: Partial<Node>, actor: ActorContext): Promise<Node> {
@@ -177,7 +177,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
         // never be left referencing a row that is about to disappear.
         const orphaned = await this.syncRegistryProject(merged, registryCleared, externalNameChanged);
 
-        const saved = await this.repository.save(merged, { data: actor.metadata });
+        const saved = await this.repository.save(merged);
 
         if (orphaned) {
             await this.registryManager?.removeProject(orphaned);
@@ -205,7 +205,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

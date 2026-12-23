@@ -20,7 +20,6 @@ import {
     ProjectNodeEntity,
 } from '../../../../../adapters/database/entities/index.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -125,8 +124,8 @@ export class NodeRepositoryAdapter implements INodeRepository {
         return this.repository.merge(entity as NodeEntity, data) as Node;
     }
 
-    async save(entity: Node, ctx?: EntityPersistContext): Promise<Node> {
-        return this.repository.save(entity as NodeEntity, ctx);
+    async save(entity: Node): Promise<Node> {
+        return this.repository.save(entity as NodeEntity);
     }
 
     /**
@@ -134,12 +133,12 @@ export class NodeRepositoryAdapter implements INodeRepository {
      * repositories, then the node, in one transaction. The participation
      * counters of projects and analyses are the entity services' concern.
      */
-    async remove(entity: Node, ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, NodeEntity, [entity as NodeEntity], NODE_DEPENDENTS, ctx);
+    async remove(entity: Node): Promise<void> {
+        await removeWithDependents(this.dataSource, NodeEntity, [entity as NodeEntity], NODE_DEPENDENTS);
     }
 
-    async removeMany(entities: Node[], ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, NodeEntity, entities as NodeEntity[], NODE_DEPENDENTS, ctx);
+    async removeMany(entities: Node[]): Promise<void> {
+        await removeWithDependents(this.dataSource, NodeEntity, entities as NodeEntity[], NODE_DEPENDENTS);
     }
 
     async validateJoinColumns(data: Partial<Node>): Promise<void> {

@@ -8,6 +8,7 @@
 import type { ObjectLiteral } from '@privateaim/kit';
 import { DomainEventName } from '@privateaim/kit';
 import type {
+    EntityEventContext,
     EntityEventDestinations,
     EntityEventDestinationsFn,
     IEntityEventPublisher,
@@ -78,6 +79,8 @@ export class BaseSubscriber<
 
     private publisher?: IEntityEventPublisher;
 
+    private eventContext?: () => EntityEventContext | undefined;
+
     /**
      * Events raised inside a transaction, per query runner, with the
      * transaction depth they were raised at. They are published once the
@@ -91,17 +94,25 @@ export class BaseSubscriber<
         this.refType = ctx.refType;
         this.destinations = ctx.destinations;
         this.publisher = ctx.publisher;
+        this.eventContext = ctx.eventContext;
     }
 
     setPublisher(publisher: IEntityEventPublisher) {
         this.publisher = publisher;
     }
 
+    /**
+     * Set where the actor and the request of an event come from. Without it
+     * every event is one of the system.
+     */
+    setEventContext(eventContext: () => EntityEventContext | undefined) {
+        this.eventContext = eventContext;
+    }
+
     async afterInsert(event: InsertEvent<RECORD>): Promise<any> {
         await this.enqueue(event.queryRunner, {
             data: withoutHiddenColumns(event.metadata, event.entity),
             type: DomainEventName.CREATED,
-            metadata: event.queryRunner.data,
         });
     }
 
@@ -112,7 +123,6 @@ export class BaseSubscriber<
             dataPrevious: event.databaseEntity ?
                 withoutHiddenColumns(event.metadata, event.databaseEntity) :
                 undefined,
-            metadata: event.queryRunner.data,
         });
     }
 
@@ -121,7 +131,6 @@ export class BaseSubscriber<
             await this.enqueue(event.queryRunner, {
                 type: DomainEventName.DELETED,
                 data: withoutHiddenColumns(event.metadata, event.entity as RECORD),
-                metadata: event.queryRunner.data,
             });
         }
     }
@@ -172,7 +181,11 @@ export class BaseSubscriber<
         }
     }
 
-    protected async enqueue(queryRunner: QueryRunner, payload: SubscriberPublishPayload<RECORD>) {
+    protected async enqueue(queryRunner: QueryRunner, input: Omit<SubscriberPublishPayload<RECORD>, 'metadata'>) {
+        // Read now, not when the event is published: the commit may run
+        // outside of the context of the write.
+        const payload: SubscriberPublishPayload<RECORD> = { ...input, metadata: { ...this.eventContext?.() } };
+
         if (!queryRunner.isTransactionActive) {
             await this.publish(payload);
 
@@ -185,7 +198,6 @@ export class BaseSubscriber<
             ...payload,
             data: { ...payload.data },
             ...(payload.dataPrevious ? { dataPrevious: { ...payload.dataPrevious } } : {}),
-            ...(payload.metadata ? { metadata: { ...payload.metadata } } : {}),
         };
 
         const entries = this.pending.get(queryRunner) ?? [];

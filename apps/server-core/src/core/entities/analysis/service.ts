@@ -186,7 +186,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
             data: { attributes: entity },
         });
 
-        await this.repository.save(entity, { data: actor.metadata });
+        await this.repository.save(entity);
 
         // Derive the count from the actual rows instead of incrementing a stored
         // counter — the latter drifts out of sync (e.g. when a later step below
@@ -194,9 +194,9 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
         // This runs before the steps that may throw so the count stays accurate
         // even if the build/storage check fails after the analysis is persisted.
         entity.project.analyses = await this.repository.countByProject(entity.projectId);
-        await this.projectRepository.save(entity.project, { data: actor.metadata });
+        await this.projectRepository.save(entity.project);
 
-        await this.assignProjectNodes(entity, actor);
+        await this.assignProjectNodes(entity);
 
         await this.recalculator.recalcDebounced(entity.id);
 
@@ -215,7 +215,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
      * otherwise the node starts pending. The node-derived analysis metadata is
      * recalculated once at the end instead of per node.
      */
-    protected async assignProjectNodes(analysis: Analysis, actor: ActorContext): Promise<void> {
+    protected async assignProjectNodes(analysis: Analysis): Promise<void> {
         const projectNodes = await this.projectNodeRepository.findManyWithNodeByProject(analysis.projectId);
         const approvedProjectNodes = projectNodes.filter(
             (projectNode) => projectNode.approvalStatus === ProjectNodeApprovalStatus.APPROVED,
@@ -240,7 +240,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
                 entity.approvalStatus = AnalysisNodeApprovalStatus.APPROVED;
             }
 
-            await this.analysisNodeRepository.save(entity, { data: actor.metadata });
+            await this.analysisNodeRepository.save(entity);
         }
 
         await this.nodeRecalculator.recalc(analysis.id);
@@ -291,7 +291,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
             Object.assign(locked, validated);
 
             return true;
-        }, { data: actor.metadata });
+        });
 
         if (!saved) {
             throw new EntityNotFoundError({ entity: 'analysis' });
@@ -322,14 +322,14 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
 
         await this.storageManager.remove(entity);
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 
         // Recompute from the actual rows rather than decrementing a stored counter,
         // which can drift below zero once it is out of sync.
         project.analyses = await this.repository.countByProject(project.id);
-        await this.projectRepository.save(project, { data: actor.metadata });
+        await this.projectRepository.save(project);
 
         entity.project = project;
 
@@ -357,32 +357,21 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
             data: { attributes: entity },
         });
 
-        const persistCtx = { data: actor.metadata };
-
         switch (command) {
             case AnalysisCommand.BUILD_CHECK:
                 entity = await this.builder.check(entity);
 
                 break;
             case AnalysisCommand.BUILD_START:
-                entity = await this.builder.start(entity, {
-                    ignoreApproval: this.skipAnalysisApproval,
-                    persistCtx,
-                });
+                entity = await this.builder.start(entity, { ignoreApproval: this.skipAnalysisApproval });
 
                 break;
             case AnalysisCommand.CONFIGURATION_LOCK:
-                entity = await this.configurator.lock(entity, {
-                    ignoreApproval: this.skipAnalysisApproval,
-                    persistCtx,
-                });
+                entity = await this.configurator.lock(entity);
 
                 break;
             case AnalysisCommand.CONFIGURATION_UNLOCK:
-                entity = await this.configurator.unlock(entity, {
-                    ignoreApproval: this.skipAnalysisApproval,
-                    persistCtx,
-                });
+                entity = await this.configurator.unlock(entity, { ignoreApproval: this.skipAnalysisApproval });
 
                 break;
             case AnalysisCommand.DISTRIBUTION_CHECK:
@@ -390,7 +379,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
 
                 break;
             case AnalysisCommand.DISTRIBUTION_START:
-                entity = await this.distributor.start(entity, persistCtx);
+                entity = await this.distributor.start(entity);
 
                 break;
             case AnalysisCommand.STORAGE_CHECK:

@@ -8,7 +8,6 @@
 import type { Node, RegistryProject } from '@privateaim/core-kit';
 import type {
     ActorContext,
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
     IEntityRepository,
 } from '@privateaim/server-kit';
@@ -29,7 +28,7 @@ export interface INodeRepository extends IEntityRepository<Node> {
     /**
      * Remove all entities in one transaction: all or nothing.
      */
-    removeMany(entities: Node[], ctx?: EntityPersistContext): Promise<void>;
+    removeMany(entities: Node[]): Promise<void>;
 }
 
 export interface IRegistryManager {

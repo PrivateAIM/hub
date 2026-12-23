@@ -180,7 +180,7 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
 
         const entity = this.repository.create(validated);
 
-        const saved = await this.repository.save(entity, { data: actor.metadata });
+        const saved = await this.repository.save(entity);
 
         if (saved.root) {
             await this.recalculator.recalc(saved.analysisId);
@@ -211,7 +211,7 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
             throw new BadRequestError('Only a code file can be the root file.');
         }
 
-        const saved = await this.repository.save(merged, { data: actor.metadata });
+        const saved = await this.repository.save(merged);
 
         await this.recalculator.recalcDebounced(saved.analysisId);
 
@@ -232,7 +232,7 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

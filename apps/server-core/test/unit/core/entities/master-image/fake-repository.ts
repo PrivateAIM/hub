@@ -6,7 +6,6 @@
  */
 
 import type { MasterImage } from '@privateaim/core-kit';
-import type { EntityPersistContext } from '@privateaim/server-kit';
 import { FakeEntityRepository } from '@privateaim/server-test-kit';
 import type { IMasterImageRepository } from '../../../../../src/core/entities/master-image/types.ts';
 
@@ -32,7 +31,6 @@ export class FakeMasterImageRepository extends FakeEntityRepository<MasterImage>
     async updateLocked(
         id: string,
         fn: (entity: MasterImage) => boolean,
-        ctx?: EntityPersistContext,
     ): Promise<MasterImage | null> {
         const row = await this.findOneById(id);
 
@@ -46,6 +44,6 @@ export class FakeMasterImageRepository extends FakeEntityRepository<MasterImage>
             return null;
         }
 
-        return this.save(entity, ctx);
+        return this.save(entity);
     }
 }

@@ -5,7 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { EntityPersistContext } from '@privateaim/server-kit';
 import type {
     DataSource,
     EntityManager,
@@ -20,21 +19,15 @@ import { REMOVE_MANY_CHUNK_SIZE } from './constants.ts';
  * `ON DELETE CASCADE` without their subscribers seeing it, through their
  * repositories (so each publishes its DELETED event), then the parents, in
  * one transaction. Only the listed entity types are walked; every other
- * cascade (and every SET NULL relation) stays with the database. The
- * dependents' events carry the audit data (`ctx.data`) of the parent removal.
+ * cascade (and every SET NULL relation) stays with the database.
  */
 export async function removeWithDependents<T extends ObjectLiteral>(
     dataSource: DataSource,
     target: EntityTarget<T>,
     entities: T[],
     dependents: ReadonlySet<unknown>,
-    ctx?: EntityPersistContext,
 ): Promise<void> {
     await dataSource.transaction(async (manager: EntityManager) => {
-        if (ctx?.data && manager.queryRunner) {
-            manager.queryRunner.data = ctx.data;
-        }
-
         for (const entity of entities) {
             await removeEntityDependents(manager, target, entity, {
                 transaction: 'caller',
@@ -43,6 +36,6 @@ export async function removeWithDependents<T extends ObjectLiteral>(
             });
         }
 
-        await manager.getRepository(target).remove(entities, { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
+        await manager.getRepository(target).remove(entities, { chunk: REMOVE_MANY_CHUNK_SIZE });
     });
 }

@@ -7,6 +7,7 @@
 
 import { write } from 'envix';
 import { inject } from 'vitest';
+import type { DataSource } from 'typeorm';
 import type { APIClient } from '@privateaim/storage-kit';
 import type { TestHTTPApplication } from '../app/http.ts';
 import { createTestApplication } from '../app/factory.ts';
@@ -30,6 +31,10 @@ class TestSuite {
 
     storage() : IStorageAdapter {
         return this.app.container.resolve(StorageInjectionKey);
+    }
+
+    get dataSource() : DataSource {
+        return this.app.dataSource;
     }
 
     async up() {

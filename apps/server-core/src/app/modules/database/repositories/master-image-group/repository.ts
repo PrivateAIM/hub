@@ -11,7 +11,6 @@ import type { DataSource, Repository } from 'typeorm';
 import { validateEntityJoinColumns } from 'typeorm-extension';
 import { MasterImageGroupEntity } from '../../../../../adapters/database/entities/master-image-group.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -57,12 +56,12 @@ export class MasterImageGroupRepositoryAdapter implements IMasterImageGroupRepos
         return this.repository.merge(entity as MasterImageGroupEntity, data) as MasterImageGroup;
     }
 
-    async save(entity: MasterImageGroup, ctx?: EntityPersistContext): Promise<MasterImageGroup> {
-        return this.repository.save(entity as MasterImageGroupEntity, ctx);
+    async save(entity: MasterImageGroup): Promise<MasterImageGroup> {
+        return this.repository.save(entity as MasterImageGroupEntity);
     }
 
-    async remove(entity: MasterImageGroup, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as MasterImageGroupEntity, ctx);
+    async remove(entity: MasterImageGroup): Promise<void> {
+        await this.repository.remove(entity as MasterImageGroupEntity);
     }
 
     async validateJoinColumns(data: Partial<MasterImageGroup>): Promise<void> {

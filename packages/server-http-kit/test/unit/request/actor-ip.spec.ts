@@ -7,21 +7,16 @@
 
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { FakePermissionEvaluator } from '@authup/server-test-kit';
 import type { AppOptionsInput } from 'routup';
 import { App, defineCoreHandler } from 'routup';
 import { toNodeHandler } from 'routup/node';
 import { describe, expect, it } from 'vitest';
-import { buildActorContext, setRequestEnv } from '../../../src/request/index.ts';
+import { buildEntityEventContext } from '../../../src/request/index.ts';
 
 async function auditIP(trustProxy: AppOptionsInput['trustProxy'], forwardedFor: string) {
     const app = new App({ options: { trustProxy } });
 
-    app.get('/', defineCoreHandler((event) => {
-        setRequestEnv(event, 'permissionEvaluator', new FakePermissionEvaluator());
-
-        return { ip: buildActorContext(event).metadata.requestIpAddress ?? null };
-    }));
+    app.get('/', defineCoreHandler((event) => ({ ip: buildEntityEventContext(event).requestIpAddress ?? null })));
 
     // A real socket: the trusted hops are counted from the peer address,
     // which app.fetch() does not have.
@@ -44,7 +39,7 @@ async function auditIP(trustProxy: AppOptionsInput['trustProxy'], forwardedFor: 
     }
 }
 
-describe('buildActorContext: request ip', () => {
+describe('buildEntityEventContext: request ip', () => {
     it('takes the leftmost forwarded address when every hop is trusted', async () => {
         expect(await auditIP(true, '198.51.100.1, 203.0.113.7')).toBe('198.51.100.1');
     });

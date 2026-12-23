@@ -7,7 +7,7 @@
 
 import type { IContainer } from 'eldin';
 import type { IModule, ModuleDependency } from 'orkos';
-import { ENTITY_EVENT_MODULE_NAME, EntityEventPublisherInjectionKey } from '@privateaim/server-kit';
+import { ENTITY_EVENT_MODULE_NAME, EntityEventPublisherInjectionKey, useEntityEventContext } from '@privateaim/server-kit';
 import { DataSource } from 'typeorm';
 import {
     checkDatabase,
@@ -54,6 +54,10 @@ export class DatabaseModule implements IModule {
             const subscribers = [
                 new EventSubscriber(),
             ];
+
+            for (const subscriber of subscribers) {
+                subscriber.setEventContext(useEntityEventContext);
+            }
 
             const publisherResult = container.tryResolve(EntityEventPublisherInjectionKey);
 

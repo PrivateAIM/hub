@@ -34,6 +34,5 @@ export function createPermissionActor(options: PermissionActorOptions): FakeActo
         }),
         realm: options.realm,
         identity: options.identity ?? { id: randomUUID(), type: 'user' },
-        metadata: {},
     };
 }

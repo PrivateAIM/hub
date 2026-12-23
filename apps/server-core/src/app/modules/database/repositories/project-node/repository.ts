@@ -11,7 +11,6 @@ import type { DataSource, Repository } from 'typeorm';
 import { validateEntityJoinColumns } from 'typeorm-extension';
 import { ProjectNodeEntity } from '../../../../../adapters/database/entities/project-node.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type { IProjectNodeRepository } from '../../../../../core/entities/project-node/types.ts';
@@ -62,12 +61,12 @@ export class ProjectNodeRepositoryAdapter implements IProjectNodeRepository {
         return this.repository.merge(entity as ProjectNodeEntity, data) as ProjectNode;
     }
 
-    async save(entity: ProjectNode, ctx?: EntityPersistContext): Promise<ProjectNode> {
-        return this.repository.save(entity as ProjectNodeEntity, ctx);
+    async save(entity: ProjectNode): Promise<ProjectNode> {
+        return this.repository.save(entity as ProjectNodeEntity);
     }
 
-    async remove(entity: ProjectNode, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as ProjectNodeEntity, ctx);
+    async remove(entity: ProjectNode): Promise<void> {
+        await this.repository.remove(entity as ProjectNodeEntity);
     }
 
     async validateJoinColumns(data: Partial<ProjectNode>): Promise<void> {

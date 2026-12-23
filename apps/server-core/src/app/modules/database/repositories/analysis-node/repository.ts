@@ -11,7 +11,6 @@ import type { DataSource, Repository } from 'typeorm';
 import { validateEntityJoinColumns } from 'typeorm-extension';
 import { AnalysisNodeEntity } from '../../../../../adapters/database/entities/analysis-node.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type { AnalysisNodeActivity, AnalysisParticipationWhere, IAnalysisNodeRepository } from '../../../../../core/entities/analysis-node/types.ts';
@@ -104,12 +103,12 @@ export class AnalysisNodeRepositoryAdapter implements IAnalysisNodeRepository {
         return this.repository.merge(entity as AnalysisNodeEntity, data) as AnalysisNode;
     }
 
-    async save(entity: AnalysisNode, ctx?: EntityPersistContext): Promise<AnalysisNode> {
-        return this.repository.save(entity as AnalysisNodeEntity, ctx);
+    async save(entity: AnalysisNode): Promise<AnalysisNode> {
+        return this.repository.save(entity as AnalysisNodeEntity);
     }
 
-    async remove(entity: AnalysisNode, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as AnalysisNodeEntity, ctx);
+    async remove(entity: AnalysisNode): Promise<void> {
+        await this.repository.remove(entity as AnalysisNodeEntity);
     }
 
     async validateJoinColumns(data: Partial<AnalysisNode>): Promise<void> {

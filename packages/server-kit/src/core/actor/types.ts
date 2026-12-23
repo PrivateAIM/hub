@@ -16,5 +16,4 @@ export type ActorContext = {
         realmId?: string;
         attributes?: Record<string, any>;
     };
-    metadata?: Record<string, any>;
 };

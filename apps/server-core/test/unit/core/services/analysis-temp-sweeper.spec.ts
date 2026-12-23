@@ -18,7 +18,6 @@ import type {
     AnalysisBucketFile,
     AnalysisNode,
 } from '@privateaim/core-kit';
-import type { EntityPersistContext } from '@privateaim/server-kit';
 import { AnalysisBucketType, DomainType } from '@privateaim/core-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
 import { AnalysisTempSweeper } from '../../../../src/core/services/analysis-temp-sweeper/module.ts';
@@ -44,12 +43,12 @@ class ScriptedNodeRepository extends FakeAnalysisNodeRepository {
         return result;
     }
 
-    async save(entity: AnalysisNode, ctx?: EntityPersistContext): Promise<AnalysisNode> {
+    async save(entity: AnalysisNode): Promise<AnalysisNode> {
         if (this.failSave) {
             throw new Error('database unavailable');
         }
 
-        return super.save(entity, ctx);
+        return super.save(entity);
     }
 }
 

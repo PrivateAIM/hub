@@ -15,7 +15,6 @@ import {
 import type { IQuery } from '@rapiq/core';
 import { AnalysisBucketFileEntity } from '../../../../../adapters/database/entities/analysis-bucket-file.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -88,20 +87,20 @@ export class AnalysisBucketFileRepositoryAdapter implements IAnalysisBucketFileR
         return this.repository.merge(entity as AnalysisBucketFileEntity, data) as AnalysisBucketFile;
     }
 
-    async save(entity: AnalysisBucketFile, ctx?: EntityPersistContext): Promise<AnalysisBucketFile> {
-        return this.repository.save(entity as AnalysisBucketFileEntity, ctx);
+    async save(entity: AnalysisBucketFile): Promise<AnalysisBucketFile> {
+        return this.repository.save(entity as AnalysisBucketFileEntity);
     }
 
-    async saveMany(entities: AnalysisBucketFile[], ctx?: EntityPersistContext): Promise<AnalysisBucketFile[]> {
-        return this.repository.save(entities as AnalysisBucketFileEntity[], ctx);
+    async saveMany(entities: AnalysisBucketFile[]): Promise<AnalysisBucketFile[]> {
+        return this.repository.save(entities as AnalysisBucketFileEntity[]);
     }
 
-    async remove(entity: AnalysisBucketFile, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as AnalysisBucketFileEntity, ctx);
+    async remove(entity: AnalysisBucketFile): Promise<void> {
+        await this.repository.remove(entity as AnalysisBucketFileEntity);
     }
 
-    async removeMany(entities: AnalysisBucketFile[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as AnalysisBucketFileEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
+    async removeMany(entities: AnalysisBucketFile[]): Promise<void> {
+        await this.repository.remove(entities as AnalysisBucketFileEntity[], { chunk: REMOVE_MANY_CHUNK_SIZE });
     }
 
     async validateJoinColumns(data: Partial<AnalysisBucketFile>): Promise<void> {

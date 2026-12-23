@@ -13,7 +13,6 @@ import type {
 } from '@privateaim/core-kit';
 import type {
     ActorContext,
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
     IEntityRepository,
 } from '@privateaim/server-kit';
@@ -51,11 +50,11 @@ export interface IAnalysisBucketFileRepository extends IEntityRepository<Analysi
     /**
      * Save all entities in one transaction: all or nothing.
      */
-    saveMany(entities: AnalysisBucketFile[], ctx?: EntityPersistContext): Promise<AnalysisBucketFile[]>;
+    saveMany(entities: AnalysisBucketFile[]): Promise<AnalysisBucketFile[]>;
     /**
      * Remove all entities in one transaction: all or nothing.
      */
-    removeMany(entities: AnalysisBucketFile[], ctx?: EntityPersistContext): Promise<void>;
+    removeMany(entities: AnalysisBucketFile[]): Promise<void>;
 }
 
 export interface IAnalysisFileMetadataRecalculator {

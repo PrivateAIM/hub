@@ -8,7 +8,6 @@
 import type { Analysis, AnalysisCommand } from '@privateaim/core-kit';
 import type {
     ActorContext,
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
     IEntityRepository,
 } from '@privateaim/server-kit';
@@ -33,7 +32,7 @@ export interface IAnalysisRepository extends IEntityRepository<Analysis> {
      * saved row, or null when it is missing or `fn` returned false; a throw
      * in `fn` rolls back.
      */
-    updateLocked(id: string, fn: (entity: Analysis) => boolean, ctx?: EntityPersistContext): Promise<Analysis | null>;
+    updateLocked(id: string, fn: (entity: Analysis) => boolean): Promise<Analysis | null>;
     /**
      * Analyses whose build or distribution is STARTING/STARTED and whose row
      * was last written before `updatedBefore`.
@@ -42,7 +41,7 @@ export interface IAnalysisRepository extends IEntityRepository<Analysis> {
     /**
      * Remove all entities in one transaction: all or nothing.
      */
-    removeMany(entities: Analysis[], ctx?: EntityPersistContext): Promise<void>;
+    removeMany(entities: Analysis[]): Promise<void>;
 }
 
 export interface IAnalysisMetadataRecalculator {

@@ -11,7 +11,6 @@ import { validateEntityJoinColumns } from 'typeorm-extension';
 import type { IQuery } from '@rapiq/core';
 import { RegistryProjectEntity } from '../../../../../adapters/database/entities/registry-project.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -66,16 +65,16 @@ export class RegistryProjectRepositoryAdapter implements IRegistryProjectReposit
         return this.repository.merge(entity as RegistryProjectEntity, data) as RegistryProject;
     }
 
-    async save(entity: RegistryProject, ctx?: EntityPersistContext): Promise<RegistryProject> {
-        return this.repository.save(entity as RegistryProjectEntity, ctx);
+    async save(entity: RegistryProject): Promise<RegistryProject> {
+        return this.repository.save(entity as RegistryProjectEntity);
     }
 
-    async remove(entity: RegistryProject, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as RegistryProjectEntity, ctx);
+    async remove(entity: RegistryProject): Promise<void> {
+        await this.repository.remove(entity as RegistryProjectEntity);
     }
 
-    async removeMany(entities: RegistryProject[], ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entities as RegistryProjectEntity[], { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
+    async removeMany(entities: RegistryProject[]): Promise<void> {
+        await this.repository.remove(entities as RegistryProjectEntity[], { chunk: REMOVE_MANY_CHUNK_SIZE });
     }
 
     async validateJoinColumns(data: Partial<RegistryProject>): Promise<void> {

@@ -9,7 +9,6 @@ import { randomUUID } from 'node:crypto';
 import { compileFilters } from '@rapiq/adapter-memory';
 import type { IQuery } from '@rapiq/core';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
     IEntityRepository,
 } from '@privateaim/server-kit';
@@ -80,8 +79,8 @@ export class FakeEntityRepository<T extends Record<string, any>> implements IEnt
         return Object.assign(entity, data, { updatedAt: new Date().toISOString() });
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    async save(entity: T, ctx?: EntityPersistContext): Promise<T> {
+     
+    async save(entity: T): Promise<T> {
         const index = this.store.findIndex((e) => (e as any).id === (entity as any).id);
 
         if (index >= 0) {
@@ -93,16 +92,16 @@ export class FakeEntityRepository<T extends Record<string, any>> implements IEnt
         return entity;
     }
 
-    async saveMany(entities: T[], ctx?: EntityPersistContext): Promise<T[]> {
+    async saveMany(entities: T[]): Promise<T[]> {
         for (const entity of entities) {
-            await this.save(entity, ctx);
+            await this.save(entity);
         }
 
         return entities;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    async remove(entity: T, ctx?: EntityPersistContext): Promise<void> {
+     
+    async remove(entity: T): Promise<void> {
         const index = this.store.findIndex((e) => (e as any).id === (entity as any).id);
 
         if (index >= 0) {
@@ -110,9 +109,9 @@ export class FakeEntityRepository<T extends Record<string, any>> implements IEnt
         }
     }
 
-    async removeMany(entities: T[], ctx?: EntityPersistContext): Promise<void> {
+    async removeMany(entities: T[]): Promise<void> {
         for (const entity of entities) {
-            await this.remove(entity, ctx);
+            await this.remove(entity);
         }
     }
 

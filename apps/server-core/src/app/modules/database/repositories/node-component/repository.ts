@@ -8,7 +8,6 @@
 import type { NodeComponent } from '@privateaim/core-kit';
 import { EntityNotFoundError } from '@privateaim/errors';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type { IQuery } from '@rapiq/core';
@@ -98,7 +97,7 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
         });
     }
 
-    async markOfflineIfStale(nodeId: string, before: string, ctx?: EntityPersistContext): Promise<boolean> {
+    async markOfflineIfStale(nodeId: string, before: string): Promise<boolean> {
         try {
             return await this.withNodeLock(nodeId, async (manager, node, stored) => {
                 if (!node.online) {
@@ -115,7 +114,7 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
                 }
 
                 node.online = false;
-                await manager.save(NodeEntity, node, ctx);
+                await manager.save(NodeEntity, node);
 
                 return true;
             });
@@ -161,12 +160,12 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
         return this.repository.merge(this.toEntity(entity), data);
     }
 
-    async save(entity: NodeComponent, ctx?: EntityPersistContext): Promise<NodeComponent> {
-        return this.repository.save(entity, ctx);
+    async save(entity: NodeComponent): Promise<NodeComponent> {
+        return this.repository.save(entity);
     }
 
-    async remove(entity: NodeComponent, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(this.toEntity(entity), ctx);
+    async remove(entity: NodeComponent): Promise<void> {
+        await this.repository.remove(this.toEntity(entity));
     }
 
     async validateJoinColumns(data: Partial<NodeComponent>): Promise<void> {
@@ -198,7 +197,7 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
         options: NodeComponentWriteOptions,
     ): Promise<void> {
         if (options.touch && options.touch(node)) {
-            await manager.save(NodeEntity, node, options.ctx);
+            await manager.save(NodeEntity, node);
         }
     }
 

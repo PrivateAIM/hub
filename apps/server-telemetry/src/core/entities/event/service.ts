@@ -82,7 +82,7 @@ export class EventService extends AbstractEntityService implements IEventService
 
         const entity = this.repository.create(validated);
 
-        return this.repository.save(entity, { data: actor.metadata });
+        return this.repository.save(entity);
     }
 
     async delete(id: string, actor: ActorContext): Promise<Event> {
@@ -105,7 +105,7 @@ export class EventService extends AbstractEntityService implements IEventService
 
         const { id: entityId } = entity;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

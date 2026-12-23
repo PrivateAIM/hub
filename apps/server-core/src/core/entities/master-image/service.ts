@@ -195,7 +195,7 @@ export class MasterImageService extends AbstractEntityService implements IMaster
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

@@ -23,10 +23,6 @@ export type EntityRepositoryFindManyResult<T> = {
     };
 };
 
-export type EntityPersistContext = {
-    data?: Record<string, any>;
-};
-
 export interface IEntityRepository<T> {
     findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<T>>;
 
@@ -40,9 +36,9 @@ export interface IEntityRepository<T> {
 
     merge(entity: T, data: Partial<T>): T;
 
-    save(entity: T, ctx?: EntityPersistContext): Promise<T>;
+    save(entity: T): Promise<T>;
 
-    remove(entity: T, ctx?: EntityPersistContext): Promise<void>;
+    remove(entity: T): Promise<void>;
 
     validateJoinColumns(data: Partial<T>): Promise<void>;
 }

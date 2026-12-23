@@ -11,7 +11,7 @@ import type { Bucket } from '@privateaim/storage-kit';
 import type { DataSource, Repository } from 'typeorm';
 import { validateEntityJoinColumns } from 'typeorm-extension';
 import { BucketEntity } from '../../../../../adapters/database/entities/bucket.ts';
-import type { EntityPersistContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from '@privateaim/server-kit';
 import type { IBucketRepository } from '../../../../../core/entities/index.ts';
 import { findManyAndCount } from '../query.ts';
 
@@ -63,12 +63,12 @@ export class BucketRepositoryAdapter implements IBucketRepository {
         return this.repository.merge(entity as BucketEntity, data) as Bucket;
     }
 
-    async save(entity: Bucket, ctx?: EntityPersistContext): Promise<Bucket> {
-        return this.repository.save(entity as BucketEntity, ctx);
+    async save(entity: Bucket): Promise<Bucket> {
+        return this.repository.save(entity as BucketEntity);
     }
 
-    async remove(entity: Bucket, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as BucketEntity, ctx);
+    async remove(entity: Bucket): Promise<void> {
+        await this.repository.remove(entity as BucketEntity);
     }
 
     async validateJoinColumns(data: Partial<Bucket>): Promise<void> {

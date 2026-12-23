@@ -151,7 +151,7 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
 
         const entity = this.repository.create(validated);
 
-        return this.repository.save(entity, { data: actor.metadata });
+        return this.repository.save(entity);
     }
 
     async update(id: string, data: Partial<Registry>, actor: ActorContext): Promise<Registry> {
@@ -171,7 +171,7 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
 
         const merged = this.repository.merge(entity, validated);
 
-        return this.repository.save(merged, { data: actor.metadata });
+        return this.repository.save(merged);
     }
 
     async delete(id: string, actor: ActorContext): Promise<Registry> {
@@ -185,7 +185,7 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

@@ -10,7 +10,6 @@ import type {
     EntityTarget,
     FindOptionsWhere,
     ObjectLiteral,
-    SaveOptions,
 } from 'typeorm';
 import { isRowLockSupported } from 'typeorm-extension';
 
@@ -43,7 +42,6 @@ export async function updateLockedEntity<T extends ObjectLiteral>(
     target: EntityTarget<T>,
     where: FindOptionsWhere<T>,
     fn: (entity: T) => boolean,
-    options?: SaveOptions,
 ): Promise<T | null> {
     return dataSource.transaction(async (manager) => {
         const entity = await manager.findOne(target, {
@@ -55,6 +53,6 @@ export async function updateLockedEntity<T extends ObjectLiteral>(
             return null;
         }
 
-        return manager.save(target, entity, options);
+        return manager.save(target, entity);
     });
 }

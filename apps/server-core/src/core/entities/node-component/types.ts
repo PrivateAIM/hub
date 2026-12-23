@@ -12,7 +12,6 @@ import type {
 } from '@privateaim/core-kit';
 import type {
     ActorContext,
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
     IEntityRepository,
 } from '@privateaim/server-kit';
@@ -29,7 +28,6 @@ export type NodeComponentWriteTouch = (node: Node) => boolean;
 
 export type NodeComponentWriteOptions = {
     touch?: NodeComponentWriteTouch;
-    ctx?: EntityPersistContext;
 };
 
 export interface INodeComponentRepository extends IEntityRepository<NodeComponent> {
@@ -58,7 +56,7 @@ export interface INodeComponentRepository extends IEntityRepository<NodeComponen
      * only if the node is still online and its newest component reportedAt
      * is still < before (or it has none). Resolves whether it saved.
      */
-    markOfflineIfStale(nodeId: string, before: string, ctx?: EntityPersistContext): Promise<boolean>;
+    markOfflineIfStale(nodeId: string, before: string): Promise<boolean>;
 }
 
 export interface INodeComponentService {

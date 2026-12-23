@@ -159,7 +159,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
             entity.approvalStatus = AnalysisNodeApprovalStatus.APPROVED;
         }
 
-        const saved = await this.repository.save(entity, { data: actor.metadata });
+        const saved = await this.repository.save(entity);
 
         await this.recalculator.recalc(saved.analysisId);
 
@@ -199,7 +199,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
         // The grant's policies bind the target state too (authup's evaluateUpdate).
         await this.assertUpdatable(merged, validated, actor, isNodeClient);
 
-        const saved = await this.repository.save(merged, { data: actor.metadata });
+        const saved = await this.repository.save(merged);
 
         await this.recalculator.recalcDebounced(saved.analysisId);
 
@@ -238,7 +238,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

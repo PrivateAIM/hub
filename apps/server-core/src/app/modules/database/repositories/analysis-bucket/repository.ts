@@ -13,7 +13,6 @@ import {
 } from 'typeorm-extension';
 import { AnalysisBucketEntity } from '../../../../../adapters/database/entities/analysis-bucket.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -59,12 +58,12 @@ export class AnalysisBucketRepositoryAdapter implements IAnalysisBucketRepositor
         return this.repository.merge(entity as AnalysisBucketEntity, data) as AnalysisBucket;
     }
 
-    async save(entity: AnalysisBucket, ctx?: EntityPersistContext): Promise<AnalysisBucket> {
-        return this.repository.save(entity as AnalysisBucketEntity, ctx);
+    async save(entity: AnalysisBucket): Promise<AnalysisBucket> {
+        return this.repository.save(entity as AnalysisBucketEntity);
     }
 
-    async remove(entity: AnalysisBucket, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as AnalysisBucketEntity, ctx);
+    async remove(entity: AnalysisBucket): Promise<void> {
+        await this.repository.remove(entity as AnalysisBucketEntity);
     }
 
     async validateJoinColumns(data: Partial<AnalysisBucket>): Promise<void> {

@@ -142,30 +142,21 @@ export class BucketFileService extends AbstractEntityService implements IBucketF
             throw new EntityNotFoundError({ entity: 'bucket-file' });
         }
 
-        let metadata: Record<string, any> | undefined;
-
         if (requester.type === 'capability') {
             // The entries decide alone: a capability has no identity to own
             // the file and no permission evaluator.
             const { capability } = requester;
 
             assertCapabilityCoversBucketFile(capability, entity, StorageCapabilityAction.DELETE);
-
-            metadata = {
-                actorId: capability.subject.id,
-                actorType: capability.subject.type,
-            };
         } else {
             await this.checkDeleteAccess(entity, requester.actor);
-
-            metadata = requester.actor.metadata;
         }
 
         await this.dispatcher.delete(entity.id);
 
         const { id: entityId } = entity;
 
-        await this.repository.remove(entity, { data: metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

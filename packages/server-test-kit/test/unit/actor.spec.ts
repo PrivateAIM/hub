@@ -18,6 +18,5 @@ describe('createDenyAllActor', () => {
 
         expect(actor.realm).toEqual({ id: 'realm-a', name: 'test-realm' });
         expect(actor.identity).toEqual({ id: expect.any(String), type: 'user' });
-        expect(actor.metadata).toEqual({});
     });
 });

@@ -7,7 +7,6 @@
 
 import type { Analysis } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
-import type { EntityPersistContext } from '@privateaim/server-kit';
 import type { AnalysisClientBinding, IAnalysisRepository } from '../../../../../src/core/entities/analysis/types.ts';
 import { FakeEntityRepository } from '@privateaim/server-test-kit';
 
@@ -75,7 +74,6 @@ export class FakeAnalysisRepository extends FakeEntityRepository<Analysis> imple
     async updateLocked(
         id: string,
         fn: (entity: Analysis) => boolean,
-        ctx?: EntityPersistContext,
     ): Promise<Analysis | null> {
         await this.beforeLockedUpdate?.(id);
 
@@ -91,6 +89,6 @@ export class FakeAnalysisRepository extends FakeEntityRepository<Analysis> imple
             return null;
         }
 
-        return this.save(entity, ctx);
+        return this.save(entity);
     }
 }

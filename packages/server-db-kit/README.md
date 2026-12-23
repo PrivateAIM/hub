@@ -113,6 +113,7 @@ const subscriber = new BaseSubscriber<NodeEntity>({
     refType: 'node',
     destinations: (data) => [{ channel: 'nodes' }, { channel: ['nodes', data.id] }],
     publisher,
+    eventContext: useEntityEventContext, // from @privateaim/server-kit
 });
 
 dataSource.subscribers.push(subscriber);
@@ -121,7 +122,8 @@ dataSource.subscribers.push(subscriber);
 - `BaseSubscriber` publishes a `created` event after insert, `updated` (with `dataPrevious`) after update and `deleted` before
   remove, through an `IEntityEventPublisher` (`safePublish`, so a failing publish does not fail the write). Without a publisher it
   does nothing; `setPublisher()` attaches one later.
-- The event metadata is the query runner's `data`, i.e. the `{ data }` passed to `save()` / `remove()` (the audit trail).
+- The actor and the request of an event (the audit trail) come from `eventContext` (or `setEventContext()`), read when the event is
+  raised. Without it, or outside of a request, the event names nobody.
 - Columns declared `select: false` are removed from the event payload (on a copy, never on the live entity).
 
 ## Value transformers

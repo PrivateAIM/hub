@@ -15,7 +15,6 @@ import {
 import { ProjectEntity, ProjectNodeEntity } from '../../../../../adapters/database/entities/index.ts';
 import { DatabaseConflictError } from '../../../../../adapters/database/error/index.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -69,20 +68,20 @@ export class ProjectRepositoryAdapter implements IProjectRepository {
         return this.repository.merge(entity as ProjectEntity, data) as Project;
     }
 
-    async save(entity: Project, ctx?: EntityPersistContext): Promise<Project> {
-        return this.repository.save(entity as ProjectEntity, ctx);
+    async save(entity: Project): Promise<Project> {
+        return this.repository.save(entity as ProjectEntity);
     }
 
-    async saveMany(entities: Project[], ctx?: EntityPersistContext): Promise<Project[]> {
-        return this.repository.save(entities as ProjectEntity[], ctx);
+    async saveMany(entities: Project[]): Promise<Project[]> {
+        return this.repository.save(entities as ProjectEntity[]);
     }
 
-    async remove(entity: Project, ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, ProjectEntity, [entity as ProjectEntity], PROJECT_DEPENDENTS, ctx);
+    async remove(entity: Project): Promise<void> {
+        await removeWithDependents(this.dataSource, ProjectEntity, [entity as ProjectEntity], PROJECT_DEPENDENTS);
     }
 
-    async removeMany(entities: Project[], ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, ProjectEntity, entities as ProjectEntity[], PROJECT_DEPENDENTS, ctx);
+    async removeMany(entities: Project[]): Promise<void> {
+        await removeWithDependents(this.dataSource, ProjectEntity, entities as ProjectEntity[], PROJECT_DEPENDENTS);
     }
 
     async validateJoinColumns(data: Partial<Project>): Promise<void> {

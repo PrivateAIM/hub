@@ -110,10 +110,10 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
             entity.approvalStatus = ProjectNodeApprovalStatus.APPROVED;
         }
 
-        await this.repository.save(entity, { data: actor.metadata });
+        await this.repository.save(entity);
 
         validated.project.nodes += 1;
-        await this.projectRepository.save(validated.project, { data: actor.metadata });
+        await this.projectRepository.save(validated.project);
 
         return entity;
     }
@@ -140,7 +140,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
             next: { realm: merged.nodeRealmId, data: { attributes: merged } },
         });
 
-        return this.repository.save(merged, { data: actor.metadata });
+        return this.repository.save(merged);
     }
 
     async delete(id: string, actor: ActorContext): Promise<ProjectNode> {
@@ -173,7 +173,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 
@@ -181,7 +181,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
 
         if (project) {
             project.nodes -= 1;
-            await this.projectRepository.save(project, { data: actor.metadata });
+            await this.projectRepository.save(project);
             entity.project = project;
         }
 

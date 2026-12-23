@@ -8,7 +8,6 @@
 import type { RegistryProject } from '@privateaim/core-kit';
 import type {
     ActorContext,
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
     IEntityRepository,
 } from '@privateaim/server-kit';
@@ -18,7 +17,7 @@ export interface IRegistryProjectRepository extends IEntityRepository<RegistryPr
     /**
      * Remove all entities in one transaction: all or nothing.
      */
-    removeMany(entities: RegistryProject[], ctx?: EntityPersistContext): Promise<void>;
+    removeMany(entities: RegistryProject[]): Promise<void>;
 }
 
 export interface IRegistryProjectService {

@@ -224,7 +224,7 @@ export class BucketService extends AbstractEntityService implements IBucketServi
             });
         }
 
-        await this.repository.save(entity, { data: actor.metadata });
+        await this.repository.save(entity);
 
         const bucketName = toBucketName(entity.id);
         const hasBucket = await this.storage.bucketExists(bucketName);

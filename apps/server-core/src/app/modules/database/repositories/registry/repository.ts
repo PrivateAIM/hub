@@ -13,7 +13,6 @@ import {
 } from 'typeorm-extension';
 import { RegistryEntity, RegistryProjectEntity } from '../../../../../adapters/database/entities/index.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -75,12 +74,12 @@ export class RegistryRepositoryAdapter implements IRegistryRepository {
         return this.repository.merge(entity as RegistryEntity, data) as Registry;
     }
 
-    async save(entity: Registry, ctx?: EntityPersistContext): Promise<Registry> {
-        return this.repository.save(entity as RegistryEntity, ctx);
+    async save(entity: Registry): Promise<Registry> {
+        return this.repository.save(entity as RegistryEntity);
     }
 
-    async remove(entity: Registry, ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, RegistryEntity, [entity as RegistryEntity], REGISTRY_DEPENDENTS, ctx);
+    async remove(entity: Registry): Promise<void> {
+        await removeWithDependents(this.dataSource, RegistryEntity, [entity as RegistryEntity], REGISTRY_DEPENDENTS);
     }
 
     async validateJoinColumns(data: Partial<Registry>): Promise<void> {

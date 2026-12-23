@@ -16,7 +16,7 @@ import type {
     AnalysisDistributorExecutionProgressPayload,
 } from '@privateaim/server-core-worker-kit';
 import { AnalysisDistributorEvent } from '@privateaim/server-core-worker-kit';
-import type { EntityPersistContext, IEntityRepository } from '@privateaim/server-kit';
+import type { IEntityRepository } from '@privateaim/server-kit';
 import type { IAnalysisMetadataRecalculator, IAnalysisRepository } from '../../entities/analysis/types.ts';
 import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from '../../entities/analysis-node/types.ts';
 import type { IAnalysisFileMetadataRecalculator } from '../../entities/analysis-bucket-file/types.ts';
@@ -63,7 +63,7 @@ export class AnalysisDistributor {
         this.fileRecalculator = ctx.fileRecalculator;
     }
 
-    async start(input: string | Analysis, persistCtx?: EntityPersistContext) {
+    async start(input: string | Analysis) {
         const entityId = typeof input === 'string' ? input : input.id;
 
         await this.analysisRecalculator.recalc(entityId);
@@ -85,7 +85,7 @@ export class AnalysisDistributor {
             locked.distributionStatus = ProcessStatus.STARTING;
 
             return true;
-        }, persistCtx);
+        });
 
         if (!started) {
             throw new EntityNotFoundError({ entity: 'analysis' });

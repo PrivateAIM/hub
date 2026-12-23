@@ -24,7 +24,6 @@ import {
 } from '../../../../../adapters/database/entities/index.ts';
 import { updateLockedEntity } from '../../../../../adapters/database/locked-update.ts';
 import type {
-    EntityPersistContext,
     EntityRepositoryFindManyResult,
 } from '@privateaim/server-kit';
 import type {
@@ -142,20 +141,20 @@ export class AnalysisRepositoryAdapter implements IAnalysisRepository {
         return this.repository.merge(entity as AnalysisEntity, data) as Analysis;
     }
 
-    async save(entity: Analysis, ctx?: EntityPersistContext): Promise<Analysis> {
-        return this.repository.save(entity as AnalysisEntity, ctx);
+    async save(entity: Analysis): Promise<Analysis> {
+        return this.repository.save(entity as AnalysisEntity);
     }
 
-    async updateLocked(id: string, fn: (entity: Analysis) => boolean, ctx?: EntityPersistContext): Promise<Analysis | null> {
-        return updateLockedEntity(this.dataSource, AnalysisEntity, { id }, fn, ctx);
+    async updateLocked(id: string, fn: (entity: Analysis) => boolean): Promise<Analysis | null> {
+        return updateLockedEntity(this.dataSource, AnalysisEntity, { id }, fn);
     }
 
-    async remove(entity: Analysis, ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, AnalysisEntity, [entity as AnalysisEntity], ANALYSIS_DEPENDENTS, ctx);
+    async remove(entity: Analysis): Promise<void> {
+        await removeWithDependents(this.dataSource, AnalysisEntity, [entity as AnalysisEntity], ANALYSIS_DEPENDENTS);
     }
 
-    async removeMany(entities: Analysis[], ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, AnalysisEntity, entities as AnalysisEntity[], ANALYSIS_DEPENDENTS, ctx);
+    async removeMany(entities: Analysis[]): Promise<void> {
+        await removeWithDependents(this.dataSource, AnalysisEntity, entities as AnalysisEntity[], ANALYSIS_DEPENDENTS);
     }
 
     async validateJoinColumns(data: Partial<Analysis>): Promise<void> {
