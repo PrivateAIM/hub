@@ -81,9 +81,12 @@ The evaluator enforces only the data a call supplies: a service using only
 - `compile: false` leaves a capability gate only (the global catalogs: node,
   registry). `realm: false` (master-image(-group), which have no realm column)
   compiles the grant without its `realm_scope`, so its policies narrow the rows;
-  a `post` row is evaluated with `realm: false` and no realm check field. Their
-  deletes `evaluateRecord` with `realm: false` and the row. Never set it on a
-  realm-bearing entity: it drops the realm reach.
+  a `post` row is evaluated with `realm: false` and no realm check field. Never set it
+  on a realm-bearing entity: it drops the realm reach.
+- **Managing a realm-less row (registry, master-image(-group), registry project with
+  `realmId: null`) needs `assertGlobalManage`, its secret `hasUnboundedReach`.** `preEvaluate`
+  and `realm: false` ignore `realm_scope`, and `realm: null` admits `ownOrNull`, which
+  authup's `realm_admin` holds for every global permission.
 - Forward `realmAttributeName` only when a caller sets it: naming a realm column makes
   authup refuse to lower grant policies, degrading every lowerable policy to `post`.
 - Record reads reuse the scope with `eq('id', id)` appended to its query, so list and
@@ -119,8 +122,8 @@ Hub requires an Authup server ≥ 1.0.0-beta.70
   these". Never build a `realmMatch` key by hand; the helpers refuse one.
 - **The record realm is required and read raw.** `realm: undefined` throws (500), so a
   projection that drops `realmId` fails loudly instead of passing every grant's
-  `realm_scope`. Use `?? null` only where a global target is meant (registry-project
-  create, bucket/event creates by a realm-less actor).
+  `realm_scope`. Use `?? null` only where a global target is meant
+  (bucket/event creates by a realm-less actor).
 - **Attributes are passed, never synthesized**: the row goes in as
   `data: { attributes: row }`. Without a row, a grant's attribute policy stays pending
   and denies (the socket room gate passes none), fail-closed.

@@ -402,6 +402,22 @@ describe('RegistryProjectService', () => {
             await expect(service.getOne('rp-1', actor)).rejects.toThrow(PermissionDeniedError);
         });
 
+        it('should reveal the secret of a realm-less project only to a grant reaching every realm', async () => {
+            repository.seed(createTestRegistryProject({
+                id: 'rp-1',
+                accountSecret: 'secret',
+                realmId: null,
+            }));
+
+            const denied = createScopedActor({ realmScope: 'ownOrNull' });
+
+            await expect(service.getOne('rp-1', denied)).rejects.toThrow(PermissionDeniedError);
+            await expect(service.getMany({}, denied)).rejects.toThrow(PermissionDeniedError);
+
+            await expect(service.getOne('rp-1', createScopedActor({ realmScope: 'any' })))
+                .resolves.toMatchObject({ accountSecret: 'secret' });
+        });
+
         it('should reveal a secret inside the realm a REGISTRY_MANAGE grant reaches', async () => {
             repository.seed(createTestRegistryProject({
                 id: 'rp-1',
@@ -501,7 +517,7 @@ describe('RegistryProjectService', () => {
                     externalName: 'ext',
                     registryId,
                 },
-                createAllowAllActor(),
+                createScopedActor({ realmScope: 'any' }),
             );
 
             expect(result.name).toBe('new-project');
@@ -531,7 +547,7 @@ describe('RegistryProjectService', () => {
                     externalName: 'ext',
                     registryId,
                 },
-                createAllowAllActor(),
+                createScopedActor({ realmScope: 'any' }),
             );
 
             expect(repository.save).toHaveBeenCalledOnce();
@@ -545,7 +561,7 @@ describe('RegistryProjectService', () => {
                 type: RegistryProjectType.DEFAULT,
                 externalName: 'ext',
                 registryId: randomUUID(),
-            }, createAllowAllActor());
+            }, createScopedActor({ realmScope: 'any' }));
 
             expect(result.name).toBe('new-project');
             expect(repository.getAll()).toHaveLength(1);
@@ -565,8 +581,8 @@ describe('RegistryProjectService', () => {
             ).rejects.toThrow(PermissionError);
         });
 
-        // A project created here carries no realm: a global row.
-        it('should require a grant reaching realm-less rows to create', async () => {
+        // A project created here carries no realm: it is shared by every realm.
+        it.each(['own', 'ownOrNull'] as const)('should refuse to create with a grant of realm scope %s', async (realmScope) => {
             const data = {
                 name: 'new-project',
                 type: RegistryProjectType.DEFAULT,
@@ -575,13 +591,10 @@ describe('RegistryProjectService', () => {
             };
 
             await expect(
-                service.create(data, createScopedActor({ realmScope: 'own' })),
-            ).rejects.toThrow(PermissionError);
+                service.create(data, createScopedActor({ realmScope })),
+            ).rejects.toThrow(PermissionDeniedError);
             expect(repository.getAll()).toHaveLength(0);
             expect(registryManager.getLinkCalls()).toHaveLength(0);
-
-            await service.create(data, createScopedActor({ realmScope: 'ownOrNull' }));
-            expect(repository.getAll()).toHaveLength(1);
         });
     });
 
@@ -627,16 +640,20 @@ describe('RegistryProjectService', () => {
             expect(registryManager.getLinkCalls()).toHaveLength(0);
         });
 
-        it('should reach a realm-less project only with an ownOrNull or any grant', async () => {
+        it('should update a realm-less project only with a grant reaching every realm', async () => {
             const project = createTestRegistryProject({ realmId: null });
 
             repository.seed(project);
 
-            await expect(
-                service.update(project.id, { name: 'updated-project' }, createScopedActor({ realmScope: 'own' })),
-            ).rejects.toThrow(PermissionError);
+            for (const realmScope of ['own', 'ownOrNull'] as const) {
+                await expect(
+                    service.update(project.id, { name: 'updated-project' }, createScopedActor({ realmScope })),
+                ).rejects.toThrow(PermissionDeniedError);
+            }
 
-            const result = await service.update(project.id, { name: 'updated-project' }, createScopedActor({ realmScope: 'ownOrNull' }));
+            expect(repository.getAll()[0].name).toBe('test-project');
+
+            const result = await service.update(project.id, { name: 'updated-project' }, createScopedActor({ realmScope: 'any' }));
 
             expect(result.name).toBe('updated-project');
         });
@@ -871,6 +888,23 @@ describe('RegistryProjectService', () => {
                 service.delete(project.id, createScopedActor({ realmId: 'realm-1', realmScope: 'own' })),
             ).rejects.toThrow(PermissionError);
             expect(repository.getAll()).toHaveLength(1);
+        });
+
+        it('should delete a realm-less project only with a grant reaching every realm', async () => {
+            const project = createTestRegistryProject({ realmId: null });
+
+            repository.seed(project);
+
+            for (const realmScope of ['own', 'ownOrNull'] as const) {
+                await expect(
+                    service.delete(project.id, createScopedActor({ realmScope })),
+                ).rejects.toThrow(PermissionDeniedError);
+            }
+
+            expect(registryManager.getUnlinkCalls()).toHaveLength(0);
+
+            await service.delete(project.id, createScopedActor({ realmScope: 'any' }));
+            expect(repository.getAll()).toHaveLength(0);
         });
 
         it('should unlink project via registryManager on delete', async () => {

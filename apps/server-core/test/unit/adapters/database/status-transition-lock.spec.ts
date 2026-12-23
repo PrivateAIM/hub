@@ -9,7 +9,7 @@ import { faker } from '@faker-js/faker';
 import type { Analysis } from '@privateaim/core-kit';
 import { AnalysisError, MasterImageCommand } from '@privateaim/core-kit';
 import { BadRequestError } from '@privateaim/errors';
-import { createAllowAllActor } from '@privateaim/server-test-kit';
+import { createScopedActor } from '@privateaim/server-test-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import type { AnalysisBuilderExecutionProgressPayload } from '@privateaim/server-core-worker-kit';
 import {
@@ -117,13 +117,13 @@ describe('status transition row lock', () => {
             },
         });
 
-        await service.executeCommand(MasterImageCommand.BUILD, { id: image.id }, createAllowAllActor());
+        await service.executeCommand(MasterImageCommand.BUILD, { id: image.id }, createScopedActor({ realmScope: 'any' }));
 
         const claimed = await imageRepository.findOneByOrFail({ id: image.id });
 
         expect(new Date(claimed.updatedAt).getTime()).toBeGreaterThan(new Date(staleUpdatedAt).getTime());
         await expect(
-            service.executeCommand(MasterImageCommand.BUILD, { id: image.id }, createAllowAllActor()),
+            service.executeCommand(MasterImageCommand.BUILD, { id: image.id }, createScopedActor({ realmScope: 'any' })),
         ).rejects.toThrow(BadRequestError);
         expect(builderDispatcher.getCallCount()).toBe(1);
     });

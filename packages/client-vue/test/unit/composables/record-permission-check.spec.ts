@@ -32,8 +32,10 @@ function mountCheck(realmId: string | null, check?: FakeHandler) {
 
     return mountClientVueComponent(
         defineComponent({
-            setup() {
+            setup(_props, { expose }) {
                 const store = injectStore();
+
+                expose({ store });
 
                 store.setUser({
                     id: userId,
@@ -95,6 +97,23 @@ describe('composables/useRecordPermissionCheck', () => {
         await flushPromises();
 
         expect(wrapper.text()).toBe('denied');
+    });
+
+    it('should ask again when the permissions of the session change', async () => {
+        let held = false;
+
+        const { wrapper } = mountCheck(FOREIGN_REALM, () => (held ?
+            [{ name: PermissionName.ANALYSIS_UPDATE, targetRealms: [FOREIGN_REALM] }] :
+            []));
+
+        await flushPromises();
+        expect(wrapper.text()).toBe('denied');
+
+        held = true;
+        wrapper.vm.store.permissionRevision += 1;
+
+        await flushPromises();
+        expect(wrapper.text()).toBe('allowed');
     });
 
     it('should deny a record of another realm when the check fails', async () => {

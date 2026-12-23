@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import type { MasterImage } from '@privateaim/core-kit';
 import { MasterImageCommand } from '@privateaim/core-kit';
 import { PermissionName, ProcessStatus } from '@privateaim/kit';
-import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
+import { BadRequestError, EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
 import { MasterImageBuilderEvent } from '@privateaim/server-core-worker-kit';
 import {
     beforeEach,
@@ -123,7 +123,7 @@ describe('MasterImageService', () => {
                 await service.executeCommand(
                     MasterImageCommand.SYNC,
                     {},
-                    createAllowAllActor(),
+                    createScopedActor({ realmScope: 'any' }),
                 );
 
                 expect(synchronizerDispatcher.getCallCount()).toBe(1);
@@ -134,7 +134,7 @@ describe('MasterImageService', () => {
                 const result = await service.executeCommand(
                     MasterImageCommand.SYNC,
                     {},
-                    createAllowAllActor(),
+                    createScopedActor({ realmScope: 'any' }),
                 );
 
                 expect(result).toBeUndefined();
@@ -160,7 +160,7 @@ describe('MasterImageService', () => {
                 const result = await service.executeCommand(
                     MasterImageCommand.BUILD,
                     { id: 'mi-1' },
-                    createAllowAllActor(),
+                    createScopedActor({ realmScope: 'any' }),
                 );
 
                 expect(result).toBeDefined();
@@ -171,9 +171,9 @@ describe('MasterImageService', () => {
 
             it('should reject a second build while the first is starting', async () => {
                 repository.seed(createTestMasterImage({ id: 'mi-1', buildStatus: ProcessStatus.EXECUTED }));
-                await service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createAllowAllActor());
+                await service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createScopedActor({ realmScope: 'any' }));
                 await expect(
-                    service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createAllowAllActor()),
+                    service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createScopedActor({ realmScope: 'any' })),
                 ).rejects.toThrow(BadRequestError);
 
                 expect(builderDispatcher.getCallCount()).toBe(1);
@@ -187,9 +187,9 @@ describe('MasterImageService', () => {
                     updatedAt: new Date(Date.now() - 16 * 60 * 1000).toISOString(),
                 }));
 
-                await service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createAllowAllActor());
+                await service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createScopedActor({ realmScope: 'any' }));
                 await expect(
-                    service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createAllowAllActor()),
+                    service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createScopedActor({ realmScope: 'any' })),
                 ).rejects.toThrow(BadRequestError);
 
                 expect(builderDispatcher.getCallCount()).toBe(1);
@@ -199,7 +199,7 @@ describe('MasterImageService', () => {
                 repository.seed(createTestMasterImage({ id: 'mi-1', buildStatus: ProcessStatus.STARTED }));
 
                 await expect(
-                    service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createAllowAllActor()),
+                    service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, createScopedActor({ realmScope: 'any' })),
                 ).rejects.toThrow(BadRequestError);
 
                 expect(repository.getAll()[0].buildStatus).toBe(ProcessStatus.STARTED);
@@ -216,7 +216,7 @@ describe('MasterImageService', () => {
                 const result = await service.executeCommand(
                     MasterImageCommand.BUILD,
                     { id: 'mi-1' },
-                    createAllowAllActor(),
+                    createScopedActor({ realmScope: 'any' }),
                 );
 
                 expect(result?.buildStatus).toBe(ProcessStatus.STARTING);
@@ -239,7 +239,7 @@ describe('MasterImageService', () => {
                 await expect(service.executeCommand(
                     MasterImageCommand.BUILD,
                     { id: 'mi-1' },
-                    createAllowAllActor(),
+                    createScopedActor({ realmScope: 'any' }),
                 )).rejects.toBe(failure);
 
                 expect(builderDispatcher.getCalls()).toEqual([{ id: 'mi-1' }]);
@@ -247,7 +247,7 @@ describe('MasterImageService', () => {
                 await expect(service.executeCommand(
                     MasterImageCommand.BUILD,
                     { id: 'mi-1' },
-                    createAllowAllActor(),
+                    createScopedActor({ realmScope: 'any' }),
                 )).rejects.toThrow(BadRequestError);
                 expect(builderDispatcher.getCallCount()).toBe(1);
 
@@ -288,7 +288,7 @@ describe('MasterImageService', () => {
                     await expect(service.executeCommand(
                         MasterImageCommand.BUILD,
                         { id: 'mi-1' },
-                        createAllowAllActor(),
+                        createScopedActor({ realmScope: 'any' }),
                     )).rejects.toBe(failure);
 
                     const stored = await repository.findOneById('mi-1');
@@ -301,7 +301,7 @@ describe('MasterImageService', () => {
                     await expect(service.executeCommand(
                         MasterImageCommand.BUILD,
                         { id: 'mi-1' },
-                        createAllowAllActor(),
+                        createScopedActor({ realmScope: 'any' }),
                     )).rejects.toThrow(BadRequestError);
                     expect(builderDispatcher.getCallCount()).toBe(1);
                 },
@@ -322,7 +322,7 @@ describe('MasterImageService', () => {
                     service.executeCommand(
                         MasterImageCommand.BUILD,
                         { id: 'mi-1' },
-                        createAllowAllActor(),
+                        createScopedActor({ realmScope: 'any' }),
                     ),
                 ).rejects.toThrow('publish confirm timed out');
 
@@ -334,7 +334,7 @@ describe('MasterImageService', () => {
                     service.executeCommand(
                         MasterImageCommand.BUILD,
                         {},
-                        createAllowAllActor(),
+                        createScopedActor({ realmScope: 'any' }),
                     ),
                 ).rejects.toThrow(BadRequestError);
             });
@@ -344,7 +344,7 @@ describe('MasterImageService', () => {
                     service.executeCommand(
                         MasterImageCommand.BUILD,
                         { id: 'nonexistent' },
-                        createAllowAllActor(),
+                        createScopedActor({ realmScope: 'any' }),
                     ),
                 ).rejects.toThrow(EntityNotFoundError);
             });
@@ -365,7 +365,7 @@ describe('MasterImageService', () => {
                 service.executeCommand(
                     'unknown' as `${MasterImageCommand}`,
                     {},
-                    createAllowAllActor(),
+                    createScopedActor({ realmScope: 'any' }),
                 ),
             ).rejects.toThrow(BadRequestError);
         });
@@ -377,7 +377,7 @@ describe('MasterImageService', () => {
 
             repository.seed(image);
 
-            const result = await service.delete(image.id, createAllowAllActor());
+            const result = await service.delete(image.id, createScopedActor({ realmScope: 'any' }));
 
             expect(result.id).toBe(image.id);
             expect(repository.getAll()).toHaveLength(0);
@@ -395,7 +395,7 @@ describe('MasterImageService', () => {
 
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
-                service.delete('nonexistent', createAllowAllActor()),
+                service.delete('nonexistent', createScopedActor({ realmScope: 'any' })),
             ).rejects.toThrow(EntityNotFoundError);
         });
     });
@@ -427,11 +427,23 @@ describe('MasterImageService', () => {
             await expect(service.getOne('mi-hidden', actor)).rejects.toThrow(EntityNotFoundError);
         });
 
-        it('should refuse to delete a row the policy excludes', async () => {
-            await expect(service.delete('mi-hidden', createPolicyActor())).rejects.toThrow(PermissionError);
-            expect(repository.getAll().map((item) => item.id)).toContain('mi-hidden');
-
-            await expect(service.delete('mi-visible', createPolicyActor())).resolves.toMatchObject({ id: 'mi-visible' });
+        it('should refuse to delete with a policy-narrowed grant', async () => {
+            await expect(service.delete('mi-visible', createPolicyActor())).rejects.toThrow(PermissionDeniedError);
+            expect(repository.getAll()).toHaveLength(2);
         });
+    });
+
+    // e.g. authup's realm_admin, which holds every global permission at `ownOrNull`
+    it.each(['own', 'ownOrNull'] as const)('should refuse every write to a grant of realm scope %s', async (realmScope) => {
+        repository.seed(createTestMasterImage({ id: 'mi-1' }));
+
+        const actor = createScopedActor({ realmScope });
+
+        await expect(service.executeCommand(MasterImageCommand.SYNC, {}, actor)).rejects.toThrow(PermissionDeniedError);
+        await expect(service.executeCommand(MasterImageCommand.BUILD, { id: 'mi-1' }, actor)).rejects.toThrow(PermissionDeniedError);
+        await expect(service.delete('mi-1', actor)).rejects.toThrow(PermissionDeniedError);
+        expect(repository.getAll()).toHaveLength(1);
+        expect(synchronizerDispatcher.getCallCount()).toBe(0);
+        expect(builderDispatcher.getCallCount()).toBe(0);
     });
 });

@@ -6,7 +6,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { AUTHORIZATION_CHECK_GRANTED, BuiltInPolicyType, PolicyData } from '@authup/access';
+import { BuiltInPolicyType, PolicyData } from '@authup/access';
 import type { IClient } from '@authup/core-http-kit';
 import {
     injectHTTPClient,
@@ -25,23 +25,26 @@ import type { RecordPermissionCheckContext } from './types';
 
 /**
  * The permission names the identity holds in one foreign realm, by
- * `<userId>:<realmId>`. One request answers every name, so the commands of a
- * page share it.
+ * `<userId>:<realmId>:<permission revision>`. One request answers every name,
+ * so the commands of a page share it until the session's permissions change.
+ * Only global definitions are asked about (the route's default), as the
+ * server's gates evaluate those.
  */
 const foreignRealmVerdicts = new Map<string, Promise<Set<string>>>();
 
-function loadForeignRealmVerdicts(client: IClient, userId: string, realmId: string) : Promise<Set<string>> {
-    const key = `${userId}:${realmId}`;
+function loadForeignRealmVerdicts(
+    client: IClient,
+    userId: string,
+    realmId: string,
+    revision: number,
+) : Promise<Set<string>> {
+    const key = `${userId}:${realmId}:${revision}`;
 
     let promise = foreignRealmVerdicts.get(key);
 
     if (!promise) {
         promise = client.authorization
-            .check({
-                realms: AUTHORIZATION_CHECK_GRANTED,
-                clients: AUTHORIZATION_CHECK_GRANTED,
-                targetRealms: [realmId],
-            })
+            .check({ targetRealms: [realmId] })
             .then((permissions) => new Set(permissions
                 .filter((permission) => permission.targetRealms.includes(realmId))
                 .map((permission) => permission.name)))
@@ -73,7 +76,11 @@ function loadForeignRealmVerdicts(client: IClient, userId: string, realmId: stri
  */
 export function useRecordPermissionCheck(ctx: () => RecordPermissionCheckContext) : Ref<boolean> {
     const store = injectStore();
-    const { realmId: ownRealmId, userId } = storeToRefs(store);
+    const {
+        realmId: ownRealmId, 
+        userId, 
+        permissionRevision, 
+    } = storeToRefs(store);
     const client = injectHTTPClient();
 
     const isForeign = computed(() => {
@@ -97,8 +104,8 @@ export function useRecordPermissionCheck(ctx: () => RecordPermissionCheckContext
     let sequence = 0;
 
     watch(
-        () => [isForeign.value, ctx().realmId, ctx().name, userId.value] as const,
-        async ([foreignRealm, realmId, name, user]) => {
+        () => [isForeign.value, ctx().realmId, ctx().name, userId.value, permissionRevision.value] as const,
+        async ([foreignRealm, realmId, name, user, revision]) => {
             sequence += 1;
 
             const current = sequence;
@@ -113,7 +120,7 @@ export function useRecordPermissionCheck(ctx: () => RecordPermissionCheckContext
             const names = Array.isArray(name) ? name : [name];
 
             try {
-                const held = await loadForeignRealmVerdicts(client, user, realmId);
+                const held = await loadForeignRealmVerdicts(client, user, realmId, revision);
 
                 if (current === sequence) {
                     foreign.value = names.some((entry) => held.has(entry));

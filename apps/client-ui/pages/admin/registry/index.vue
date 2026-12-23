@@ -6,10 +6,9 @@
   -->
 
 <script lang="ts">
-import { usePermissionCheck } from '@authup/client-web-kit';
 import type { Registry } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
-import { FContentAction } from '@privateaim/client-vue';
+import { FContentAction, useGlobalManageCheck } from '@privateaim/client-vue';
 import { VCBreadcrumb } from '@vuecs/navigation';
 import type { NavigationItem } from '@vuecs/navigation';
 import { VCIcon } from '@vuecs/icon';
@@ -60,7 +59,7 @@ export default defineNuxtComponent({
             ],
         });
 
-        const canCreate = usePermissionCheck({ name: PermissionName.REGISTRY_MANAGE });
+        const canCreate = useGlobalManageCheck(PermissionName.REGISTRY_MANAGE);
 
         // "add" left the tab set for the title-row action; "client" is a real
         // sibling view, so the remainder stays as a horizontal pill row.

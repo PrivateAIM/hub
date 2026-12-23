@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+export * from './global-manage-check';
 export * from './is-editing';
 export * from './on-change';
 export * from './record-permission-check';
