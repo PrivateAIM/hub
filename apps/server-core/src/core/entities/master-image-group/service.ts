@@ -10,13 +10,14 @@ import type { MasterImageGroup } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { EntityNotFoundError } from '@privateaim/errors';
 import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
-import { appendQueryConditions, evaluateRecord } from '@authup/access';
+import { appendQueryConditions } from '@authup/access';
 import {
     AbstractEntityService,
     findManyScoped,
     scopeReadQuery,
 } from '@privateaim/server-kit';
 import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
+import { assertGlobalManage } from '../../utils/global-manage.ts';
 import { masterImageGroupSchema } from './schema.ts';
 import type { IMasterImageGroupRepository, IMasterImageGroupService } from './types.ts';
 
@@ -90,20 +91,13 @@ export class MasterImageGroupService extends AbstractEntityService implements IM
     }
 
     async delete(id: string, actor: ActorContext): Promise<MasterImageGroup> {
-        await actor.permissionEvaluator.preEvaluate({ name: PermissionName.MASTER_IMAGE_GROUP_MANAGE });
+        await assertGlobalManage(actor, PermissionName.MASTER_IMAGE_GROUP_MANAGE);
 
         const entity = await this.repository.findOneBy({ id });
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'master-image-group' });
         }
-
-        // a catalog row belongs to no realm: the grant's policies decide on the row alone
-        await evaluateRecord(actor.permissionEvaluator, {
-            name: PermissionName.MASTER_IMAGE_GROUP_MANAGE,
-            realm: false,
-            data: { attributes: entity },
-        });
 
         const entityId = entity.id;
 

@@ -145,6 +145,8 @@ const canEdit = useRecordPermissionCheck(() => ({
 
 A record of the viewer's own realm (or of no realm) is decided by the session's permissions. A record of another realm is asked about with `POST /authorization/check` naming that realm, once per user and realm, so a grant of `realm_scope: any` still reaches it.
 
+Registries, master images and their groups belong to no realm, and managing them needs a grant reaching every realm. Their controls use `useGlobalManageCheck(PermissionName.REGISTRY_MANAGE)`.
+
 Translations come from the ilingo instance the plugin installs through `@ilingo/vue`; the `FTranslation` component (props `group`, `name`) renders one entry.
 
 ### Install Options

@@ -6,8 +6,7 @@
   -->
 
 <script lang="ts">
-import { usePermissionCheck } from '@authup/client-web-kit';
-import { FContentAction } from '@privateaim/client-vue';
+import { FContentAction, useGlobalManageCheck } from '@privateaim/client-vue';
 import type { Registry } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { computed, toRef } from 'vue';
@@ -35,7 +34,7 @@ export default defineNuxtComponent({
 
         const entity = toRef(props, 'entity');
 
-        const canCreate = usePermissionCheck({ name: PermissionName.REGISTRY_MANAGE });
+        const canCreate = useGlobalManageCheck(PermissionName.REGISTRY_MANAGE);
 
         // Only "overview" and "add" existed here, so nothing is left to tab
         // between — the action alone replaces the rail.

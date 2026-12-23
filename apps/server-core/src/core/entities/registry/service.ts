@@ -24,6 +24,7 @@ import {
 import { eq } from '@rapiq/core';
 import type { IRegistryDispatcher } from '../../harbor/types.ts';
 import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
+import { assertGlobalManage } from '../../utils/global-manage.ts';
 import { REGISTRY_READ_PERMISSIONS } from './constants.ts';
 import { registrySchema } from './schema.ts';
 import type { IRegistryRepository, IRegistryService } from './types.ts';
@@ -45,6 +46,7 @@ const SECRET_FIELD = 'accountSecret' satisfies keyof Registry;
 /**
  * Registries are a global catalog: any one of these grants reads every
  * registry. The grant is checked, but results are not narrowed by realm.
+ * Writes and the secret need a REGISTRY_MANAGE grant reaching every realm.
  */
 export class RegistryService extends AbstractEntityService implements IRegistryService {
     protected repository: IRegistryRepository;
@@ -136,14 +138,14 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
             .includes(SECRET_FIELD);
 
         if (requestsSecret) {
-            await actor.permissionEvaluator.preEvaluate({ name: PermissionName.REGISTRY_MANAGE });
+            await assertGlobalManage(actor, PermissionName.REGISTRY_MANAGE);
         }
     }
 
     async create(data: Partial<Registry>, actor: ActorContext): Promise<Registry> {
         const validated = await this.validator.run(data, { group: ValidatorGroup.CREATE });
 
-        await actor.permissionEvaluator.preEvaluate({ name: PermissionName.REGISTRY_MANAGE });
+        await assertGlobalManage(actor, PermissionName.REGISTRY_MANAGE);
 
         if (validated.host) {
             validated.host = getHostNameFromString(validated.host);
@@ -157,7 +159,7 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
     async update(id: string, data: Partial<Registry>, actor: ActorContext): Promise<Registry> {
         const validated = await this.validator.run(data, { group: ValidatorGroup.UPDATE });
 
-        await actor.permissionEvaluator.preEvaluate({ name: PermissionName.REGISTRY_MANAGE });
+        await assertGlobalManage(actor, PermissionName.REGISTRY_MANAGE);
 
         if (validated.host) {
             validated.host = getHostNameFromString(validated.host);
@@ -175,7 +177,7 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
     }
 
     async delete(id: string, actor: ActorContext): Promise<Registry> {
-        await actor.permissionEvaluator.preEvaluate({ name: PermissionName.REGISTRY_MANAGE });
+        await assertGlobalManage(actor, PermissionName.REGISTRY_MANAGE);
 
         const entity = await this.repository.findOneBy({ id });
 
@@ -197,7 +199,7 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
         data: { id: string; secret?: string },
         actor: ActorContext,
     ): Promise<void> {
-        await actor.permissionEvaluator.preEvaluate({ name: PermissionName.REGISTRY_MANAGE });
+        await assertGlobalManage(actor, PermissionName.REGISTRY_MANAGE);
 
         if (!this.registryDispatcher) {
             throw new BadRequestError('Registry dispatcher is not available.');

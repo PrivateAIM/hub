@@ -6,7 +6,7 @@
  */
 
 import { PermissionError } from '@authup/access';
-import { EntityNotFoundError } from '@privateaim/errors';
+import { EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
 import type { MasterImageGroup } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import {
@@ -95,7 +95,7 @@ describe('MasterImageGroupService', () => {
         it('should delete with correct permission', async () => {
             repository.seed(createTestMasterImageGroup());
 
-            const result = await service.delete('mig-1', createAllowAllActor());
+            const result = await service.delete('mig-1', createScopedActor({ realmScope: 'any' }));
 
             expect(result.id).toBe('mig-1');
             expect(repository.getAll()).toHaveLength(0);
@@ -111,14 +111,14 @@ describe('MasterImageGroupService', () => {
 
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
-                service.delete('nonexistent', createAllowAllActor()),
+                service.delete('nonexistent', createScopedActor({ realmScope: 'any' })),
             ).rejects.toThrow(EntityNotFoundError);
         });
 
         it('should preserve entity id after removal', async () => {
             repository.seed(createTestMasterImageGroup());
 
-            const result = await service.delete('mig-1', createAllowAllActor());
+            const result = await service.delete('mig-1', createScopedActor({ realmScope: 'any' }));
 
             expect(result.id).toBe('mig-1');
         });
@@ -151,11 +151,19 @@ describe('MasterImageGroupService', () => {
             await expect(service.getOne('mig-hidden', actor)).rejects.toThrow(EntityNotFoundError);
         });
 
-        it('should refuse to delete a row the policy excludes', async () => {
-            await expect(service.delete('mig-hidden', createPolicyActor())).rejects.toThrow(PermissionError);
-            expect(repository.getAll().map((item) => item.id)).toContain('mig-hidden');
-
-            await expect(service.delete('mig-visible', createPolicyActor())).resolves.toMatchObject({ id: 'mig-visible' });
+        it('should refuse to delete with a policy-narrowed grant', async () => {
+            await expect(service.delete('mig-visible', createPolicyActor())).rejects.toThrow(PermissionDeniedError);
+            expect(repository.getAll()).toHaveLength(2);
         });
+    });
+
+    // e.g. authup's realm_admin, which holds every global permission at `ownOrNull`
+    it.each(['own', 'ownOrNull'] as const)('should refuse every write to a grant of realm scope %s', async (realmScope) => {
+        repository.seed(createTestMasterImageGroup({ id: 'mig-1' }));
+
+        const actor = createScopedActor({ realmScope });
+
+        await expect(service.delete('mig-1', actor)).rejects.toThrow(PermissionDeniedError);
+        expect(repository.getAll()).toHaveLength(1);
     });
 });

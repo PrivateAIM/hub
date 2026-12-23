@@ -539,9 +539,9 @@ same table also gates:
 - **Master images and master image groups** belong to no realm: a grant's
   `realm_scope` does not narrow them, but a policy attached to the grant (an
   attribute policy on the image or group) does. The read returns only the rows
-  the policy allows, a record read outside it answers 404, and deleting such a
-  row answers 403. Grants without a policy read and delete every row as
-  before.
+  the policy allows, and a record read outside it answers 404. Grants without
+  a policy read every row. Writes are stricter, see
+  [Managing registries and master images](#managing-registries-and-master-images-requires-realm-scope-any).
 - **Registry projects and events** are narrowed by the grant's `realm_scope`:
   `own` returns the caller's realm, `ownOrNull` adds realm-less rows, `any`
   returns all. A grant carrying a policy Hub cannot turn into a query is checked
@@ -602,6 +602,32 @@ yielding a client that gets 403 later.
   `include=masterImage`) are not gated yet.
 - The registry-project realtime room still broadcasts every realm's projects to
   a subscriber holding `registry_manage` or `registry_project_manage`.
+
+## Managing registries and master images requires `realm_scope: any`
+
+Registries, master images and master image groups belong to no realm, so a change
+affects every realm. These actions need a grant with `realm_scope: any` and no
+attached policy, and answer **403** otherwise:
+
+| Permission | Actions |
+|---|---|
+| `registry_manage` | create, update and delete a registry, run its commands, read its `accountSecret` |
+| `master_image_manage` | synchronize, build and delete master images |
+| `master_image_group_manage` | delete master image groups |
+| `registry_project_manage` | create a registry project, update and delete one without a realm |
+
+The `incoming`, `outgoing` and `masterImages` projects of a registry have no realm, and
+neither has a project created through the API. Reading the `accountSecret` of such a
+project needs `registry_manage` at `any`. Projects of a node belong to the node's realm
+and still follow the grant's reach.
+
+The built-in `admin` role holds them at `any`. The built-in `realm_admin` role holds
+them at `ownOrNull` and is therefore refused, but still reads the catalogs. **Custom
+roles** that manage these catalogs need their grant raised to `any`.
+
+If a `realm_admin` was assigned to someone who must not know the registry credentials,
+rotate the registry account's secret and the robot accounts of the registry's shared
+projects: earlier versions returned them.
 
 ## Reading analyses requires `analysis_read` and reach
 
@@ -692,7 +718,9 @@ reaches the record's realm:
 - `any` reaches every realm. The built-in `admin` role and the `system` client
   hold their grants at `any`.
 - `own` reaches the caller's own realm, `ownOrNull` also records without a realm
-  (realm-less registry projects and telemetry events), `none` reaches nothing.
+  (telemetry events; realm-less registry projects need `any` for writes, see
+  [Managing registries and master images](#managing-registries-and-master-images-requires-realm-scope-any)),
+  `none` reaches nothing.
 - A master-realm user whose grants are `own` now writes only in the master realm.
   Grant cross-realm roles their permissions at `realm_scope: any`.
 - A record out of reach answers **403**. On an update, the grant's policies must

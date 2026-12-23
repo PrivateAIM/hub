@@ -5,7 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { usePermissionCheck } from '@authup/client-web-kit';
 import type { MasterImage } from '@privateaim/core-kit';
 import {
     MasterImageCommand,
@@ -17,6 +16,7 @@ import {
     defineComponent,
     ref,
 } from 'vue';
+import { useGlobalManageCheck } from '../../composables';
 import type { ActionCommandSlotsType } from '../../core';
 import {
     ActionCommandElementType,
@@ -66,7 +66,7 @@ export default defineComponent({
             }
         });
 
-        const isAllowed = usePermissionCheck({ name: PermissionName.MASTER_IMAGE_MANAGE });
+        const isAllowed = useGlobalManageCheck(PermissionName.MASTER_IMAGE_MANAGE);
 
         const shouldDisplay = computed<boolean>(
             () => isAllowed.value,

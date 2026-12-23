@@ -6,8 +6,7 @@
   -->
 <script setup lang="ts">
 import { AEntityCollectionView, AEntityTable, composeFilters } from '@authup/client-web-components';
-import { usePermissionCheck } from '@authup/client-web-kit';
-import { FEntityDelete, RegistryList } from '@privateaim/client-vue';
+import { FEntityDelete, RegistryList, useGlobalManageCheck } from '@privateaim/client-vue';
 import type { Registry } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
@@ -31,7 +30,7 @@ definePageMeta({
     [LayoutKey.REQUIRED_LOGGED_IN]: true,
 });
 
-const canManage = usePermissionCheck({ name: PermissionName.REGISTRY_MANAGE });
+const canManage = useGlobalManageCheck(PermissionName.REGISTRY_MANAGE);
 
 const view = useCollectionView({
     filters: ['q'],
