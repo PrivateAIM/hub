@@ -7,54 +7,24 @@
 
 import type { NodeComponent } from '@privateaim/core-kit';
 import { EntityNotFoundError } from '@privateaim/errors';
-import type {
-    EntityPersistContext,
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
-import type { IQuery } from '@rapiq/core';
-import type {
-    DataSource,
-    EntityManager,
-    FindOneOptions,
-    Repository,
-} from 'typeorm';
-import { isRowLockSupported, validateEntityJoinColumns } from 'typeorm-extension';
-import { NodeComponentEntity } from '../../../../../adapters/database/entities/node-component.ts';
-import { NodeEntity } from '../../../../../adapters/database/entities/node.ts';
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
+import type { EntityManager, FindOneOptions, Repository } from 'typeorm';
+import { isRowLockSupported } from 'typeorm-extension';
+import { NodeComponentEntity, NodeEntity } from '../../../../../adapters/database/entities/index.ts';
 import type {
     INodeComponentRepository,
     NodeComponentWrite,
     NodeComponentWriteOptions,
 } from '../../../../../core/index.ts';
 import { mergeNodeComponent } from '../../../../../core/services/node-status/merge.ts';
-import { findManyAndCount } from '../query.ts';
 
-export class NodeComponentRepositoryAdapter implements INodeComponentRepository {
-    protected dataSource: DataSource;
-
-    protected repository: Repository<NodeComponentEntity>;
-
-    constructor(dataSource: DataSource) {
-        this.dataSource = dataSource;
-        this.repository = dataSource.getRepository(NodeComponentEntity);
-    }
-
-    async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<NodeComponent>> {
-        const qb = this.repository.createQueryBuilder('nodeComponent');
-
-        return findManyAndCount(qb, query);
-    }
-
-    async findOneById(id: string): Promise<NodeComponent | null> {
-        return this.repository.findOneBy({ id });
-    }
-
-    async findOneBy(where: Record<string, any>): Promise<NodeComponent | null> {
-        return this.repository.findOneBy(where);
-    }
-
-    async findManyBy(where: Record<string, any>): Promise<NodeComponent[]> {
-        return this.repository.findBy(where);
+export class NodeComponentRepositoryAdapter extends EntityRepositoryAdapter<NodeComponent> implements INodeComponentRepository {
+    constructor(repository: Repository<NodeComponent>) {
+        super(repository, {
+            alias: 'nodeComponent',
+            target: NodeComponentEntity,
+            entity: 'node component',
+        });
     }
 
     async replaceForNode(
@@ -98,7 +68,7 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
         });
     }
 
-    async markOfflineIfStale(nodeId: string, before: string, ctx?: EntityPersistContext): Promise<boolean> {
+    async markOfflineIfStale(nodeId: string, before: string): Promise<boolean> {
         try {
             return await this.withNodeLock(nodeId, async (manager, node, stored) => {
                 if (!node.online) {
@@ -115,7 +85,7 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
                 }
 
                 node.online = false;
-                await manager.save(NodeEntity, node, ctx);
+                await manager.save(NodeEntity, node);
 
                 return true;
             });
@@ -153,41 +123,6 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
         return rows.map((row) => row.id);
     }
 
-    create(data: Partial<NodeComponent>): NodeComponent {
-        return this.repository.create(data);
-    }
-
-    merge(entity: NodeComponent, data: Partial<NodeComponent>): NodeComponent {
-        return this.repository.merge(this.toEntity(entity), data);
-    }
-
-    async save(entity: NodeComponent, ctx?: EntityPersistContext): Promise<NodeComponent> {
-        return this.repository.save(entity, ctx);
-    }
-
-    async remove(entity: NodeComponent, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(this.toEntity(entity), ctx);
-    }
-
-    async validateJoinColumns(data: Partial<NodeComponent>): Promise<void> {
-        await validateEntityJoinColumns(data, {
-            dataSource: this.dataSource,
-            entityTarget: NodeComponentEntity,
-        });
-    }
-
-    /**
-     * The row itself when it came from this adapter, so `merge` mutates it
-     * in place like typeorm's does; otherwise an entity built from it.
-     */
-    protected toEntity(entity: NodeComponent): NodeComponentEntity {
-        if (entity instanceof NodeComponentEntity) {
-            return entity;
-        }
-
-        return this.repository.create(entity);
-    }
-
     /**
      * The node half of a write, on the locked row in the same transaction,
      * so NodeSubscriber and the read-cache invalidation fire as for any save.
@@ -198,7 +133,7 @@ export class NodeComponentRepositoryAdapter implements INodeComponentRepository 
         options: NodeComponentWriteOptions,
     ): Promise<void> {
         if (options.touch && options.touch(node)) {
-            await manager.save(NodeEntity, node, options.ctx);
+            await manager.save(NodeEntity, node);
         }
     }
 

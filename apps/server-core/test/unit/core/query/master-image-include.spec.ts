@@ -63,7 +63,7 @@ describe('core/query analysis include=masterImage', () => {
 
     it('hydrates the masterImage relation (incl. its json commandArguments) when included', async () => {
         const query = await decodeQuery({ include: 'masterImage' }, { schema: analysisSchema });
-        const repository = new AnalysisRepositoryAdapter(dataSource, new QueryCache({
+        const repository = new AnalysisRepositoryAdapter(dataSource.getRepository(AnalysisEntity), new QueryCache({
             dataSource, 
             registry: schemaRegistry, 
         }));
@@ -81,7 +81,7 @@ describe('core/query analysis include=masterImage', () => {
 
     it('projects the analysis json column imageCommandArguments', async () => {
         const query = await decodeQuery({}, { schema: analysisSchema });
-        const repository = new AnalysisRepositoryAdapter(dataSource, new QueryCache({
+        const repository = new AnalysisRepositoryAdapter(dataSource.getRepository(AnalysisEntity), new QueryCache({
             dataSource, 
             registry: schemaRegistry, 
         }));

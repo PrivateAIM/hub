@@ -8,7 +8,7 @@
 import { parseConnectionString } from '@hapic/harbor';
 import type { Registry } from '@privateaim/core-kit';
 import { getHostNameFromString } from '@privateaim/kit';
-import type { IEntityRepository } from '@privateaim/server-kit';
+import type { IEntityRepository } from 'repoly';
 import type { IRegistryDispatcher } from './types.ts';
 
 type SetupHarborContext = {

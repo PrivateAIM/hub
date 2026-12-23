@@ -16,7 +16,8 @@ import type { BucketFile } from '@privateaim/storage-kit';
 import { StorageCapabilityAction, capabilityBucketFileIds, capabilityBucketIds } from '@privateaim/storage-kit';
 import { EntityNotFoundError } from '@privateaim/errors';
 import { PermissionName } from '@privateaim/kit';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { AbstractEntityService } from '@privateaim/server-kit';
 import { appendQueryConditions, evaluateRecord } from '@authup/access';
 import { decodeQuery } from '../../query/index.ts';
@@ -136,13 +137,11 @@ export class BucketFileService extends AbstractEntityService implements IBucketF
     }
 
     async delete(id: string, requester: StorageRequester): Promise<BucketFile> {
-        const entity = await this.repository.findOneBy({ id });
+        const entity = await this.repository.findOneWithBucket(id);
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'bucket-file' });
         }
-
-        let metadata: Record<string, any> | undefined;
 
         if (requester.type === 'capability') {
             // The entries decide alone: a capability has no identity to own
@@ -150,22 +149,15 @@ export class BucketFileService extends AbstractEntityService implements IBucketF
             const { capability } = requester;
 
             assertCapabilityCoversBucketFile(capability, entity, StorageCapabilityAction.DELETE);
-
-            metadata = {
-                actorId: capability.subject.id,
-                actorType: capability.subject.type,
-            };
         } else {
             await this.checkDeleteAccess(entity, requester.actor);
-
-            metadata = requester.actor.metadata;
         }
 
         await this.dispatcher.delete(entity.id);
 
         const { id: entityId } = entity;
 
-        await this.repository.remove(entity, { data: metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

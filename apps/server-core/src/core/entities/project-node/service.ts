@@ -10,7 +10,8 @@ import type { ProjectNode } from '@privateaim/core-kit';
 import { NodeType, ProjectNodeApprovalStatus, ProjectNodeValidator  } from '@privateaim/core-kit';
 import { PermissionName, ValidatorGroup } from '@privateaim/kit';
 import { EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { AbstractEntityService } from '@privateaim/server-kit';
 import {
     appendQueryConditions,
@@ -90,7 +91,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
         // the same rule `delete` applies. PROJECT_CREATE alone is not enough.
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.PROJECT_UPDATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         validated.projectRealmId = validated.project.realmId;
         validated.nodeRealmId = validated.node.realmId;
@@ -110,10 +111,10 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
             entity.approvalStatus = ProjectNodeApprovalStatus.APPROVED;
         }
 
-        await this.repository.save(entity, { data: actor.metadata });
+        await this.repository.save(entity);
 
         validated.project.nodes += 1;
-        await this.projectRepository.save(validated.project, { data: actor.metadata });
+        await this.projectRepository.save(validated.project);
 
         return entity;
     }
@@ -140,7 +141,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
             next: { realm: merged.nodeRealmId, data: { attributes: merged } },
         });
 
-        return this.repository.save(merged, { data: actor.metadata });
+        return this.repository.save(merged);
     }
 
     async delete(id: string, actor: ActorContext): Promise<ProjectNode> {
@@ -173,7 +174,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 
@@ -181,7 +182,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
 
         if (project) {
             project.nodes -= 1;
-            await this.projectRepository.save(project, { data: actor.metadata });
+            await this.projectRepository.save(project);
             entity.project = project;
         }
 

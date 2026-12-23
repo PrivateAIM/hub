@@ -7,7 +7,7 @@
 
 import type { MasterImage, MasterImageGroup } from '@privateaim/core-kit';
 import type { MasterImageSynchronizerGroup, MasterImageSynchronizerImage } from '@privateaim/server-core-worker-kit';
-import type { IEntityRepository } from '@privateaim/server-kit';
+import type { IEntityRepository } from 'repoly';
 import type { IMasterImageRepository } from '../../../entities/master-image/types.ts';
 import type {
     MasterImageSynchronizerExecuteContext,

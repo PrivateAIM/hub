@@ -6,7 +6,8 @@
  */
 
 import type { Event, EventInput } from '@privateaim/telemetry-kit';
-import type { ActorContext, EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 import type { IQuery } from '@rapiq/core';
 
 export type EventDeleteExpiredOptions = {
@@ -24,7 +25,7 @@ export interface IEventRepository extends IEntityRepository<Event> {
      */
     create(data: Partial<EventInput>): Event;
 
-    validateJoinColumns(data: Partial<EventInput>): Promise<void>;
+    validateRelations(data: Partial<EventInput>): Promise<void>;
 
     /**
      * The rows of a grouped query, ordered by its groups: one per group,

@@ -45,6 +45,7 @@
         "@routup/swagger-ui": "^5.4.0",
         "hapic": "^3.4.0",
         "locter": "^4.4.0",
+        "repoly": "^0.1.0",
         "validup": "^3.1.0"
     },
     "devDependencies": {

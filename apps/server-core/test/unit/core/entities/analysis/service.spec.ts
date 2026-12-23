@@ -302,9 +302,9 @@ describe('AnalysisService', () => {
 
             projectRepository.seed(project);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -323,9 +323,9 @@ describe('AnalysisService', () => {
 
             projectRepository.seed(project);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -347,9 +347,9 @@ describe('AnalysisService', () => {
 
             projectRepository.seed(project);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -370,9 +370,9 @@ describe('AnalysisService', () => {
 
             projectRepository.seed(project);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -392,9 +392,9 @@ describe('AnalysisService', () => {
 
             projectRepository.seed(project);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -415,9 +415,9 @@ describe('AnalysisService', () => {
 
             projectRepository.seed(project);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -479,9 +479,9 @@ describe('AnalysisService', () => {
                 } as ProjectNode,
             ]);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -546,9 +546,9 @@ describe('AnalysisService', () => {
                 } as ProjectNode,
             ]);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -569,9 +569,9 @@ describe('AnalysisService', () => {
 
             projectRepository.seed(project);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };
@@ -592,9 +592,9 @@ describe('AnalysisService', () => {
 
             projectRepository.seed(project);
 
-            const origValidate = analysisRepository.validateJoinColumns.bind(analysisRepository);
+            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
 
-            analysisRepository.validateJoinColumns = async (data: Partial<Analysis>) => {
+            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
                 await origValidate(data);
                 data.project = project;
             };

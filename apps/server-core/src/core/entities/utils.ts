@@ -6,6 +6,7 @@
  */
 
 import type { Analysis } from '@privateaim/core-kit';
+import { runWithEntityEventContext } from '@privateaim/server-kit';
 import { isEqual } from 'smob';
 import type { IAnalysisRepository } from './analysis/types.ts';
 
@@ -29,7 +30,9 @@ export class AnalysisRecalcQueue {
             return existing;
         }
 
-        const promise = this.processNext(analysisId);
+        // One run serves every request that enqueued meanwhile, so its writes
+        // are attributed to none of them.
+        const promise = runWithEntityEventContext(undefined, () => this.processNext(analysisId));
 
         this.promises.set(analysisId, promise);
 

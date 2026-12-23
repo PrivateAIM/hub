@@ -6,7 +6,6 @@
  */
 
 import type { MasterImage } from '@privateaim/core-kit';
-import type { EntityPersistContext } from '@privateaim/server-kit';
 import { FakeEntityRepository } from '@privateaim/server-test-kit';
 import type { IMasterImageRepository } from '../../../../../src/core/entities/master-image/types.ts';
 
@@ -23,29 +22,5 @@ export class FakeMasterImageRepository extends FakeEntityRepository<MasterImage>
         await this.afterUnlockedRead?.();
 
         return rows;
-    }
-
-    /**
-     * Single-threaded, so find -> fn -> save is atomic. `fn` works on a copy:
-     * a throw leaves the stored row untouched, as a rollback would.
-     */
-    async updateLocked(
-        id: string,
-        fn: (entity: MasterImage) => boolean,
-        ctx?: EntityPersistContext,
-    ): Promise<MasterImage | null> {
-        const row = await this.findOneById(id);
-
-        if (!row) {
-            return null;
-        }
-
-        const entity = { ...row };
-
-        if (!fn(entity)) {
-            return null;
-        }
-
-        return this.save(entity, ctx);
     }
 }

@@ -7,9 +7,9 @@
 
 import type { DomainEventName } from '@privateaim/kit';
 import type {
+    EntityEventContext,
     EntityEventDestinations,
     EntityEventDestinationsFn,
-    EntityEventMetadata,
     IEntityEventPublisher,
     ObjectLiteral,
 } from '@privateaim/server-kit';
@@ -18,7 +18,7 @@ export type SubscriberPublishPayload<T> = {
     type: `${DomainEventName}`,
     data: T,
     dataPrevious?: T,
-    metadata?: Partial<EntityEventMetadata>,
+    metadata?: EntityEventContext,
 };
 
 export type BaseSubscriberContext<
@@ -27,6 +27,8 @@ export type BaseSubscriberContext<
     refType: string,
     destinations: EntityEventDestinations | EntityEventDestinationsFn<RECORD>,
     publisher?: IEntityEventPublisher,
+    /** The actor and the request an event is attributed to, read when it is raised. */
+    eventContext?: () => EntityEventContext | undefined,
 };
 
 export type SubscriberPendingEvent<T> = {

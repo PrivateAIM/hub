@@ -11,7 +11,7 @@ import { AnalysisConfiguratorCommandChecker, NodeType } from '@privateaim/core-k
 import type { IAnalysisMetadataRecalculator, IAnalysisRepository } from '../../entities/analysis/types.ts';
 import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from '../../entities/analysis-node/types.ts';
 import type { IAnalysisFileMetadataRecalculator } from '../../entities/analysis-bucket-file/types.ts';
-import type { AnalysisConfiguratorLockOptions, AnalysisConfiguratorUnlockOptions } from './types.ts';
+import type { AnalysisConfiguratorUnlockOptions } from './types.ts';
 
 type AnalysisConfiguratorContext = {
     repository: IAnalysisRepository;
@@ -40,10 +40,7 @@ export class AnalysisConfigurator {
         this.fileRecalculator = ctx.fileRecalculator;
     }
 
-    async lock(
-        input: string | Analysis,
-        options: AnalysisConfiguratorLockOptions = {},
-    ): Promise<Analysis> {
+    async lock(input: string | Analysis): Promise<Analysis> {
         const entityId = typeof input === 'string' ? input : input.id;
 
         await this.analysisRecalculator.recalc(entityId);
@@ -57,7 +54,7 @@ export class AnalysisConfigurator {
             locked.configurationLocked = true;
 
             return true;
-        }, options.persistCtx);
+        });
 
         if (!entity) {
             throw new EntityNotFoundError({ entity: 'analysis' });
@@ -101,7 +98,7 @@ export class AnalysisConfigurator {
             locked.buildStatus = null;
 
             return true;
-        }, options.persistCtx);
+        });
 
         if (!unlocked) {
             throw new EntityNotFoundError({ entity: 'analysis' });

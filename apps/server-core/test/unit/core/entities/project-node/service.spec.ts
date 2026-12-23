@@ -32,9 +32,9 @@ const CREATOR_ID = randomUUID();
 function createFakeProjectNodeRepository(projectRealmId: string, nodeRealmId: string) {
     const repo = new FakeProjectNodeRepository();
 
-    const originalValidateJoinColumns = repo.validateJoinColumns.bind(repo);
+    const originalValidateJoinColumns = repo.validateRelations.bind(repo);
 
-    repo.validateJoinColumns = async (data: Partial<ProjectNode>) => {
+    repo.validateRelations = async (data: Partial<ProjectNode>) => {
         await originalValidateJoinColumns(data);
 
         if (!data.project) {
@@ -276,9 +276,9 @@ describe('ProjectNodeService', () => {
 
         it('should auto-approve for aggregator nodes', async () => {
             const aggregatorRepo = createFakeProjectNodeRepository('realm-1', 'realm-1');
-            const origValidate = aggregatorRepo.validateJoinColumns.bind(aggregatorRepo);
+            const origValidate = aggregatorRepo.validateRelations.bind(aggregatorRepo);
 
-            aggregatorRepo.validateJoinColumns = async (data: Partial<ProjectNode>) => {
+            aggregatorRepo.validateRelations = async (data: Partial<ProjectNode>) => {
                 await origValidate(data);
 
                 if (data.node) {

@@ -92,7 +92,7 @@ release-please versions, monoship (`tada5hi/monoship@v2`) publishes; all package
 
 ### Dependency Rule
 
-`core/` imports only domain packages (`@privateaim/*-kit`, `@privateaim/kit`, `@privateaim/server-kit`, `@ebec/http`, `@authup/access`), never typeorm, routup, `adapters/` or `app/`. `adapters/` implement core ports; `app/` wires both.
+`core/` imports only domain packages (`@privateaim/*-kit`, `@privateaim/kit`, `@privateaim/server-kit`, `@ebec/http`, `@authup/access`, `repoly`), never typeorm, routup, `adapters/` or `app/`. `adapters/` implement core ports; `app/` wires both.
 
 ### Core Layer Conventions
 

@@ -5,11 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { EntityPersistContext } from '@privateaim/server-kit';
-
 export type AnalysisBuilderStartOptions = {
     ignoreApproval?: boolean;
-    persistCtx?: EntityPersistContext;
 };
 
 /**

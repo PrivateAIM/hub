@@ -7,7 +7,7 @@
 
 import type { IContainer } from 'eldin';
 import type { IModule } from 'orkos';
-import { TAGGED_CACHE_MODULE_NAME } from '@privateaim/server-kit';
+import { TAGGED_CACHE_MODULE_NAME, useEntityEventContext } from '@privateaim/server-kit';
 import {
     createDatabase,
     setDataSource,
@@ -83,7 +83,7 @@ export function createTestDatabaseModule(): IModule {
 
             container.register(DatabaseInjectionKey.DataSource, { useValue: dataSource });
 
-            dataSource.subscribers.push(
+            const subscribers = [
                 new NodeSubscriber(),
                 new AnalysisSubscriber(),
                 new AnalysisBucketFileSubscriber(),
@@ -95,7 +95,13 @@ export function createTestDatabaseModule(): IModule {
                 new ProjectNodeSubscriber(),
                 new RegistrySubscriber(),
                 new RegistryProjectSubscriber(),
-            );
+            ];
+
+            for (const subscriber of subscribers) {
+                subscriber.setEventContext(useEntityEventContext);
+            }
+
+            dataSource.subscribers.push(...subscribers);
 
             registerRepositories(container, dataSource, registerQueryCache(container, dataSource));
         },

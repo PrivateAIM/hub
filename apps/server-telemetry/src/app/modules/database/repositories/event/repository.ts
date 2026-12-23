@@ -6,17 +6,12 @@
  */
 
 import type { IQuery } from '@rapiq/core';
-import type { Event, EventInput } from '@privateaim/telemetry-kit';
-import type { DataSource, Repository } from 'typeorm';
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
+import type { Event } from '@privateaim/telemetry-kit';
+import type { Repository } from 'typeorm';
 import { In, LessThan } from 'typeorm';
-import {
-    validateEntityJoinColumns,
-} from 'typeorm-extension';
 import { EventEntity } from '../../../../../adapters/database/entities/event.ts';
-import type {
-    EntityPersistContext,
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import type { EventDeleteExpiredOptions, IEventRepository } from '../../../../../core/entities/index.ts';
 import { EVENT_RETENTION_SWEEP_BATCH_SIZE } from '../../../../../core/entities/index.ts';
 import { applyGroupedQuery, applyQuery, findManyAndCount } from '../query.ts';
@@ -28,17 +23,17 @@ import { applyGroupedQuery, applyQuery, findManyAndCount } from '../query.ts';
  */
 const REFERENCE_CASE_SENSITIVE_PATHS = ['references.refType', 'references.refId'];
 
-export class EventRepositoryAdapter implements IEventRepository {
-    protected dataSource: DataSource;
-
-    protected repository: Repository<EventEntity>;
-
-    constructor(dataSource: DataSource) {
-        this.dataSource = dataSource;
-        this.repository = dataSource.getRepository(EventEntity);
+export class EventRepositoryAdapter extends EntityRepositoryAdapter<Event> implements IEventRepository {
+    constructor(repository: Repository<Event>) {
+        super(repository, {
+            alias: 'ev',
+            target: EventEntity,
+            entity: 'event',
+        });
     }
 
-    async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Event>> {
+    // Upstream: tada5hi/repoly#18 (no `caseSensitive` paths in its query options)
+    override async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Event>> {
         const qb = this.repository.createQueryBuilder('ev');
 
         return findManyAndCount(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
@@ -58,34 +53,6 @@ export class EventRepositoryAdapter implements IEventRepository {
         applyQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
 
         return qb.getCount();
-    }
-
-    async findOneById(id: string): Promise<Event | null> {
-        return this.repository.findOneBy({ id });
-    }
-
-    async findOneBy(where: Record<string, any>): Promise<Event | null> {
-        return this.repository.findOneBy(where);
-    }
-
-    async findManyBy(where: Record<string, any>): Promise<Event[]> {
-        return this.repository.findBy(where);
-    }
-
-    create(data: Partial<EventInput>): Event {
-        return this.repository.create(data);
-    }
-
-    merge(entity: Event, data: Partial<Event>): Event {
-        return this.repository.merge(entity as EventEntity, data) as Event;
-    }
-
-    async save(entity: Event, ctx?: EntityPersistContext): Promise<Event> {
-        return this.repository.save(entity as EventEntity, ctx);
-    }
-
-    async remove(entity: Event, ctx?: EntityPersistContext): Promise<void> {
-        await this.repository.remove(entity as EventEntity, ctx);
     }
 
     async deleteExpired(now: string, options: EventDeleteExpiredOptions = {}): Promise<number> {
@@ -132,12 +99,5 @@ export class EventRepositoryAdapter implements IEventRepository {
         }
 
         return total;
-    }
-
-    async validateJoinColumns(data: Partial<EventInput>): Promise<void> {
-        await validateEntityJoinColumns(data, {
-            dataSource: this.dataSource,
-            entityTarget: EventEntity,
-        });
     }
 }

@@ -109,6 +109,11 @@ describe('AnalysisBucketFileService', () => {
         };
     }
 
+    /** Rows are copied into the store: a change of `analysis` has to be saved. */
+    async function changeAnalysis(data: Partial<Analysis>) {
+        await analysisRepository.save(Object.assign(analysis, data));
+    }
+
     function seedFile(type: AnalysisBucketType, overrides?: Partial<AnalysisBucketFile>): AnalysisBucketFile {
         const file = {
             id: randomUUID(),
@@ -175,7 +180,7 @@ describe('AnalysisBucketFileService', () => {
         });
 
         it('should reject a code file once the configuration is locked', async () => {
-            analysis.configurationLocked = true;
+            await changeAnalysis({ configurationLocked: true });
 
             await expect(
                 service.create(createPayload(AnalysisBucketType.CODE), createAllowAllActor()),
@@ -208,7 +213,7 @@ describe('AnalysisBucketFileService', () => {
             const actor = createAllowAllActor(OWNER_REALM);
 
             actor.identity = { id: randomUUID(), type: 'client' };
-            analysis.clientId = actor.identity.id;
+            await changeAnalysis({ clientId: actor.identity.id });
 
             const entity = await service.create(createPayload(AnalysisBucketType.RESULT), actor);
 
@@ -219,7 +224,7 @@ describe('AnalysisBucketFileService', () => {
             const actor = createAllowAllActor(OWNER_REALM);
 
             actor.identity = { id: randomUUID(), type: 'client' };
-            analysis.clientId = randomUUID();
+            await changeAnalysis({ clientId: randomUUID() });
 
             await expect(
                 service.create(createPayload(AnalysisBucketType.RESULT), actor),
@@ -312,7 +317,7 @@ describe('AnalysisBucketFileService', () => {
         it('should reject a code file update once locked', async () => {
             const file = seedFile(AnalysisBucketType.CODE);
 
-            analysis.configurationLocked = true;
+            await changeAnalysis({ configurationLocked: true });
 
             await expect(
                 service.update(file.id, { path: 'x.py' }, createAllowAllActor()),
@@ -373,7 +378,7 @@ describe('AnalysisBucketFileService', () => {
         it('should reject a code file delete once locked', async () => {
             const file = seedFile(AnalysisBucketType.CODE);
 
-            analysis.configurationLocked = true;
+            await changeAnalysis({ configurationLocked: true });
 
             await expect(
                 service.delete(file.id, createAllowAllActor()),
@@ -383,7 +388,7 @@ describe('AnalysisBucketFileService', () => {
         it('should let the owner realm delete a result file after lock', async () => {
             const file = seedFile(AnalysisBucketType.RESULT);
 
-            analysis.configurationLocked = true;
+            await changeAnalysis({ configurationLocked: true });
 
             await service.delete(file.id, createAllowAllActor(OWNER_REALM));
             expect(repository.getAll()).toHaveLength(0);
@@ -435,7 +440,7 @@ describe('AnalysisBucketFileService', () => {
         it('should remove the file and flag a code file of a locked analysis', async () => {
             const file = seedFile(AnalysisBucketType.CODE);
 
-            analysis.configurationLocked = true;
+            await changeAnalysis({ configurationLocked: true });
 
             const removal = await service.unregisterUpload(file.bucketId, file.bucketFileId);
 
@@ -446,7 +451,7 @@ describe('AnalysisBucketFileService', () => {
         it.each([AnalysisBucketType.CODE, AnalysisBucketType.RESULT])('should not flag a %s file otherwise', async (type) => {
             const file = seedFile(type);
 
-            analysis.configurationLocked = type === AnalysisBucketType.RESULT;
+            await changeAnalysis({ configurationLocked: type === AnalysisBucketType.RESULT });
 
             const removal = await service.unregisterUpload(file.bucketId, file.bucketFileId);
 

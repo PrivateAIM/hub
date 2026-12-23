@@ -63,10 +63,7 @@ export class NodeStatusService implements INodeStatusService {
             node.id,
             report.components.map((component) => ({ name: component.name, report: component })),
             new Date().toISOString(),
-            {
-                touch: (locked) => touchNode(locked, report.version),
-                ctx: { data: actor.metadata },
-            },
+            { touch: (locked) => touchNode(locked, report.version) },
         );
     }
 
@@ -85,10 +82,7 @@ export class NodeStatusService implements INodeStatusService {
             node.id,
             { name: report.name, report },
             new Date().toISOString(),
-            {
-                touch: (locked) => touchNode(locked),
-                ctx: { data: actor.metadata },
-            },
+            { touch: (locked) => touchNode(locked) },
         );
     }
 

@@ -10,7 +10,8 @@ import type { AnalysisBucket } from '@privateaim/core-kit';
 import { AnalysisBucketType, AnalysisBucketValidator } from '@privateaim/core-kit';
 import { PermissionName, ValidatorGroup } from '@privateaim/kit';
 import { BadRequestError, EntityConflictError, EntityNotFoundError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { AbstractEntityService } from '@privateaim/server-kit';
 import {
     appendQueryConditions,
@@ -99,7 +100,7 @@ export class AnalysisBucketService extends AbstractEntityService implements IAna
     async create(data: Partial<AnalysisBucket>, actor: ActorContext): Promise<AnalysisBucket> {
         const validated = await this.validator.run(data, { group: ValidatorGroup.CREATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         validated.realmId = validated.analysis.realmId;
 
@@ -116,7 +117,7 @@ export class AnalysisBucketService extends AbstractEntityService implements IAna
 
         const entity = this.repository.create(validated);
 
-        return this.repository.save(entity, { data: actor.metadata });
+        return this.repository.save(entity);
     }
 
     async update(id: string, data: Partial<AnalysisBucket>, actor: ActorContext): Promise<AnalysisBucket> {
@@ -133,7 +134,7 @@ export class AnalysisBucketService extends AbstractEntityService implements IAna
 
         await this.assertOwnerUpdate(actor, current, merged);
 
-        return this.repository.save(merged, { data: actor.metadata });
+        return this.repository.save(merged);
     }
 
     async delete(id: string, actor: ActorContext): Promise<AnalysisBucket> {
@@ -155,7 +156,7 @@ export class AnalysisBucketService extends AbstractEntityService implements IAna
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

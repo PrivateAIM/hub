@@ -38,7 +38,7 @@ describe('AnalysisService', () => {
 ```
 
 **Test helpers needed:**
-- `FakeEntityRepository<T>` — in-memory `IEntityRepository` backed by an array
+- `FakeEntityRepository<T>` — repoly's `MemoryEntityRepository` with hub's additions
 - `createAllowAllActor()` — mock `ActorContext` that allows everything
 - `createDenyAllActor()` — mock `ActorContext` that denies everything
 - `createScopedActor({ realmScope })` — actor whose grants carry a `realm_scope`

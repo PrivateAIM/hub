@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025.
+ * Copyright (c) 2026.
  * Author Peter Placzek (tada5hi)
  * For the full copyright and license information,
  * view the LICENSE file that was distributed with this source code.
@@ -8,27 +8,19 @@
 import type { Node } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import type { IQueryCache } from '@privateaim/server-db-kit';
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
 import { buildCollectionTag } from '@rapiq/cache';
-import type { DataSource, Repository } from 'typeorm';
-import { validateEntityJoinColumns } from 'typeorm-extension';
-import type { IQuery } from '@rapiq/core';
 import { defineQuery } from '@rapiq/core';
-import {
-    AnalysisNodeEntity,
-    NodeComponentEntity,
-    NodeEntity,
-    ProjectNodeEntity,
+import type { EntityRepositoryLockMode } from 'repoly';
+import type { EntityManager, Repository } from 'typeorm';
+import { 
+    AnalysisNodeEntity, 
+    NodeComponentEntity, 
+    NodeEntity, 
+    ProjectNodeEntity, 
 } from '../../../../../adapters/database/entities/index.ts';
-import type {
-    EntityPersistContext,
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
-import type {
-    INodeRepository,
-    NodeClientBinding,
-} from '../../../../../core/index.ts';
+import type { INodeRepository, NodeClientBinding } from '../../../../../core/index.ts';
 import { removeWithDependents } from '../dependents.ts';
-import { findManyAndCount } from '../query.ts';
 
 /**
  * The rows of a node the database would otherwise remove by `ON DELETE
@@ -38,29 +30,17 @@ import { findManyAndCount } from '../query.ts';
  */
 const NODE_DEPENDENTS = new Set<unknown>([ProjectNodeEntity, AnalysisNodeEntity, NodeComponentEntity]);
 
-export class NodeRepositoryAdapter implements INodeRepository {
-    protected dataSource: DataSource;
-
-    protected repository: Repository<NodeEntity>;
-
+export class NodeRepositoryAdapter extends EntityRepositoryAdapter<Node> implements INodeRepository {
     protected cache: IQueryCache;
 
-    constructor(dataSource: DataSource, cache: IQueryCache) {
-        this.dataSource = dataSource;
-        this.repository = dataSource.getRepository(NodeEntity);
+    constructor(repository: Repository<Node>, cache: IQueryCache) {
+        super(repository, {
+            alias: 'node',
+            target: NodeEntity,
+            entity: 'node',
+        });
+
         this.cache = cache;
-    }
-
-    async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Node>> {
-        const qb = this.repository.createQueryBuilder('node');
-
-        qb.groupBy('node.id');
-
-        return findManyAndCount(qb, query);
-    }
-
-    async findOneById(id: string): Promise<Node | null> {
-        return this.repository.findOneBy({ id });
     }
 
     async findOneByClientBinding(clientId: string, realmId: string): Promise<NodeClientBinding | null> {
@@ -109,24 +89,13 @@ export class NodeRepositoryAdapter implements INodeRepository {
         return qb.getOne();
     }
 
-    async findOneBy(where: Record<string, any>): Promise<Node | null> {
-        return this.repository.findOneBy(where);
-    }
+    protected override withManager(manager: EntityManager, lock: EntityRepositoryLockMode): this {
+        const Constructor = this.constructor as new (repository: Repository<Node>, cache: IQueryCache) => this;
+        const instance = new Constructor(manager.withRepository(this.repository), this.cache);
 
-    async findManyBy(where: Record<string, any>): Promise<Node[]> {
-        return this.repository.findBy(where);
-    }
+        instance.options = { ...this.options, lock };
 
-    create(data: Partial<Node>): Node {
-        return this.repository.create(data) as Node;
-    }
-
-    merge(entity: Node, data: Partial<Node>): Node {
-        return this.repository.merge(entity as NodeEntity, data) as Node;
-    }
-
-    async save(entity: Node, ctx?: EntityPersistContext): Promise<Node> {
-        return this.repository.save(entity as NodeEntity, ctx);
+        return instance;
     }
 
     /**
@@ -134,18 +103,11 @@ export class NodeRepositoryAdapter implements INodeRepository {
      * repositories, then the node, in one transaction. The participation
      * counters of projects and analyses are the entity services' concern.
      */
-    async remove(entity: Node, ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, NodeEntity, [entity as NodeEntity], NODE_DEPENDENTS, ctx);
+    override async remove(entity: Node): Promise<void> {
+        await this.removeMany([entity]);
     }
 
-    async removeMany(entities: Node[], ctx?: EntityPersistContext): Promise<void> {
-        await removeWithDependents(this.dataSource, NodeEntity, entities as NodeEntity[], NODE_DEPENDENTS, ctx);
-    }
-
-    async validateJoinColumns(data: Partial<Node>): Promise<void> {
-        await validateEntityJoinColumns(data, {
-            dataSource: this.dataSource,
-            entityTarget: NodeEntity,
-        });
+    override async removeMany(entities: Node[]): Promise<void> {
+        await removeWithDependents(this.repository, entities, NODE_DEPENDENTS);
     }
 }

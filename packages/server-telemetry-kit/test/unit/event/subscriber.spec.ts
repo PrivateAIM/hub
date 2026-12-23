@@ -69,9 +69,8 @@ describe('core/event (EntityEventHandler)', () => {
             },
         }));
 
-        // These keys are compiler-blind at the producing end (buildActorContext
-        // fills a Partial<EntityEventMetadata>), so pin every one of them: a
-        // one-sided rename would silently drop the whole audit trail.
+        // buildEntityEventContext fills these keys, all of them optional, so pin
+        // every one: a one-sided rename would silently drop the whole audit trail.
         expect(publisher.last).toMatchObject({
             refType: 'analysis',
             refId: 'analysis-1',

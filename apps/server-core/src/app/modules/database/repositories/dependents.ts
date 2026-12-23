@@ -5,36 +5,31 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { EntityPersistContext } from '@privateaim/server-kit';
-import type {
-    DataSource,
-    EntityManager,
-    EntityTarget,
-    ObjectLiteral,
-} from 'typeorm';
+import { REMOVE_MANY_CHUNK_SIZE } from '@privateaim/server-db-kit';
+import type { ObjectLiteral, Repository } from 'typeorm';
 import { removeEntityDependents } from 'typeorm-extension';
-import { REMOVE_MANY_CHUNK_SIZE } from './constants.ts';
+
+// Upstream: tada5hi/repoly#16 (`remove` runs `beforeRemove` outside of a transaction)
 
 /**
  * Remove the rows of `dependents` the database would otherwise remove by
  * `ON DELETE CASCADE` without their subscribers seeing it, through their
  * repositories (so each publishes its DELETED event), then the parents, in
  * one transaction. Only the listed entity types are walked; every other
- * cascade (and every SET NULL relation) stays with the database. The
- * dependents' events carry the audit data (`ctx.data`) of the parent removal.
+ * cascade (and every SET NULL relation) stays with the database.
+ *
+ * Not repoly's `beforeRemove` hook: a parent that cannot be removed would
+ * already have lost its dependents.
  */
-export async function removeWithDependents<T extends ObjectLiteral>(
-    dataSource: DataSource,
-    target: EntityTarget<T>,
+export async function removeWithDependents<T extends ObjectLiteral & { id: string }>(
+    repository: Repository<T>,
     entities: T[],
     dependents: ReadonlySet<unknown>,
-    ctx?: EntityPersistContext,
 ): Promise<void> {
-    await dataSource.transaction(async (manager: EntityManager) => {
-        if (ctx?.data && manager.queryRunner) {
-            manager.queryRunner.data = ctx.data;
-        }
+    const { target } = repository;
+    const ids = entities.map((entity) => entity.id);
 
+    await repository.manager.transaction(async (manager) => {
         for (const entity of entities) {
             await removeEntityDependents(manager, target, entity, {
                 transaction: 'caller',
@@ -43,6 +38,11 @@ export async function removeWithDependents<T extends ObjectLiteral>(
             });
         }
 
-        await manager.getRepository(target).remove(entities, { ...ctx, chunk: REMOVE_MANY_CHUNK_SIZE });
+        await manager.withRepository(repository).remove(entities, { chunk: REMOVE_MANY_CHUNK_SIZE });
+    });
+
+    // typeorm clears it, the repository contract keeps it
+    entities.forEach((entity, index) => {
+        entity.id = ids[index];
     });
 }

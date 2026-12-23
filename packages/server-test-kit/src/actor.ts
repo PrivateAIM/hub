@@ -19,7 +19,6 @@ export function createAllowAllActor(realmId?: string): FakeActorContext {
         permissionEvaluator: new FakePermissionEvaluator(),
         realm: { id, name: 'test-realm' },
         identity: { id: randomUUID(), type: 'user' },
-        metadata: {},
     };
 }
 
@@ -34,7 +33,6 @@ export function createDenyAllActor(realmId?: string): FakeActorContext {
     return {
         ...createAuthupDenyAllActor<FakeActorContext['identity']>({ id: randomUUID(), type: 'user' }),
         realm: { id, name: 'test-realm' },
-        metadata: {},
     };
 }
 
@@ -94,7 +92,6 @@ export function createScopedActor(options: ScopedActorOptions): FakeActorContext
             type: 'user',
             realmId: id,
         },
-        metadata: {},
     };
 }
 

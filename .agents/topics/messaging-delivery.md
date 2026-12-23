@@ -26,13 +26,13 @@ Delivery is at-least-once (#1935, #1947).
 
 **The telemetry log queue never retries.** The log writer drops a line that fails validation or that the log store rejects (VictoriaLogs outage): a retry would hold the single prefetch slot through its backoff and pile every service's log lines up in the broker.
 
-**Race-safe status transitions (#1937).** Every read-check-mutate-save of `buildStatus` / `distributionStatus` — analysis build/distribution start, configuration lock/unlock, master-image BUILD, the worker aggregators — runs through `updateLockedEntity` (`adapters/database/locked-update.ts`), reached from `core/` as `IAnalysisRepository` / `IMasterImageRepository` `.updateLocked(id, fn)`, on a row held by `SELECT … FOR UPDATE`. Of concurrent starts exactly one dispatches. Rules:
+**Race-safe status transitions (#1937).** Every read-check-mutate-save of `buildStatus` / `distributionStatus` — analysis build/distribution start, configuration lock/unlock, master-image BUILD, the worker aggregators — runs through `updateLocked(id, fn)` of `IAnalysisRepository` / `IMasterImageRepository` (`EntityRepositoryAdapter` in server-db-kit), on a row held by `SELECT … FOR UPDATE`. Of concurrent starts exactly one dispatches. Rules:
 
 - `fn` is synchronous (nothing awaited under the lock) and returns `true` to save; dispatch only after it resolves.
 - Never `repository.update()`: it bypasses the subscribers that publish realtime and audit events.
 - Never `repository.merge()` inside `fn`: typeorm's mutates, the test fake's returns a copy.
 - Every other writer of these rows must not `save()` a copy read earlier: the recalculators use `saveAnalysisPatch`; `AnalysisService.update` and the master-image synchronizer `Object.assign` into the locked row.
-- `updateLockedEntity` is called only by repository adapters.
+- repoly's `transaction()` locks nothing by default: a read-check-write of your own names `{ lock: 'write' }`. A missing lock passes every sqlite suite.
 - better-sqlite3 runs it without a row lock and is **not** race safe.
 
 **Event guards.** `isProcessStatusTerminal` (`core/services/helpers.ts`) means only the command path (`STARTING`) leaves a terminal status. EXECUTION_STARTED / PROGRESS / FAILED / FINISHED apply only while the locked row is `STARTING`/`STARTED` (#1960), so a late event cannot resurrect a FAILED run or one reset to `null`. A CHECK_FINISHED verdict whose `checkedAt` predates the locked row's `updatedAt` is dropped (`isCheckVerdictStale`); any write counts, so a verdict racing an unrelated write is dropped silently — re-run the check. A verdict without `checkedAt` applies. Open: run ids, to drop a previous run's late events after a new `STARTING`.

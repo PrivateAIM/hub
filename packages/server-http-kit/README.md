@@ -172,8 +172,10 @@ const identity = useRequestIdentityOrFail(event); // throws 401 without one
 const capability = useRequestCapability(event); // undefined unless a capability request
 ```
 
-- `buildActorContext(event)` is the one bridge from a request to the `ActorContext` services take: permission evaluator, realm,
-  identity and the audit `metadata` (path, method, user agent and the client IP, which follows the app's `trustProxy`).
+- `buildActorContext(event)` is the one bridge from a request to the `ActorContext` services take: permission evaluator, realm
+  and identity.
+- `mountMiddlewares` runs what follows the authorization in `runWithEntityEventContext(buildEntityEventContext(event), …)`: the actor (for a
+  capability request its subject), path, method, user agent and client IP (which follows the app's `trustProxy`) every entity event is attributed to.
 - `useRequestPermissionEvaluator(event)` throws a 400 when no evaluator was attached; check `useRequestIdentity(event)` first on
   routes that also serve anonymous or capability requests.
 - `useRequestIdentityRealm`, `useRequestToken`, `useRequestEnv` / `setRequestEnv` read and write the rest of the request state.

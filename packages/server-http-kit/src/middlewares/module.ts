@@ -11,6 +11,7 @@ import { boolableToObject } from '../utils';
 import { mountBasicMiddleware } from './basic';
 import { mountCorsMiddleware } from './cors';
 import { mountDecoratorsMiddleware } from './decorators';
+import { mountEntityEventContextMiddleware } from './entity-event-context';
 import { mountPrometheusMiddleware } from './prometheus';
 import { isAddressKeyTrusted, mountAuthenticationRateLimiterMiddleware, mountRateLimiterMiddleware } from './rate-limit';
 import { mountSwaggerMiddleware } from './swagger';
@@ -43,6 +44,9 @@ export function mountMiddlewares(
     if (options.authorization) {
         mountAuthorizationMiddleware(app, options.authorization);
     }
+
+    // After authorization: the actor has to be known.
+    mountEntityEventContextMiddleware(app);
 
     if (options.rateLimit) {
         mountRateLimiterMiddleware(app);

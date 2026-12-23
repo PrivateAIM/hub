@@ -13,7 +13,8 @@ import {
     generateName,
 } from '@privateaim/kit';
 import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { AbstractEntityService } from '@privateaim/server-kit';
 import {
     appendQueryConditions,
@@ -84,7 +85,7 @@ export class ProjectService extends AbstractEntityService implements IProjectSer
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.PROJECT_CREATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (!validated.realmId) {
             validated.realmId = this.getActorRealmId(actor);
@@ -117,7 +118,7 @@ export class ProjectService extends AbstractEntityService implements IProjectSer
 
         await this.repository.checkUniqueness(entity);
 
-        return this.repository.save(entity, { data: actor.metadata });
+        return this.repository.save(entity);
     }
 
     async update(id: string, data: Partial<Project>, actor: ActorContext): Promise<Project> {
@@ -143,7 +144,7 @@ export class ProjectService extends AbstractEntityService implements IProjectSer
 
         await this.repository.checkUniqueness(merged, entity);
 
-        return this.repository.save(merged, { data: actor.metadata });
+        return this.repository.save(merged);
     }
 
     async delete(id: string, actor: ActorContext): Promise<Project> {
@@ -167,7 +168,7 @@ export class ProjectService extends AbstractEntityService implements IProjectSer
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

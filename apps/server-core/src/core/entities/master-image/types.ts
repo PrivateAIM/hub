@@ -6,12 +6,8 @@
  */
 
 import type { MasterImage, MasterImageCommand } from '@privateaim/core-kit';
-import type {
-    ActorContext,
-    EntityPersistContext,
-    EntityRepositoryFindManyResult,
-    IEntityRepository,
-} from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 export interface IMasterImageRepository extends IEntityRepository<MasterImage> {
     /**
@@ -20,7 +16,7 @@ export interface IMasterImageRepository extends IEntityRepository<MasterImage> {
      * saved row, or null when it is missing or `fn` returned false; a throw
      * in `fn` rolls back.
      */
-    updateLocked(id: string, fn: (entity: MasterImage) => boolean, ctx?: EntityPersistContext): Promise<MasterImage | null>;
+    updateLocked(id: string, fn: (entity: MasterImage) => boolean): Promise<MasterImage | null>;
 }
 
 /**

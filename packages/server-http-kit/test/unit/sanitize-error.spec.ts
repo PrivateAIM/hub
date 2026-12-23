@@ -16,6 +16,8 @@ import {
     ValidationError,
     httpStatusFromCode,
     isBadRequestError,
+    isEntityConflictError,
+    isEntityNotFoundError,
     isHubError,
     isInternalError,
     isValidationError,
@@ -31,6 +33,12 @@ import {
     buildIssue,
 } from '@rapiq/core';
 import { ErrorCode as ClientErrorCode, createClientError } from 'hapic';
+import {
+    EntityConflictError as RepositoryConflictError,
+    EntityNotFoundError as RepositoryNotFoundError,
+    EntityValidationError as RepositoryValidationError,
+} from 'repoly';
+import { EntityRelationLookupError } from 'typeorm-extension';
 import { ValidupError } from 'validup';
 import { describe, expect, it } from 'vitest';
 import { sanitizeError } from '../../src/core';
@@ -208,6 +216,34 @@ describe('core/error/sanitize', () => {
 
         expect(isHubError(rehydrated)).toBeTruthy();
         expect(isBadRequestError(rehydrated)).toBeTruthy();
+    });
+
+    it('should map the errors of a repository', () => {
+        const conflict = sanitizeError(new RepositoryConflictError({ entity: 'project', cause: new Error('duplicate key') }));
+
+        expect(isEntityConflictError(conflict)).toBeTruthy();
+        expect(statusOf(conflict)).toBe(409);
+        expect(conflict.message).toBe('An entry with some unique attributes already exists.');
+
+        const notFound = sanitizeError(new RepositoryNotFoundError({ entity: 'project' }));
+
+        expect(isEntityNotFoundError(notFound)).toBeTruthy();
+        expect(statusOf(notFound)).toBe(404);
+    });
+
+    it('should answer a relation that does not exist with the message of its lookup', () => {
+        const cause = new EntityRelationLookupError({
+            message: 'Can\'t find project entity by projectId', 
+            relation: 'project', 
+            columns: ['projectId'], 
+        });
+
+        for (const input of [cause, new RepositoryValidationError({ message: 'The project of the analysis does not exist.', cause })]) {
+            const output = sanitizeError(input);
+
+            expect(output.code).toBe(HubErrorCode.ENTITY_RELATION_INVALID);
+            expect(output.message).toBe(cause.message);
+        }
     });
 
     it('should keep unknown errors internal', () => {

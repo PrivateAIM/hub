@@ -87,7 +87,9 @@ from `@authup/server-test-kit`.
 
 ## Fake repository
 
-`FakeEntityRepository<T>` implements server-kit's `IEntityRepository<T>` in memory.
+`FakeEntityRepository<T>` is the `MemoryEntityRepository` of [`@repoly/memory`](https://github.com/tada5hi/repoly/tree/master/packages/memory)
+with what hub's specs need on top: it takes any string as an id, records the queries, and has the bulk writes and `updateLocked`
+of server-db-kit's `EntityRepositoryAdapter`. The constructor takes the options of `MemoryEntityRepository`.
 
 ```typescript
 const repository = new FakeEntityRepository<Node>();
@@ -101,14 +103,13 @@ expect(repository.getAll()[0].name).toEqual('renamed');
 expect(repository.findManyCalls).toHaveLength(0);
 ```
 
-- `findMany(query)` applies the query's **filters** through `@rapiq/adapter-memory`, so a scope the service appended narrows
-  the result like the database would. Fields, sorts and pagination are ignored; `meta` reports the match count, offset 0, limit 50.
+- `findMany(query)` applies the **filters**, sorts and pagination of the query, so a scope the service appended narrows the result like
+  the database would. Fields and relations are ignored.
 - `findManyCalls` records every query `findMany` received, for asserting the appended scope.
-- Reads return a copy of the stored row. Mutating a loaded entity changes nothing until you `save()` it.
-- `merge(entity, data)` mutates `entity` in place and sets `updatedAt`, like TypeORM's `merge`: snapshot it first when you
-  compare before and after.
-- `create(data)` fills `id`, `createdAt` and `updatedAt`; `findOneBy` / `findManyBy` match by strict equality on every key.
-- Helpers: `seed(entity | entities)`, `getAll()`, `clear()`. `validateJoinColumns()` is a no-op.
+- Rows are copied on every write and read. Changing an object after `seed()` or `save()` changes nothing stored until you `save()` it.
+- `merge(entity, data)` mutates `entity` in place, like TypeORM's `merge`: snapshot it first when you compare before and after.
+- A new row without an `id` gets one when it is stored, not in `create()`. Timestamps are not set.
+- Helpers: `seed(entity | entities)`, `getAll()`, `clear()`, `onValidateRelations(handler)`.
 
 ## Fake Authup client
 

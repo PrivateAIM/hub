@@ -43,11 +43,11 @@ Each service has `app/builder.ts` (`…ApplicationBuilder extends BaseApplicatio
 
 - `core/entities/<name>/`: `types.ts` (`IXRepository`, `IXService`), `service.ts`, `schema.ts` (rapiq), re-exported by the barrel. Input validators live in the domain kits (e.g. `@privateaim/core-kit`) and run with `ValidatorGroup.CREATE`/`UPDATE` inside the service.
 - `core/services/`: workflows spanning entities (analysis builder, configurator, distributor, storage manager, reach, reconciler, master-image).
-- Shared base types come from `@privateaim/server-kit`: `IEntityRepository<T>`, `AbstractEntityService`, `ActorContext`, `ValidatorGroup`.
+- The repository contract and its errors come from [`repoly`](https://github.com/tada5hi/repoly) (`IEntityRepository<T>`), the other base types from `@privateaim/server-kit`: `AbstractEntityService`, `ActorContext`, `ValidatorGroup`.
 
 ### Adapter Layer (`adapters/`)
 
-TypeORM entities, subscribers (domain-event publishing only) and `migrations/{mysql,postgres}`; thin HTTP controllers under `controllers/entities/<name>/`; socket handlers.
+Repository adapters extend `EntityRepositoryAdapter` (server-db-kit, over `@repoly/typeorm`); one whose constructor takes more than the typeorm repository must override `withManager`. `transaction()` locks nothing by default: a read-check-write names `{ lock: 'write' }`. TypeORM entities, subscribers (domain-event publishing only) and `migrations/{mysql,postgres}`; thin HTTP controllers under `controllers/entities/<name>/`; socket handlers.
 
 ### App Layer (`app/`)
 
@@ -55,16 +55,20 @@ DI modules under `app/modules/<name>/` resolve repositories, build services and 
 
 ## Service Pattern
 
-Services take their dependencies through the constructor, validate input themselves, check permissions through the actor, and pass `actor.metadata` to `save()` for the audit trail:
+Services take their dependencies through the constructor, validate input themselves, and check permissions through the actor. The audit trail needs no argument (see below):
 
 ```typescript
 async create(data: Partial<Node>, actor: ActorContext): Promise<Node> {
     const validated = await this.validator.run(data, { group: ValidatorGroup.CREATE });
     await actor.permissionEvaluator.preEvaluate({ name: PermissionName.NODE_CREATE });
     // ... business logic ...
-    return this.repository.save(entity, { data: actor.metadata });
+    return this.repository.save(entity);
 }
 ```
+
+## Audit Attribution
+
+`mountMiddlewares` runs every request inside an entity event context (actor and request, `AsyncLocalStorage`, `entity-event/context.ts` in server-kit), and `BaseSubscriber` reads it through an injected getter when an event is raised, never at the commit. A `DatabaseModule` that omits `setEventContext(useEntityEventContext)` silently records every write as one of the system, which is what a write outside a request is. Work that serves several requests at once (`AnalysisRecalcQueue`) runs in `runWithEntityEventContext(undefined, …)`, or it blames whoever started it.
 
 ## Wiring Pattern
 
@@ -72,7 +76,7 @@ DI modules resolve repositories from the container, create services, then contro
 
 ## ActorContext Bridge
 
-Controllers build the actor with the one shared `buildActorContext(event)` from `@privateaim/server-http-kit` (permission evaluator, realm, `identity` of type `user` | `client`, audit `metadata`); there are no per-service copies. Authorization decisions live in `core/` services, never in controllers or app modules. Socket subscribe handlers answer a denial with `PermissionDeniedError` (403) and any other failure with `InternalError`.
+Controllers build the actor with the one shared `buildActorContext(event)` from `@privateaim/server-http-kit` (permission evaluator, realm, `identity` of type `user` | `client`); there are no per-service copies. Authorization decisions live in `core/` services, never in controllers or app modules. Socket subscribe handlers answer a denial with `PermissionDeniedError` (403) and any other failure with `InternalError`.
 
 ## Authentication — Authup
 

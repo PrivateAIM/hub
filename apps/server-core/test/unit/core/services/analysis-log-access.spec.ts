@@ -95,12 +95,14 @@ describe('AnalysisLogAccessService', () => {
 
         analysisNodeRepository.seed([
             createTestAnalysisNode({
+                id: randomUUID(),
                 analysisId: ANALYSIS_ID,
                 nodeId: APPROVED_NODE,
                 nodeRealmId: APPROVED_REALM,
                 approvalStatus: AnalysisNodeApprovalStatus.APPROVED,
             }),
             createTestAnalysisNode({
+                id: randomUUID(),
                 analysisId: ANALYSIS_ID,
                 nodeId: PENDING_NODE,
                 nodeRealmId: PENDING_REALM,

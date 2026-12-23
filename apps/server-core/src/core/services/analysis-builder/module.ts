@@ -84,7 +84,7 @@ export class AnalysisBuilder {
             locked.buildProgress = null;
 
             return true;
-        }, options.persistCtx);
+        });
 
         if (!started) {
             throw new EntityNotFoundError({ entity: 'analysis' });

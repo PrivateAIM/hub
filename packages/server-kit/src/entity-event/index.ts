@@ -6,6 +6,7 @@
  */
 
 export * from './constants';
+export * from './context';
 export * from './di-module';
 export * from './module';
 export * from './handlers';
