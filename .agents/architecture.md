@@ -47,7 +47,7 @@ Each service has `app/builder.ts` (`…ApplicationBuilder extends BaseApplicatio
 
 ### Adapter Layer (`adapters/`)
 
-Repository adapters extend `EntityRepositoryAdapter` (server-db-kit, over `@repoly/typeorm`); one whose constructor takes more than the typeorm repository must override `withManager`. `transaction()` locks nothing by default: a read-check-write names `{ lock: 'write' }`. TypeORM entities, subscribers (domain-event publishing only) and `migrations/{mysql,postgres}`; thin HTTP controllers under `controllers/entities/<name>/`; socket handlers.
+Repository adapters extend `EntityRepositoryAdapter` (server-db-kit, over `@repoly/typeorm`); one whose constructor takes more than the typeorm repository must override `withManager`. Dependent rows go into `beforeRemove`, never into an override of `remove`, which `removeMany` does not run. `transaction()` locks nothing by default: a read-check-write names `{ lock: 'write' }`. TypeORM entities, subscribers (domain-event publishing only) and `migrations/{mysql,postgres}`; thin HTTP controllers under `controllers/entities/<name>/`; socket handlers.
 
 ### App Layer (`app/`)
 

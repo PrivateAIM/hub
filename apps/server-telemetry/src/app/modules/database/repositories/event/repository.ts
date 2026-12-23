@@ -5,16 +5,15 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { TypeormAdapter } from '@rapiq/adapter-typeorm';
 import type { IQuery } from '@rapiq/core';
 import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
 import type { Event } from '@privateaim/telemetry-kit';
 import type { Repository } from 'typeorm';
 import { In, LessThan } from 'typeorm';
 import { EventEntity } from '../../../../../adapters/database/entities/event.ts';
-import type { EntityRepositoryFindManyResult } from 'repoly';
 import type { EventDeleteExpiredOptions, IEventRepository } from '../../../../../core/entities/index.ts';
 import { EVENT_RETENTION_SWEEP_BATCH_SIZE } from '../../../../../core/entities/index.ts';
-import { applyGroupedQuery, applyQuery, findManyAndCount } from '../query.ts';
 
 /**
  * A reference is a machine identifier (a `DomainType` value, a uuid as the
@@ -29,20 +28,20 @@ export class EventRepositoryAdapter extends EntityRepositoryAdapter<Event> imple
             alias: 'ev',
             target: EventEntity,
             entity: 'event',
+            query: { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS },
         });
     }
 
-    // Upstream: tada5hi/repoly#18 (no `caseSensitive` paths in its query options)
-    override async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Event>> {
-        const qb = this.repository.createQueryBuilder('ev');
-
-        return findManyAndCount(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
-    }
-
+    /**
+     * No join hook: the adapter hydrates no relation on a grouped query and
+     * renders a to-many filter as a correlated EXISTS, so no join row reaches
+     * the grouping.
+     */
     async aggregate(query: IQuery): Promise<Record<string, unknown>[]> {
         const qb = this.repository.createQueryBuilder('ev');
 
-        const { normalize } = applyGroupedQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
+        const { normalize } = new TypeormAdapter({ queryBuilder: qb })
+            .executeGrouped(query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
 
         return normalize(await qb.getRawMany());
     }
@@ -50,7 +49,7 @@ export class EventRepositoryAdapter extends EntityRepositoryAdapter<Event> imple
     async count(query: IQuery): Promise<number> {
         const qb = this.repository.createQueryBuilder('ev');
 
-        applyQuery(qb, query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
+        this.applyQuery(qb, query);
 
         return qb.getCount();
     }

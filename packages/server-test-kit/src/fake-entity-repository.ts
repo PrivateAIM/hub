@@ -35,21 +35,6 @@ export class FakeEntityRepository<T extends ObjectLiteral> extends MemoryEntityR
         return super.findMany(query);
     }
 
-    // Upstream: tada5hi/repoly#17 (`saveMany` and `removeMany`)
-    async saveMany(entities: T[]): Promise<T[]> {
-        for (const entity of entities) {
-            await this.save(entity);
-        }
-
-        return entities;
-    }
-
-    async removeMany(entities: T[]): Promise<void> {
-        for (const entity of entities) {
-            await this.remove(entity);
-        }
-    }
-
     /**
      * Single-threaded, so find -> fn -> save is atomic. `fn` works on a copy:
      * a throw leaves the stored row untouched, as a rollback would.

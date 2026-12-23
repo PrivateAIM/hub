@@ -11,10 +11,6 @@ import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 export interface IRegistryProjectRepository extends IEntityRepository<RegistryProject> {
     findOneWithSecret(id: string): Promise<RegistryProject | null>;
-    /**
-     * Remove all entities in one transaction: all or nothing.
-     */
-    removeMany(entities: RegistryProject[]): Promise<void>;
 }
 
 export interface IRegistryProjectService {

@@ -22,12 +22,11 @@ import type { INodeRepository } from '../../../../src/core/index.ts';
 import { createTestDatabaseApplication } from '../../../app/index.ts';
 
 /**
- * removeMany() publishes an entity event per row from the subscribers, and
- * typeorm starts all of one remove() call's hooks at once: thousands of rows
- * exhausted the broker's channels (#2100). The adapters chunk the removal
- * inside one transaction.
+ * typeorm starts the subscriber hooks of every row of a bulk write at once: an
+ * event published from the hook would open a broker channel per row, and
+ * thousands exhausted them (#2100).
  */
-describe('repository removeMany', () => {
+describe('repository bulk writes', () => {
     const suite = createTestDatabaseApplication();
     const publisher = new FakeEntityEventPublisher();
 
@@ -50,16 +49,20 @@ describe('repository removeMany', () => {
         await suite.teardown();
     });
 
-    it('should remove many rows without starting every entity event at once', async () => {
+    it('should save and remove many rows and publish their events one at a time', async () => {
         const realmId = faker.string.uuid();
-        const count = 250;
+        const count = 20;
 
-        for (let i = 0; i < count; i++) {
-            await nodeRepository.save(nodeRepository.create({
-                name: faker.string.alpha({ length: 16, casing: 'lower' }),
-                realmId,
-            }));
-        }
+        publisher.clear();
+
+        await nodeRepository.saveMany(Array.from({ length: count }, () => nodeRepository.create({
+            name: faker.string.alpha({ length: 16, casing: 'lower' }),
+            realmId,
+        })));
+
+        expect(publisher.published.filter((ctx) => ctx.metadata.event === DomainEventName.CREATED))
+            .toHaveLength(count);
+        expect(publisher.maxInFlight).toBe(1);
 
         const nodes = await nodeRepository.findManyBy({ realmId });
 
@@ -72,6 +75,6 @@ describe('repository removeMany', () => {
         expect(await nodeRepository.findManyBy({ realmId })).toHaveLength(0);
         expect(publisher.published.filter((ctx) => ctx.metadata.event === DomainEventName.DELETED))
             .toHaveLength(count);
-        expect(publisher.maxInFlight).toBeLessThanOrEqual(100);
+        expect(publisher.maxInFlight).toBe(1);
     });
 });

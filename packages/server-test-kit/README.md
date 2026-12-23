@@ -88,8 +88,7 @@ from `@authup/server-test-kit`.
 ## Fake repository
 
 `FakeEntityRepository<T>` is the `MemoryEntityRepository` of [`@repoly/memory`](https://github.com/tada5hi/repoly/tree/master/packages/memory)
-with what hub's specs need on top: it takes any string as an id, records the queries, and has the bulk writes and `updateLocked`
-of server-db-kit's `EntityRepositoryAdapter`. The constructor takes the options of `MemoryEntityRepository`.
+with what hub's specs need on top: it takes any string as an id, records the queries, and has the `updateLocked` of server-db-kit's `EntityRepositoryAdapter`. The constructor takes the options of `MemoryEntityRepository`.
 
 ```typescript
 const repository = new FakeEntityRepository<Node>();

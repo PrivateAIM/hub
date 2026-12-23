@@ -64,7 +64,7 @@
         "node": ">=26.0.0"
     },
     "dependencies": {
-        "@repoly/memory": "^0.1.0",
-        "repoly": "^0.1.0"
+        "@repoly/memory": "^0.2.0",
+        "repoly": "^0.2.0"
     }
 }

@@ -44,14 +44,6 @@ export interface IAnalysisBucketFileRepository extends IEntityRepository<Analysi
      * Whether the mirror holds a file of the analysis' bucket of the given type.
      */
     existsInBucket(analysisId: string, type: `${AnalysisBucketType}`): Promise<boolean>;
-    /**
-     * Save all entities in one transaction: all or nothing.
-     */
-    saveMany(entities: AnalysisBucketFile[]): Promise<AnalysisBucketFile[]>;
-    /**
-     * Remove all entities in one transaction: all or nothing.
-     */
-    removeMany(entities: AnalysisBucketFile[]): Promise<void>;
 }
 
 export interface IAnalysisFileMetadataRecalculator {

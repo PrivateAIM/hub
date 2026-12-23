@@ -129,7 +129,7 @@ dataSource.subscribers.push(subscriber);
 ## Repository adapter
 
 `EntityRepositoryAdapter` is the base of the services' repositories: the `TypeormEntityRepository` of
-[`@repoly/typeorm`](https://github.com/tada5hi/repoly/tree/master/packages/typeorm) plus `saveMany`, `removeMany` and `updateLocked`.
+[`@repoly/typeorm`](https://github.com/tada5hi/repoly/tree/master/packages/typeorm) plus `updateLocked`.
 
 ```typescript
 import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
@@ -172,7 +172,7 @@ class NodeEntity {
 | `DataSourceOptionsBuilder` | class | Normalized, UTC-pinned data source options |
 | `withDataSourceLock`, `DATA_SOURCE_LOCK_TIMEOUT` | function, constant | Named advisory lock around boot passes |
 | `QueryCache` (`IQueryCache`), `QUERY_CACHE_SCOPED_VALUE_NORMALIZER` | class, constant | Tag-invalidated read cache and its invalidation subscriber |
-| `EntityRepositoryAdapter`, `REMOVE_MANY_CHUNK_SIZE` | class, constant | Base of the services' repositories |
+| `EntityRepositoryAdapter` | class | Base of the services' repositories |
 | `BaseSubscriber` | class | Entity subscriber publishing domain events |
 | `PrimaryKeySubscriber` | class | Mints empty uuid primary keys as UUIDv7; registered by `DataSourceOptionsBuilder` |
 | `dateToISOStringTransformer`, `bigintNumberTransformer`, `serializedTextTransformer` | constants | TypeORM value transformers |

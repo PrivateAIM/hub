@@ -20,7 +20,7 @@ import {
     ProjectNodeEntity, 
 } from '../../../../../adapters/database/entities/index.ts';
 import type { INodeRepository, NodeClientBinding } from '../../../../../core/index.ts';
-import { removeWithDependents } from '../dependents.ts';
+import { removeDependents } from '../dependents.ts';
 
 /**
  * The rows of a node the database would otherwise remove by `ON DELETE
@@ -98,16 +98,8 @@ export class NodeRepositoryAdapter extends EntityRepositoryAdapter<Node> impleme
         return instance;
     }
 
-    /**
-     * Remove the node's dependents (`NODE_DEPENDENTS`) through their
-     * repositories, then the node, in one transaction. The participation
-     * counters of projects and analyses are the entity services' concern.
-     */
-    override async remove(entity: Node): Promise<void> {
-        await this.removeMany([entity]);
-    }
-
-    override async removeMany(entities: Node[]): Promise<void> {
-        await removeWithDependents(this.repository, entities, NODE_DEPENDENTS);
+    /** The participation counters of projects and analyses are the entity services' concern. */
+    protected override async beforeRemove(entity: Node, manager: EntityManager): Promise<void> {
+        await removeDependents(manager, NodeEntity, entity, NODE_DEPENDENTS);
     }
 }

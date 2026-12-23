@@ -7,10 +7,10 @@
 
 import type { Registry } from '@privateaim/core-kit';
 import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
-import type { Repository } from 'typeorm';
+import type { EntityManager, Repository } from 'typeorm';
 import { RegistryEntity, RegistryProjectEntity } from '../../../../../adapters/database/entities/index.ts';
 import type { IRegistryRepository } from '../../../../../core/index.ts';
-import { removeWithDependents } from '../dependents.ts';
+import { removeDependents } from '../dependents.ts';
 
 /**
  * The rows of a registry the database would otherwise remove by `ON DELETE
@@ -36,11 +36,7 @@ export class RegistryRepositoryAdapter extends EntityRepositoryAdapter<Registry>
         return qb.getOne();
     }
 
-    override async remove(entity: Registry): Promise<void> {
-        await this.removeMany([entity]);
-    }
-
-    override async removeMany(entities: Registry[]): Promise<void> {
-        await removeWithDependents(this.repository, entities, REGISTRY_DEPENDENTS);
+    protected override async beforeRemove(entity: Registry, manager: EntityManager): Promise<void> {
+        await removeDependents(manager, RegistryEntity, entity, REGISTRY_DEPENDENTS);
     }
 }

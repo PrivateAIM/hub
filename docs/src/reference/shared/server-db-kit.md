@@ -117,7 +117,7 @@ from `eventContext` (or `setEventContext()`), read when the event is raised; wit
 ### Repository adapter
 
 `EntityRepositoryAdapter` is the base of the services' repositories: the `TypeormEntityRepository` of
-[`@repoly/typeorm`](https://github.com/tada5hi/repoly/tree/master/packages/typeorm) plus `saveMany`, `removeMany` and `updateLocked`.
+[`@repoly/typeorm`](https://github.com/tada5hi/repoly/tree/master/packages/typeorm) plus `updateLocked`.
 
 ```typescript
 import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';

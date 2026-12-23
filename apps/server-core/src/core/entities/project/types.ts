@@ -9,16 +9,7 @@ import type { Project } from '@privateaim/core-kit';
 import type { ActorContext } from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
-export interface IProjectRepository extends IEntityRepository<Project> {
-    /**
-     * Save all entities in one transaction: all or nothing.
-     */
-    saveMany(entities: Project[]): Promise<Project[]>;
-    /**
-     * Remove all entities in one transaction: all or nothing.
-     */
-    removeMany(entities: Project[]): Promise<void>;
-}
+export interface IProjectRepository extends IEntityRepository<Project> {}
 
 export interface IProjectService {
     getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Project>>;

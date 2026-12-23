@@ -7,10 +7,10 @@
 
 import type { Project } from '@privateaim/core-kit';
 import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
-import type { Repository } from 'typeorm';
+import type { EntityManager, Repository } from 'typeorm';
 import { ProjectEntity, ProjectNodeEntity } from '../../../../../adapters/database/entities/index.ts';
 import type { IProjectRepository } from '../../../../../core/index.ts';
-import { removeWithDependents } from '../dependents.ts';
+import { removeDependents } from '../dependents.ts';
 
 /**
  * The rows of a project the database would otherwise remove by `ON DELETE
@@ -28,11 +28,7 @@ export class ProjectRepositoryAdapter extends EntityRepositoryAdapter<Project> i
         });
     }
 
-    override async remove(entity: Project): Promise<void> {
-        await this.removeMany([entity]);
-    }
-
-    override async removeMany(entities: Project[]): Promise<void> {
-        await removeWithDependents(this.repository, entities, PROJECT_DEPENDENTS);
+    protected override async beforeRemove(entity: Project, manager: EntityManager): Promise<void> {
+        await removeDependents(manager, ProjectEntity, entity, PROJECT_DEPENDENTS);
     }
 }

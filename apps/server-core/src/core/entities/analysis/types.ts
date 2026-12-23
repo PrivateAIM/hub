@@ -35,10 +35,6 @@ export interface IAnalysisRepository extends IEntityRepository<Analysis> {
      * was last written before `updatedBefore`.
      */
     findManyInProgressUpdatedBefore(updatedBefore: Date): Promise<Analysis[]>;
-    /**
-     * Remove all entities in one transaction: all or nothing.
-     */
-    removeMany(entities: Analysis[]): Promise<void>;
 }
 
 export interface IAnalysisMetadataRecalculator {
