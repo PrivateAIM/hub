@@ -34,7 +34,8 @@ export default defineNuxtComponent({
 
         const entity = toRef(props, 'entity');
 
-        const canCreate = useGlobalManageCheck(PermissionName.REGISTRY_MANAGE);
+        // a project created here has no realm
+        const canCreate = useGlobalManageCheck(PermissionName.REGISTRY_PROJECT_MANAGE);
 
         // Only "overview" and "add" existed here, so nothing is left to tab
         // between — the action alone replaces the rail.

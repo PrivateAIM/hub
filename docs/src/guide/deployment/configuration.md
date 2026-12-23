@@ -606,8 +606,9 @@ yielding a client that gets 403 later.
 ## Managing registries and master images requires `realm_scope: any`
 
 Registries, master images and master image groups belong to no realm, so a change
-affects every realm. These actions need a grant with `realm_scope: any` and no
-attached policy, and answer **403** otherwise:
+affects every realm. These actions need a grant with `realm_scope: any` and answer
+**403** otherwise. A policy on the grant must hold without looking at the record (a time
+window, for example); a grant with an attribute policy is refused:
 
 | Permission | Actions |
 |---|---|

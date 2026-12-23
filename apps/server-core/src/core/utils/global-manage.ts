@@ -13,7 +13,8 @@ import type { ActorContext } from '@privateaim/server-kit';
 /**
  * Gate for managing a global catalog (registries, master images and their
  * groups). Its rows belong to no realm, so a write affects every realm and
- * the grant must reach every realm (`realm_scope: any`, no narrowing policy).
+ * the grant must reach every realm (`realm_scope: any`, no policy depending on
+ * the record).
  *
  * `preEvaluate` alone ignores `realm_scope`, and matching `realm: null` still
  * admits `ownOrNull`, the scope authup's `realm_admin` holds every global
