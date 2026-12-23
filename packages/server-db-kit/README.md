@@ -126,6 +126,27 @@ dataSource.subscribers.push(subscriber);
   raised. Without it, or outside of a request, the event names nobody.
 - Columns declared `select: false` are removed from the event payload (on a copy, never on the live entity).
 
+## Repository adapter
+
+`EntityRepositoryAdapter` is the base of the services' repositories: the `TypeormEntityRepository` of
+[`@repoly/typeorm`](https://github.com/tada5hi/repoly/tree/master/packages/typeorm) plus `saveMany`, `removeMany` and `updateLocked`.
+
+```typescript
+import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
+
+class NodeRepositoryAdapter extends EntityRepositoryAdapter<Node> {
+    constructor(repository: Repository<Node>) {
+        super(repository, { alias: 'node', target: NodeEntity, entity: 'node' });
+    }
+}
+```
+
+- `updateLocked(id, fn)` reads the row under a write lock, lets the synchronous `fn` check and change it, and saves it in the same
+  transaction when `fn` returns `true`. better-sqlite3 has no row locks and runs it unlocked.
+- `transaction(fn)` locks nothing unless you pass `{ lock: 'write' }`.
+- A lookup by name is off unless you set `nameProperty`. A malformed id is refused on PostgreSQL and matches nothing elsewhere.
+- A constructor that takes more than the TypeORM repository needs an override of `withManager`.
+
 ## Value transformers
 
 | Transformer | Read | Write |
@@ -151,6 +172,7 @@ class NodeEntity {
 | `DataSourceOptionsBuilder` | class | Normalized, UTC-pinned data source options |
 | `withDataSourceLock`, `DATA_SOURCE_LOCK_TIMEOUT` | function, constant | Named advisory lock around boot passes |
 | `QueryCache` (`IQueryCache`), `QUERY_CACHE_SCOPED_VALUE_NORMALIZER` | class, constant | Tag-invalidated read cache and its invalidation subscriber |
+| `EntityRepositoryAdapter`, `REMOVE_MANY_CHUNK_SIZE` | class, constant | Base of the services' repositories |
 | `BaseSubscriber` | class | Entity subscriber publishing domain events |
 | `PrimaryKeySubscriber` | class | Mints empty uuid primary keys as UUIDv7; registered by `DataSourceOptionsBuilder` |
 | `dateToISOStringTransformer`, `bigintNumberTransformer`, `serializedTextTransformer` | constants | TypeORM value transformers |

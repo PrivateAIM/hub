@@ -6,7 +6,7 @@
  */
 
 import type { BucketFile } from '@privateaim/storage-kit';
-import type { EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 import type { StorageRequester } from '../../capability/types.ts';
 
 export interface IBucketFileRepository extends IEntityRepository<BucketFile> {

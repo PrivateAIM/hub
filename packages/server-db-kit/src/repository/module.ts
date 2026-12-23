@@ -67,6 +67,8 @@ export abstract class EntityRepositoryAdapter<
         }, { lock: 'write' });
     }
 
+    // Upstream: tada5hi/repoly#17 (`saveMany` and `removeMany`)
+
     /** Save rows in one transaction, each through its subscribers. */
     async saveMany(entities: T[]): Promise<T[]> {
         return this.persist(() => this.repository.save(entities));

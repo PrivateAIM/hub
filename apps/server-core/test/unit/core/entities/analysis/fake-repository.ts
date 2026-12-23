@@ -67,28 +67,12 @@ export class FakeAnalysisRepository extends FakeEntityRepository<Analysis> imple
         return this.getAll().filter((entity) => entity.projectId === projectId).length;
     }
 
-    /**
-     * Single-threaded, so find -> fn -> save is atomic. `fn` works on a copy:
-     * a throw leaves the stored row untouched, as a rollback would.
-     */
     async updateLocked(
         id: string,
         fn: (entity: Analysis) => boolean,
     ): Promise<Analysis | null> {
         await this.beforeLockedUpdate?.(id);
 
-        const row = await this.findOneById(id);
-
-        if (!row) {
-            return null;
-        }
-
-        const entity = { ...row };
-
-        if (!fn(entity)) {
-            return null;
-        }
-
-        return this.save(entity);
+        return super.updateLocked(id, fn);
     }
 }

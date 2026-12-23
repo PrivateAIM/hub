@@ -8,8 +8,8 @@
 import { BuiltInPolicyType, reachesRecordOneOf, scopeQuery } from '@authup/access';
 import type { ICondition, IQuery } from '@rapiq/core';
 import { inArray } from '@rapiq/core';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 import type { ActorContext } from '../actor/index.ts';
-import type { EntityRepositoryFindManyResult, IEntityRepository } from '../types.ts';
 import { 
     buildCheckFields, 
     readCheckAttributes, 

@@ -16,7 +16,7 @@ import type {
     AnalysisDistributorExecutionProgressPayload,
 } from '@privateaim/server-core-worker-kit';
 import { AnalysisDistributorEvent } from '@privateaim/server-core-worker-kit';
-import type { IEntityRepository } from '@privateaim/server-kit';
+import type { IEntityRepository } from 'repoly';
 import type { IAnalysisMetadataRecalculator, IAnalysisRepository } from '../../entities/analysis/types.ts';
 import type { IAnalysisNodeMetadataRecalculator, IAnalysisNodeRepository } from '../../entities/analysis-node/types.ts';
 import type { IAnalysisFileMetadataRecalculator } from '../../entities/analysis-bucket-file/types.ts';

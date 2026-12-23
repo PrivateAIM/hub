@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import type { AnalysisNode } from '@privateaim/core-kit';
 import { defineQuery } from '@rapiq/core';
 import { EntityConflictError } from 'repoly';
+import { QueryCache } from '@privateaim/server-db-kit';
 import type { DataSource } from 'typeorm';
 import { readDataSourceOptionsFromEnv } from 'typeorm-extension';
 import {
@@ -18,8 +19,10 @@ import {
     expect,
     it,
 } from 'vitest';
+import { NodeEntity } from '../../../../src/adapters/database/entities/index.ts';
 import { DatabaseInjectionKey } from '../../../../src/app/modules/database/index.ts';
-import type { NodeRepositoryAdapter } from '../../../../src/app/modules/database/repositories/node/index.ts';
+import { NodeRepositoryAdapter } from '../../../../src/app/modules/database/repositories/node/index.ts';
+import { schemaRegistry } from '../../../../src/core/query/index.ts';
 import { createTestDatabaseApplication } from '../../../app/index.ts';
 import { createTestNode, createTestProject } from '../../../utils/domains/index.ts';
 
@@ -111,7 +114,7 @@ describe('repository adapters', () => {
 
     it.skipIf(!lockable)('should lock through a repository that takes more than the typeorm one', async () => {
         const node = await seedNode();
-        const repository = suite.container.resolve<NodeRepositoryAdapter>(DatabaseInjectionKey.NodeRepository);
+        const repository = new NodeRepositoryAdapter(dataSource.getRepository(NodeEntity), new QueryCache({ dataSource, registry: schemaRegistry }));
         const queryRunner = dataSource.createQueryRunner();
 
         await queryRunner.connect();

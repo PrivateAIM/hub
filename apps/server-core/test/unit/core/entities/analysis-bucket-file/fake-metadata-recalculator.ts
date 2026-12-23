@@ -7,7 +7,7 @@
 
 import type { Analysis } from '@privateaim/core-kit';
 import type { IAnalysisFileMetadataRecalculator } from '../../../../../src/core/entities/analysis-bucket-file/types.ts';
-import type { IEntityRepository } from '@privateaim/server-kit';
+import type { IEntityRepository } from 'repoly';
 
 export class FakeAnalysisFileMetadataRecalculator implements IAnalysisFileMetadataRecalculator {
     private repository: IEntityRepository<Analysis>;

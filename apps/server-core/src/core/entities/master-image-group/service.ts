@@ -9,7 +9,8 @@ import { eq } from '@rapiq/core';
 import type { MasterImageGroup } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { EntityNotFoundError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { appendQueryConditions, evaluateRecord } from '@authup/access';
 import {
     AbstractEntityService,

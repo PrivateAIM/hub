@@ -23,27 +23,4 @@ export class FakeMasterImageRepository extends FakeEntityRepository<MasterImage>
 
         return rows;
     }
-
-    /**
-     * Single-threaded, so find -> fn -> save is atomic. `fn` works on a copy:
-     * a throw leaves the stored row untouched, as a rollback would.
-     */
-    async updateLocked(
-        id: string,
-        fn: (entity: MasterImage) => boolean,
-    ): Promise<MasterImage | null> {
-        const row = await this.findOneById(id);
-
-        if (!row) {
-            return null;
-        }
-
-        const entity = { ...row };
-
-        if (!fn(entity)) {
-            return null;
-        }
-
-        return this.save(entity);
-    }
 }

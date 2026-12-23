@@ -18,7 +18,8 @@ import { BadRequestError, EntityNotFoundError, PermissionDeniedError } from '@pr
 import type { CapabilityEntry } from '@privateaim/kit';
 import { PermissionName, ValidatorGroup } from '@privateaim/kit';
 import { toBucketName } from '../../utils/bucket-name.ts';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { AbstractEntityService } from '@privateaim/server-kit';
 import {
     appendQueryConditions,

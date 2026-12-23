@@ -9,7 +9,8 @@ import type { MasterImageGroup } from '@privateaim/core-kit';
 import type {
     MasterImageSynchronizerExecutionFinishedPayload,
 } from '@privateaim/server-core-worker-kit';
-import type { IEntityRepository, Logger } from '@privateaim/server-kit';
+import type { Logger } from '@privateaim/server-kit';
+import type { IEntityRepository } from 'repoly';
 import type { IMasterImageRepository } from '../../../../core/entities/master-image/types.ts';
 import { MasterImageSynchronizerService } from '../../../../core/services/master-image/index.ts';
 

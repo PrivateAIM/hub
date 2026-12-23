@@ -10,11 +10,8 @@ import type {
     NodeComponent,
     NodeComponentReport,
 } from '@privateaim/core-kit';
-import type {
-    ActorContext,
-    EntityRepositoryFindManyResult,
-    IEntityRepository,
-} from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 export type NodeComponentWrite = { name: string; report: NodeComponentReport };
 

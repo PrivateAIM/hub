@@ -11,9 +11,7 @@ import type { Event } from '@privateaim/telemetry-kit';
 import type { Repository } from 'typeorm';
 import { In, LessThan } from 'typeorm';
 import { EventEntity } from '../../../../../adapters/database/entities/event.ts';
-import type {
-    EntityRepositoryFindManyResult,
-} from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import type { EventDeleteExpiredOptions, IEventRepository } from '../../../../../core/entities/index.ts';
 import { EVENT_RETENTION_SWEEP_BATCH_SIZE } from '../../../../../core/entities/index.ts';
 import { applyGroupedQuery, applyQuery, findManyAndCount } from '../query.ts';
@@ -34,6 +32,7 @@ export class EventRepositoryAdapter extends EntityRepositoryAdapter<Event> imple
         });
     }
 
+    // Upstream: tada5hi/repoly#18 (no `caseSensitive` paths in its query options)
     override async findMany(query: IQuery): Promise<EntityRepositoryFindManyResult<Event>> {
         const qb = this.repository.createQueryBuilder('ev');
 

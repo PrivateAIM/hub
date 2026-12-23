@@ -19,7 +19,8 @@ import {
     evaluateRecord,
     evaluateRecordUpdate,
 } from '@authup/access';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import {
     AbstractEntityService,
     findManyScoped,

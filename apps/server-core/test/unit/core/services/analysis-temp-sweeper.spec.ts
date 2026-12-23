@@ -33,12 +33,12 @@ class ScriptedNodeRepository extends FakeAnalysisNodeRepository {
     failSave = false;
 
     /** Runs after the candidate query, before the per-analysis reads. */
-    afterStaleQuery: (() => void) | undefined;
+    afterStaleQuery: (() => Promise<void>) | undefined;
 
     async findStaleAnalyses(before: Date) {
         const result = await super.findStaleAnalyses(before);
 
-        this.afterStaleQuery?.();
+        await this.afterStaleQuery?.();
 
         return result;
     }
@@ -510,11 +510,11 @@ describe('AnalysisTempSweeper', () => {
             { executionStatus: null, updatedAt: ago(10) },
         ]);
 
-        // the stored row (getAll() hands out references): the node reports progress.
-        nodeRepository.afterStaleQuery = () => {
+        // the node reports progress
+        nodeRepository.afterStaleQuery = async () => {
             const [row] = find(analysisId);
 
-            row.updatedAt = NOW.toISOString();
+            await nodeRepository.save({ ...row, updatedAt: NOW.toISOString() });
         };
 
         const result = await sweeper.sweep(NOW);

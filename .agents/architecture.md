@@ -43,11 +43,11 @@ Each service has `app/builder.ts` (`…ApplicationBuilder extends BaseApplicatio
 
 - `core/entities/<name>/`: `types.ts` (`IXRepository`, `IXService`), `service.ts`, `schema.ts` (rapiq), re-exported by the barrel. Input validators live in the domain kits (e.g. `@privateaim/core-kit`) and run with `ValidatorGroup.CREATE`/`UPDATE` inside the service.
 - `core/services/`: workflows spanning entities (analysis builder, configurator, distributor, storage manager, reach, reconciler, master-image).
-- Shared base types come from `@privateaim/server-kit`: `IEntityRepository<T>`, `AbstractEntityService`, `ActorContext`, `ValidatorGroup`.
+- The repository contract and its errors come from [`repoly`](https://github.com/tada5hi/repoly) (`IEntityRepository<T>`), the other base types from `@privateaim/server-kit`: `AbstractEntityService`, `ActorContext`, `ValidatorGroup`.
 
 ### Adapter Layer (`adapters/`)
 
-TypeORM entities, subscribers (domain-event publishing only) and `migrations/{mysql,postgres}`; thin HTTP controllers under `controllers/entities/<name>/`; socket handlers.
+Repository adapters extend `EntityRepositoryAdapter` (server-db-kit, over `@repoly/typeorm`); one whose constructor takes more than the typeorm repository must override `withManager`. `transaction()` locks nothing by default: a read-check-write names `{ lock: 'write' }`. TypeORM entities, subscribers (domain-event publishing only) and `migrations/{mysql,postgres}`; thin HTTP controllers under `controllers/entities/<name>/`; socket handlers.
 
 ### App Layer (`app/`)
 

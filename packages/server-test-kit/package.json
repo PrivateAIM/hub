@@ -32,7 +32,6 @@
         "@authup/server-test-kit": "^1.0.0-beta.81",
         "@privateaim/core-http-kit": "^0.27.1",
         "@privateaim/server-kit": "^0.27.1",
-        "@rapiq/adapter-memory": "^2.12.0",
         "@rapiq/core": "^2.12.0",
         "hapic": "^3.4.0",
         "testcontainers": "^12.2.3",
@@ -47,7 +46,6 @@
         "@authup/server-test-kit": "^1.0.0-beta.81",
         "@privateaim/core-http-kit": "^0.27.1",
         "@privateaim/server-kit": "^0.27.1",
-        "@rapiq/adapter-memory": "^2.12.0",
         "@rapiq/core": "^2.12.0",
         "hapic": "^3.4.0",
         "typeorm": "^1.1.4",
@@ -66,6 +64,7 @@
         "node": ">=26.0.0"
     },
     "dependencies": {
-        "@repoly/memory": "^0.1.0"
+        "@repoly/memory": "^0.1.0",
+        "repoly": "^0.1.0"
     }
 }

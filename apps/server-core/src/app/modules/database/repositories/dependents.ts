@@ -9,6 +9,8 @@ import { REMOVE_MANY_CHUNK_SIZE } from '@privateaim/server-db-kit';
 import type { ObjectLiteral, Repository } from 'typeorm';
 import { removeEntityDependents } from 'typeorm-extension';
 
+// Upstream: tada5hi/repoly#16 (`remove` runs `beforeRemove` outside of a transaction)
+
 /**
  * Remove the rows of `dependents` the database would otherwise remove by
  * `ON DELETE CASCADE` without their subscribers seeing it, through their
@@ -16,8 +18,8 @@ import { removeEntityDependents } from 'typeorm-extension';
  * one transaction. Only the listed entity types are walked; every other
  * cascade (and every SET NULL relation) stays with the database.
  *
- * Not repoly's `beforeRemove` hook: `remove` runs it outside of a transaction,
- * so a parent that cannot be removed would already have lost its dependents.
+ * Not repoly's `beforeRemove` hook: a parent that cannot be removed would
+ * already have lost its dependents.
  */
 export async function removeWithDependents<T extends ObjectLiteral & { id: string }>(
     repository: Repository<T>,

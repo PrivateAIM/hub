@@ -12,11 +12,8 @@ import {
     isPropertySet,
 } from '@privateaim/kit';
 import { BadRequestError, EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
-import type {
-    ActorContext,
-    EntityRepositoryFindManyResult,
-    ReadScope,
-} from '@privateaim/server-kit';
+import type { ActorContext, ReadScope } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import {
     AbstractEntityService,
     findManyScoped,

@@ -276,7 +276,7 @@ const { data, meta } = await findManyScoped(repository, scope, actor);
 - `collectRootFilterValues(query)` flattens an `and` of `eq` filters into a `field -> value` map for the log endpoints and rejects
   any other operator, compound or repeated field with a 400.
 
-`IEntityRepository<T>`, `ActorContext` and `AbstractEntityService` are the ports and base class the services' `core/` layers build on.
+`ActorContext` and `AbstractEntityService` are the actor and the base class the services' `core/` layers build on.
 
 ## Outbound HTTP timeouts
 
@@ -304,7 +304,7 @@ The deadline covers dispatch and reading the response body, so a call that strea
 | Cache | `TaggedCacheModule`, `TaggedCacheInjectionKey`, `createTaggedCache`, `throttle`, `TAGGED_CACHE_TTL`, `TAGGED_CACHE_CONNECT_TIMEOUT`, `TAGGED_CACHE_ERROR_LOG_INTERVAL` |
 | Entity events | `EntityEventModule`, `EntityEventPublisher`, `EntityEventPublisherInjectionKey`, `EntityEventRedisHandler`, `EntityEventSocketHandler`, `buildEntityEventRedisChannel`, `runWithEntityEventContext`, `useEntityEventContext` |
 | Authup | see [Authup](#authup) |
-| Core | `IEntityRepository`, `ActorContext`, `AbstractEntityService`, `scopeReadQuery`, `findManyScoped`, `describeQuerySchema`, `RECORD_QUERY_PARAMETERS`, `collectRootFilterValues`, `widenReadProjection`, `trimReadProjection` |
+| Core | `ActorContext`, `AbstractEntityService`, `scopeReadQuery`, `findManyScoped`, `describeQuerySchema`, `RECORD_QUERY_PARAMETERS`, `collectRootFilterValues`, `widenReadProjection`, `trimReadProjection` |
 | Misc | `HTTPClientTimeout`, `ObjectLiteral`, `hasOwnProperty` |
 
 ## Notes

@@ -6,11 +6,8 @@
  */
 
 import type { Node, RegistryProject } from '@privateaim/core-kit';
-import type {
-    ActorContext,
-    EntityRepositoryFindManyResult,
-    IEntityRepository,
-} from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 /**
  * The columns a node's client is bound by, plus what its callers read. A

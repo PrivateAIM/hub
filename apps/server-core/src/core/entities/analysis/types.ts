@@ -6,11 +6,8 @@
  */
 
 import type { Analysis, AnalysisCommand } from '@privateaim/core-kit';
-import type {
-    ActorContext,
-    EntityRepositoryFindManyResult,
-    IEntityRepository,
-} from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 /**
  * The columns an analysis' client is bound by. A plain object, possibly a

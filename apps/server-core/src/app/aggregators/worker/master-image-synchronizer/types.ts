@@ -6,7 +6,8 @@
  */
 
 import type { MasterImageGroup } from '@privateaim/core-kit';
-import type { IEntityRepository, Logger } from '@privateaim/server-kit';
+import type { Logger } from '@privateaim/server-kit';
+import type { IEntityRepository } from 'repoly';
 import type { IEventPublisher } from '@privateaim/server-telemetry-kit';
 import type { IMasterImageRepository } from '../../../../core/entities/master-image/types.ts';
 
