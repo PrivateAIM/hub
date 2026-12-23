@@ -18,12 +18,8 @@ import {
     or,
 } from '@rapiq/core';
 import { AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
-import type {
-    ActorContext,
-    EntityRepositoryFindManyResult,
-    IEntityRepository,
-    ReadProjection,
-} from '@privateaim/server-kit';
+import type { ActorContext, ReadProjection } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 import {
     buildCheckFields,
     prefixConditionFields,

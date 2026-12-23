@@ -10,7 +10,7 @@ import { Query } from '@rapiq/core';
 import { TypeormAdapter } from '@rapiq/adapter-typeorm';
 import type { TypeormGroupedOutput } from '@rapiq/adapter-typeorm';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
-import type { EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 
 type ApplyQueryOptions = { caseSensitive?: string[] };
 
@@ -41,6 +41,8 @@ export function applyQuery(
 ): void {
     createAdapter(queryBuilder).execute(query ?? new Query({}), { caseSensitive: options.caseSensitive });
 }
+
+// Upstream: tada5hi/repoly#18 (local copy until @repoly/typeorm passes `caseSensitive`)
 
 /**
  * Read the entities a decoded rapiq query (IR) selects, with their total

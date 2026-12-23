@@ -74,7 +74,7 @@ The evaluator enforces only the data a call supplies: a service using only
   snapshots (CodeRabbit on #2023; authup#3832). A gated column (`select: false`, outside
   `fields.default`) is never a check field, and never shown to the policy even when the
   read asks for it: the verdict would be an oracle on the secret. `id` is not trimmed:
-  `findManyAndCount` projects it anyway. Never answer `post` with the actor's realm, not even as a pre-filter: it
+  a joined and paged read projects it anyway. Never answer `post` with the actor's realm, not even as a pre-filter: it
   returns own-realm rows the policy denies and drops reachable global and foreign rows.
   A `post` page may be short or empty and `meta.total` stays the candidate count: a
   reduced total would end a total-driven pager before later pages with reachable rows.
@@ -263,8 +263,8 @@ steps: [deployment configuration](../../docs/src/guide/deployment/configuration.
   node-storage-service lists RESULT/TEMP *buckets* to upload.
 - The storage aggregator builds its own `AnalysisReachService`; reach is required, since an
   optional one would silently mean an unscoped read.
-- **`findManyAndCount` adds `<alias>.id` to a sparse fieldset that omits it**
-  (`app/modules/database/repositories/query.ts`): typeorm's paged DISTINCT-ids query over
+- **`findMany` adds `<alias>.id` to a sparse fieldset that omits it**
+  (`@rapiq/adapter-typeorm`, through repoly): typeorm's paged DISTINCT-ids query over
   a join needs it, else 500.
 - client-vue's `FAnalysisTypeBucket` shows the missing-bucket notice and retry only to
   `analysis_update` holders; an empty RESULT/TEMP lookup is normal before approval.

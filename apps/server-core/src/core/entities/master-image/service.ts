@@ -10,7 +10,8 @@ import type { MasterImage } from '@privateaim/core-kit';
 import { MasterImageCommand } from '@privateaim/core-kit';
 import { PermissionName, ProcessStatus } from '@privateaim/kit';
 import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { appendQueryConditions, evaluateRecord } from '@authup/access';
 import {
     AbstractEntityService,
@@ -195,7 +196,7 @@ export class MasterImageService extends AbstractEntityService implements IMaster
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

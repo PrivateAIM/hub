@@ -11,7 +11,8 @@ import {
     it,
     vi,
 } from 'vitest';
-import type { IEntityEventPublisher } from '@privateaim/server-kit';
+import type { EntityEventPublishOptions, IEntityEventPublisher } from '@privateaim/server-kit';
+import { runWithEntityEventContext, useEntityEventContext } from '@privateaim/server-kit';
 import { DomainEventName } from '@privateaim/kit';
 import { BaseSubscriber } from '../../src';
 
@@ -81,6 +82,49 @@ describe('src/subscriber/base', () => {
 
         await subscriber.afterInsert(createMockInsertEvent({ id: '2' }));
         expect(publisher.safePublish).toHaveBeenCalledOnce();
+    });
+
+    it('should attribute an event to the context it was raised in, not to the one it is published in', async () => {
+        const published: EntityEventPublishOptions[] = [];
+        const publish = async (ctx: EntityEventPublishOptions) => {
+            published.push(ctx);
+        };
+        const queryRunner: any = {
+            isTransactionActive: true, 
+            transactionDepth: 1, 
+            data: { leaked: true }, 
+        };
+
+        const subscriber = new BaseSubscriber({
+            refType: 'testEntity',
+            destinations: [{ channel: 'test' }],
+            publisher: { publish, safePublish: publish },
+            eventContext: useEntityEventContext,
+        });
+
+        await runWithEntityEventContext({ actorId: 'writer' }, () => subscriber.afterInsert({
+            ...createMockInsertEvent({ id: '1' }),
+            queryRunner,
+        }));
+        await subscriber.afterInsert({ ...createMockInsertEvent({ id: '2' }), queryRunner });
+
+        queryRunner.isTransactionActive = false;
+
+        await runWithEntityEventContext({ actorId: 'other' }, () => subscriber.afterTransactionCommit({ queryRunner } as any));
+
+        expect(published.map((ctx) => ctx.metadata)).toEqual([
+            {
+                refType: 'testEntity', 
+                refId: '1', 
+                event: DomainEventName.CREATED, 
+                actorId: 'writer', 
+            },
+            {
+                refType: 'testEntity', 
+                refId: '2', 
+                event: DomainEventName.CREATED, 
+            },
+        ]);
     });
 
     it('should silently skip publishing when no publisher is set', async () => {

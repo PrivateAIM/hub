@@ -14,6 +14,7 @@ import {
     EntityEventPublisherInjectionKey,
     LOGGER_MODULE_NAME,
     TAGGED_CACHE_MODULE_NAME,
+    useEntityEventContext,
 } from '@privateaim/server-kit';
 import {
     checkDatabase,
@@ -130,6 +131,10 @@ export class DatabaseModule implements IModule {
             new RegistrySubscriber(),
             new RegistryProjectSubscriber(),
         ];
+
+        for (const subscriber of subscribers) {
+            subscriber.setEventContext(useEntityEventContext);
+        }
 
         const publisherResult = container.tryResolve(EntityEventPublisherInjectionKey);
 

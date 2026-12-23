@@ -10,7 +10,8 @@ import type { Analysis, AnalysisBucket, AnalysisBucketFile } from '@privateaim/c
 import { AnalysisBucketFileValidator, AnalysisBucketType } from '@privateaim/core-kit';
 import { PermissionName, ValidatorGroup } from '@privateaim/kit';
 import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { AbstractEntityService } from '@privateaim/server-kit';
 import { appendQueryConditions, isPermissionError } from '@authup/access';
 import type { BucketFile } from '@privateaim/storage-kit';
@@ -144,7 +145,7 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
             throw new BadRequestError('An identity is required.');
         }
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         const { bucket, analysis } = await this.resolveScope(validated.analysisBucketId);
 
@@ -180,7 +181,7 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
 
         const entity = this.repository.create(validated);
 
-        const saved = await this.repository.save(entity, { data: actor.metadata });
+        const saved = await this.repository.save(entity);
 
         if (saved.root) {
             await this.recalculator.recalc(saved.analysisId);
@@ -211,7 +212,7 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
             throw new BadRequestError('Only a code file can be the root file.');
         }
 
-        const saved = await this.repository.save(merged, { data: actor.metadata });
+        const saved = await this.repository.save(merged);
 
         await this.recalculator.recalcDebounced(saved.analysisId);
 
@@ -232,7 +233,7 @@ export class AnalysisBucketFileService extends AbstractEntityService implements 
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

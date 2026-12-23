@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { DomainType, NodeComponentStatus } from '@privateaim/core-kit';
 import { DomainEventName } from '@privateaim/kit';
 import { BaseSubscriber } from '@privateaim/server-db-kit';
+import { runWithEntityEventContext } from '@privateaim/server-kit';
 import { FakeEntityEventPublisher } from '@privateaim/server-test-kit';
 import type { DataSource } from 'typeorm';
 import {
@@ -128,7 +129,7 @@ describe('node repository remove', () => {
 
         publisher.clear();
 
-        await nodeRepository.remove(node, { data: { actorId: 'actor-1' } });
+        await runWithEntityEventContext({ actorId: 'actor-1' }, () => nodeRepository.remove(node));
 
         expect(findDeleted(DomainType.NODE, nodeId)).toBeDefined();
 

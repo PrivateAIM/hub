@@ -12,7 +12,11 @@ import {
     expect,
     it,
 } from 'vitest';
+import { DomainEventName } from '@privateaim/kit';
+import { BaseSubscriber } from '@privateaim/server-db-kit';
+import { DomainType } from '@privateaim/storage-kit';
 import {
+    FakeEntityEventPublisher,
     createAdminAccessToken,
     createCapabilityToken,
     createRestrictedAccessToken,
@@ -427,9 +431,33 @@ describe('capability tokens on bucket and bucket-file routes', () => {
     });
 
     it('should delete a file of a bucket covered for delete', async () => {
+        const publisher = new FakeEntityEventPublisher();
+
+        for (const subscriber of suite.dataSource.subscribers) {
+            if (subscriber instanceof BaseSubscriber) {
+                subscriber.setPublisher(publisher);
+            }
+        }
+
         const token = await mint([`bucket:${bucketId}:delete`]);
         const response = await request(`/bucket-files/${fileId}`, { method: 'DELETE', ...bearer(token) });
 
         expect(response.status).toBe(202);
+
+        // a capability has no identity: the subject of the token is the actor
+        const { sub, sub_kind: actorType } = decodeTokenPayload(token);
+
+        const event = expect.objectContaining({
+            refType: DomainType.BUCKET_FILE,
+            refId: fileId,
+            event: DomainEventName.DELETED,
+            actorId: sub,
+            actorType,
+            requestMethod: 'DELETE',
+            requestPath: `/bucket-files/${fileId}`,
+        });
+
+        // the command handler, in process without a broker, and the service both remove the row
+        expect(publisher.published.map((ctx) => ctx.metadata)).toEqual([event, event]);
     });
 });

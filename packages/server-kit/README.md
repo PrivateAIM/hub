@@ -236,6 +236,8 @@ const module = new EntityEventModule({
 - `EntityEventRedisHandler` publishes `{ type, event, data }` to a Redis channel per destination (`namespace/channel`).
   `EntityEventSocketHandler` emits `<refType><Event>` (e.g. `nodeCreated`) to a Socket.IO room per destination through
   `@socket.io/redis-emitter`.
+- `runWithEntityEventContext(context, fn)` attributes the entity events of the writes in `fn` to an actor and a request;
+  `useEntityEventContext()` reads it. Outside of a request there is none: a write of the system.
 - `dataPrevious` (the pre-update snapshot) is for in-process handlers only; the Redis and socket handlers never put it on the wire.
 
 ## Authup
@@ -274,7 +276,7 @@ const { data, meta } = await findManyScoped(repository, scope, actor);
 - `collectRootFilterValues(query)` flattens an `and` of `eq` filters into a `field -> value` map for the log endpoints and rejects
   any other operator, compound or repeated field with a 400.
 
-`IEntityRepository<T>`, `ActorContext` and `AbstractEntityService` are the ports and base class the services' `core/` layers build on.
+`ActorContext` and `AbstractEntityService` are the actor and the base class the services' `core/` layers build on.
 
 ## Outbound HTTP timeouts
 
@@ -300,9 +302,9 @@ The deadline covers dispatch and reading the response body, so a call that strea
 | Message bus | `MessageBusModule`, `MessageBusInjectionKey`, `RemoteMessageBusInjectionKey`, `MESSAGE_BUS_TOPIC_EXCHANGE`, `MESSAGE_BUS_MAX_ATTEMPTS`, the four `create*LogHooks` factories |
 | Redis | `RedisModule`, `RedisClientInjectionKey`, `RedisPublishClientInjectionKey`, `RedisSubscribeClientInjectionKey`, `createRedisClient`, `buildRedisKeyPath` |
 | Cache | `TaggedCacheModule`, `TaggedCacheInjectionKey`, `createTaggedCache`, `throttle`, `TAGGED_CACHE_TTL`, `TAGGED_CACHE_CONNECT_TIMEOUT`, `TAGGED_CACHE_ERROR_LOG_INTERVAL` |
-| Entity events | `EntityEventModule`, `EntityEventPublisher`, `EntityEventPublisherInjectionKey`, `EntityEventRedisHandler`, `EntityEventSocketHandler`, `buildEntityEventRedisChannel` |
+| Entity events | `EntityEventModule`, `EntityEventPublisher`, `EntityEventPublisherInjectionKey`, `EntityEventRedisHandler`, `EntityEventSocketHandler`, `buildEntityEventRedisChannel`, `runWithEntityEventContext`, `useEntityEventContext` |
 | Authup | see [Authup](#authup) |
-| Core | `IEntityRepository`, `ActorContext`, `AbstractEntityService`, `scopeReadQuery`, `findManyScoped`, `describeQuerySchema`, `RECORD_QUERY_PARAMETERS`, `collectRootFilterValues`, `widenReadProjection`, `trimReadProjection` |
+| Core | `ActorContext`, `AbstractEntityService`, `scopeReadQuery`, `findManyScoped`, `describeQuerySchema`, `RECORD_QUERY_PARAMETERS`, `collectRootFilterValues`, `widenReadProjection`, `trimReadProjection` |
 | Misc | `HTTPClientTimeout`, `ObjectLiteral`, `hasOwnProperty` |
 
 ## Notes

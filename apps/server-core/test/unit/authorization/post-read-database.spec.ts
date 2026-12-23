@@ -10,7 +10,7 @@ import { AnalysisBucketType, AnalysisNodeApprovalStatus } from '@privateaim/core
 import { EntityNotFoundError } from '@privateaim/errors';
 import type { FakeActorContext } from '@privateaim/server-test-kit';
 import { createScopedActor } from '@privateaim/server-test-kit';
-import type { EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { findManyScoped, scopeReadQuery } from '@privateaim/server-kit';
 import type { IQuery } from '@rapiq/core';
 import type { DataSource } from 'typeorm';

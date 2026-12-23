@@ -19,13 +19,13 @@ import {
 import { BucketFileService } from '../../../../../src/core/entities/bucket-file/service.ts';
 import type { ActorContext } from '@privateaim/server-kit';
 import {
-    FakeEntityRepository,
     createAllowAllActor,
     createDenyAllActor,
     createScopedActor,
 } from '@privateaim/server-test-kit';
 import { FakeBucketFileDispatcher } from './fake-dispatcher.ts';
 import type { StorageCapability, StorageRequester } from '../../../../../src/core/capability/types.ts';
+import { FakeBucketFileRepository } from './fake-repository.ts';
 
 function createTestBucketFile(overrides?: Partial<BucketFile>): BucketFile {
     return {
@@ -75,12 +75,12 @@ function ownedBy(actor: ActorContext): Pick<BucketFile, 'actorType' | 'actorId'>
 }
 
 describe('BucketFileService', () => {
-    let repository: FakeEntityRepository<BucketFile>;
+    let repository: FakeBucketFileRepository;
     let dispatcher: FakeBucketFileDispatcher;
     let service: BucketFileService;
 
     beforeEach(() => {
-        repository = new FakeEntityRepository<BucketFile>();
+        repository = new FakeBucketFileRepository();
         dispatcher = new FakeBucketFileDispatcher();
         service = new BucketFileService({ repository, dispatcher });
     });

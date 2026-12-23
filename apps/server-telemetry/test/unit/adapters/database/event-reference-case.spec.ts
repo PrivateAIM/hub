@@ -15,6 +15,7 @@ import {
 } from 'vitest';
 import { decodeQuery, eventSchema } from '../../../../src/core/index.ts';
 import { DataSourceOptionsBuilder } from '../../../../src/app/modules/database/index.ts';
+import { EventEntity } from '../../../../src/adapters/database/entities/event.ts';
 import { EventRepositoryAdapter } from '../../../../src/app/modules/database/repositories/event/repository.ts';
 
 /**
@@ -52,7 +53,7 @@ describe('event reference case sensitivity', () => {
                 log() {},
             },
         });
-        repository = new EventRepositoryAdapter(dataSource);
+        repository = new EventRepositoryAdapter(dataSource.getRepository(EventEntity));
     });
 
     afterAll(async () => {

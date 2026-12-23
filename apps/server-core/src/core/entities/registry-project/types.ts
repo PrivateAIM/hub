@@ -6,19 +6,15 @@
  */
 
 import type { RegistryProject } from '@privateaim/core-kit';
-import type {
-    ActorContext,
-    EntityPersistContext,
-    EntityRepositoryFindManyResult,
-    IEntityRepository,
-} from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 export interface IRegistryProjectRepository extends IEntityRepository<RegistryProject> {
     findOneWithSecret(id: string): Promise<RegistryProject | null>;
     /**
      * Remove all entities in one transaction: all or nothing.
      */
-    removeMany(entities: RegistryProject[], ctx?: EntityPersistContext): Promise<void>;
+    removeMany(entities: RegistryProject[]): Promise<void>;
 }
 
 export interface IRegistryProjectService {

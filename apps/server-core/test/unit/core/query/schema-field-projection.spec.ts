@@ -12,13 +12,15 @@ import {
     expect,
     it,
 } from 'vitest';
-import type { EntityTarget, ObjectLiteral } from 'typeorm';
 import { DataSource } from 'typeorm';
+import type { IEntityRepository, ObjectLiteral } from 'repoly';
 import type { Schema } from '@rapiq/core';
 import { AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import { DataSourceOptionsBuilder } from '../../../../src/app/modules/database/index.ts';
-import { findManyAndCount } from '../../../../src/app/modules/database/repositories/query.ts';
+import { AnalysisNodeRepositoryAdapter } from '../../../../src/app/modules/database/repositories/analysis-node/index.ts';
+import { MasterImageGroupRepositoryAdapter } from '../../../../src/app/modules/database/repositories/master-image-group/index.ts';
+import { ProjectNodeRepositoryAdapter } from '../../../../src/app/modules/database/repositories/project-node/index.ts';
 import { decodeQuery } from '../../../../src/core/query/index.ts';
 import { analysisNodeSchema } from '../../../../src/core/entities/analysis-node/schema.ts';
 import { projectNodeSchema } from '../../../../src/core/entities/project-node/schema.ts';
@@ -52,17 +54,13 @@ describe('core/query default field projection', () => {
     // scalar columns survive the projection (catches a mistyped/omitted
     // field name, which would drop the column or raise an SQL error).
     const expectRoundTrip = async <T extends ObjectLiteral>(
-        entity: EntityTarget<T>,
+        repository: IEntityRepository<T>,
         schema: Schema<any>,
         seed: Partial<T>,
     ) => {
-        const repository = dataSource.getRepository(entity);
+        await repository.save(repository.create(seed));
 
-        await repository.save(repository.create(seed as T));
-
-        const qb = repository.createQueryBuilder('e');
-
-        const { data: [row] } = await findManyAndCount(qb, await decodeQuery({}, { schema }));
+        const { data: [row] } = await repository.findMany(await decodeQuery({}, { schema }));
 
         for (const [key, value] of Object.entries(seed)) {
             expect(row[key], `${schema.name}.${key}`).toEqual(value);
@@ -70,7 +68,7 @@ describe('core/query default field projection', () => {
     };
 
     it('analysis-node projects all default fields', async () => {
-        await expectRoundTrip(AnalysisNodeEntity, analysisNodeSchema, {
+        await expectRoundTrip(new AnalysisNodeRepositoryAdapter(dataSource.getRepository(AnalysisNodeEntity)), analysisNodeSchema, {
             analysisId: 'a-1',
             analysisRealmId: 'ar-1',
             nodeId: 'n-1',
@@ -85,7 +83,7 @@ describe('core/query default field projection', () => {
     });
 
     it('project-node projects all default fields', async () => {
-        await expectRoundTrip(ProjectNodeEntity, projectNodeSchema, {
+        await expectRoundTrip(new ProjectNodeRepositoryAdapter(dataSource.getRepository(ProjectNodeEntity)), projectNodeSchema, {
             projectId: 'p-1',
             projectRealmId: 'pr-1',
             nodeId: 'n-2',
@@ -95,7 +93,7 @@ describe('core/query default field projection', () => {
     });
 
     it('master-image-group projects all default fields', async () => {
-        await expectRoundTrip(MasterImageGroupEntity, masterImageGroupSchema, {
+        await expectRoundTrip(new MasterImageGroupRepositoryAdapter(dataSource.getRepository(MasterImageGroupEntity)), masterImageGroupSchema, {
             name: 'group',
             path: 'data/group',
             virtualPath: 'python/group',

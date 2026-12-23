@@ -6,7 +6,8 @@
  */
 
 import type { Bucket } from '@privateaim/storage-kit';
-import type { ActorContext, EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 import type { StorageRequester } from '../../capability/types.ts';
 
 export interface IBucketRepository extends IEntityRepository<Bucket> {

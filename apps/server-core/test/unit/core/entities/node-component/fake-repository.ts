@@ -8,7 +8,6 @@
 import type { Node, NodeComponent } from '@privateaim/core-kit';
 import { EntityNotFoundError } from '@privateaim/errors';
 import { FakeEntityRepository } from '@privateaim/server-test-kit';
-import type { EntityPersistContext } from '@privateaim/server-kit';
 import type {
     INodeComponentRepository,
     NodeComponentWrite,
@@ -102,7 +101,7 @@ export class FakeNodeComponentRepository extends FakeEntityRepository<NodeCompon
         return output;
     }
 
-    async markOfflineIfStale(nodeId: string, before: string, ctx?: EntityPersistContext): Promise<boolean> {
+    async markOfflineIfStale(nodeId: string, before: string): Promise<boolean> {
         try {
             return await this.withNodeLock(nodeId, async (node) => {
                 if (!node.online) {
@@ -117,7 +116,7 @@ export class FakeNodeComponentRepository extends FakeEntityRepository<NodeCompon
                     return false;
                 }
 
-                await this.nodeRepository.save({ ...node, online: false }, ctx);
+                await this.nodeRepository.save({ ...node, online: false });
 
                 return true;
             });
@@ -168,7 +167,7 @@ export class FakeNodeComponentRepository extends FakeEntityRepository<NodeCompon
         const entity = { ...node };
 
         if (options.touch(entity)) {
-            await this.nodeRepository.save(entity, options.ctx);
+            await this.nodeRepository.save(entity);
         }
     }
 

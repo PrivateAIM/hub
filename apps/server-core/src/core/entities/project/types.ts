@@ -6,23 +6,18 @@
  */
 
 import type { Project } from '@privateaim/core-kit';
-import type {
-    ActorContext,
-    EntityPersistContext,
-    EntityRepositoryFindManyResult,
-    IEntityRepository,
-} from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 export interface IProjectRepository extends IEntityRepository<Project> {
-    checkUniqueness(data: Partial<Project>, existing?: Project): Promise<void>;
     /**
      * Save all entities in one transaction: all or nothing.
      */
-    saveMany(entities: Project[], ctx?: EntityPersistContext): Promise<Project[]>;
+    saveMany(entities: Project[]): Promise<Project[]>;
     /**
      * Remove all entities in one transaction: all or nothing.
      */
-    removeMany(entities: Project[], ctx?: EntityPersistContext): Promise<void>;
+    removeMany(entities: Project[]): Promise<void>;
 }
 
 export interface IProjectService {

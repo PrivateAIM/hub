@@ -7,7 +7,8 @@
 
 import type { ClientPermission, Permission } from '@authup/core-kit';
 import { REALM_SCOPE } from '@authup/core-kit';
-import type { AuthupClient, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { AuthupClient } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import type { IClientPermissionStore } from '../../../core/services/analysis-client-permission/index.ts';
 
 /**

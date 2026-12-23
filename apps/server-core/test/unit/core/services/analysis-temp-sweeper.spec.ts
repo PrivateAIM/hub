@@ -18,7 +18,6 @@ import type {
     AnalysisBucketFile,
     AnalysisNode,
 } from '@privateaim/core-kit';
-import type { EntityPersistContext } from '@privateaim/server-kit';
 import { AnalysisBucketType, DomainType } from '@privateaim/core-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
 import { AnalysisTempSweeper } from '../../../../src/core/services/analysis-temp-sweeper/module.ts';
@@ -34,22 +33,22 @@ class ScriptedNodeRepository extends FakeAnalysisNodeRepository {
     failSave = false;
 
     /** Runs after the candidate query, before the per-analysis reads. */
-    afterStaleQuery: (() => void) | undefined;
+    afterStaleQuery: (() => Promise<void>) | undefined;
 
     async findStaleAnalyses(before: Date) {
         const result = await super.findStaleAnalyses(before);
 
-        this.afterStaleQuery?.();
+        await this.afterStaleQuery?.();
 
         return result;
     }
 
-    async save(entity: AnalysisNode, ctx?: EntityPersistContext): Promise<AnalysisNode> {
+    async save(entity: AnalysisNode): Promise<AnalysisNode> {
         if (this.failSave) {
             throw new Error('database unavailable');
         }
 
-        return super.save(entity, ctx);
+        return super.save(entity);
     }
 }
 
@@ -511,11 +510,11 @@ describe('AnalysisTempSweeper', () => {
             { executionStatus: null, updatedAt: ago(10) },
         ]);
 
-        // the stored row (getAll() hands out references): the node reports progress.
-        nodeRepository.afterStaleQuery = () => {
+        // the node reports progress
+        nodeRepository.afterStaleQuery = async () => {
             const [row] = find(analysisId);
 
-            row.updatedAt = NOW.toISOString();
+            await nodeRepository.save({ ...row, updatedAt: NOW.toISOString() });
         };
 
         const result = await sweeper.sweep(NOW);

@@ -8,7 +8,7 @@
 import { PermissionError, appendQueryConditions } from '@authup/access';
 import type { Analysis, AnalysisNode, Node } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
-import type { EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import {
     Field,
     Fields,

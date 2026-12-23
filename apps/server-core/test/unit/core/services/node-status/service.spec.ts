@@ -20,10 +20,10 @@ import { createPermissionActor } from '../../helpers/index.ts';
 class CountingNodeRepository extends FakeNodeRepository {
     saves = 0;
 
-    override async save(entity: Node, options?: Parameters<FakeNodeRepository['save']>[1]): Promise<Node> {
+    override async save(entity: Node): Promise<Node> {
         this.saves++;
 
-        return super.save(entity, options);
+        return super.save(entity);
     }
 }
 

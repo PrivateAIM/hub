@@ -11,6 +11,7 @@ import { isObject } from '@authup/kit';
 import {
     BadRequestError,
     EntityConflictError,
+    EntityNotFoundError,
     EntityRelationInvalidError,
     ErrorCode,
     HubError,
@@ -28,14 +29,23 @@ import {
     ErrorCode as QueryErrorCode,
     isBaseError,
 } from '@rapiq/core';
+import {
+    isEntityConflictError as isRepositoryConflictError,
+    isEntityNotFoundError as isRepositoryNotFoundError,
+    isEntityValidationError as isRepositoryValidationError,
+} from 'repoly';
 import { EntityRelationLookupError, readDatabaseErrorCode } from 'typeorm-extension';
 import { buildErrorMessageForAttributes, isValidupError, stringifyPath } from 'validup';
+
+const ENTITY_CONFLICT_MESSAGE = 'An entry with some unique attributes already exists.';
 
 /**
  * Normalize an unknown error to a HubError. Recognised shapes:
  *
  * 1. HubError instance                 → returned as-is
- * 2. EntityRelationLookupError         → EntityRelationInvalidError
+ * 2. repoly conflict / not found       → EntityConflictError / EntityNotFoundError
+ *    repoly validation error (a relation that does not exist), or the
+ *    EntityRelationLookupError behind it → EntityRelationInvalidError
  * 3. stale authorization catalog       → InternalError
  * 4. any other authup error            → HubError with authup's code and status
  *    (permission_* → 403, *_token → 401, throttled → 429, upstream_error → 502,
@@ -57,6 +67,32 @@ import { buildErrorMessageForAttributes, isValidupError, stringifyPath } from 'v
 export function sanitizeError(input: unknown): HubError {
     if (isHubError(input)) {
         return input;
+    }
+
+    // A repository's errors, before the shape-based branches below: they are
+    // `@ebec/core` errors as well.
+    if (isRepositoryConflictError(input)) {
+        return new EntityConflictError({
+            message: ENTITY_CONFLICT_MESSAGE,
+            stack: input.stack,
+        });
+    }
+
+    if (isRepositoryValidationError(input)) {
+        // the cause names the relation and the value it was looked up with
+        const { message } = input.cause instanceof EntityRelationLookupError ? input.cause : input;
+
+        return new EntityRelationInvalidError({
+            message,
+            stack: input.stack,
+        });
+    }
+
+    if (isRepositoryNotFoundError(input)) {
+        return new EntityNotFoundError({
+            message: input.message,
+            stack: input.stack,
+        });
     }
 
     if (input instanceof EntityRelationLookupError) {
@@ -194,7 +230,7 @@ export function sanitizeError(input: unknown): HubError {
             case 'ER_DUP_ENTRY':
             case 'SQLITE_CONSTRAINT_UNIQUE': {
                 return new EntityConflictError({
-                    message: 'An entry with some unique attributes already exists.',
+                    message: ENTITY_CONFLICT_MESSAGE,
                     stack: input.stack as string | undefined,
                 });
             }

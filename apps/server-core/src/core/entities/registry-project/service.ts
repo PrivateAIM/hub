@@ -12,11 +12,8 @@ import {
     isPropertySet,
 } from '@privateaim/kit';
 import { BadRequestError, EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
-import type {
-    ActorContext,
-    EntityRepositoryFindManyResult,
-    ReadScope,
-} from '@privateaim/server-kit';
+import type { ActorContext, ReadScope } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import {
     AbstractEntityService,
     findManyScoped,
@@ -212,7 +209,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.REGISTRY_PROJECT_MANAGE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         const entity = this.repository.create(validated);
 
@@ -224,7 +221,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
             data: { attributes: entity },
         });
 
-        const persist = () => this.repository.save(entity, { data: actor.metadata });
+        const persist = () => this.repository.save(entity);
         const saved = this.registryManager ?
             await this.registryManager.withRegistryLock(entity.registryId, persist) :
             await persist();
@@ -273,7 +270,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
             // The active source stays usable until the asynchronous migration completes.
             merged.externalName = previousExternalName;
 
-            const saved = await this.repository.save(merged, { data: actor.metadata });
+            const saved = await this.repository.save(merged);
 
             return { saved, targetExternalName };
         };
@@ -310,7 +307,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

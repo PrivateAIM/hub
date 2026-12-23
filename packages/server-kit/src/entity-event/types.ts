@@ -38,6 +38,9 @@ export type EntityEventMetadata = {
     actorName?: string | null;
 };
 
+/** Who caused an entity event: the part of its metadata a request provides. */
+export type EntityEventContext = Omit<EntityEventMetadata, 'refType' | 'refId' | 'event'>;
+
 export type EntityEventPublishOptions<
     T extends ObjectLiteral = ObjectLiteral,
 > = {

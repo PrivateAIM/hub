@@ -6,7 +6,8 @@
  */
 
 import type { Analysis, AnalysisNode, AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
-import type { ActorContext, EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 /** A node, or every node of a realm — optionally only where its approval is given. */
 export type AnalysisParticipationWhere = ({ nodeId: string } | { nodeRealmId: string }) & {

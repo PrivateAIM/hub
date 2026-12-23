@@ -11,7 +11,8 @@ import { AnalysisNodeApprovalStatus, AnalysisNodeValidator, NodeType  } from '@p
 import { PermissionName, ProcessStatus, ValidatorGroup } from '@privateaim/kit';
 import { isPropertySet } from '@authup/kit';
 import { BadRequestError, EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 import { AbstractEntityService } from '@privateaim/server-kit';
 import {
     appendQueryConditions,
@@ -109,7 +110,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.ANALYSIS_UPDATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         validated.analysisRealmId = validated.analysis.realmId;
         validated.nodeRealmId = validated.node.realmId;
@@ -159,7 +160,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
             entity.approvalStatus = AnalysisNodeApprovalStatus.APPROVED;
         }
 
-        const saved = await this.repository.save(entity, { data: actor.metadata });
+        const saved = await this.repository.save(entity);
 
         await this.recalculator.recalc(saved.analysisId);
 
@@ -199,7 +200,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
         // The grant's policies bind the target state too (authup's evaluateUpdate).
         await this.assertUpdatable(merged, validated, actor, isNodeClient);
 
-        const saved = await this.repository.save(merged, { data: actor.metadata });
+        const saved = await this.repository.save(merged);
 
         await this.recalculator.recalcDebounced(saved.analysisId);
 
@@ -238,7 +239,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

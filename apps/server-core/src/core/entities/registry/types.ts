@@ -6,7 +6,8 @@
  */
 
 import type { Registry, RegistryAPICommand } from '@privateaim/core-kit';
-import type { ActorContext, EntityRepositoryFindManyResult, IEntityRepository } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 export interface IRegistryRepository extends IEntityRepository<Registry> {
     findOneWithSecret(id: string): Promise<Registry | null>;

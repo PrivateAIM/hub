@@ -57,8 +57,8 @@ class FakeAnalysisNodeServiceRepository extends FakeAnalysisNodeRepository {
         });
     }
 
-    async validateJoinColumns(data: Partial<AnalysisNode>): Promise<void> {
-        await super.validateJoinColumns(data);
+    async validateRelations(data: Partial<AnalysisNode>): Promise<void> {
+        await super.validateRelations(data);
 
         if (!data.analysis) {
             data.analysis = {

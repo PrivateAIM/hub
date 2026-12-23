@@ -19,7 +19,8 @@ import {
     evaluateRecord,
     evaluateRecordUpdate,
 } from '@authup/access';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import {
     AbstractEntityService,
     findManyScoped,
@@ -112,7 +113,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.NODE_CREATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (!validated.realmId) {
             validated.realmId = this.getActorRealmId(actor);
@@ -133,7 +134,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
         await this.linkRegistryProject(entity);
 
-        return this.repository.save(entity, { data: actor.metadata });
+        return this.repository.save(entity);
     }
 
     async update(id: string, data: Partial<Node>, actor: ActorContext): Promise<Node> {
@@ -141,7 +142,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
         await actor.permissionEvaluator.preEvaluate({ name: PermissionName.NODE_UPDATE });
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (validated.publicKey && !isHex(validated.publicKey)) {
             validated.publicKey = Buffer
@@ -177,7 +178,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
         // never be left referencing a row that is about to disappear.
         const orphaned = await this.syncRegistryProject(merged, registryCleared, externalNameChanged);
 
-        const saved = await this.repository.save(merged, { data: actor.metadata });
+        const saved = await this.repository.save(merged);
 
         if (orphaned) {
             await this.registryManager?.removeProject(orphaned);
@@ -205,7 +206,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
 
         const entityId = entity.id;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

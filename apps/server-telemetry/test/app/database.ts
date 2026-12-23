@@ -7,6 +7,7 @@
 
 import type { IContainer } from 'eldin';
 import type { IModule } from 'orkos';
+import { useEntityEventContext } from '@privateaim/server-kit';
 import {
     setDataSource,
 } from 'typeorm-extension';
@@ -36,9 +37,15 @@ export function createTestDatabaseModule(): IModule {
             setDataSource(dataSource);
 
             // Subscribers must be pushed after initialize()
-            dataSource.subscribers.push(
+            const subscribers = [
                 new EventSubscriber(),
-            );
+            ];
+
+            for (const subscriber of subscribers) {
+                subscriber.setEventContext(useEntityEventContext);
+            }
+
+            dataSource.subscribers.push(...subscribers);
 
             container.register(DatabaseInjectionKey.DataSource, { useValue: dataSource });
 

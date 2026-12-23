@@ -20,7 +20,8 @@ import {
 import type { ICondition, IQuery } from '@rapiq/core';
 import { describe, expect, it } from 'vitest';
 import { compileReadReach, findManyScoped, scopeReadQuery } from '../../../src';
-import type { EntityRepositoryFindManyResult, ReadScope } from '../../../src';
+import type { EntityRepositoryFindManyResult } from 'repoly';
+import type { ReadScope } from '../../../src';
 
 function createActor(realm?: { id: string, name: string }) {
     return { permissionEvaluator: new FakePermissionEvaluator(), realm };

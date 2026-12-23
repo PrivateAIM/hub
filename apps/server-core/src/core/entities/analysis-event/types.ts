@@ -6,7 +6,8 @@
  */
 
 import type { AnalysisEvent } from '@privateaim/core-kit';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import type { IEventAPI } from '@privateaim/telemetry-kit';
 import type { IAnalysisRepository } from '../analysis/types.ts';
 import type { IAnalysisBucketRepository } from '../analysis-bucket/types.ts';

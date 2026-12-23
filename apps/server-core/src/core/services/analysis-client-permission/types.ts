@@ -6,7 +6,8 @@
  */
 
 import type { ClientPermission, Permission } from '@authup/core-kit';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 
 /**
  * Port for an OAuth2 client's permission assignments. The concrete,

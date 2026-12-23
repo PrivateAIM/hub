@@ -61,30 +61,12 @@ app/        → Module composition, DI wiring, bootstrap
 
 ## Repository Port Interface
 
-The base contract all entity repositories must implement:
-
-```typescript
-export interface IEntityRepository<T> {
-    // Since the rapiq v2 refactor (#1758) findMany takes the decoded rapiq IR
-    // (`IQuery` from `@rapiq/core`), not the raw wire record — services decode
-    // the wire query once (`decodeQuery` in `core/query/`) and pass the IR down.
-    findMany(query: IQuery): Promise<{ data: T[], meta: { total: number } }>;
-    findOneById(id: string): Promise<T | null>;
-    findOneByName?(name: string, realm?: string): Promise<T | null>;
-    findOneByIdOrName(idOrName: string, realm?: string): Promise<T | null>;
-    findOneBy(where: Record<string, any>): Promise<T | null>;
-    create(data: Partial<T>): T;
-    merge(entity: T, data: Partial<T>): T;
-    save(entity: T): Promise<T>;
-    remove(entity: T): Promise<void>;
-    validateJoinColumns(data: Partial<T>): Promise<void>;
-}
-```
+The contract is `IEntityRepository` of [`repoly`](https://github.com/tada5hi/repoly), which authup and hub share.
 
 Per-entity interfaces extend the base:
 ```typescript
 export interface IAnalysisRepository extends IEntityRepository<Analysis> {
-    checkUniqueness(data: Partial<Analysis>, existing?: Analysis): Promise<void>;
+    findOneWithProject(id: string): Promise<Analysis | null>;
 }
 ```
 
@@ -112,8 +94,8 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
         const validated = await this.validator.run(data, { group: 'create' });
         // 3. Realm defaulting
         validated.realmId = validated.realmId ?? this.getActorRealmId(actor);
-        // 4. Validate join columns
-        await this.repository.validateJoinColumns(validated);
+        // 4. Validate the relations
+        await this.repository.validateRelations(validated);
         // 5. Full permission evaluation — the PolicyData bag is passed as `data`
         await actor.permissionEvaluator.evaluate({ name: ..., data: new PolicyData({ ... }) });
         // 6. Uniqueness check

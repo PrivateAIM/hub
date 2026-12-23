@@ -9,7 +9,8 @@ import type { Event, EventInput } from '@privateaim/telemetry-kit';
 import { EventValidator } from '@privateaim/telemetry-kit';
 import { PermissionName } from '@privateaim/kit';
 import { EntityNotFoundError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import { AbstractEntityService, RECORD_QUERY_PARAMETERS, findManyScoped } from '@privateaim/server-kit';
 import { appendQueryConditions, evaluateRecord } from '@authup/access';
 import { eq } from '@rapiq/core';
@@ -65,7 +66,7 @@ export class EventService extends AbstractEntityService implements IEventService
 
         const validated = await this.validator.run(data);
 
-        await this.repository.validateJoinColumns(validated);
+        await this.repository.validateRelations(validated);
 
         if (!validated.realmId) {
             validated.realmId = this.getActorRealmId(actor);
@@ -82,7 +83,7 @@ export class EventService extends AbstractEntityService implements IEventService
 
         const entity = this.repository.create(validated);
 
-        return this.repository.save(entity, { data: actor.metadata });
+        return this.repository.save(entity);
     }
 
     async delete(id: string, actor: ActorContext): Promise<Event> {
@@ -105,7 +106,7 @@ export class EventService extends AbstractEntityService implements IEventService
 
         const { id: entityId } = entity;
 
-        await this.repository.remove(entity, { data: actor.metadata });
+        await this.repository.remove(entity);
 
         entity.id = entityId;
 

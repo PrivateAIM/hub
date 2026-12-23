@@ -19,7 +19,8 @@ import type {
 import { ANALYSIS_EVENT_DIFF_KEYS, DomainType } from '@privateaim/core-kit';
 import { isObject } from '@privateaim/kit';
 import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
-import type { ActorContext, EntityRepositoryFindManyResult } from '@privateaim/server-kit';
+import type { ActorContext } from '@privateaim/server-kit';
+import type { EntityRepositoryFindManyResult } from 'repoly';
 import type { Event } from '@privateaim/telemetry-kit';
 import { appendQueryConditions } from '@authup/access';
 import { z } from 'zod';
