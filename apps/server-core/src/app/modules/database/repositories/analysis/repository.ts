@@ -21,7 +21,7 @@ import {
     AnalysisNodeEntity, 
 } from '../../../../../adapters/database/entities/index.ts';
 import type { AnalysisClientBinding, IAnalysisRepository } from '../../../../../core/index.ts';
-import { removeWithDependents } from '../dependents.ts';
+import { removeDependents } from '../dependents.ts';
 
 /**
  * The rows of an analysis the database would otherwise remove by `ON DELETE
@@ -112,11 +112,7 @@ export class AnalysisRepositoryAdapter extends EntityRepositoryAdapter<Analysis>
         return instance;
     }
 
-    override async remove(entity: Analysis): Promise<void> {
-        await this.removeMany([entity]);
-    }
-
-    override async removeMany(entities: Analysis[]): Promise<void> {
-        await removeWithDependents(this.repository, entities, ANALYSIS_DEPENDENTS);
+    protected override async beforeRemove(entity: Analysis, manager: EntityManager): Promise<void> {
+        await removeDependents(manager, AnalysisEntity, entity, ANALYSIS_DEPENDENTS);
     }
 }

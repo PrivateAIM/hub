@@ -22,10 +22,6 @@ export interface INodeRepository extends IEntityRepository<Node> {
      */
     findOneByClientBinding(clientId: string, realmId: string): Promise<NodeClientBinding | null>;
     findOneWithExternalName(id: string): Promise<Node | null>;
-    /**
-     * Remove all entities in one transaction: all or nothing.
-     */
-    removeMany(entities: Node[]): Promise<void>;
 }
 
 export interface IRegistryManager {

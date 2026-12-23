@@ -35,8 +35,8 @@ so boot and the test suites `synchronize()` from the entity classes. Adopted fro
   `ON DELETE SET NULL` (`nodes.registry_id`, `nodes.registry_project_id`,
   `analyses.registry_id`).
 - **A cascaded child with a subscriber is removed through its repository first**
-  (`removeWithDependents` in server-core's `repositories/dependents.ts`, typeorm-extension's
-  `removeEntityDependents` in the caller's transaction): the cascade alone publishes no
+  (`removeDependents` in server-core's `repositories/dependents.ts`, typeorm-extension's
+  `removeEntityDependents` in the transaction of repoly's `beforeRemove`): the cascade alone publishes no
   `DELETED` event. Each parent adapter lists its dependent types explicitly; a new cascaded
   child with a subscriber joins that list.
 
