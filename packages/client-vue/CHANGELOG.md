@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.27.2](https://github.com/PrivateAIM/hub/compare/v0.27.1...v0.27.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* require a grant reaching every realm to manage registries and master images ([#2191](https://github.com/PrivateAIM/hub/issues/2191)) ([91def77](https://github.com/PrivateAIM/hub/commit/91def779dd9a845a917353ac625649efd5372a65))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/core-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/core-realtime-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/storage-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/telemetry-kit bumped from ^0.27.1 to ^0.27.2
+  * peerDependencies
+    * @privateaim/core-http-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/core-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/storage-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/telemetry-kit bumped from ^0.27.1 to ^0.27.2
+
 ## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
 
 

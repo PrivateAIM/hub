@@ -1,7 +1,7 @@
 {
     "name": "@privateaim/server-db-kit",
     "type": "module",
-    "version": "0.27.1",
+    "version": "0.27.2",
     "module": "./dist/index.mjs",
     "types": "./dist/index.d.mts",
     "files": [
@@ -23,8 +23,8 @@
     "description": "TypeORM helpers for FLAME Hub services: UTC-pinned options, boot locks, a tagged read cache and event subscribers.",
     "dependencies": {
         "@authup/kit": "^1.0.0-beta.81",
-        "@privateaim/kit": "^0.27.1",
-        "@privateaim/server-kit": "^0.27.1",
+        "@privateaim/kit": "^0.27.2",
+        "@privateaim/server-kit": "^0.27.2",
         "@rapiq/cache": "^0.2.9",
         "@rapiq/core": "^2.12.0",
         "@repoly/typeorm": "^0.1.0",
