@@ -26,7 +26,7 @@
         "url": "https://tada5hi.net"
     },
     "devDependencies": {
-        "@authup/access": "^1.0.0-beta.81",
+        "@authup/access": "^1.0.0-beta.82",
         "@authup/core-http-kit": "^1.0.0-beta.81",
         "@authup/core-kit": "^1.0.0-beta.81",
         "@authup/server-test-kit": "^1.0.0-beta.81",
@@ -40,7 +40,7 @@
         "vitest": "^5.1.2"
     },
     "peerDependencies": {
-        "@authup/access": "^1.0.0-beta.81",
+        "@authup/access": "^1.0.0-beta.82",
         "@authup/core-http-kit": "^1.0.0-beta.81",
         "@authup/core-kit": "^1.0.0-beta.81",
         "@authup/server-test-kit": "^1.0.0-beta.81",
