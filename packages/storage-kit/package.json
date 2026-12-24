@@ -33,7 +33,7 @@
     },
     "devDependencies": {
         "@authup/core-http-kit": "^1.0.0-beta.81",
-        "@authup/core-kit": "^1.0.0-beta.81",
+        "@authup/core-kit": "^1.0.0-beta.82",
         "@privateaim/kit": "^0.27.1",
         "@rapiq/codec-url": "^2.12.0",
         "@rapiq/core": "^2.12.0",
@@ -42,7 +42,7 @@
     },
     "peerDependencies": {
         "@authup/core-http-kit": "^1.0.0-beta.81",
-        "@authup/core-kit": "^1.0.0-beta.81",
+        "@authup/core-kit": "^1.0.0-beta.82",
         "@privateaim/kit": "^0.27.1",
         "@rapiq/codec-url": "^2.12.0",
         "@rapiq/core": "^2.12.0",

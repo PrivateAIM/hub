@@ -28,7 +28,7 @@
     "devDependencies": {
         "@authup/access": "^1.0.0-beta.81",
         "@authup/core-http-kit": "^1.0.0-beta.81",
-        "@authup/core-kit": "^1.0.0-beta.81",
+        "@authup/core-kit": "^1.0.0-beta.82",
         "@authup/server-test-kit": "^1.0.0-beta.81",
         "@privateaim/core-http-kit": "^0.27.1",
         "@privateaim/server-kit": "^0.27.1",
@@ -42,7 +42,7 @@
     "peerDependencies": {
         "@authup/access": "^1.0.0-beta.81",
         "@authup/core-http-kit": "^1.0.0-beta.81",
-        "@authup/core-kit": "^1.0.0-beta.81",
+        "@authup/core-kit": "^1.0.0-beta.82",
         "@authup/server-test-kit": "^1.0.0-beta.81",
         "@privateaim/core-http-kit": "^0.27.1",
         "@privateaim/server-kit": "^0.27.1",

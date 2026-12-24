@@ -15,7 +15,7 @@
     "dependencies": {
         "@authup/access": "^1.0.0-beta.81",
         "@authup/core-http-kit": "^1.0.0-beta.81",
-        "@authup/core-kit": "^1.0.0-beta.81",
+        "@authup/core-kit": "^1.0.0-beta.82",
         "@authup/kit": "^1.0.0-beta.81",
         "@authup/server-adapter-web": "^1.0.0-beta.81",
         "@ebec/core": "^1.3.2",

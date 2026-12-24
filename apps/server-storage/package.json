@@ -21,7 +21,7 @@
     "description": "Bucket and file storage service of FLAME Hub, backed by MinIO (S3) or the local filesystem.",
     "dependencies": {
         "@authup/access": "^1.0.0-beta.81",
-        "@authup/core-kit": "^1.0.0-beta.81",
+        "@authup/core-kit": "^1.0.0-beta.82",
         "@authup/kit": "^1.0.0-beta.81",
         "@authup/server-adapter-kit": "^1.0.0-beta.81",
         "@authup/server-adapter-redis": "^1.0.0-beta.81",
