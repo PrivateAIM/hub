@@ -31,7 +31,7 @@
         "zod": "^4.6.7"
     },
     "devDependencies": {
-        "@authup/core-http-kit": "^1.0.0-beta.81",
+        "@authup/core-http-kit": "^1.0.0-beta.82",
         "@authup/core-kit": "^1.0.0-beta.81",
         "@authup/kit": "^1.0.0-beta.81",
         "@privateaim/kit": "^0.27.1",
@@ -41,7 +41,7 @@
         "vitest": "^5.1.2"
     },
     "peerDependencies": {
-        "@authup/core-http-kit": "^1.0.0-beta.81",
+        "@authup/core-http-kit": "^1.0.0-beta.82",
         "@authup/core-kit": "^1.0.0-beta.81",
         "@authup/kit": "^1.0.0-beta.81",
         "@privateaim/kit": "^0.27.1",
