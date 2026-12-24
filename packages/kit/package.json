@@ -30,14 +30,14 @@
     },
     "devDependencies": {
         "@authup/core-kit": "^1.0.0-beta.81",
-        "@authup/kit": "^1.0.0-beta.81",
+        "@authup/kit": "^1.0.0-beta.82",
         "cross-env": "^10.1.0",
         "unplugin-swc": "^2.0.0",
         "vitest": "^5.1.2"
     },
     "peerDependencies": {
         "@authup/core-kit": "^1.0.0-beta.81",
-        "@authup/kit": "^1.0.0-beta.81"
+        "@authup/kit": "^1.0.0-beta.82"
     },
     "dependencies": {
         "nanoid": "^6.0.2",

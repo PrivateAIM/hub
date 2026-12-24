@@ -26,7 +26,7 @@
         "@authup/core-http-kit": "^1.0.0-beta.81",
         "@authup/core-kit": "^1.0.0-beta.81",
         "@authup/errors": "^1.0.0-beta.81",
-        "@authup/kit": "^1.0.0-beta.81",
+        "@authup/kit": "^1.0.0-beta.82",
         "@authup/server-adapter-kit": "^1.0.0-beta.81",
         "@authup/server-adapter-redis": "^1.0.0-beta.81",
         "@authup/specs": "^1.0.0-beta.81",
