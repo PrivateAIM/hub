@@ -1,7 +1,7 @@
 {
     "name": "@privateaim/server-messenger",
     "type": "module",
-    "version": "0.27.1",
+    "version": "0.27.2",
     "private": true,
     "module": "./dist/index.mjs",
     "types": "dist/index.d.ts",
@@ -22,14 +22,14 @@
     "dependencies": {
         "@authup/core-kit": "^1.0.0-beta.81",
         "@authup/kit": "^1.0.0-beta.81",
-        "@privateaim/errors": "^0.27.1",
-        "@privateaim/kit": "^0.27.1",
-        "@privateaim/messenger-kit": "^0.27.1",
-        "@privateaim/server-db-kit": "^0.27.1",
-        "@privateaim/server-http-kit": "^0.27.1",
-        "@privateaim/server-kit": "^0.27.1",
-        "@privateaim/server-telemetry-kit": "^0.27.1",
-        "@privateaim/telemetry-kit": "^0.27.1",
+        "@privateaim/errors": "^0.27.2",
+        "@privateaim/kit": "^0.27.2",
+        "@privateaim/messenger-kit": "^0.27.2",
+        "@privateaim/server-db-kit": "^0.27.2",
+        "@privateaim/server-http-kit": "^0.27.2",
+        "@privateaim/server-kit": "^0.27.2",
+        "@privateaim/server-telemetry-kit": "^0.27.2",
+        "@privateaim/telemetry-kit": "^0.27.2",
         "@routup/basic": "^3.3.0",
         "@routup/decorators": "^5.6.0",
         "@validup/zod": "^3.0.1",
@@ -60,8 +60,8 @@
         "test:schema-drift": "node scripts/assert-schema-drift.mjs"
     },
     "devDependencies": {
-        "@privateaim/messenger-http-kit": "^0.27.1",
-        "@privateaim/server-test-kit": "^0.27.1",
+        "@privateaim/messenger-http-kit": "^0.27.2",
+        "@privateaim/server-test-kit": "^0.27.2",
         "better-sqlite3": "^13.2.0",
         "vitest": "^5.1.2"
     },
