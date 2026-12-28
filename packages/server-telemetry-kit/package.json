@@ -22,7 +22,7 @@
     "license": "Apache-2.0",
     "description": "Send FLAME Hub logs and audit events to server-telemetry: Winston transport, entity event handler and dispatchers.",
     "dependencies": {
-        "hubwire": "^0.2.3",
+        "hubwire": "^0.2.4",
         "smob": "^1.6.2",
         "winston-transport": "^4.9.0"
     },

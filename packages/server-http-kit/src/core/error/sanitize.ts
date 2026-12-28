@@ -32,6 +32,7 @@ import {
 import {
     isEntityConflictError as isRepositoryConflictError,
     isEntityNotFoundError as isRepositoryNotFoundError,
+    isEntityRelationError as isRepositoryRelationError,
     isEntityValidationError as isRepositoryValidationError,
 } from 'repoly';
 import { EntityRelationLookupError, readDatabaseErrorCode } from 'typeorm-extension';
@@ -44,8 +45,9 @@ const ENTITY_CONFLICT_MESSAGE = 'An entry with some unique attributes already ex
  *
  * 1. HubError instance                 → returned as-is
  * 2. repoly conflict / not found       → EntityConflictError / EntityNotFoundError
- *    repoly validation error (a relation that does not exist), or the
- *    EntityRelationLookupError behind it → EntityRelationInvalidError
+ *    repoly relation error (a relation that does not exist, a row still
+ *    referred to), or the EntityRelationLookupError behind it → EntityRelationInvalidError
+ *    any other repoly validation error (a value the column refuses) → BadRequestError
  * 3. stale authorization catalog       → InternalError
  * 4. any other authup error            → HubError with authup's code and status
  *    (permission_* → 403, *_token → 401, throttled → 429, upstream_error → 502,
@@ -78,12 +80,22 @@ export function sanitizeError(input: unknown): HubError {
         });
     }
 
-    if (isRepositoryValidationError(input)) {
+    // Before the validation branch, whose guard matches a relation error too.
+    if (isRepositoryRelationError(input)) {
         // the cause names the relation and the value it was looked up with
         const { message } = input.cause instanceof EntityRelationLookupError ? input.cause : input;
 
         return new EntityRelationInvalidError({
             message,
+            stack: input.stack,
+        });
+    }
+
+    // The message names the property, never the refused value; that is in the
+    // driver error behind `cause`, which is not passed on.
+    if (isRepositoryValidationError(input)) {
+        return new BadRequestError({
+            message: input.message,
             stack: input.stack,
         });
     }

@@ -44,7 +44,7 @@ export class NodeComponentRepositoryAdapter extends EntityRepositoryAdapter<Node
             const output: NodeComponent[] = [];
 
             for (const write of writes) {
-                output.push(await this.upsert(manager, nodeId, stored, write, reportedAt));
+                output.push(await this.writeComponent(manager, nodeId, stored, write, reportedAt));
             }
 
             await this.touch(manager, node, options);
@@ -60,7 +60,7 @@ export class NodeComponentRepositoryAdapter extends EntityRepositoryAdapter<Node
         options: NodeComponentWriteOptions = {},
     ): Promise<NodeComponent> {
         return this.withNodeLock(nodeId, async (manager, node, stored) => {
-            const output = await this.upsert(manager, nodeId, stored, write, reportedAt);
+            const output = await this.writeComponent(manager, nodeId, stored, write, reportedAt);
 
             await this.touch(manager, node, options);
 
@@ -181,7 +181,7 @@ export class NodeComponentRepositoryAdapter extends EntityRepositoryAdapter<Node
         });
     }
 
-    protected async upsert(
+    protected async writeComponent(
         manager: EntityManager,
         nodeId: string,
         stored: NodeComponentEntity[],

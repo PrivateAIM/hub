@@ -26,30 +26,30 @@
         "url": "https://tada5hi.net"
     },
     "devDependencies": {
-        "@authup/access": "^1.0.0-beta.81",
-        "@authup/core-http-kit": "^1.0.0-beta.81",
-        "@authup/core-kit": "^1.0.0-beta.81",
-        "@authup/server-test-kit": "^1.0.0-beta.81",
+        "@authup/access": "^1.0.0-beta.83",
+        "@authup/core-http-kit": "^1.0.0-beta.83",
+        "@authup/core-kit": "^1.0.0-beta.83",
+        "@authup/server-test-kit": "^1.0.0-beta.83",
         "@privateaim/core-http-kit": "^0.27.1",
         "@privateaim/server-kit": "^0.27.1",
         "@rapiq/core": "^2.12.0",
         "hapic": "^3.4.0",
-        "testcontainers": "^12.2.3",
+        "testcontainers": "^12.2.4",
         "typeorm": "^1.1.4",
-        "typeorm-extension": "^4.8.0",
+        "typeorm-extension": "^4.10.0",
         "vitest": "^5.1.2"
     },
     "peerDependencies": {
-        "@authup/access": "^1.0.0-beta.81",
-        "@authup/core-http-kit": "^1.0.0-beta.81",
-        "@authup/core-kit": "^1.0.0-beta.81",
-        "@authup/server-test-kit": "^1.0.0-beta.81",
+        "@authup/access": "^1.0.0-beta.83",
+        "@authup/core-http-kit": "^1.0.0-beta.83",
+        "@authup/core-kit": "^1.0.0-beta.83",
+        "@authup/server-test-kit": "^1.0.0-beta.83",
         "@privateaim/core-http-kit": "^0.27.1",
         "@privateaim/server-kit": "^0.27.1",
         "@rapiq/core": "^2.12.0",
         "hapic": "^3.4.0",
         "typeorm": "^1.1.4",
-        "typeorm-extension": "^4.8.0"
+        "typeorm-extension": "^4.10.0"
     },
     "scripts": {
         "build:js": "rimraf ./dist && tsdown",
@@ -64,7 +64,7 @@
         "node": ">=26.0.0"
     },
     "dependencies": {
-        "@repoly/memory": "^0.2.0",
-        "repoly": "^0.2.0"
+        "@repoly/memory": "^0.5.1",
+        "repoly": "^0.4.0"
     }
 }

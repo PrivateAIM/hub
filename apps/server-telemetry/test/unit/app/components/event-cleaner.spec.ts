@@ -23,7 +23,7 @@ describe('app/components/event-cleaner', () => {
 
     beforeEach(() => {
         repository = new FakeEventRepository();
-        repository.rows = [
+        repository.expiringRows = [
             {
                 id: randomUUID(),
                 expiring: true,
@@ -55,7 +55,7 @@ describe('app/components/event-cleaner', () => {
         await component.start();
 
         expect(repository.deleteExpiredCalls).toHaveLength(1);
-        expect(repository.rows).toHaveLength(2);
+        expect(repository.expiringRows).toHaveLength(2);
     });
 
     it('passes the sweep instant as an ISO-8601 timestamp', async () => {

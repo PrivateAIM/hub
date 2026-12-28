@@ -31,7 +31,7 @@
         "@privateaim/core-kit": "^0.27.1",
         "@privateaim/kit": "^0.27.1",
         "@privateaim/server-kit": "^0.27.1",
-        "hubwire": "^0.2.3"
+        "hubwire": "^0.2.4"
     },
     "devDependencies": {
         "docken": "^3.0.1"

@@ -28,7 +28,7 @@ export const ConfigSchema: Schema<Config, 'capabilityClientId'> = {
         description: 'The Authup client whose capability-token exchanges are accepted; CLIENT_ID when unset.',
         env: EnvironmentInputKey.CAPABILITY_CLIENT_ID,
         rejectEmpty: true,
-        resolve: ({ value, get }) => (typeof value === 'string' ? value : String(get('clientId'))),
+        resolve: ({ value, get }) => value ?? String(get('clientId')),
     },
 
     authupURL: {
