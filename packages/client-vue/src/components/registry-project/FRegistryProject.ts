@@ -9,19 +9,18 @@ import { useServerIssues } from '@authup/client-web-components';
 import { useValidup } from '@validup/vue';
 import type { Severity } from '@validup/vue';
 import type {
+    RegistryAPICommand,
     RegistryProject,
 } from '@privateaim/core-kit';
 import {
     DomainType,
-    RegistryAPICommand,
     ServiceID,
     registryRobotSecretRegex,
 } from '@privateaim/core-kit';
-import { PermissionName, TypedContainer } from '@privateaim/kit';
+import { TypedContainer } from '@privateaim/kit';
 import { createValidator } from '@validup/zod';
 import { isClientErrorWithStatusCode } from 'hapic';
 import { z } from 'zod';
-import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
 import { VCFormGroup, VCFormInput } from '@vuecs/forms';
 import type { SlotsType, VNodeChild } from 'vue';
@@ -32,7 +31,6 @@ import {
     ref,
     resolveComponent,
 } from 'vue';
-import { useGlobalManageCheck } from '../../composables';
 import type { EntityManagerSlotsType } from '../../core';
 import {
     createEntityManager,
@@ -41,6 +39,7 @@ import {
     injectCoreHTTPClient,
     wrapFnWithBusyState,
 } from '../../core';
+import FRegistryProjectCommands from './FRegistryProjectCommands';
 
 class RegistryProjectSecretValidator extends TypedContainer<{ secret: string }> {
     protected override initialize() {
@@ -71,9 +70,6 @@ export default defineComponent({
 
         const toSeverity = (input: Severity) => (input === 'error' || input === 'warning' ? input : undefined);
 
-        // connecting and disconnecting are registry commands
-        const canExecute = useGlobalManageCheck(PermissionName.REGISTRY_MANAGE);
-
         // cleared when the server refuses this viewer the secret
         let canReadSecret = true;
 
@@ -92,7 +88,7 @@ export default defineComponent({
             // The socket payload no longer carries `accountSecret` — BaseSubscriber
             // strips every `select: false` column from entity events, so the room
             // (joinable with REGISTRY_PROJECT_MANAGE) cannot leak a field whose HTTP
-            // read requires REGISTRY_MANAGE. Re-read over HTTP instead, which does
+            // read requires REGISTRY_PROJECT_SECRET_READ. Re-read over HTTP instead, which does
             // enforce it. Deliberately NOT `manager.resolve({ reset: true })`: that
             // nulls the entity first, unmounting the panel for a frame and leaving
             // it blank for good if the re-read fails.
@@ -132,7 +128,7 @@ export default defineComponent({
             await manager.resolve({ query: { fields: ['+accountId', '+accountName'] } });
         }
 
-        const execute = async (command: RegistryAPICommand) => wrapFnWithBusyState(busy, async () => {
+        const execute = async (command: `${RegistryAPICommand}`) => wrapFnWithBusyState(busy, async () => {
             if (!manager.data.value) {
                 return;
             }
@@ -140,7 +136,8 @@ export default defineComponent({
             try {
                 await apiClient.service.runCommand(ServiceID.REGISTRY, command, {
                     id: manager.data.value.id,
-                    secret: form.secret,
+                    // refused by the server for a viewer who may not read it
+                    ...(canReadSecret ? { secret: form.secret } : {}),
                 });
 
                 setup.emit('updated', manager.data.value);
@@ -221,59 +218,11 @@ export default defineComponent({
                         }),
                     ]),
                 ]),
-                ...(canExecute.value ? [
-                    h('hr'),
-                    h('div', { class: 'flex flex-wrap -mx-2' }, [
-                        h('div', { class: 'flex-1 basis-0 px-2' }, [
-                            h(VCAlert, {
-                                color: 'info',
-                                variant: 'soft',
-                                size: 'sm',
-                                align: 'center',
-                                class: 'mb-3',
-                            }, {
-                                default: () => 'Connect the database entity to the registry.',
-                                actions: () => h(VCButton, {
-                                    color: 'primary',
-                                    size: 'xs',
-                                    disabled: busy.value,
-                                    onClick($event: any) {
-                                        $event.preventDefault();
-
-                                        return execute(RegistryAPICommand.PROJECT_LINK);
-                                    },
-                                }, () => [
-                                    h(VCIcon, { name: 'fa6-solid:plug', class: 'pe-1' }),
-                                    'Connect',
-                                ]),
-                            }),
-                        ]),
-                        h('div', { class: 'flex-1 basis-0 px-2' }, [
-                            h(VCAlert, {
-                                color: 'warning',
-                                variant: 'soft',
-                                size: 'sm',
-                                align: 'center',
-                                class: 'mb-3',
-                            }, {
-                                default: () => 'Disconnect the database entity of the registry.',
-                                actions: () => h(VCButton, {
-                                    color: 'error',
-                                    size: 'xs',
-                                    disabled: busy.value,
-                                    onClick($event: any) {
-                                        $event.preventDefault();
-
-                                        return execute(RegistryAPICommand.PROJECT_UNLINK);
-                                    },
-                                }, () => [
-                                    h(VCIcon, { name: 'fa6-solid:power-off', class: 'pe-1' }),
-                                    'Disconnect',
-                                ]),
-                            }),
-                        ]),
-                    ]),
-                ] : []),
+                h(FRegistryProjectCommands, {
+                    realmId: manager.data.value?.realmId,
+                    busy: busy.value,
+                    onExecute: execute,
+                }),
             ]);
 
             return manager.render(fallback);

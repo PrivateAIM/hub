@@ -27,6 +27,7 @@ export enum PermissionName {
     REGISTRY_MANAGE = 'registry_manage',
     REGISTRY_PROJECT_READ = 'registry_project_read',
     REGISTRY_PROJECT_MANAGE = 'registry_project_manage',
+    REGISTRY_PROJECT_SECRET_READ = 'registry_project_secret_read',
 
     NODE_READ = 'node_read',
     NODE_CREATE = 'node_create',

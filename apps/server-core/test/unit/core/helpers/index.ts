@@ -6,4 +6,5 @@
  */
 
 export * from './fake-actor.ts';
+export * from './grant-actor.ts';
 export * from './types.ts';

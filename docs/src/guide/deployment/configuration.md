@@ -521,7 +521,7 @@ the entity's write/manage names, since holding a write implies read:
 | nodes | `node_read`, `node_create`, `node_update`, `node_delete` |
 | master images | `master_image_read`, `master_image_manage` |
 | master image groups | `master_image_group_read`, `master_image_group_manage` |
-| registries | `registry_read`, `registry_manage` |
+| registries | `registry_read`, `registry_manage`, `registry_project_manage` |
 | registry projects | `registry_project_read`, `registry_project_manage`, `registry_manage` |
 | events (server-telemetry) | `event_read`, `event_delete` |
 
@@ -613,23 +613,37 @@ window, for example); a grant with an attribute policy is refused:
 
 | Permission | Actions |
 |---|---|
-| `registry_manage` | create, update and delete a registry, run its commands, read its `accountSecret` |
+| `registry_manage` | create, update and delete a registry, run its commands, read its `accountSecret`, connect and disconnect any registry project |
 | `master_image_manage` | synchronize, build and delete master images |
 | `master_image_group_manage` | delete master image groups |
-| `registry_project_manage` | create a registry project, update and delete one without a realm |
+| `registry_project_manage` | create a registry project; update, delete, connect and disconnect one without a realm |
+| `registry_project_secret_read` | read the `accountSecret` of a registry project without a realm |
 
 The `incoming`, `outgoing` and `masterImages` projects of a registry have no realm, and
-neither has a project created through the API. Reading the `accountSecret` of such a
-project needs `registry_manage` at `any`. Projects of a node belong to the node's realm
-and still follow the grant's reach.
+neither has a project created through the API. Projects of a node belong to the node's
+realm and follow the grant's reach.
 
 The built-in `admin` role holds them at `any`. The built-in `realm_admin` role holds
 them at `ownOrNull` and is therefore refused, but still reads the catalogs. **Custom
 roles** that manage these catalogs need their grant raised to `any`.
 
 An operator who should manage registry projects but not the registries themselves needs
-`registry_project_manage` at `any` plus `registry_read`. The registry pages of the UI then
-show the projects only, without any `accountSecret`.
+only `registry_project_manage` at `any`. The registry pages of the UI then show the
+projects only, without any `accountSecret`.
+
+### The secret of a registry project
+
+The `accountSecret` of a registry project is the password of its Harbor robot account and
+allows pushing images past Hub. `registry_project_read` and `registry_project_manage` do
+not reveal it. It needs `registry_project_secret_read` or `registry_manage`, reaching the
+project's realm, on top of a permission to read the project. Connecting a project with a
+secret of your own needs the same permission.
+
+**Before upgrading,** add `registry_project_secret_read` to your Authup provisioning.
+Without it nothing breaks, but the permission cannot be granted. Existing roles keep
+their access: `registry_manage` still reveals the secrets in its reach. A role with
+`registry_project_manage` gains two rights: it reads registries, without their secret,
+and connects and disconnects the projects in its reach.
 
 If a `realm_admin` was assigned to someone who must not know the registry credentials,
 rotate the registry account's secret and the robot accounts of the registry's shared

@@ -43,6 +43,7 @@ const PERMISSIONS: PermissionName[] = [
     PermissionName.REGISTRY_MANAGE,
     PermissionName.REGISTRY_PROJECT_READ,
     PermissionName.REGISTRY_PROJECT_MANAGE,
+    PermissionName.REGISTRY_PROJECT_SECRET_READ,
 ];
 
 async function setup(project: TestProject) {

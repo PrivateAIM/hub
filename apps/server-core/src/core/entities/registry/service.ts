@@ -11,21 +11,22 @@ import {
     PermissionName,
     ValidatorGroup,
     getHostNameFromString,
-    isObject,
 } from '@privateaim/kit';
-import { BadRequestError, EntityNotFoundError } from '@privateaim/errors';
+import { BadRequestError, EntityNotFoundError, PermissionDeniedError } from '@privateaim/errors';
 import type { ActorContext } from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
-import { appendQueryConditions } from '@authup/access';
+import { appendQueryConditions, hasUnboundedReach } from '@authup/access';
 import {
     AbstractEntityService,
     findManyScoped,
     scopeReadQuery,
 } from '@privateaim/server-kit';
-import { eq } from '@rapiq/core';
+import type { IQuery } from '@rapiq/core';
+import { FieldOperator, eq } from '@rapiq/core';
 import type { IRegistryDispatcher } from '../../harbor/types.ts';
 import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { assertGlobalManage } from '../../utils/global-manage.ts';
+import { assertRegistryProjectManage, reachesRegistryProjectSecret } from '../registry-project/access.ts';
 import { REGISTRY_READ_PERMISSIONS } from './constants.ts';
 import { registrySchema } from './schema.ts';
 import type { IRegistryRepository, IRegistryService } from './types.ts';
@@ -38,7 +39,7 @@ type RegistryServiceContext = {
 
 /**
  * The permission-gated field, as a checked literal. `checkSecretFieldAccess`
- * compares raw `?fields=` tokens against it, and a stale string there would skip
+ * compares the decoded fields against it, and a stale string there would skip
  * the REGISTRY_MANAGE pre-check entirely rather than fail — so `satisfies` keeps
  * it pinned to the property name.
  */
@@ -47,7 +48,8 @@ const SECRET_FIELD = 'accountSecret' satisfies keyof Registry;
 /**
  * Registries are a global catalog: any one of these grants reads every
  * registry. The grant is checked, but results are not narrowed by realm.
- * Writes and the secret need a REGISTRY_MANAGE grant reaching every realm.
+ * Writes and the secret need a REGISTRY_MANAGE grant reaching every realm;
+ * the project commands also accept a grant managing the project.
  */
 export class RegistryService extends AbstractEntityService implements IRegistryService {
     protected repository: IRegistryRepository;
@@ -78,7 +80,7 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
             },
         );
 
-        await this.checkSecretFieldAccess(query, actor);
+        await this.checkSecretFieldAccess(decoded, actor);
 
         const result = await findManyScoped(this.repository, scoped, actor);
 
@@ -88,10 +90,6 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
     async getOne(id: string, actor: ActorContext, query?: Record<string, any>): Promise<Registry> {
         await actor.permissionEvaluator.preEvaluateOneOf({ name: REGISTRY_READ_PERMISSIONS });
 
-        if (query) {
-            await this.checkSecretFieldAccess(query, actor);
-        }
-
         const decoded = query ?
             await decodeQuery(query, {
                 schema: registrySchema,
@@ -99,6 +97,11 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
                 actor,
             }) :
             undefined;
+
+        if (decoded) {
+            await this.checkSecretFieldAccess(decoded, actor);
+        }
+
         const entity = decoded ?
             await this.repository.findMany(appendQueryConditions(decoded, eq('id', id))).then((r) => r.data[0]) :
             await this.repository.findOneById(id);
@@ -114,29 +117,13 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
         return entity;
     }
 
-    private async checkSecretFieldAccess(query: Record<string, any>, actor: ActorContext): Promise<void> {
-        const { fields } = query;
-
-        if (!fields) {
-            return;
-        }
-
-        const tokens: string[] = [];
-        const collect = (v: unknown) => {
-            if (typeof v === 'string') {
-                tokens.push(...v.split(','));
-            } else if (Array.isArray(v)) {
-                v.forEach(collect);
-            } else if (isObject(v)) {
-                Object.values(v).forEach(collect);
-            }
-        };
-
-        collect(fields);
-
-        const requestsSecret = tokens
-            .map((t) => t.trim().replace(/^[+-]/, ''))
-            .includes(SECRET_FIELD);
+    /**
+     * Checks the decoded query, which is what the repository projects. The raw
+     * `?fields=` tokens name the same column in several ways.
+     */
+    private async checkSecretFieldAccess(query: IQuery, actor: ActorContext): Promise<void> {
+        const requestsSecret = query.fields.value.some((field) => field.name === SECRET_FIELD &&
+            field.operator !== FieldOperator.EXCLUDE);
 
         if (requestsSecret) {
             await assertGlobalManage(actor, PermissionName.REGISTRY_MANAGE);
@@ -200,7 +187,14 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
         data: { id: string; secret?: string },
         actor: ActorContext,
     ): Promise<void> {
-        await assertGlobalManage(actor, PermissionName.REGISTRY_MANAGE);
+        const isProjectCommand = command === RegistryAPICommand.PROJECT_LINK ||
+            command === RegistryAPICommand.PROJECT_UNLINK;
+
+        if (isProjectCommand) {
+            await actor.permissionEvaluator.preEvaluateOneOf({ name: [PermissionName.REGISTRY_MANAGE, PermissionName.REGISTRY_PROJECT_MANAGE] });
+        } else {
+            await assertGlobalManage(actor, PermissionName.REGISTRY_MANAGE);
+        }
 
         if (!this.registryDispatcher) {
             throw new BadRequestError('Registry dispatcher is not available.');
@@ -236,6 +230,19 @@ export class RegistryService extends AbstractEntityService implements IRegistryS
 
                 if (!entity) {
                     throw new EntityNotFoundError({ entity: 'registry-project' });
+                }
+
+                if (!await hasUnboundedReach(actor.permissionEvaluator, PermissionName.REGISTRY_MANAGE)) {
+                    await assertRegistryProjectManage(entity, actor);
+                }
+
+                // Choosing the secret is knowing it.
+                if (
+                    command === RegistryAPICommand.PROJECT_LINK &&
+                    data.secret &&
+                    !await reachesRegistryProjectSecret(entity, actor)
+                ) {
+                    throw new PermissionDeniedError();
                 }
 
                 if (command === RegistryAPICommand.PROJECT_LINK) {

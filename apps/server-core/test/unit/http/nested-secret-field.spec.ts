@@ -122,4 +122,37 @@ describe('nested secret fields', () => {
         expect(response.status).toBe(200);
         expect(response.text).toContain(REGISTRY_SECRET);
     });
+
+    it('serves the secret of a registry project by its own permission only', async () => {
+        const path = `/registry-projects/${registryProjectId}?fields=%2BaccountSecret`;
+        const denied = await get(path, await createRestrictedAccessToken([PermissionName.REGISTRY_PROJECT_READ]));
+
+        expect(denied.status).toBe(403);
+        expect(denied.text).not.toContain(PROJECT_SECRET);
+
+        const granted = await get(path, await createRestrictedAccessToken([
+            PermissionName.REGISTRY_PROJECT_READ,
+            PermissionName.REGISTRY_PROJECT_SECRET_READ,
+        ]));
+
+        expect(granted.status).toBe(200);
+        expect(granted.text).toContain(PROJECT_SECRET);
+    });
+
+    it.each([
+        'fields=%2BaccountSecret',
+        'fields=registry.accountSecret',
+        'fields=id,registry.accountSecret',
+        'fields=registry.%2BaccountSecret',
+        'fields[registry]=%2BaccountSecret',
+    ])('does not serve the root secret to a registry reader (%s)', async (query) => {
+        const token = await createRestrictedAccessToken([PermissionName.REGISTRY_READ]);
+
+        for (const path of [`/registries/${registryId}?${query}`, `/registries?filter[id]=${registryId}&${query}`]) {
+            const response = await get(path, token);
+
+            expect(response.text).not.toContain(REGISTRY_SECRET);
+            expect(response.status).toBe(403);
+        }
+    });
 });

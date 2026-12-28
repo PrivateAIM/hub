@@ -21,16 +21,14 @@ import {
 } from '@privateaim/server-kit';
 import {
     appendQueryConditions,
-    evaluateRecord,
     evaluateRecordUpdate,
-    hasUnboundedReach,
     isPermissionError,
-    reachesRecord,
 } from '@authup/access';
 import type { IQuery } from '@rapiq/core';
 import { eq } from '@rapiq/core';
 import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { assertGlobalManage } from '../../utils/global-manage.ts';
+import { assertRegistryProjectManage, reachesRegistryProjectSecret } from './access.ts';
 import { REGISTRY_PROJECT_READ_PERMISSIONS } from './constants.ts';
 import type { INodeRepository, IRegistryManager } from '../node/types.ts';
 import type { IRegistryProjectRepository, IRegistryProjectService } from './types.ts';
@@ -46,7 +44,7 @@ type RegistryProjectServiceContext = {
 /**
  * The permission-gated field, as a checked literal — see the twin in
  * core/entities/registry/service.ts. A stale string makes `hasSecretField()`
- * return false and skips the REGISTRY_MANAGE gate instead of failing.
+ * return false and skips the secret gate instead of failing.
  */
 const SECRET_FIELD = 'accountSecret' satisfies keyof RegistryProject;
 
@@ -156,11 +154,11 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
     }
 
     private async checkSecretFieldAccess(entities: RegistryProject[], actor: ActorContext): Promise<void> {
-        if (await this.holdsRegistryManage(entities, actor)) {
+        if (await this.holdsSecretRead(entities, actor)) {
             return;
         }
 
-        // Without REGISTRY_MANAGE, a node's client may only see its own project's secret.
+        // Without such a grant, a node's client may only see its own project's secret.
         // A caller without one has no own id, which must not match a row whose
         // projection left out its `id`.
         const ownProjectId = await this.findOwnNodeProjectId(actor);
@@ -174,15 +172,8 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
         throw new PermissionDeniedError();
     }
 
-    /**
-     * Whether a REGISTRY_MANAGE grant reaches every secret-bearing project, by
-     * its realm and against the row — not just whether one is held, or an
-     * `own` grant would reveal the secrets of every realm the caller can read.
-     * A project of no realm is shared by every realm, so its secret needs a grant
-     * reaching every realm. Only a permission denial reads as "not held"; any
-     * other failure propagates.
-     */
-    private async holdsRegistryManage(entities: RegistryProject[], actor: ActorContext): Promise<boolean> {
+    /** Whether a grant reveals the secret of every secret-bearing project. */
+    private async holdsSecretRead(entities: RegistryProject[], actor: ActorContext): Promise<boolean> {
         for (const entity of entities) {
             if (!this.hasSecretField(entity)) {
                 continue;
@@ -194,42 +185,12 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
                 (await this.repository.findOneById(entity.id))?.realmId :
                 entity.realmId;
 
-            if (typeof realmId === 'undefined') {
-                return false;
-            }
-
-            const reached = realmId === null ?
-                await hasUnboundedReach(actor.permissionEvaluator, PermissionName.REGISTRY_MANAGE) :
-                await reachesRecord(actor.permissionEvaluator, {
-                    name: PermissionName.REGISTRY_MANAGE,
-                    realm: realmId,
-                    data: { attributes: { ...entity, realmId } },
-                });
-
-            if (!reached) {
+            if (!await reachesRegistryProjectSecret({ ...entity, realmId }, actor)) {
                 return false;
             }
         }
 
         return true;
-    }
-
-    /**
-     * A project of no realm (incoming, outgoing, master images) is shared by
-     * every realm, so managing it needs a grant reaching every realm.
-     */
-    private async assertManage(entity: RegistryProject, actor: ActorContext): Promise<void> {
-        if ((entity.realmId ?? null) === null) {
-            await assertGlobalManage(actor, PermissionName.REGISTRY_PROJECT_MANAGE);
-
-            return;
-        }
-
-        await evaluateRecord(actor.permissionEvaluator, {
-            name: PermissionName.REGISTRY_PROJECT_MANAGE,
-            realm: entity.realmId,
-            data: { attributes: entity },
-        });
     }
 
     async create(data: Partial<RegistryProject>, actor: ActorContext): Promise<RegistryProject> {
@@ -242,7 +203,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
         const entity = this.repository.create(validated);
 
         // A project created here carries no realm (the validator mounts none).
-        await this.assertManage(entity, actor);
+        await assertRegistryProjectManage(entity, actor);
 
         const persist = () => this.repository.save(entity);
         const saved = this.registryManager ?
@@ -327,7 +288,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
             throw new EntityNotFoundError({ entity: 'registry-project' });
         }
 
-        await this.assertManage(entity, actor);
+        await assertRegistryProjectManage(entity, actor);
 
         const entityId = entity.id;
 

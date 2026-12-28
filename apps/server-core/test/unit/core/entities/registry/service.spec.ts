@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { PermissionError } from '@authup/access';
+import { PermissionError, isPermissionError } from '@authup/access';
 import { randomUUID } from 'node:crypto';
 import type { Registry, RegistryProject } from '@privateaim/core-kit';
 import { RegistryAPICommand } from '@privateaim/core-kit';
@@ -24,10 +24,15 @@ import {
     createDenyAllActor, 
     createScopedActor, 
 } from '@privateaim/server-test-kit';
+import { createGrantActor } from '../../helpers/index.ts';
 import { FakeRegistryRepository } from './fake-repository.ts';
 import { FakeRegistryDispatcher } from './fake-dispatcher.ts';
 
-const READ_PERMISSIONS = [PermissionName.REGISTRY_READ, PermissionName.REGISTRY_MANAGE];
+const READ_PERMISSIONS = [
+    PermissionName.REGISTRY_READ,
+    PermissionName.REGISTRY_MANAGE,
+    PermissionName.REGISTRY_PROJECT_MANAGE,
+];
 
 function createTestRegistry(overrides?: Partial<Registry>): Registry {
     return {
@@ -309,6 +314,7 @@ describe('RegistryService', () => {
                     registryId: 'r-1',
                     externalName: 'ext',
                     accountId: 'acc-1',
+                    realmId: null,
                 } as RegistryProject;
 
                 registryProjectRepository.seed(project);
@@ -409,6 +415,8 @@ describe('RegistryService', () => {
         it('should refuse every write and command', async () => {
             const actor = createScopedActor({ realmScope });
 
+            registryProjectRepository.seed({ id: 'r-1', realmId: null } as RegistryProject);
+
             await expect(service.create({ name: 'new-registry', host: 'registry.io' }, actor)).rejects.toThrow(PermissionDeniedError);
             await expect(service.update('r-1', { name: 'updated-registry' }, actor)).rejects.toThrow(PermissionDeniedError);
             await expect(service.delete('r-1', actor)).rejects.toThrow(PermissionDeniedError);
@@ -420,5 +428,140 @@ describe('RegistryService', () => {
             expect(repository.getAll()).toMatchObject([{ id: 'r-1', name: 'test-registry' }]);
             expect(registryDispatcher.getCallCount()).toBe(0);
         });
+    });
+
+    describe('by registry project permissions', () => {
+        const OWN_REALM = randomUUID();
+
+        beforeEach(() => {
+            repository.seed(createTestRegistry({ id: 'r-1' }));
+            registryProjectRepository.seed([
+                {
+                    id: 'rp-own', 
+                    registryId: 'r-1', 
+                    realmId: OWN_REALM, 
+                } as RegistryProject,
+                {
+                    id: 'rp-foreign', 
+                    registryId: 'r-1', 
+                    realmId: randomUUID(), 
+                } as RegistryProject,
+                {
+                    id: 'rp-shared', 
+                    registryId: 'r-1', 
+                    realmId: null, 
+                } as RegistryProject,
+            ]);
+        });
+
+        it('should let a project manager read registries, but not the secret', async () => {
+            const actor = await createGrantActor({ realmId: OWN_REALM, grants: { [PermissionName.REGISTRY_PROJECT_MANAGE]: 'any' } });
+
+            await expect(service.getMany({}, actor)).resolves.toMatchObject({ data: [{ id: 'r-1' }] });
+            await expect(service.getOne('r-1', actor)).resolves.toMatchObject({ id: 'r-1' });
+            await expect(service.getOne('r-1', actor, { fields: '+accountSecret' })).rejects.toThrow(PermissionError);
+        });
+
+        it.each([
+            ['any', ['rp-own', 'rp-foreign', 'rp-shared']],
+            ['ownOrNull', ['rp-own']],
+            ['own', ['rp-own']],
+        ] as const)('should connect and disconnect the projects a manage grant of scope %s reaches', async (scope, reached) => {
+            const actor = await createGrantActor({ realmId: OWN_REALM, grants: { [PermissionName.REGISTRY_PROJECT_MANAGE]: scope } });
+
+            for (const command of [RegistryAPICommand.PROJECT_LINK, RegistryAPICommand.PROJECT_UNLINK]) {
+                const executed: string[] = [];
+
+                for (const id of ['rp-own', 'rp-foreign', 'rp-shared']) {
+                    try {
+                        await service.executeCommand(command, { id }, actor);
+                        executed.push(id);
+                    } catch (e) {
+                        expect(isPermissionError(e) || e instanceof PermissionDeniedError).toBe(true);
+                    }
+                }
+
+                expect(executed).toEqual(reached);
+            }
+
+            expect(registryDispatcher.getCallCount()).toBe(reached.length * 2);
+        });
+
+        it('should refuse a project manager the registry commands', async () => {
+            const actor = await createGrantActor({ realmId: OWN_REALM, grants: { [PermissionName.REGISTRY_PROJECT_MANAGE]: 'any' } });
+
+            for (const command of [RegistryAPICommand.SETUP, RegistryAPICommand.CLEANUP, RegistryAPICommand.DELETE]) {
+                await expect(service.executeCommand(command, { id: 'r-1' }, actor)).rejects.toThrow(PermissionError);
+            }
+
+            expect(registryDispatcher.getCallCount()).toBe(0);
+        });
+
+        // choosing the secret is knowing it
+        it('should refuse a custom secret without the right to read the secret', async () => {
+            const actor = await createGrantActor({
+                realmId: OWN_REALM,
+                grants: {
+                    [PermissionName.REGISTRY_PROJECT_MANAGE]: 'any',
+                    [PermissionName.REGISTRY_PROJECT_SECRET_READ]: 'own',
+                },
+            });
+            const link = (id: string) => service.executeCommand(RegistryAPICommand.PROJECT_LINK, { id, secret: 'custom' }, actor);
+
+            await expect(link('rp-foreign')).rejects.toThrow(PermissionDeniedError);
+            await expect(link('rp-shared')).rejects.toThrow(PermissionDeniedError);
+            expect(registryDispatcher.getCallCount()).toBe(0);
+
+            await link('rp-own');
+            expect(registryDispatcher.getCalls()).toMatchObject([{ data: { id: 'rp-own', secret: 'custom' } }]);
+        });
+
+        it('should not connect a project by the right to read its secret', async () => {
+            const actor = await createGrantActor({
+                realmId: OWN_REALM,
+                grants: {
+                    [PermissionName.REGISTRY_PROJECT_READ]: 'any',
+                    [PermissionName.REGISTRY_PROJECT_SECRET_READ]: 'any',
+                },
+            });
+
+            await expect(service.executeCommand(RegistryAPICommand.PROJECT_LINK, { id: 'rp-own' }, actor)).rejects.toThrow(PermissionError);
+            expect(registryDispatcher.getCallCount()).toBe(0);
+        });
+
+        it('should still connect any project, with a custom secret, by a registry grant reaching every realm', async () => {
+            const actor = await createGrantActor({ realmId: OWN_REALM, grants: { [PermissionName.REGISTRY_MANAGE]: 'any' } });
+
+            for (const id of ['rp-own', 'rp-foreign', 'rp-shared']) {
+                await service.executeCommand(RegistryAPICommand.PROJECT_LINK, { id, secret: 'custom' }, actor);
+            }
+
+            expect(registryDispatcher.getCallCount()).toBe(3);
+        });
+
+        it('should not reveal to an unauthorized caller whether a project exists', async () => {
+            const actor = await createGrantActor({ realmId: OWN_REALM, grants: { [PermissionName.REGISTRY_READ]: 'any' } });
+
+            await expect(service.executeCommand(RegistryAPICommand.PROJECT_LINK, { id: 'nonexistent' }, actor)).rejects.toThrow(PermissionError);
+        });
+    });
+
+    // the schema resolves a key qualified by its own name to the root field
+    it.each([
+        ['+accountSecret'],
+        ['accountSecret'],
+        ['registry.accountSecret'],
+        ['registry.+accountSecret'],
+        ['id,registry.accountSecret'],
+        [['id', 'registry.accountSecret']],
+        [{ registry: '+accountSecret' }],
+        [{ registry: ['id', 'accountSecret'] }],
+    ])('should refuse the secret to a reader, however it is named (%j)', async (fields) => {
+        repository.seed(createTestRegistry({ id: 'r-1', accountSecret: 'secret' }));
+
+        const actor = await createGrantActor({ realmId: randomUUID(), grants: { [PermissionName.REGISTRY_READ]: 'any' } });
+
+        await expect(service.getMany({ fields }, actor)).rejects.toThrow(PermissionError);
+        await expect(service.getOne('r-1', actor, { fields })).rejects.toThrow(PermissionError);
     });
 });

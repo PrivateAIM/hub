@@ -30,7 +30,7 @@ import type { BaseSubscriberContext, SubscriberPendingEvent, SubscriberPublishPa
  * and `registryProject.accountSecret`, the only two in the repo) and must never ride an
  * entity-event payload: `EntityEventSocketHandler` emits `data` verbatim into the
  * `/resources` rooms — joinable with REGISTRY_PROJECT_MANAGE, while the HTTP read of the
- * field requires REGISTRY_MANAGE — and the telemetry `EntityEventHandler` persists a
+ * field requires REGISTRY_PROJECT_SECRET_READ or REGISTRY_MANAGE — and the telemetry `EntityEventHandler` persists a
  * scalar diff of it on an `events` row any EVENT_READ holder in any realm can list.
  *
  * Derived from entity metadata, so `select: false` stays the single declaration rather

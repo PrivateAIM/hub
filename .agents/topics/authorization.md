@@ -144,8 +144,8 @@ Hub requires an Authup server ≥ 1.0.0-beta.70
   `PermissionDeniedError` would propagate where production returns `false`.
   `PermissionDeniedError` is what hub code throws itself.
 - `hasUnboundedReach` does not catch: `compile()` returns `deny` for an unheld name.
-- **`registry_manage` is evaluated per secret-bearing registry project** (its realm and
-  row), not just pre-gated; otherwise an `own` grant reveals `accountSecret` across every
+- **The secret grants (`REGISTRY_PROJECT_SECRET_READ_PERMISSIONS`) are evaluated per secret-bearing
+  registry project** (its realm and row), not just pre-gated; otherwise an `own` grant reveals `accountSecret` across every
   readable realm. A sparse fieldset that dropped `realmId` re-reads it.
 - `ClientAuthenticationHookOptions.baseURL` is ignored by beta.70 and not passed.
 
@@ -175,7 +175,7 @@ the [roadmap](../plans/000-roadmap.md).
 ## Read authorization on catalogs, registry projects and events
 
 Each read is a `scopeReadQuery` one-of (`[NODE_READ, NODE_CREATE, NODE_UPDATE,
-NODE_DELETE]`, `[REGISTRY_READ, REGISTRY_MANAGE]`, `[EVENT_READ, EVENT_DELETE]`, …);
+NODE_DELETE]`, `[REGISTRY_READ, REGISTRY_MANAGE, REGISTRY_PROJECT_MANAGE]`, `[EVENT_READ, EVENT_DELETE]`, …);
 registry-project and event compile, master-image(-group) compile with `realm: false`,
 node and registry do not (#1940). Operator steps:
 [deployment configuration](../../docs/src/guide/deployment/configuration.md#reading-nodes-master-images-registries-registry-projects-and-events-requires-read).
@@ -195,6 +195,12 @@ node and registry do not (#1940). Operator steps:
 - **Socket subscribe gates match the HTTP read one-of** for node and master-image(-group).
 - **`REGISTRY_MANAGE` is in the registry-project read one-of**: it already governs the
   secret, `/nodes/:id/registry/credentials` and the registry admin UI.
+- **`REGISTRY_PROJECT_SECRET_READ` is in no read one-of**: it adds the secret to a read another grant
+  allows. A policy on `REGISTRY_PROJECT_READ` was rejected as the gate, because a grant without a
+  policy would reveal the secret. `PROJECT_LINK` with a caller's `secret` needs a secret grant too,
+  since choosing it is knowing it.
+- **`/nodes/:id/registry/credentials` does not accept `REGISTRY_PROJECT_SECRET_READ`**: it evaluates
+  against the node row, so a policy written for registry projects would read node attributes.
 - **A node client's read grant wins over its own-project fallback**: only on a permission
   denial is a node's client narrowed to `id = node.registryProjectId`.
 - **Node-client permission sync is a scheduled component** (`createNodeClientComponent`,
