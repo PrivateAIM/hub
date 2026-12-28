@@ -83,6 +83,11 @@ describe('icon-bundle', () => {
         expect(registered).toContain('fa6-brands:gitlab');
     });
 
+    it('should bundle an icon only the authup admin pages reference', () => {
+        // From @authup/client-web-admin.
+        expect(registered).toContain('fa6-solid:meteor');
+    });
+
     it('should bundle an icon only client-vue references', () => {
         // FAnalysisBuildStep's build-OS icon.
         expect(registered).toContain('fa6-brands:linux');

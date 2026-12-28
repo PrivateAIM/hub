@@ -6,10 +6,13 @@
   -->
 
 <script>
+import { provideRecordLinks } from '@authup/client-web-admin';
 import { defineNuxtComponent, useHead } from '#app';
 
 export default defineNuxtComponent({
     setup() {
+        provideRecordLinks();
+
         useHead({
             charset: 'utf-8',
             titleTemplate: 'PrivateAim - HUB',

@@ -73,3 +73,5 @@
  */
 @source "../../node_modules/@authup/client-web-components/dist";
 @source "../../../../node_modules/@authup/client-web-components/dist";
+@source "../../node_modules/@authup/client-web-admin/dist";
+@source "../../../../node_modules/@authup/client-web-admin/dist";
