@@ -8,7 +8,8 @@
 import {
     DomainType,
 } from '@privateaim/core-kit';
-import { FDisplayName, createEntityManager, useRecordPermissionCheck } from '@privateaim/client-vue';
+import { usePermissionCheck } from '@authup/client-web-kit';
+import { FDisplayName, createEntityManager, toCheckRealm } from '@privateaim/client-vue';
 import { PermissionName } from '@privateaim/kit';
 import type { BreadcrumbItem, NavigationItem } from '@vuecs/navigation';
 import { VCBreadcrumb } from '@vuecs/navigation';
@@ -55,9 +56,9 @@ export default defineComponent({
         // Writes need ANALYSIS_UPDATE reaching the analysis' realm, as the server
         // checks: a participating realm reads the analysis, it does not edit it.
         // Created before the first await, where inject() still resolves.
-        const canEdit = useRecordPermissionCheck(() => ({
+        const canEdit = usePermissionCheck(() => ({
             name: PermissionName.ANALYSIS_UPDATE,
-            realmId: manager.data.value?.realmId ?? null,
+            realm: toCheckRealm(manager.data.value?.realmId),
         }));
 
         await manager.resolve();

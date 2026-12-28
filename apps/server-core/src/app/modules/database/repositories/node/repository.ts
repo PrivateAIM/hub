@@ -89,7 +89,7 @@ export class NodeRepositoryAdapter extends EntityRepositoryAdapter<Node> impleme
         return qb.getOne();
     }
 
-    protected override withManager(manager: EntityManager, lock: EntityRepositoryLockMode): this {
+    override withManager(manager: EntityManager, lock: EntityRepositoryLockMode): this {
         const Constructor = this.constructor as new (repository: Repository<Node>, cache: IQueryCache) => this;
         const instance = new Constructor(manager.withRepository(this.repository), this.cache);
 

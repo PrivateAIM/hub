@@ -20,7 +20,7 @@ export type FakeEventRow = Pick<Event, 'id' | 'expiring' | 'expiresAt'>;
  * the seeded entities through rapiq's in-memory adapter.
  */
 export class FakeEventRepository extends FakeEntityRepository<Event> implements IEventRepository {
-    rows: FakeEventRow[] = [];
+    expiringRows: FakeEventRow[] = [];
 
     readonly deleteExpiredCalls: { now: string, options?: EventDeleteExpiredOptions }[] = [];
 
@@ -45,12 +45,12 @@ export class FakeEventRepository extends FakeEntityRepository<Event> implements 
     async deleteExpired(now: string, options?: EventDeleteExpiredOptions): Promise<number> {
         this.deleteExpiredCalls.push({ now, options });
 
-        const before = this.rows.length;
+        const before = this.expiringRows.length;
 
-        this.rows = this.rows.filter(
+        this.expiringRows = this.expiringRows.filter(
             (row) => !(row.expiring && row.expiresAt !== null && row.expiresAt < now),
         );
 
-        return before - this.rows.length;
+        return before - this.expiringRows.length;
     }
 }

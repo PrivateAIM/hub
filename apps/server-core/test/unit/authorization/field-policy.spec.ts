@@ -29,10 +29,9 @@ import { REGISTRY_PROJECT_READ_PERMISSIONS } from '../../../src/core/entities/re
 import { RegistryProjectService } from '../../../src/core/entities/registry-project/service.ts';
 import { FakeRegistryProjectRepository } from '../core/entities/registry-project/fake-repository.ts';
 
-// A grant whose junction policy authup cannot lower onto a column compiles to
-// `post`. This pins, against the real Authup the suite runs, that such a
-// verdict really occurs and that a read then returns what the evaluator
-// allows per row: not the actor's realm.
+// An attribute-names policy compiles to `post` without a query. This pins,
+// against the real Authup the suite runs, that a read settles it and reaches
+// exactly the rows of the grant's realm scope: not the actor's realm.
 
 const NAME = PermissionName.REGISTRY_PROJECT_READ;
 
@@ -41,7 +40,7 @@ type PolicyInput = {
     names: string[],
 };
 
-describe('a post verdict against a real Authup', () => {
+describe('an attribute-names policy against a real Authup', () => {
     const baseURL = process.env.AUTHUP_URL || '';
     let adminToken: string;
     let catalogClient: Client;
@@ -138,8 +137,8 @@ describe('a post verdict against a real Authup', () => {
         otherRealmId = realm.id;
     }, 120_000);
 
-    // Inverted over a name no row carries: the policy passes for every row and
-    // cannot be lowered, so the realm scope alone decides.
+    // Inverted over a name no row carries: nothing is withheld, so the realm
+    // scope alone decides.
     const PASSING: PolicyInput = { invert: true, names: ['aFieldNoRowCarries'] };
 
     it('returns the rows of every realm an `any` grant reaches', async () => {
@@ -175,13 +174,14 @@ describe('a post verdict against a real Authup', () => {
         const result = await service.getMany({}, actor);
 
         expect(result.data.map((row) => row.id)).toEqual(['own']);
-        // The candidate count: denied rows stay in the total.
-        expect(result.meta.total).toEqual(3);
+        // Settled before the read, so the total counts the reached rows only.
+        expect(result.meta.total).toEqual(1);
         await expect(service.getOne('foreign', actor)).rejects.toThrow();
     }, 60_000);
 
-    it('leaves out a row of the own realm the policy denies', async () => {
-        // Passes only for a row carrying no `accountName`.
+    it('reaches a row carrying the withheld field', async () => {
+        // Only the field is withheld (field-policy-database.spec.ts): the fake
+        // repository ignores projections, so its rows still show it.
         const actor = await createPolicyActor('any', { invert: true, names: ['accountName'] });
 
         await expect(actor.permissionEvaluator.compile({ name: REGISTRY_PROJECT_READ_PERMISSIONS }))
@@ -199,7 +199,7 @@ describe('a post verdict against a real Authup', () => {
 
         const result = await service.getMany({}, actor);
 
-        expect(result.data.map((row) => row.id).sort()).toEqual(['foreign-plain', 'own-plain']);
-        await expect(service.getOne('own-account', actor)).rejects.toThrow();
+        expect(result.data.map((row) => row.id).sort()).toEqual(['foreign-plain', 'own-account', 'own-plain']);
+        await expect(service.getOne('own-account', actor)).resolves.toMatchObject({ id: 'own-account' });
     }, 60_000);
 });

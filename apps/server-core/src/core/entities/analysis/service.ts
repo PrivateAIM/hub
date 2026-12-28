@@ -108,7 +108,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Analysis>> {
         const decoded = await decodeQuery(query, { schema: analysisSchema, actor });
-        const reach = await this.reach.resolve(actor, REACH_TARGET);
+        const reach = await this.reach.resolve(actor, REACH_TARGET, { query: decoded });
 
         const result = await this.reach.findMany(this.repository, decoded, reach);
 
@@ -125,7 +125,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
             parameters: ['fields', 'relations'],
             actor,
         });
-        const reach = await this.reach.resolve(actor, REACH_TARGET);
+        const reach = await this.reach.resolve(actor, REACH_TARGET, { query: decoded });
 
         const { data: [entity] } = await this.reach.findMany(
             this.repository,

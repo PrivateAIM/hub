@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { IQuery, Schema } from '@rapiq/core';
+import type { ICondition, IQuery, Schema } from '@rapiq/core';
 
 export type ScopeReadQueryOptions = {
     /**
@@ -16,6 +16,7 @@ export type ScopeReadQueryOptions = {
     /**
      * The schema of the rows. Its default fields are what a `post` row is
      * evaluated on (`checkFields`), whatever projection the read asked for.
+     * It also settles attribute-names policies field by field.
      */
     schema: Schema<any>,
     /**
@@ -92,4 +93,17 @@ export type ReadProjection = {
     trimmed: string[],
 };
 
-export type CompileReadReachOptions = Pick<ScopeReadQueryOptions, 'names' | 'realmAttributeName'>;
+export type CompileReadReachOptions = Pick<ScopeReadQueryOptions, 'names' | 'realmAttributeName'> & {
+    /**
+     * The read the reach is compiled for, given only when its rows are the
+     * resource the grant is about: an attribute-names policy then decides
+     * the fields of the row. The projected fields of `query` are narrowed IN
+     * PLACE, so that query has to be the one executed.
+     */
+    read?: {
+        query: IQuery,
+        schema: Schema<any>,
+        /** The rows the actor reads whatever its grant, with every field. */
+        ownership?: ICondition,
+    },
+};

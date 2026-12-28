@@ -7,8 +7,16 @@
 
 import type { Bucket } from '@privateaim/storage-kit';
 import type { ActorContext } from '@privateaim/server-kit';
+import type { IQuery } from '@rapiq/core';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 import type { StorageRequester } from '../../capability/types.ts';
+
+export type BucketReadReachOptions = {
+    /** The relation the bucket is reached through (`bucket` for bucket files). */
+    path?: string,
+    /** The read serving the buckets themselves; its projection is narrowed in place. */
+    query?: IQuery,
+};
 
 export interface IBucketRepository extends IEntityRepository<Bucket> {
     findOneByIdOrName(id: string): Promise<Bucket | null>;
@@ -29,6 +37,9 @@ export interface IBucketService {
     /**
      * One bucket by id or name, through the list's condition: an identity
      * that does not reach it gets a 404, an uncovering capability a 403.
+     * Without a query the stored row is answered, for a caller going on to
+     * the bucket's content: a grant whose policy withholds a field then
+     * reaches nothing. An answer to a client always passes the query.
      */
     getOne(id: string, query: Record<string, any> | undefined, requester: StorageRequester): Promise<Bucket>;
     /**

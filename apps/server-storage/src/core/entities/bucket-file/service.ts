@@ -53,7 +53,7 @@ export class BucketFileService extends AbstractEntityService implements IBucketF
 
         if (requester.type === 'actor') {
             // A file is judged by its bucket: its own realm is the uploader's.
-            const reach = await resolveBucketReadReach(requester.actor, BUCKET_RELATION);
+            const reach = await resolveBucketReadReach(requester.actor, { path: BUCKET_RELATION });
 
             return this.repository.findMany(reach ? appendQueryConditions(decoded, reach) : decoded);
         }
@@ -110,7 +110,7 @@ export class BucketFileService extends AbstractEntityService implements IBucketF
             }
         } else {
             // The list's condition: an unreached file is a 404, like a missing one.
-            reach = await resolveBucketReadReach(requester.actor, BUCKET_RELATION);
+            reach = await resolveBucketReadReach(requester.actor, { path: BUCKET_RELATION });
         }
 
         if (!decoded && !reach) {

@@ -6,7 +6,8 @@
   -->
 
 <script lang="ts">
-import { useRecordPermissionCheck } from '../../composables';
+import { usePermissionCheck } from '@authup/client-web-kit';
+import { toCheckRealm } from '../../composables';
 import { getManyAll } from '@privateaim/core-http-kit';
 import type { Analysis, AnalysisNode } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
@@ -60,9 +61,9 @@ export default defineComponent({
         }
     }>,
     setup(props, { emit }) {
-        const canDelete = useRecordPermissionCheck(() => ({
+        const canDelete = usePermissionCheck(() => ({
             name: PermissionName.ANALYSIS_DELETE,
-            realmId: props.entity.realmId,
+            realm: toCheckRealm(props.entity.realmId),
         }));
 
         const client = injectCoreHTTPClient();

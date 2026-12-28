@@ -189,10 +189,10 @@ export class BucketController {
         @DPath('id') id: string,
         @DContext() event: IAppEvent,
     ): Promise<EntityRecordResponse<Bucket>> {
-        const query = useRequestQuery(event);
+        // Always with a query: it is what narrows the fields of the answer.
         const entity = await this.service.getOne(
             id,
-            Object.keys(query).length > 0 ? query : undefined,
+            useRequestQuery(event),
             useStorageRequester(event),
         );
 

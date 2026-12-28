@@ -8,6 +8,7 @@
 import {
     BuiltInPolicyType,
     appendQueryConditions,
+    compileQueryReach,
     reachesRecordOneOf,
 } from '@authup/access';
 import type { ICondition, IQuery } from '@rapiq/core';
@@ -91,7 +92,7 @@ export class AnalysisReachService implements IAnalysisReachService {
             return lowered(options.grantOnly ? matchNothing() : binding);
         }
 
-        const compiled = await actor.permissionEvaluator.compile({ name: names });
+        let compiled = await actor.permissionEvaluator.compile({ name: names });
 
         if (compiled.verdict === 'allow') {
             return lowered(undefined);
@@ -104,6 +105,29 @@ export class AnalysisReachService implements IAnalysisReachService {
         const participating = options.grantOnly || !actor.identity || actor.identity.type !== 'user' || !actor.realm ?
             [] :
             await this.analysisNodeRepository.findAnalysisIds({ nodeRealmId: actor.realm.id, ...approval });
+
+        if (compiled.verdict === 'post' && options.query && target.analysisPath === '') {
+            const ownership = participating.length > 0 ?
+                inArray(target.analysisIdAttributeName, participating) :
+                undefined;
+
+            compiled = await compileQueryReach(
+                options.query,
+                actor.permissionEvaluator,
+                { name: names },
+                { schema: analysisSchema, ownership },
+            );
+
+            // Settled field by field: the grant reaches every analysis, or
+            // none because it withholds a key the query filters or sorts by.
+            if (compiled.verdict === 'allow') {
+                return lowered(undefined);
+            }
+
+            if (compiled.verdict === 'deny') {
+                return lowered(ownership ?? matchNothing());
+            }
+        }
 
         if (compiled.verdict === 'conditional') {
             const grant = prefixConditionFields(compiled.condition, target.analysisPath);

@@ -20,6 +20,13 @@ with the caller's complete introspection grants and identity.
   applies within 60 s; a stale catalog is re-read once. Its AuthZEN decision point is opt-in
   (`AUTHUP_DECISION_POINT`, off by default): it forwards record attributes to Authup, and
   `compileReadReach` reads still match nothing on a `post` verdict.
+- **An `attributeNames` policy on a read withholds fields, not rows.** Every read serving the
+  policy's own resource passes its query and schema (`scopeReadQuery`, `AnalysisReachService.resolve({ query })`,
+  `compileReadReach({ read })`), which narrows the query's `fields` IN PLACE: execute that very query.
+  A withheld filter or sort key reaches no row; owned and participation rows go in as `ownership` and
+  keep every field. A related entity (analysis nodes, bucket files) has no field to withhold, so there
+  the grant stays `post`. After such a read a row may lack ANY field, `id` included: never let an
+  `undefined` one compare equal. `FakeEntityRepository` ignores projections, so assert omission on a database.
 - The service credential needs `permission_read` at `ownOrNull` or wider. Fetch failures
   propagate; there is no name-only fallback.
 - Every authup error keeps authup's code and status (`HubError.status`): denial 403,
@@ -90,7 +97,9 @@ The evaluator enforces only the data a call supplies: a service using only
 - Forward `realmAttributeName` only when a caller sets it: naming a realm column makes
   authup refuse to lower grant policies, degrading every lowerable policy to `post`.
 - Record reads reuse the scope with `eq('id', id)` appended to its query, so list and
-  record cannot disagree and an out-of-reach row is a 404, like a missing one.
+  record cannot disagree and an out-of-reach row is a 404, like a missing one. Append it
+  after scoping: the id is an address, not a filter, so a grant withholding `id` still reads
+  the record (without its `id`), as in authup.
 
 Client side: the Vue store batches verdict fetching and expiry; custom async navigation
 resolvers must watch `store.permissionRevision`.
@@ -375,7 +384,7 @@ steps: [deployment configuration](../../docs/src/guide/deployment/configuration.
 - **Storage judges coverage before fetching or streaming** (a bucket entry covers its files; a file
   entry only itself) and narrows listings with `appendQueryConditions`; a check must not touch the
   stream body (backpressure).
-- **An identity storage read scopes on the bucket's realm** through the bucket relation (`BUCKET_READ_PERMISSIONS`, one-of, plus the owner's `actorType`/`actorId`), never on a file's own realm (the uploader's). Unreached is 404, as the list omits it. A `post` grant reaches nothing there (`compileReadReach` fails closed, ownership remains); per-row decisions are not ported to storage.
+- **An identity storage read scopes on the bucket's realm** through the bucket relation (`BUCKET_READ_PERMISSIONS`, one-of, plus the owner's `actorType`/`actorId`), never on a file's own realm (the uploader's). Unreached is 404, as the list omits it. Any other `post` grant reaches nothing there (`compileReadReach` fails closed, ownership remains); per-row decisions are not ported to storage.
 - Verification is Authup's `TokenVerifier` with `capability: { audience: 'storage' }` (signature vs
   `/jwks`, `aud`, `kind`, `exp`); `peekTokenKind` of the unverified payload only picks the verifier.
 - **Storage accepts only the core client's exchanges** (`act.sub` = `CAPABILITY_CLIENT_ID`,

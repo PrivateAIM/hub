@@ -36,6 +36,7 @@ import { ErrorCode as ClientErrorCode, createClientError } from 'hapic';
 import {
     EntityConflictError as RepositoryConflictError,
     EntityNotFoundError as RepositoryNotFoundError,
+    EntityRelationError as RepositoryRelationError,
     EntityValidationError as RepositoryValidationError,
 } from 'repoly';
 import { EntityRelationLookupError } from 'typeorm-extension';
@@ -238,12 +239,25 @@ describe('core/error/sanitize', () => {
             columns: ['projectId'], 
         });
 
-        for (const input of [cause, new RepositoryValidationError({ message: 'The project of the analysis does not exist.', cause })]) {
+        for (const input of [cause, new RepositoryRelationError({ message: 'The project of the analysis does not exist.', cause })]) {
             const output = sanitizeError(input);
 
             expect(output.code).toBe(HubErrorCode.ENTITY_RELATION_INVALID);
             expect(output.message).toBe(cause.message);
         }
+    });
+
+    it('should answer a value the database refuses as a bad request, without the driver message', () => {
+        const output = sanitizeError(new RepositoryValidationError({
+            entity: 'project',
+            property: 'name',
+            cause: new Error('Data too long for column: secret-value'),
+        }));
+
+        expect(isBadRequestError(output)).toBeTruthy();
+        expect(statusOf(output)).toBe(400);
+        expect(output.message).toBe('The name of the project is not valid.');
+        expect(JSON.stringify(output)).not.toContain('secret-value');
     });
 
     it('should keep unknown errors internal', () => {

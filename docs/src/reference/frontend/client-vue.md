@@ -135,15 +135,16 @@ const storageClient = injectStorageHTTPClient(); // IStorageClient
 A control that writes one record checks whether the viewer's grant reaches the record's realm, as the server does, rather than whether the permission is held at all:
 
 ```typescript
-import { useRecordPermissionCheck } from '@privateaim/client-vue';
+import { usePermissionCheck } from '@authup/client-web-kit';
+import { toCheckRealm } from '@privateaim/client-vue';
 
-const canEdit = useRecordPermissionCheck(() => ({
+const canEdit = usePermissionCheck(() => ({
     name: PermissionName.ANALYSIS_UPDATE,
-    realmId: analysis.realmId,
+    realm: toCheckRealm(analysis.realmId),
 }));
 ```
 
-A record of the viewer's own realm (or of no realm) is decided by the session's permissions. A record of another realm is asked about with `POST /authorization/check` naming that realm, once per user and realm until the session's permissions change, so a grant of `realm_scope: any` still reaches it.
+A record of the viewer's own realm (or of no realm) is decided by the session's permissions. A record of another realm is asked about with `POST /authorization/check` naming that realm, once per realm until the session's permissions change, so a grant of `realm_scope: any` still reaches it.
 
 Registries, master images and their groups belong to no realm, and managing them needs a grant reaching every realm. Their controls use `useGlobalManageCheck` with the permission the action needs: `REGISTRY_MANAGE` for registries, `REGISTRY_PROJECT_MANAGE` for registry projects without a realm, `MASTER_IMAGE_MANAGE` for master images and `MASTER_IMAGE_GROUP_MANAGE` for their groups.
 

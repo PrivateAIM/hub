@@ -37,7 +37,7 @@ export const ConfigSchema: Schema<Config, 'publicURL'> = {
         description: 'The URL the service is reached at; http://127.0.0.1:<port>/ when unset.',
         env: EnvironmentInputKey.PUBLIC_URL,
         rejectEmpty: true,
-        resolve: ({ value, get }) => (typeof value === 'string' ? value : `http://127.0.0.1:${get('port')}/`),
+        resolve: ({ value, get }) => value ?? `http://127.0.0.1:${get('port')}/`,
     },
 
     authupURL: {

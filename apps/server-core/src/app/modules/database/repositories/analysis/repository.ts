@@ -103,7 +103,7 @@ export class AnalysisRepositoryAdapter extends EntityRepositoryAdapter<Analysis>
         });
     }
 
-    protected override withManager(manager: EntityManager, lock: EntityRepositoryLockMode): this {
+    override withManager(manager: EntityManager, lock: EntityRepositoryLockMode): this {
         const Constructor = this.constructor as new (repository: Repository<Analysis>, cache: IQueryCache) => this;
         const instance = new Constructor(manager.withRepository(this.repository), this.cache);
 
