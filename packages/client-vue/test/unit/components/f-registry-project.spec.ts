@@ -24,13 +24,19 @@ const PROJECT_ID = 'registry-project-1';
 const OWN_REALM = 'own-realm-id';
 
 type MountRegistryProjectOptions = {
-    /** Scope of the viewer's REGISTRY_MANAGE grant. */
-    scope?: `${RealmScope}`,
+    /** The viewer's grants, REGISTRY_MANAGE at every realm by default. */
+    grants?: Partial<Record<`${PermissionName}`, `${RealmScope}`>>,
+    /** Realm of the project. */
+    realmId?: string | null,
     /** Whether the server hands the secret out to the viewer. */
     secretReadable?: boolean
 };
 
-async function mountRegistryProject({ scope = 'any', secretReadable = true }: MountRegistryProjectOptions = {}) {
+async function mountRegistryProject({
+    grants = { [PermissionName.REGISTRY_MANAGE]: 'any' },
+    realmId = null,
+    secretReadable = true,
+}: MountRegistryProjectOptions = {}) {
     // FRegistryProject resolves its entity in an async setup.
     const Host = defineComponent({
         setup(_props, { expose }) {
@@ -48,21 +54,24 @@ async function mountRegistryProject({ scope = 'any', secretReadable = true }: Mo
         authup: {
             'POST /token/introspect': () => ({
                 active: true,
-                sub: `registry-project-${scope}`,
+                sub: `registry-project-${JSON.stringify(grants)}`,
                 sub_kind: 'user',
-                name: scope,
+                name: 'viewer',
                 realm_id: OWN_REALM,
                 realm_name: 'own',
                 scope: 'global',
                 exp: Math.floor(Date.now() / 1000) + 3600,
-                permissions: [{ name: PermissionName.REGISTRY_MANAGE, realm_scope: scope }],
+                permissions: Object.entries(grants).map(([name, scope]) => ({ name, realm_scope: scope })),
             }),
             'POST /authorization/check': ({ body }: { body?: any }) => {
                 const asked = Array.isArray(body.targetRealms) ? body.targetRealms : [OWN_REALM, null];
-                const targetRealms = asked
-                    .filter((realmId: string | null) => realmScopeMatches(scope, realmId, OWN_REALM));
 
-                return targetRealms.length > 0 ? [{ name: PermissionName.REGISTRY_MANAGE, targetRealms }] : [];
+                return Object.entries(grants)
+                    .map(([name, scope]) => ({
+                        name,
+                        targetRealms: asked.filter((id: string | null) => realmScopeMatches(scope, id, OWN_REALM)),
+                    }))
+                    .filter(({ targetRealms }) => targetRealms.length > 0);
             },
         },
         core: {
@@ -76,9 +85,10 @@ async function mountRegistryProject({ scope = 'any', secretReadable = true }: Mo
                 return {
                     data: {
                         id: PROJECT_ID,
+                        realmId,
                         externalName: 'project',
                         accountName: 'robot',
-                        ...(withSecret ? { accountSecret: '' } : {}),
+                        ...(withSecret ? { accountSecret: 'secret' } : {}),
                         webhookExists: false,
                     },
                     meta: {},
@@ -131,7 +141,10 @@ describe('components/FRegistryProject', () => {
     });
 
     it('should show the project without its secret to a viewer the server refuses it', async () => {
-        const { wrapper } = await mountRegistryProject({ scope: 'ownOrNull', secretReadable: false });
+        const { wrapper } = await mountRegistryProject({
+            grants: { [PermissionName.REGISTRY_MANAGE]: 'ownOrNull' },
+            secretReadable: false,
+        });
 
         expect(wrapper.find('input').element.value).toBe('project');
         expect(wrapper.text()).not.toContain('Account Secret');
@@ -139,9 +152,46 @@ describe('components/FRegistryProject', () => {
     });
 
     it('should show the secret but no commands to a viewer whose grant ends at its realm', async () => {
-        const { wrapper } = await mountRegistryProject({ scope: 'own' });
+        const { wrapper } = await mountRegistryProject({
+            grants: { [PermissionName.REGISTRY_MANAGE]: 'own' },
+            realmId: OWN_REALM,
+        });
 
         expect(wrapper.text()).toContain('Account Secret');
         expect(wrapper.findAllComponents(VCButton)).toHaveLength(0);
+    });
+
+    it.each([
+        ['any', null, true],
+        ['any', 'foreign-realm-id', true],
+        ['own', OWN_REALM, true],
+        ['own', 'foreign-realm-id', false],
+        ['ownOrNull', null, false],
+    ] as const)('should offer the commands to a project manager of scope %s on a project of realm %s: %s', async (scope, realmId, offered) => {
+        const { wrapper } = await mountRegistryProject({
+            grants: { [PermissionName.REGISTRY_PROJECT_MANAGE]: scope },
+            realmId,
+            secretReadable: false,
+        });
+
+        expect(wrapper.findAllComponents(VCButton)).toHaveLength(offered ? 2 : 0);
+    });
+
+    // the server refuses a secret sent by a viewer who may not read it
+    it.each([
+        [true, 'secret'],
+        [false, undefined],
+    ])('should send the secret on connect only if it was readable (%s)', async (secretReadable, secret) => {
+        const { wrapper, coreClient } = await mountRegistryProject({
+            grants: { [PermissionName.REGISTRY_PROJECT_MANAGE]: 'any' },
+            secretReadable,
+        });
+
+        await wrapper.findAllComponents(VCButton)[0]!.trigger('click');
+        await flushPromises();
+
+        const [request] = coreClient.requests.filter((item) => item.method === 'POST');
+
+        expect((request!.body as Record<string, any>).secret).toBe(secret);
     });
 });

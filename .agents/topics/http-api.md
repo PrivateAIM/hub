@@ -118,10 +118,10 @@ Requestable is not permitted. The permission gate lives in the **entity service*
 read methods take an `ActorContext`:
 
 - **request-side** (`RegistryService.checkSecretFieldAccess`): before the read, require
-  `REGISTRY_MANAGE` if any `fields` token (strings, arrays, per-relation objects) names
-  the secret;
+  `REGISTRY_MANAGE` if the DECODED query selects the secret, never the raw `fields` tokens:
+  rapiq also resolves a key qualified by the schema name to the root field;
 - **result-side** (`RegistryProjectService.checkSecretFieldAccess`): after the read, if
-  any returned row carries the secret, require `REGISTRY_MANAGE`, or let a node's own
+  any returned row carries the secret, require `REGISTRY_PROJECT_SECRET_READ` or `REGISTRY_MANAGE`, or let a node's own
   client through for its own project.
 
 Field names are `satisfies keyof T` constants, so a rename cannot leave a stale string

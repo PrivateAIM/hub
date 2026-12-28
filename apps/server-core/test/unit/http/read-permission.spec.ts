@@ -123,6 +123,7 @@ describe('read permission on global catalogs', () => {
         ['/master-images', PermissionName.MASTER_IMAGE_READ],
         ['/master-image-groups', PermissionName.MASTER_IMAGE_GROUP_READ],
         ['/registries', PermissionName.REGISTRY_READ],
+        ['/registries', PermissionName.REGISTRY_PROJECT_MANAGE],
         // Reach-scoped (plan 021): the grant's realm scope is lowered into the query.
         ['/analyses', PermissionName.ANALYSIS_READ],
         ['/analysis-nodes', PermissionName.ANALYSIS_READ],
