@@ -97,7 +97,9 @@ The evaluator enforces only the data a call supplies: a service using only
 - Forward `realmAttributeName` only when a caller sets it: naming a realm column makes
   authup refuse to lower grant policies, degrading every lowerable policy to `post`.
 - Record reads reuse the scope with `eq('id', id)` appended to its query, so list and
-  record cannot disagree and an out-of-reach row is a 404, like a missing one.
+  record cannot disagree and an out-of-reach row is a 404, like a missing one. Append it
+  after scoping: the id is an address, not a filter, so a grant withholding `id` still reads
+  the record (without its `id`), as in authup.
 
 Client side: the Vue store batches verdict fetching and expiry; custom async navigation
 resolvers must watch `store.permissionRevision`.

@@ -919,8 +919,9 @@ for the release. What matters for a Hub deployment:
   the own-account pages need the `global` scope.
 
 **A policy that names fields (`attributeNames`) now hides fields, not rows.** On a
-read grant of registry projects, analyses, events or buckets, Hub returns the row without the
-withheld fields, where it used to leave the whole row out. Review such grants:
+read grant of registry projects, master images, master image groups, analyses, events or
+buckets, Hub returns the row without the withheld fields, where it used to leave the whole
+row out. Review such grants:
 
 - To hide whole records, use a record policy (`attributes`, `realmMatch`).
 - Filtering or sorting by a withheld field finds nothing.

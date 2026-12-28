@@ -194,6 +194,18 @@ describe('attribute-names policies on a read', () => {
             await expect(service.getOne(foreign.id, actor)).rejects.toThrow(EntityNotFoundError);
         });
 
+        it('reads a record by its address when the grant withholds the id', async () => {
+            const actor = await createActor(NAME, [{ scope: 'own', policy: withhold('id') }]);
+            const row = await service.getOne(own.id, actor);
+
+            expect(row.name).toBe(own.name);
+            expect(row.id).toBeUndefined();
+
+            // As a filter key it reaches no row.
+            expect((await list(actor, { filter: { id: own.id } })).data).toEqual([]);
+            await expect(service.getOne(foreign.id, actor)).rejects.toThrow(EntityNotFoundError);
+        });
+
         it('refuses the secret of a row that shows no id', async () => {
             const projects = dataSource.getRepository(RegistryProjectEntity);
 
