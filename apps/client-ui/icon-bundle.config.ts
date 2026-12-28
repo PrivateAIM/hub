@@ -48,6 +48,7 @@ export const iconBundleOptions: NuxtIconVitePluginOptions = {
             'packages/client-vue-theme/src/**/*.{vue,ts}',
             // Its components and identity-provider preset tables hold ~50 names.
             'node_modules/@authup/client-web-components/dist/**/*.mjs',
+            'node_modules/@authup/client-web-admin/dist/**/*.mjs',
             // Supplies the vuecs behavioral defaults (pagination arrows,
             // submit-button, alert icons, collapse chevrons). Those 11 names
             // exist in no hub source file, so omitting this path silently
