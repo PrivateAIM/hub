@@ -6,7 +6,8 @@
   -->
 
 <script lang="ts">
-import { useRecordPermissionCheck } from '../../composables';
+import { usePermissionCheck } from '@authup/client-web-kit';
+import { toCheckRealm } from '../../composables';
 import type { Analysis } from '@privateaim/core-kit';
 import { AnalysisCommand, getAnalysisCommandPermissionName } from '@privateaim/core-kit';
 import { VCButton } from '@vuecs/button';
@@ -39,9 +40,9 @@ export default defineComponent({
         const isBusy = ref(false);
         const lockIt = ref(true);
         // only offer the build when the server would accept it
-        const canBuild = useRecordPermissionCheck(() => ({
+        const canBuild = usePermissionCheck(() => ({
             name: getAnalysisCommandPermissionName(AnalysisCommand.BUILD_START),
-            realmId: props.entity.realmId,
+            realm: toCheckRealm(props.entity.realmId),
         }));
         const buildIt = ref(true);
 

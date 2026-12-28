@@ -8,7 +8,5 @@
 export * from './global-manage-check';
 export * from './is-editing';
 export * from './on-change';
-export * from './record-permission-check';
 export * from './scroll';
 export * from './updated-at';
-export * from './types';
