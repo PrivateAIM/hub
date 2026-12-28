@@ -5,7 +5,12 @@
  *  view the LICENSE file that was distributed with this source code.
  */
 
+import type { RealmScope } from '@authup/access';
+import { realmScopeMatches } from '@authup/access';
+import { injectStore } from '@authup/client-web-kit';
 import { RegistryAPICommand } from '@privateaim/core-kit';
+import { fakeResponse } from '@privateaim/core-http-kit/testing';
+import { PermissionName } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
 import { flushPromises } from '@vue/test-utils';
@@ -16,32 +21,82 @@ import { mountClientVueComponent } from '../../utils';
 
 const PROJECT_ID = 'registry-project-1';
 
-function mountRegistryProject() {
-    // FRegistryProject resolves its entity in an async setup.
-    const Host = defineComponent(() => () => h(Suspense, null, { default: () => h(FRegistryProject, { entityId: PROJECT_ID }) }));
+const OWN_REALM = 'own-realm-id';
 
-    return mountClientVueComponent(Host, {}, {
-        core: {
-            'GET /registry-projects/:id': () => ({
-                data: {
-                    id: PROJECT_ID,
-                    externalName: 'project',
-                    accountName: 'robot',
-                    accountSecret: '',
-                    webhookExists: false,
-                },
-                meta: {},
+type MountRegistryProjectOptions = {
+    /** Scope of the viewer's REGISTRY_MANAGE grant. */
+    scope?: `${RealmScope}`,
+    /** Whether the server hands the secret out to the viewer. */
+    secretReadable?: boolean
+};
+
+async function mountRegistryProject({ scope = 'any', secretReadable = true }: MountRegistryProjectOptions = {}) {
+    // FRegistryProject resolves its entity in an async setup.
+    const Host = defineComponent({
+        setup(_props, { expose }) {
+            const store = injectStore();
+
+            store.accessToken = 'token';
+
+            expose({ store });
+
+            return () => h(Suspense, null, { default: () => h(FRegistryProject, { entityId: PROJECT_ID }) });
+        },
+    });
+
+    const mounted = mountClientVueComponent(Host, {}, {
+        authup: {
+            'POST /token/introspect': () => ({
+                active: true,
+                sub: `registry-project-${scope}`,
+                sub_kind: 'user',
+                name: scope,
+                realm_id: OWN_REALM,
+                realm_name: 'own',
+                scope: 'global',
+                exp: Math.floor(Date.now() / 1000) + 3600,
+                permissions: [{ name: PermissionName.REGISTRY_MANAGE, realm_scope: scope }],
             }),
+            'POST /authorization/check': ({ body }: { body?: any }) => {
+                const asked = Array.isArray(body.targetRealms) ? body.targetRealms : [OWN_REALM, null];
+                const targetRealms = asked
+                    .filter((realmId: string | null) => realmScopeMatches(scope, realmId, OWN_REALM));
+
+                return targetRealms.length > 0 ? [{ name: PermissionName.REGISTRY_MANAGE, targetRealms }] : [];
+            },
+        },
+        core: {
+            'GET /registry-projects/:id': ({ url }) => {
+                const withSecret = decodeURIComponent(url).includes('accountSecret');
+
+                if (withSecret && !secretReadable) {
+                    return fakeResponse(403, { message: 'denied' });
+                }
+
+                return {
+                    data: {
+                        id: PROJECT_ID,
+                        externalName: 'project',
+                        accountName: 'robot',
+                        ...(withSecret ? { accountSecret: '' } : {}),
+                        webhookExists: false,
+                    },
+                    meta: {},
+                };
+            },
             'POST /services/:id/command': () => ({}),
         },
     });
+
+    await (mounted.wrapper.vm as any).store.resolve();
+    await flushPromises();
+
+    return mounted;
 }
 
 describe('components/FRegistryProject', () => {
     it('should render Connect and Disconnect as centered alert actions', async () => {
-        const { wrapper } = mountRegistryProject();
-
-        await flushPromises();
+        const { wrapper } = await mountRegistryProject();
 
         const alerts = wrapper.findAllComponents(VCAlert);
 
@@ -56,9 +111,7 @@ describe('components/FRegistryProject', () => {
     });
 
     it('should run the link and unlink commands from the alert actions', async () => {
-        const { wrapper, coreClient } = mountRegistryProject();
-
-        await flushPromises();
+        const { wrapper, coreClient } = await mountRegistryProject();
 
         const alerts = wrapper.findAllComponents(VCAlert);
 
@@ -75,5 +128,20 @@ describe('components/FRegistryProject', () => {
             RegistryAPICommand.PROJECT_LINK,
             RegistryAPICommand.PROJECT_UNLINK,
         ]);
+    });
+
+    it('should show the project without its secret to a viewer the server refuses it', async () => {
+        const { wrapper } = await mountRegistryProject({ scope: 'ownOrNull', secretReadable: false });
+
+        expect(wrapper.find('input').element.value).toBe('project');
+        expect(wrapper.text()).not.toContain('Account Secret');
+        expect(wrapper.findAllComponents(VCButton)).toHaveLength(0);
+    });
+
+    it('should show the secret but no commands to a viewer whose grant ends at its realm', async () => {
+        const { wrapper } = await mountRegistryProject({ scope: 'own' });
+
+        expect(wrapper.text()).toContain('Account Secret');
+        expect(wrapper.findAllComponents(VCButton)).toHaveLength(0);
     });
 });

@@ -11,8 +11,14 @@ import {
     buildFilterValueCondition,
     composeFilters,
 } from '@authup/client-web-components';
-import { usePermissionCheck } from '@authup/client-web-kit';
-import { FEntityDelete, RegistryProjectDetails, RegistryProjectList } from '@privateaim/client-vue';
+import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
+import { 
+    FEntityDelete, 
+    RegistryProjectDetails, 
+    RegistryProjectList, 
+    toCheckRealm, 
+    useGlobalManageCheck, 
+} from '@privateaim/client-vue';
 import type { Registry, RegistryProject } from '@privateaim/core-kit';
 import { RegistryProjectType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
@@ -43,9 +49,17 @@ definePageMeta({
 
 const toast = useToast();
 
-const canEdit = usePermissionCheck({ name: PermissionName.NODE_UPDATE });
-const canDrop = usePermissionCheck({ name: PermissionName.NODE_DELETE });
-const canView = computed(() => canEdit.value || canDrop.value);
+const { realmId } = storeToRefs(injectStore());
+
+// A project of no realm needs a grant reaching every realm; `realm: null` would
+// also pass for `ownOrNull`, which the server refuses.
+const canManageAll = useGlobalManageCheck(PermissionName.REGISTRY_PROJECT_MANAGE);
+const canManageOwn = usePermissionCheck(() => ({
+    name: PermissionName.REGISTRY_PROJECT_MANAGE,
+    realm: toCheckRealm(realmId.value ?? undefined),
+}));
+const canManage = (row: RegistryProject) => canManageAll.value ||
+    (canManageOwn.value && !!row.realmId && row.realmId === realmId.value);
 
 const view = useCollectionView({
     filters: ['q', 'in', 'type'],
@@ -161,7 +175,7 @@ const typeOptions = buildEnumOptions(RegistryProjectType);
                     <template #cell-options="{ row, deleted }">
                         <div class="flex items-center">
                             <VCButton
-                                v-if="canView"
+                                v-if="canManage(row)"
                                 :as="VCLink"
                                 :to="'/admin/registry/' + entity.id + '/projects/' + row.id"
                                 aria-label="Open project"
@@ -182,7 +196,7 @@ const typeOptions = buildEnumOptions(RegistryProjectType);
                                 <VCIcon name="fa6-solid:info" />
                             </VCButton>
                             <FEntityDelete
-                                v-if="canDrop"
+                                v-if="canManage(row)"
                                 :key="row.id"
                                 size="sm"
                                 :entity-id="row.id"

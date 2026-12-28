@@ -10,9 +10,11 @@ import { createEntityManager } from '@privateaim/client-vue';
 import { PermissionName } from '@privateaim/kit';
 import type { NavigationItem } from '@vuecs/navigation';
 import { VCIcon } from '@vuecs/icon';
-import { computed, defineComponent } from 'vue';
+import { isClientErrorWithStatusCode } from 'hapic';
+import { computed } from 'vue';
 import {
     createError,
+    defineNuxtComponent,
     definePageMeta,
     navigateTo,
     useRoute,
@@ -20,7 +22,7 @@ import {
 } from '#imports';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
-export default defineComponent({
+export default defineNuxtComponent({
     components: { VCIcon },
     async setup() {
         definePageMeta({
@@ -28,6 +30,7 @@ export default defineComponent({
             [LayoutKey.REQUIRED_LOGGED_IN]: true,
             [LayoutKey.REQUIRED_PERMISSIONS]: [
                 PermissionName.REGISTRY_MANAGE,
+                PermissionName.REGISTRY_PROJECT_MANAGE,
             ],
         });
 
@@ -58,10 +61,24 @@ export default defineComponent({
 
         await manager.resolve({ query: { fields: ['+accountSecret'] } });
 
+        // The secret needs the same grant as every other registry action, so the
+        // server's refusal tells that this viewer manages at most its projects.
+        const canManage = !isClientErrorWithStatusCode(manager.error.value, 403);
+
+        if (!canManage) {
+            await manager.resolve();
+        }
+
         if (!manager.data.value) {
             await navigateTo({ path: '/admin/registry' });
 
             throw createError({});
+        }
+
+        const projectsUrl = `/admin/registry/${manager.data.value.id}/projects`;
+
+        if (!canManage && !route.path.startsWith(projectsUrl)) {
+            await navigateTo({ path: projectsUrl }, { replace: true });
         }
 
         const tabs = computed<NavigationItem[]>(() => {
@@ -73,14 +90,14 @@ export default defineComponent({
                     icon: 'fa6-solid:arrow-left',
                     url: '/admin/registry',
                 },
-                {
-                    name: 'General',
-                    icon: 'fa6-solid:bars',
-                    url: base,
-                },
                 ...(
-                    manager.data.value ?
+                    canManage ?
                         [
+                            {
+                                name: 'General',
+                                icon: 'fa6-solid:bars',
+                                url: base,
+                            },
                             {
                                 name: 'Cleanup',
                                 icon: 'fa6-solid:hands-bubbles',

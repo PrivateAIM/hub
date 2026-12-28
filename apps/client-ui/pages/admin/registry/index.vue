@@ -9,9 +9,11 @@
 import type { Registry } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { FContentAction, useGlobalManageCheck } from '@privateaim/client-vue';
+import { usePermissionCheck } from '@authup/client-web-kit';
 import { VCBreadcrumb } from '@vuecs/navigation';
 import type { NavigationItem } from '@vuecs/navigation';
 import { VCIcon } from '@vuecs/icon';
+import { computed } from 'vue';
 import { definePageMeta, useToast } from '#imports';
 import { defineNuxtComponent } from '#app';
 import { useSectionBreadcrumb } from '../../../composables/breadcrumb';
@@ -29,6 +31,7 @@ export default defineNuxtComponent({
             [LayoutKey.REQUIRED_LOGGED_IN]: true,
             [LayoutKey.REQUIRED_PERMISSIONS]: [
                 PermissionName.REGISTRY_MANAGE,
+                PermissionName.REGISTRY_PROJECT_MANAGE,
             ],
         });
 
@@ -60,21 +63,26 @@ export default defineNuxtComponent({
         });
 
         const canCreate = useGlobalManageCheck(PermissionName.REGISTRY_MANAGE);
+        // the client page's own route guard
+        const canOpenClient = usePermissionCheck({ name: PermissionName.REGISTRY_MANAGE });
 
         // "add" left the tab set for the title-row action; "client" is a real
         // sibling view, so the remainder stays as a horizontal pill row.
-        const tabs: NavigationItem[] = [
+        const tabs = computed<NavigationItem[]>(() => [
             {
                 name: 'Overview',
                 url: '/admin/registry',
                 icon: 'fa6-solid:bars',
             },
-            {
-                name: 'Client',
-                url: '/admin/registry/client',
-                icon: 'fa6-solid:ghost',
-            },
-        ];
+            ...(canOpenClient.value ?
+                [
+                    {
+                        name: 'Client',
+                        url: '/admin/registry/client',
+                        icon: 'fa6-solid:ghost',
+                    },
+                ] : []),
+        ]);
 
         const handleDeleted = (item: Registry) => {
             toast.show({ variant: 'success', body: `The registry ${item.name} was successfully deleted.` });

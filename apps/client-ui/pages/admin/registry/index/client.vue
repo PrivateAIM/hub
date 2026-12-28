@@ -10,11 +10,21 @@ import { injectHTTPClient } from '@authup/client-web-kit';
 import type { Client } from '@authup/core-kit';
 import { h, ref } from 'vue';
 import { ServiceID } from '@privateaim/core-kit';
-import { useToast } from '#imports';
+import { PermissionName } from '@privateaim/kit';
+import { definePageMeta, useToast } from '#imports';
 import { createError, defineNuxtComponent, navigateTo } from '#app';
+import { LayoutKey, LayoutNavigationID } from '~/config/layout';
 
 export default defineNuxtComponent({
     async setup() {
+        definePageMeta({
+            [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
+            [LayoutKey.REQUIRED_LOGGED_IN]: true,
+            [LayoutKey.REQUIRED_PERMISSIONS]: [
+                PermissionName.REGISTRY_MANAGE,
+            ],
+        });
+
         const toast = useToast();
 
         const entity = ref<Client | null>(null);

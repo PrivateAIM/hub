@@ -6,6 +6,7 @@
   -->
 <script setup lang="ts">
 import { AEntityCollectionView, AEntityTable, composeFilters } from '@authup/client-web-components';
+import { usePermissionCheck } from '@authup/client-web-kit';
 import { FEntityDelete, RegistryList, useGlobalManageCheck } from '@privateaim/client-vue';
 import type { Registry } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
@@ -31,6 +32,13 @@ definePageMeta({
 });
 
 const canManage = useGlobalManageCheck(PermissionName.REGISTRY_MANAGE);
+// as the registry page's route guard
+const canOpen = usePermissionCheck({
+    name: [
+        PermissionName.REGISTRY_MANAGE,
+        PermissionName.REGISTRY_PROJECT_MANAGE,
+    ],
+});
 
 const view = useCollectionView({
     filters: ['q'],
@@ -92,12 +100,12 @@ const columns: TableColumn<Registry>[] = withSortableColumns([
             >
                 <template #cell-options="{ row, deleted }">
                     <div
-                        v-if="canManage"
+                        v-if="canOpen"
                         class="flex items-center"
                     >
                         <VCButton
                             :as="VCLink"
-                            :to="'/admin/registry/' + row.id"
+                            :to="'/admin/registry/' + row.id + (canManage ? '' : '/projects')"
                             aria-label="Overview"
                             title="Overview"
                             size="xs"
@@ -107,6 +115,7 @@ const columns: TableColumn<Registry>[] = withSortableColumns([
                             <VCIcon name="fa6-solid:bars" />
                         </VCButton>
                         <FEntityDelete
+                            v-if="canManage"
                             :key="row.id"
                             size="sm"
                             class="ms-1"

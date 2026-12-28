@@ -27,6 +27,7 @@ export default defineNuxtComponent({
             [LayoutKey.REQUIRED_LOGGED_IN]: true,
             [LayoutKey.REQUIRED_PERMISSIONS]: [
                 PermissionName.REGISTRY_MANAGE,
+                PermissionName.REGISTRY_PROJECT_MANAGE,
             ],
         });
 

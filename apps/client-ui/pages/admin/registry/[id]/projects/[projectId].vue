@@ -42,7 +42,6 @@ export default defineNuxtComponent({
                 queryFields: [
                     '+accountId',
                     '+accountName',
-                    '+accountSecret',
                     '+webhookExists',
                     '+externalName',
                 ] satisfies FieldsBuildInput<RegistryProject, 3>,
