@@ -32,6 +32,10 @@ describe('read permission on global catalogs', () => {
     let foreignNodeId: string;
     const foreignRealmId = randomUUID();
 
+    // Selects the rows of this suite, per collection. Suites on the same vitest
+    // worker share a database, and their rows may fill the first page.
+    let ownRows: Record<string, string>;
+
     beforeAll(async () => {
         await suite.setup();
         baseURL = suite.client.getBaseURL().replace(/\/+$/, '');
@@ -72,6 +76,14 @@ describe('read permission on global catalogs', () => {
 
         await client.analysisNode.create({ analysisId: analysis.id, nodeId: node.id });
 
+        ownRows = {
+            '/nodes': `filter[id]=${node.id},${foreignNode.id}`,
+            '/node-components': `filter[nodeId]=${node.id}`,
+            '/project-nodes': `filter[projectId]=${project.id}`,
+            '/analysis-nodes': `filter[analysisId]=${analysis.id}`,
+            '/registry-projects': `filter[registryId]=${registry.id}`,
+        };
+
         await suite.dataSource.getRepository(NodeComponentEntity).save({
             nodeId: node.id,
             name: 'storage',
@@ -95,7 +107,8 @@ describe('read permission on global catalogs', () => {
     const anyRealm = (name: string): Grant => ({ name, realmScope: 'any' });
 
     const read = async (path: string, token: string) => {
-        const response = await fetch(`${baseURL}${path}`, { headers: { authorization: `Bearer ${token}` } });
+        const [collection] = path.split('?');
+        const response = await fetch(`${baseURL}${path}&${ownRows[collection!]}`, { headers: { authorization: `Bearer ${token}` } });
         const body = response.ok ? await response.json() as { data: Record<string, any>[] } : undefined;
 
         return { status: response.status, rows: body?.data ?? [] };
