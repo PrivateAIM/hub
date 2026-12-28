@@ -54,6 +54,10 @@ login form and configured identity providers live. Authup redirects back to
 `<ui-origin>/login/callback`, and the `@authup/client-web-nuxt` routing interceptor
 exchanges the authorization code for a session.
 
+Signing out of the UI does not end the session at Authup. The login therefore asks for the
+account (`prompt=select_account`): with a session still open, Authup offers to continue with
+it or to use another account.
+
 When the user was sent to the login page from a deep link, the post-login destination
 rides in the callback URI's **own query** (`<ui-origin>/login/callback?redirect=%2Fprojects`),
 so the authorization server carries it back and the interceptor navigates there after the

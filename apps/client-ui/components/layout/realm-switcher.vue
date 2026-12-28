@@ -11,9 +11,11 @@ import {
     injectStore,
     storeToRefs,
     usePermissionCheck,
+    useTranslationsForNamespace,
 } from '@authup/client-web-kit';
 import type { Realm } from '@authup/core-kit';
 import { PermissionName } from '@authup/core-kit';
+import { TranslatorTranslationAppKey, TranslatorTranslationNamespace } from '@authup/i18n';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import { defineNuxtComponent } from '#app';
@@ -110,10 +112,19 @@ export default defineNuxtComponent({
             open.value = false;
         };
 
+        const labels = useTranslationsForNamespace(TranslatorTranslationNamespace.APP, [
+            { key: TranslatorTranslationAppKey.REALM_MANAGING },
+            { key: TranslatorTranslationAppKey.REALM_OWN },
+            { key: TranslatorTranslationAppKey.REALM_RECENT },
+            { key: TranslatorTranslationAppKey.REALM_SWITCH },
+            { key: TranslatorTranslationAppKey.SWITCH_REALM },
+        ] as const);
+
         return {
             currentId: computed(() => realmManagement.value?.id),
             label: computed(() => (realmManagement.value ? labelOf(realmManagement.value) : '')),
             labelOf,
+            labels,
             open,
             realmId,
             recent,
@@ -127,7 +138,7 @@ export default defineNuxtComponent({
 <template>
     <div class="sidebar-realm">
         <div class="sidebar-realm-label">
-            <span class="sidebar-realm-caption">Managing realm</span>
+            <span class="sidebar-realm-caption">{{ labels.realmManaging }}</span>
             <span class="sidebar-realm-name">{{ label }}</span>
         </div>
         <VCButton
@@ -136,17 +147,17 @@ export default defineNuxtComponent({
             color="neutral"
             variant="outline"
             aria-haspopup="dialog"
-            :aria-label="`Switch realm: ${label}`"
+            :aria-label="`${labels.switchRealm}: ${label}`"
             @click="show"
         >
-            <VCIcon name="fa6-solid:right-left" /> Switch
+            <VCIcon name="fa6-solid:right-left" /> {{ labels.realmSwitch }}
         </VCButton>
 
         <VCModal v-model:open="open">
             <VCModalContent class="modal-md">
                 <div class="modal-header">
                     <VCModalTitle class="modal-title">
-                        Switch realm
+                        {{ labels.switchRealm }}
                     </VCModalTitle>
                     <VCModalClose class="btn-close" />
                 </div>
@@ -156,7 +167,7 @@ export default defineNuxtComponent({
                         class="mb-3"
                     >
                         <div class="mb-1 text-xs text-fg-muted">
-                            Recently used
+                            {{ labels.realmRecent }}
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <VCButton
@@ -194,7 +205,7 @@ export default defineNuxtComponent({
                                     <span
                                         v-if="props?.realm.id === realmId"
                                         class="text-xs font-normal text-fg-muted"
-                                    >yours</span>
+                                    >{{ labels.realmOwn }}</span>
                                     <VCIcon
                                         v-if="props?.realm.id === currentId"
                                         name="fa6-solid:check"

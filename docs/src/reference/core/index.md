@@ -120,7 +120,8 @@ events from server-telemetry by reference, with its own credentials (`CLIENT_ID`
 - **Fields**: `id`, `scope`, `name`, `refType`, `refId`, `actorType`, `actorName`, `createdAt` and
   `data.diff` reduced to `approvalStatus`, `buildStatus`, `distributionStatus` and
   `executionStatus`. The request path, method, IP address and user agent, the actor id and every
-  other `data` key stay behind `event_read` on `GET /events`.
+  other `data` key stay behind `event_read` on `GET /events`. `actorName` is set for a client
+  acting with its own token and is empty for a user.
 - **Target**: `target` names what an event is about: `nodeId` and `nodeName` for an analysis-node
   event, `bucketType` for a bucket or bucket-file event. It is absent for an event of the analysis
   itself and once the node or bucket is gone.

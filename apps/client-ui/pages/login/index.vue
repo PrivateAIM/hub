@@ -130,6 +130,10 @@ export default defineNuxtComponent({
                     state,
                     codeChallenge: pkce.code_challenge,
                     codeChallengeMethod: pkce.code_challenge_method,
+                    // The logout here leaves the session at Authup alive:
+                    // offer another account instead of signing the last one
+                    // in again.
+                    prompt: 'select_account',
                 });
             } catch (e) {
                 // Drop the grid's auto-select skeleton so the user isn't

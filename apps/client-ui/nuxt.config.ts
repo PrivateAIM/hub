@@ -174,6 +174,9 @@ export default defineNuxtConfig({
     // `runtimeConfig.public.authup.cookiePrefix` — override at container
     // runtime with `NUXT_PUBLIC_AUTHUP_COOKIE_PREFIX`.
     cookiePrefix: process.env.COOKIE_PREFIX || '',
+    // The session lives in cookies, also on `/login/callback`, which is
+    // rendered in the browser only: a server render reads nothing else.
+    ssr: true,
 } satisfies ModuleOptions,
         ],
         [

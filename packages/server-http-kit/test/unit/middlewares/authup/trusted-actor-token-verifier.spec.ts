@@ -5,6 +5,9 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Client } from '@authup/core-http-kit';
 import type { ITokenVerifier, TokenVerificationData } from '@authup/server-adapter-kit';
 import { UnauthorizedError, isHubError } from '@privateaim/errors';
 import { describe, expect, it } from 'vitest';
@@ -61,11 +64,37 @@ describe('TrustedActorTokenVerifier', () => {
 
         const error = await verifier.verify('token').then(() => undefined, (e: unknown) => e);
 
-        expect(isHubError(error)).toBe(true);
-        expect(error).toMatchObject({ status: 502 });
+        expect(isHubError(error) && error.status).toBe(502);
+        expect(error).toMatchObject({ code: 'upstream_error', message: expect.stringContaining('trusted capability client') });
 
         await expect(verifier.verify('token')).resolves.toBeDefined();
         await expect(verifier.verify('token')).resolves.toBeDefined();
         expect(calls).toBe(2);
+    });
+
+    it('answers 504 when the trusted client lookup ran out of time', async () => {
+        // a server that accepts the request and never answers
+        const server = createServer(() => {});
+
+        await new Promise<void>((resolve) => {
+            server.listen(0, '127.0.0.1', resolve);
+        });
+
+        try {
+            const { port } = server.address() as AddressInfo;
+            const client = new Client({ baseURL: `http://127.0.0.1:${port}/`, timeout: 50 });
+            const verifier = createVerifier(
+                { act: { sub: TRUSTED_CLIENT_ID, sub_kind: 'client' } },
+                async () => (await client.client.getOne('core')).data.id,
+            );
+
+            const error = await verifier.verify('token').then(() => undefined, (e: unknown) => e);
+
+            expect(isHubError(error) && error.status).toBe(504);
+            expect(error).toMatchObject({ code: 'upstream_timeout' });
+        } finally {
+            server.closeAllConnections();
+            server.close();
+        }
     });
 });
