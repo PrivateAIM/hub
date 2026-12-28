@@ -8,7 +8,6 @@
 import { StoreAuthStatus, injectStore, storeToRefs } from '@authup/client-web-kit';
 import { VCCountdown } from '@vuecs/countdown';
 import { VCIcon } from '@vuecs/icon';
-import type { NavigationResolverContext } from '@vuecs/navigation';
 import { VCNavItems, injectNavigationRegistry } from '@vuecs/navigation';
 import { defineNuxtComponent } from '#app';
 import { computed, useRoute } from '#imports';
@@ -19,6 +18,7 @@ import {
     Navigation,
     isAdminPath,
 } from '../../config/layout';
+import { useNavigationItems } from '../../composables/navigation-items';
 import PageRealmSwitcher from './realm-switcher.vue';
 import PageSessionRow from './session-row.vue';
 
@@ -56,50 +56,46 @@ export default defineNuxtComponent({
             return tokenExpireDate.value.getTime() - Date.now();
         });
 
-        // Sidebar items are permission-filtered and additionally vary by the
-        // active top-level section. The top `<VCNavItems registry>` beside
-        // this sidebar (the header's, or the drawer's own) publishes its
-        // active trail to the shared navigation registry; this resolver reads
-        // that section's name (synchronously, so the nav tracks it as a
-        // reactive dep) and re-renders whenever it changes — i.e. on a click
-        // of the url-less "Admin"/"Home" tab or on navigation across the
-        // `/admin` boundary. The `:watch` list covers session transitions read
-        // only after the first `await` inside the resolver.
-        const navigation = new Navigation(store);
+        // The active top-level section, which the top `<VCNavItems registry>`
+        // beside this sidebar (the header's, or the drawer's own) publishes to
+        // the shared navigation registry; it also follows a click on the
+        // url-less "Admin"/"Home" tab. That nav registers once mounted, so the
+        // server render and the hydration decide by the path.
         const registryId = props.drawer ?
             LayoutDrawerNavigationRegistryId :
             LayoutTopNavigationRegistryId;
-        const sideItems = (ctx: NavigationResolverContext) => {
-            const activeTopName = ctx.registry(registryId)
-                .activeTrail.value[0]?.name;
-
-            return navigation.getSideItems(activeTopName);
-        };
-        const sideItemsWatch = [
-            () => store.status,
-            () => store.userId,
-            () => store.realmManagement,
-            () => store.permissionRevision,
-        ];
-
-        // Only the admin pages read the managed realm; projects and analyses
-        // always use the session's own. The top nav registers once mounted,
-        // so the server render and the hydration decide by the path.
         const registry = injectNavigationRegistry();
         const route = useRoute();
-        const managesRealm = computed(() => {
+        const isAdminSection = computed(() => {
             const top = registry.get(registryId).activeTrail.value[0];
 
-            return !!realmManagement.value && (top ?
+            return top ?
                 top.name === LayoutTopNavigationName.ADMIN :
-                isAdminPath(route.path));
+                isAdminPath(route.path);
         });
+
+        // Permission-filtered, and different per section.
+        const navigation = new Navigation(store);
+        const sideItems = useNavigationItems({
+            key: `flame:navigation:side:${registryId}`,
+            resolve: () => navigation.getSideItems(isAdminSection.value),
+            watch: [
+                isAdminSection,
+                () => store.status,
+                () => store.userId,
+                () => store.realmManagement,
+                () => store.permissionRevision,
+            ],
+        });
+
+        // Only the admin pages read the managed realm; projects and analyses
+        // always use the session's own.
+        const managesRealm = computed(() => !!realmManagement.value && isAdminSection.value);
 
         return {
             authenticated,
             managesRealm,
             sideItems,
-            sideItemsWatch,
             tokenExpiresIn,
         };
     },
@@ -120,7 +116,6 @@ export default defineNuxtComponent({
                 <VCNavItems
                     class="sidebar-menu flex flex-col list-none"
                     :data="sideItems"
-                    :watch="sideItemsWatch"
                 />
 
                 <div
@@ -134,7 +129,11 @@ export default defineNuxtComponent({
                                     name="fa6-solid:clock"
                                     class="pe-1"
                                 /> The session will be renewed in
-                                <span class="text-success-600">
+                                <!-- a second may pass between render and hydration -->
+                                <span
+                                    class="text-success-600"
+                                    data-allow-mismatch="text"
+                                >
                                     {{ props.minutes }} minute(s), {{ props.seconds }} second(s)
                                 </span>
                             </template>

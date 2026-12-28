@@ -33,7 +33,7 @@ export default defineNuxtComponent({
     },
     emits: ['openNavigation'],
     setup() {
-        const { items: topItems, watch: topItemsWatch } = useTopNavigation();
+        const topItems = useTopNavigation(LayoutTopNavigationRegistryId);
         const { isDark } = useColorMode();
 
         const openNavigationLabel = useTranslation({
@@ -45,7 +45,6 @@ export default defineNuxtComponent({
             isDark,
             openNavigationLabel,
             topItems,
-            topItemsWatch,
             topRegistryId: LayoutTopNavigationRegistryId,
         };
     },
@@ -81,7 +80,6 @@ export default defineNuxtComponent({
                     <VCNavItems
                         class="flex flex-row! list-none"
                         :data="topItems"
-                        :watch="topItemsWatch"
                         registry
                         :registry-id="topRegistryId"
                     />

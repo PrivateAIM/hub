@@ -7,6 +7,6 @@
 
 import { defineConfig } from 'vitest/config';
 
-// No plugins: the only suite here drives a vite plugin as a plain object and
-// renders nothing, so it needs neither a DOM nor SFC compilation.
+// No plugins and the node environment: no suite here compiles an SFC, and one
+// that needs a DOM asks for it with `@vitest-environment happy-dom`.
 export default defineConfig({ test: { include: ['test/unit/**/*.spec.ts'] } });

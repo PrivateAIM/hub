@@ -41,9 +41,8 @@ export function isAdminPath(path: string) : boolean {
 
 /**
  * Registry id under which the header's top `<VCNavItems registry>`
- * publishes its resolved active trail. The sidebar's `:data` resolver
- * reads this id (via the resolver context's `registry()` accessor) to
- * derive which sidebar to show — see components/layout/sidebar.vue.
+ * publishes its resolved active trail. The sidebar reads this id to derive
+ * which items to show — see components/layout/sidebar.vue.
  */
 export const LayoutTopNavigationRegistryId = 'top';
 

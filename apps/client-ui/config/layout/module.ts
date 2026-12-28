@@ -16,7 +16,6 @@ import {
     LayoutSideAdminNavigation,
     LayoutSideDefaultNavigation,
     LayoutTopNavigation,
-    LayoutTopNavigationName,
 } from './contants';
 import type { NavigationItemMeta } from './types';
 
@@ -46,7 +45,6 @@ export class Navigation {
 
     /**
      * Resolve the top navigation items, filtered against the current session.
-     * Used as the `:data` resolver of the header's `<VCNavItems>`.
      */
     getTopItems(): Promise<NavigationItem[]> {
         return this.reduce(LayoutTopNavigation);
@@ -54,17 +52,11 @@ export class Navigation {
 
     /**
      * Resolve the sidebar navigation items, filtered against the current
-     * session. The admin sidebar is selected when the header's top nav has
-     * the "Admin" section active — the sidebar reads that active section name
-     * from the shared navigation registry (published by the top
-     * `<VCNavItems registry>`). This switches the sidebar both on navigation
-     * into `/admin/*` (path-matched via the section's `activeMatch`) AND on a
-     * direct click of the url-less "Admin" top tab (selection republished
-     * through the registry). Used as the `:data` resolver of the sidebar's
-     * `<VCNavItems>`.
+     * session: the admin sidebar while the "Admin" section is active, the
+     * default one otherwise.
      */
-    getSideItems(activeTopName?: string): Promise<NavigationItem[]> {
-        if (activeTopName === LayoutTopNavigationName.ADMIN) {
+    getSideItems(admin: boolean): Promise<NavigationItem[]> {
+        if (admin) {
             return this.reduce(LayoutSideAdminNavigation);
         }
 
