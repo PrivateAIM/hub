@@ -161,9 +161,13 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
         }
 
         // Without REGISTRY_MANAGE, a node's client may only see its own project's secret.
-        const ids = new Set(entities.map((e) => e.id));
+        // A caller without one has no own id, which must not match a row whose
+        // projection left out its `id`.
+        const ownProjectId = await this.findOwnNodeProjectId(actor);
 
-        if (ids.size === 1 && ids.has(await this.findOwnNodeProjectId(actor))) {
+        const isOwnProject = !!ownProjectId && entities.every((e) => e.id === ownProjectId);
+
+        if (isOwnProject) {
             return;
         }
 
@@ -186,7 +190,7 @@ export class RegistryProjectService extends AbstractEntityService implements IRe
 
             // A sparse fieldset (`?fields=id,accountSecret`) may not load the
             // realm, and an undefined record realm is refused outright.
-            const realmId = typeof entity.realmId === 'undefined' ?
+            const realmId = typeof entity.realmId === 'undefined' && entity.id ?
                 (await this.repository.findOneById(entity.id))?.realmId :
                 entity.realmId;
 
