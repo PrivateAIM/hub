@@ -5,15 +5,18 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { TypeormAdapter } from '@rapiq/adapter-typeorm';
+import type { IQuery } from '@rapiq/core';
 import type { TypeormEntityRepositoryOptions } from '@repoly/typeorm';
 import { TypeormEntityRepository } from '@repoly/typeorm';
 import type { ObjectLiteral } from 'repoly';
 import { isUUID } from 'repoly';
+import type { IStatsRepository } from '@privateaim/server-kit';
 import type { Repository } from 'typeorm';
 
 /**
  * The base of hub's repository adapters: repoly's typeorm repository with
- * the locked update on top.
+ * the locked update and the grouped read on top.
  *
  * A subclass whose constructor takes more than the typeorm repository has to
  * override `withManager`, or `updateLocked`, `transaction` and a removal with
@@ -21,7 +24,7 @@ import type { Repository } from 'typeorm';
  */
 export abstract class EntityRepositoryAdapter<
     T extends ObjectLiteral,
-> extends TypeormEntityRepository<T> {
+> extends TypeormEntityRepository<T> implements IStatsRepository {
     protected constructor(repository: Repository<T>, options: TypeormEntityRepositoryOptions) {
         super(repository, {
             // A name is not unique in most of hub's entities.
@@ -63,5 +66,33 @@ export abstract class EntityRepositoryAdapter<
 
             return repository.save(entity);
         }, { lock: 'write' });
+    }
+
+    /**
+     * The rows of a grouped query. On a builder of its own: `findMany`
+     * groups by the primary key, under which every group would count 1. The
+     * adapter hydrates no relation here and renders a to-many filter as a
+     * correlated EXISTS, so no join row reaches the grouping.
+     */
+    async aggregate(query: IQuery): Promise<Record<string, unknown>[]> {
+        const { caseSensitive, ...options } = this.options.query ?? {};
+        const qb = this.repository.createQueryBuilder(this.options.alias);
+
+        this.restrictQuery(qb);
+
+        const { normalize } = new TypeormAdapter({ ...options, queryBuilder: qb })
+            .executeGrouped(query, { caseSensitive });
+
+        return normalize(await qb.getRawMany());
+    }
+
+    /** How many rows the query admits. */
+    async count(query: IQuery): Promise<number> {
+        const qb = this.repository.createQueryBuilder(this.options.alias);
+
+        this.restrictQuery(qb);
+        this.applyQuery(qb, query);
+
+        return qb.getCount();
     }
 }

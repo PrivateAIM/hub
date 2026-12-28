@@ -5,8 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { TypeormAdapter } from '@rapiq/adapter-typeorm';
-import type { IQuery } from '@rapiq/core';
 import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
 import type { Event } from '@privateaim/telemetry-kit';
 import type { Repository } from 'typeorm';
@@ -30,28 +28,6 @@ export class EventRepositoryAdapter extends EntityRepositoryAdapter<Event> imple
             entity: 'event',
             query: { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS },
         });
-    }
-
-    /**
-     * No join hook: the adapter hydrates no relation on a grouped query and
-     * renders a to-many filter as a correlated EXISTS, so no join row reaches
-     * the grouping.
-     */
-    async aggregate(query: IQuery): Promise<Record<string, unknown>[]> {
-        const qb = this.repository.createQueryBuilder('ev');
-
-        const { normalize } = new TypeormAdapter({ queryBuilder: qb })
-            .executeGrouped(query, { caseSensitive: REFERENCE_CASE_SENSITIVE_PATHS });
-
-        return normalize(await qb.getRawMany());
-    }
-
-    async count(query: IQuery): Promise<number> {
-        const qb = this.repository.createQueryBuilder('ev');
-
-        this.applyQuery(qb, query);
-
-        return qb.getCount();
     }
 
     async deleteExpired(now: string, options: EventDeleteExpiredOptions = {}): Promise<number> {

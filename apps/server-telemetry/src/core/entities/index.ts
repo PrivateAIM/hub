@@ -12,4 +12,4 @@ export * from './event/schema.ts';
 export * from './event/reference-schema.ts';
 export * from './event/references.ts';
 export * from './event/scope.ts';
-export * from './event/stats/index.ts';
+export * from './event/stats.ts';

@@ -7,25 +7,25 @@
 
 import { LRUCache } from 'lru-cache';
 import { STATS_CACHE_MAX_ENTRIES, STATS_CACHE_MAX_ROWS, STATS_CACHE_TTL } from '../constants.ts';
-import type { EventStatsCacheValue, IEventStatsCache, LruEventStatsCacheOptions } from '../types.ts';
+import type { IStatsCache, LruStatsCacheOptions, StatsCacheValue } from '../types.ts';
 
 /**
  * In process, for a service without Redis. An expired answer is released when
  * it is read again or pushed out by a limit, so the limits bound the memory,
  * not the ttl.
  */
-export class LruEventStatsCache implements IEventStatsCache {
+export class LruStatsCache implements IStatsCache {
     // one store for answers and totals; a key names its kind, see `remember`
     protected entries: LRUCache<string, any>;
 
-    constructor(options: LruEventStatsCacheOptions = {}) {
+    constructor(options: LruStatsCacheOptions = {}) {
         const now = options.now ?? (() => new Date());
 
         this.entries = new LRUCache<string, any>({
             max: options.maxEntries ?? STATS_CACHE_MAX_ENTRIES,
             maxSize: options.maxRows ?? STATS_CACHE_MAX_ROWS,
             // a size has to be positive: a total and an answer without rows count as one
-            sizeCalculation: (value: EventStatsCacheValue) => (typeof value === 'number' ? 1 : Math.max(value.data.length, 1)),
+            sizeCalculation: (value: StatsCacheValue) => (typeof value === 'number' ? 1 : Math.max(value.data.length, 1)),
             ttl: STATS_CACHE_TTL,
             // read the clock on every access instead of reusing it for a millisecond
             ttlResolution: 0,
@@ -33,7 +33,7 @@ export class LruEventStatsCache implements IEventStatsCache {
         });
     }
 
-    async remember<T extends EventStatsCacheValue>(key: string, read: () => Promise<T>): Promise<T> {
+    async remember<T extends StatsCacheValue>(key: string, read: () => Promise<T>): Promise<T> {
         const cached: T | undefined = this.entries.get(key);
 
         if (typeof cached !== 'undefined') {

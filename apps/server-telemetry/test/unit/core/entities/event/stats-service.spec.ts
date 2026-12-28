@@ -30,7 +30,8 @@ import {
     expect,
     it,
 } from 'vitest';
-import { EventStatsService } from '../../../../../src/core/entities/event/stats/index.ts';
+import { createEventStatsService } from '../../../../../src/core/entities/event/stats.ts';
+import type { IEventStatsService } from '../../../../../src/core/entities/index.ts';
 import { FakeEventRepository } from './fake-repository.ts';
 
 const NOW = '2026-09-23T10:30:00.000Z';
@@ -47,12 +48,12 @@ const QUERY = {
 describe('EventStatsService', () => {
     let time: Date;
     let repository: FakeEventRepository;
-    let service: EventStatsService;
+    let service: IEventStatsService;
 
     beforeEach(() => {
         time = new Date(NOW);
         repository = new FakeEventRepository();
-        service = new EventStatsService({
+        service = createEventStatsService({
             repository,
             retentionDays: 7,
             now: () => new Date(time),

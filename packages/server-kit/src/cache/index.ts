@@ -8,5 +8,6 @@
 export * from './constants';
 export * from './di-module';
 export * from './module';
+export * from './stats';
 export * from './throttle';
 export * from './types';

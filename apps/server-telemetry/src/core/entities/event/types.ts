@@ -5,10 +5,19 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Event, EventInput } from '@privateaim/telemetry-kit';
-import type { ActorContext } from '@privateaim/server-kit';
+import type { 
+    Event, 
+    EventInput, 
+    EventStatsMeta, 
+    EventStatsRow, 
+} from '@privateaim/telemetry-kit';
+import type {
+    ActorContext,
+    IStatsCache,
+    IStatsRepository,
+    IStatsService,
+} from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
-import type { IQuery } from '@rapiq/core';
 
 export type EventDeleteExpiredOptions = {
     /**
@@ -19,24 +28,13 @@ export type EventDeleteExpiredOptions = {
     batchSize?: number,
 };
 
-export interface IEventRepository extends IEntityRepository<Event> {
+export interface IEventRepository extends IEntityRepository<Event>, IStatsRepository {
     /**
      * Takes the validated input: its references carry no row fields yet.
      */
     create(data: Partial<EventInput>): Event;
 
     validateRelations(data: Partial<EventInput>): Promise<void>;
-
-    /**
-     * The rows of a grouped query, ordered by its groups: one per group,
-     * keyed by the group and aggregate output keys.
-     */
-    aggregate(query: IQuery): Promise<Record<string, unknown>[]>;
-
-    /**
-     * How many events the query admits.
-     */
-    count(query: IQuery): Promise<number>;
 
     /**
      * Retention sweep: drop every expiring row whose expiresAt lies before the
@@ -52,3 +50,21 @@ export interface IEventService {
     create(data: Partial<EventInput>, actor: ActorContext): Promise<Event>;
     delete(id: string, actor: ActorContext): Promise<Event>;
 }
+
+export type EventStatsServiceContext = {
+    repository: IStatsRepository,
+    /**
+     * `EVENT_RETENTION_DAYS`, 0 = forever.
+     */
+    retentionDays: number,
+    /**
+     * Defaults to an `LruStatsCache`.
+     */
+    cache?: IStatsCache,
+    now?: () => Date,
+};
+
+export interface IEventStatsService extends IStatsService<
+    Pick<EventStatsRow, 'scope' | 'name' | 'refType'>,
+    Pick<EventStatsMeta, 'retentionDays'>
+> {}

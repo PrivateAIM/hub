@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { QueryParameter } from '../../../query/types.ts';
+import type { Parameter } from '@rapiq/core';
 
 /**
  * The most buckets one statistic answers, whatever the unit: 31 days of
@@ -30,4 +30,4 @@ export const STATS_CACHE_MAX_ROWS = 50_000;
 /**
  * The parameters a statistic decodes and advertises.
  */
-export const EVENT_STATS_QUERY_PARAMETERS: QueryParameter[] = ['filters', 'groups', 'aggregates'];
+export const STATS_QUERY_PARAMETERS: `${Parameter}`[] = ['filters', 'groups', 'aggregates'];
