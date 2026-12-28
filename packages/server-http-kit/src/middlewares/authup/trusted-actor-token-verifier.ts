@@ -10,6 +10,8 @@ import type {
     TokenVerificationData,
     TokenVerifyOptions,
 } from '@authup/server-adapter-kit';
+import { httpStatusFromCode } from '@authup/errors';
+import { toUpstreamError } from '@authup/server-adapter-kit';
 import { HubError, UnauthorizedError } from '@privateaim/errors';
 import { isObject } from '@privateaim/kit';
 
@@ -20,7 +22,7 @@ import { isObject } from '@privateaim/kit';
  * that the delegating service judged the request.
  *
  * The trusted client id is resolved once; a failed resolution answers 502
- * and is retried on the next request.
+ * (504 when it timed out) and is retried on the next request.
  */
 export class TrustedActorTokenVerifier implements ITokenVerifier {
     protected verifier: ITokenVerifier;
@@ -51,9 +53,13 @@ export class TrustedActorTokenVerifier implements ITokenVerifier {
             this.clientId = this.resolveClientId().catch((e: unknown) => {
                 this.clientId = undefined;
 
+                // authup's code (timeout or failure) under hub's message: the
+                // log drops the cause, so the message has to name the lookup.
+                const { code } = toUpstreamError(e);
+
                 throw new HubError({
-                    code: 'upstream_error',
-                    status: 502,
+                    code,
+                    status: httpStatusFromCode(code),
                     message: 'The trusted capability client could not be resolved.',
                     cause: e,
                 });
