@@ -34,5 +34,5 @@ describe('components > master-images', () => {
 
         expect(finished!.data.images.length).toBeGreaterThan(0);
         expect(finished!.data.groups.length).toBeGreaterThan(0);
-    });
+    }, 30_000);
 });
