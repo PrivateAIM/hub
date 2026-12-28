@@ -8,6 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { Analysis } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
+import { createTimestampFiltersGate } from '@privateaim/server-kit';
 import { createRelationsReadGate } from '../../query/relations.ts';
 
 const schemaMapping = {
@@ -39,6 +40,7 @@ export const analysisSchema = defineSchema<Analysis>({
         buildStatus: 'string',
         executionStatus: 'string',
         configurationLocked: 'boolean',
+        createdAt: 'date',
     },
     fields: {
         default: ['id', 'name', 'displayName', 'description', 'nodes', 'nodesApproved', 'configurationLocked', 'configurationEntrypointValid', 'configurationImageValid', 'configurationNodeAggregatorValid', 'configurationNodeDefaultValid', 'configurationNodesValid', 'distributionStatus', 'distributionProgress', 'distributionNodesValid', 'buildStatus', 'buildProgress', 'buildHash', 'buildOs', 'buildSize', 'executionStatus', 'executionProgress', 'createdAt', 'updatedAt', 'registryId', 'clientId', 'realmId', 'userId', 'projectId', 'masterImageId', 'imageCommandArguments'],
@@ -49,8 +51,9 @@ export const analysisSchema = defineSchema<Analysis>({
     // the indexed-filters invariant requires every allowed key to lead a real
     // index. Nothing in client-vue/client-ui ever filtered on it.
     filters: {
-        allowed: ['id', 'name', 'displayName', 'projectId', 'realmId', 'buildStatus', 'executionStatus', 'configurationLocked', 'clientId'],
+        allowed: ['id', 'name', 'displayName', 'projectId', 'realmId', 'buildStatus', 'executionStatus', 'configurationLocked', 'clientId', 'createdAt'],
         indexed: true,
+        validate: createTimestampFiltersGate(),
     },
     relations: { allowed: ['project', 'masterImage'], validate: createRelationsReadGate(schemaMapping) },
     sorts: {
@@ -58,6 +61,13 @@ export const analysisSchema = defineSchema<Analysis>({
         default: { updatedAt: 'DESC' },
         indexed: true,
     },
+    // read by `@stats` only: a decode that does not name these two, the list's
+    // included, leaves them unread. Closed sets only, so a statistic stays small.
+    groups: {
+        allowed: ['buildStatus', 'distributionStatus', 'executionStatus', 'configurationLocked'],
+        functions: { bucket: { allowed: ['createdAt'] } },
+    },
+    aggregates: { functions: { count: {} } },
     pagination: { maxLimit: 50 },
     schemaMapping,
 });

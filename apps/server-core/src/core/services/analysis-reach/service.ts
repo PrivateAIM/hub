@@ -176,7 +176,7 @@ export class AnalysisReachService implements IAnalysisReachService {
         reach: AnalysisReach,
     ): Promise<EntityRepositoryFindManyResult<T>> {
         if (reach.kind === 'lowered') {
-            return repository.findMany(reach.condition ? appendQueryConditions(query, reach.condition) : query);
+            return repository.findMany(this.narrow(query, reach));
         }
 
         // One read of the page: what the decision reads of each row is loaded
@@ -194,6 +194,12 @@ export class AnalysisReachService implements IAnalysisReachService {
         const data = result.data.filter((row) => matches(row));
 
         return { data: trimReadProjection(data, projection), meta: result.meta };
+    }
+
+    narrow(query: IQuery, reach: AnalysisReach): IQuery {
+        const condition = reach.kind === 'lowered' ? reach.condition : matchNothing();
+
+        return condition ? appendQueryConditions(query, condition) : query;
     }
 
     /**

@@ -10,8 +10,13 @@ import { BaseAPI } from 'hapic';
 import type { EntityQueryInput } from '../../utils';
 import { buildQueryString } from '../../utils';
 import type { APIRequestOptions, EntityCollectionResponse } from '../types';
+import { buildStatsURL } from '../stats';
+import type { EntityStatsQuery, EntityStatsResponse } from '../stats';
 import { buildRequestConfig } from '@authup/core-http-kit';
-import type { INodeComponentAPI } from './types';
+import type {
+    INodeComponentAPI,
+    NodeComponentStatsGroups,
+} from './types';
 
 export class NodeComponentAPI extends BaseAPI implements INodeComponentAPI {
     async getMany(
@@ -25,5 +30,18 @@ export class NodeComponentAPI extends BaseAPI implements INodeComponentAPI {
         });
 
         return response.data;
+    }
+
+    async getStats(
+        query?: EntityStatsQuery<NodeComponent>,
+        options?: APIRequestOptions,
+    ): Promise<EntityStatsResponse<NodeComponentStatsGroups>> {
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: buildStatsURL('node-components', query),
+            ...buildRequestConfig(options),
+        });
+
+        return response;
     }
 }

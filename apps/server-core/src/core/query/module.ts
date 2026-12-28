@@ -107,6 +107,7 @@ export async function decodeQuery<RECORD extends ObjectLiteral = ObjectLiteral>(
         // accept Schema<ObjectLiteral>, so collapse the variance here.
         schema: options.schema as Schema<any> | string,
         parameters: options.parameters,
+        ...(options.throwOnFailure ? { throwOnFailure: true } : {}),
         context: { actor: options.actor } satisfies QueryDecodeContext,
     });
 

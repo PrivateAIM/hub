@@ -25,6 +25,7 @@
         "@authup/kit": "^1.0.0-beta.83",
         "@privateaim/kit": "^0.27.1",
         "@privateaim/server-kit": "^0.27.1",
+        "@rapiq/adapter-typeorm": "^2.12.0",
         "@rapiq/cache": "^0.2.9",
         "@rapiq/core": "^2.12.0",
         "@repoly/typeorm": "^0.4.1",

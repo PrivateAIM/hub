@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import { gte } from '@rapiq/core';
 import { isClientError } from 'hapic';
 import { describe, expect, it } from 'vitest';
 import { createFakeClient, fakeResponse, matchRoute } from '../../src/testing';
@@ -79,6 +80,31 @@ describe('FakeClient', () => {
         expect(client.requests).toHaveLength(1);
         expect(client.requests[0]).toMatchObject({ method: 'GET', params: { id: 'abc' } });
         expect(client.requests[0].url).toContain('/projects/abc');
+    });
+
+    it.each([
+        ['analysis', 'analyses'],
+        ['node', 'nodes'],
+        ['project', 'projects'],
+        ['analysisNode', 'analysis-nodes'],
+        ['projectNode', 'project-nodes'],
+        ['nodeComponent', 'node-components'],
+    ] as const)('should read the statistics of the %s api', async (name, path) => {
+        const client = createFakeClient({ handlers: { [`GET /${path}/@stats`]: () => ({ data: [{ createdAt: '2026-03-02T00:00:00.000Z', count: 1 }], meta: { total: 1 } }) } });
+
+        const { data } = await client[name].getStats({
+            filters: gte('createdAt', '2026-03-01T00:00:00.000Z'),
+            groups: [{ name: 'bucket', params: ['createdAt', 'day'] }],
+            aggregates: ['count'],
+        });
+
+        expect(data).toEqual([{ createdAt: '2026-03-02T00:00:00.000Z', count: 1 }]);
+
+        const url = decodeURIComponent(client.requests[0].url);
+
+        expect(url).toContain('group=bucket(createdAt,day)');
+        expect(url).toContain('aggregate=count');
+        expect(url).toContain('gte(createdAt,');
     });
 
     it('should parse a JSON request body back into an object', async () => {

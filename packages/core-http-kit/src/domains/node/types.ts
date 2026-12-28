@@ -20,6 +20,7 @@ import type {
     EntityRecordResponse, 
     IEntityAPI, 
 } from '../types';
+import type { IEntityStatsAPI } from '../stats';
 
 export type NodeCreatePayload =    & Pick<Node, 'name'> &
     Partial<Pick<Node, 'type' | 'hidden' | 'publicKey' | 'externalName' | 'registryId' | 'clientId' | 'realmId'>>;
@@ -42,7 +43,12 @@ export type NodeClientCredentialsUpdate = Partial<{
 export type NodeRegistryCredentials =    & Pick<Registry, 'host' | 'accountName' | 'accountSecret'> &
     Pick<RegistryProject, 'externalName'>;
 
-export interface INodeAPI extends IEntityAPI<Node, NodeCreatePayload, NodeUpdatePayload> {
+/**
+ * What `getStats` groups by, besides the bucket of `createdAt`.
+ */
+export type NodeStatsGroups = Pick<Node, 'online' | 'hidden' | 'type'>;
+
+export interface INodeAPI extends IEntityAPI<Node, NodeCreatePayload, NodeUpdatePayload>, IEntityStatsAPI<Node, NodeStatsGroups> {
     runCommand(
         id: Node['id'],
         task: string,

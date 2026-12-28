@@ -10,7 +10,7 @@ import type {
     NodeComponent,
     NodeComponentReport,
 } from '@privateaim/core-kit';
-import type { ActorContext } from '@privateaim/server-kit';
+import type { ActorContext, IStatsRepository } from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 export type NodeComponentWrite = { name: string; report: NodeComponentReport };
@@ -27,7 +27,7 @@ export type NodeComponentWriteOptions = {
     touch?: NodeComponentWriteTouch;
 };
 
-export interface INodeComponentRepository extends IEntityRepository<NodeComponent> {
+export interface INodeComponentRepository extends IEntityRepository<NodeComponent>, IStatsRepository {
     /**
      * In one transaction holding the node row lock: delete rows not in
      * `writes`, upsert the rest via mergeNodeComponent, then apply `touch`.

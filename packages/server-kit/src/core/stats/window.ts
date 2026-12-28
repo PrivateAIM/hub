@@ -15,7 +15,7 @@ import {
     isFilters,
 } from '@rapiq/core';
 import { STATS_MAX_BUCKETS } from './constants.ts';
-import type { EventStatsWindow, EventStatsWindowOptions } from './types.ts';
+import type { StatsWindow, StatsWindowOptions } from './types.ts';
 
 const DAY_IN_MS = 86_400_000;
 
@@ -50,7 +50,7 @@ function readBounds(conjuncts: ICondition[], operators: string[]): number[] {
         .filter((time) => !Number.isNaN(time));
 }
 
-function snap(input: Date, unit: EventStatsWindow['unit']): Date {
+function snap(input: Date, unit: StatsWindow['unit']): Date {
     const date = new Date(input);
 
     date.setUTCMinutes(0, 0, 0);
@@ -66,7 +66,7 @@ function snap(input: Date, unit: EventStatsWindow['unit']): Date {
     return date;
 }
 
-function advance(input: Date, unit: EventStatsWindow['unit']): Date {
+function advance(input: Date, unit: StatsWindow['unit']): Date {
     const date = new Date(input);
 
     if (unit === 'hour') {
@@ -88,8 +88,8 @@ function advance(input: Date, unit: EventStatsWindow['unit']): Date {
  */
 function isPastRetention(
     from: Date,
-    unit: EventStatsWindow['unit'],
-    { now, retentionDays }: EventStatsWindowOptions,
+    unit: StatsWindow['unit'],
+    { now, retentionDays = 0 }: StatsWindowOptions,
 ): boolean {
     if (retentionDays <= 0) {
         return false;
@@ -101,12 +101,20 @@ function isPastRetention(
 }
 
 /**
+ * Whether a grouped query counts over time. Without a bucket it counts by the
+ * current value of its groups and has no window.
+ */
+export function isBucketedQuery(query: IQuery): boolean {
+    return !!query.groups?.value.some((group) => group.lowering?.fn === 'bucket');
+}
+
+/**
  * The window of a decoded grouped query: the first group buckets `createdAt`,
  * a top-level lower bound on it exists, the window spans at most
  * `STATS_MAX_BUCKETS` buckets and stays inside the retention. Each refusal
  * names its rule.
  */
-export function resolveStatsWindow(query: IQuery, options: EventStatsWindowOptions): EventStatsWindow {
+export function resolveStatsWindow(query: IQuery, options: StatsWindowOptions): StatsWindow {
     const [group] = query.groups?.value ?? [];
     const unit = group?.lowering?.args[0];
 
@@ -151,7 +159,7 @@ export function resolveStatsWindow(query: IQuery, options: EventStatsWindowOptio
     }
 
     if (isPastRetention(from, unit, options)) {
-        throw new BadRequestError(`The window reaches back past the event retention of ${options.retentionDays} days.`);
+        throw new BadRequestError(`The window reaches back past the ${options.name} retention of ${options.retentionDays} days.`);
     }
 
     return {

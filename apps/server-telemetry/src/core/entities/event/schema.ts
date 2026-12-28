@@ -8,7 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { Event } from '@privateaim/telemetry-kit';
 import { DomainType } from '@privateaim/telemetry-kit';
-import { createTimestampFiltersGate } from '../../query/filters.ts';
+import { createTimestampFiltersGate } from '@privateaim/server-kit';
 
 /**
  * `indexes` declares the QUERY SURFACE, not the table (#1842): every sequence

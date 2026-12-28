@@ -64,6 +64,7 @@
         "node": ">=26.0.0"
     },
     "dependencies": {
+        "@rapiq/adapter-memory": "^2.12.0",
         "@repoly/memory": "^0.5.1",
         "repoly": "^0.4.0"
     }

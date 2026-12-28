@@ -6,8 +6,9 @@
  */
 
 import type { Analysis, AnalysisCommand } from '@privateaim/core-kit';
-import type { ActorContext } from '@privateaim/server-kit';
+import type { ActorContext, IStatsRepository, StatsServiceContext } from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
+import type { IAnalysisReachService } from '../../services/analysis-reach/types.ts';
 
 /**
  * The columns an analysis' client is bound by. A plain object, possibly a
@@ -15,7 +16,7 @@ import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
  */
 export type AnalysisClientBinding = Pick<Analysis, 'id' | 'clientId' | 'realmId'>;
 
-export interface IAnalysisRepository extends IEntityRepository<Analysis> {
+export interface IAnalysisRepository extends IEntityRepository<Analysis>, IStatsRepository {
     /**
      * The analysis bound to the client in the client's own realm, read
      * through the read cache.
@@ -50,3 +51,7 @@ export interface IAnalysisService {
     delete(id: string, actor: ActorContext): Promise<Analysis>;
     executeCommand(id: string, command: `${AnalysisCommand}`, actor: ActorContext): Promise<Analysis>;
 }
+
+export type AnalysisStatsServiceContext = StatsServiceContext & {
+    reach: IAnalysisReachService,
+};

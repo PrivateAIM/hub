@@ -16,8 +16,15 @@ import type {
 } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
+import { buildStatsURL } from '../stats';
+import type { EntityStatsQuery, EntityStatsResponse } from '../stats';
 import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
-import type { AnalysisCreatePayload, AnalysisUpdatePayload, IAnalysisAPI } from './types';
+import type {
+    AnalysisCreatePayload,
+    AnalysisStatsGroups,
+    AnalysisUpdatePayload,
+    IAnalysisAPI,
+} from './types';
 
 export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
     getResultDownloadPath(id: Analysis['id']): string {
@@ -35,6 +42,19 @@ export class AnalysisAPI extends BaseAPI implements IAnalysisAPI {
         const { data: response } = await this.call({
             method: 'GET',
             url: `analyses${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
+
+        return response;
+    }
+
+    async getStats(
+        query?: EntityStatsQuery<Analysis>,
+        options?: APIRequestOptions,
+    ): Promise<EntityStatsResponse<AnalysisStatsGroups>> {
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: buildStatsURL('analyses', query),
             ...buildRequestConfig(options),
         });
 

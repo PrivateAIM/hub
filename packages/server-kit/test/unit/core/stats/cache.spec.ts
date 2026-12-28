@@ -5,19 +5,24 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { createRedisClient, createTaggedCache } from '@privateaim/server-kit';
 import {
     beforeEach,
     describe,
     expect,
     it,
 } from 'vitest';
-import { LruEventStatsCache, STATS_CACHE_TTL, TaggedEventStatsCache } from '../../../../../src/core/entities/event/stats/index.ts';
-import type { EventStatsCacheValue, EventStatsResult, IEventStatsCache } from '../../../../../src/core/entities/event/stats/index.ts';
+import {
+    LruStatsCache,
+    STATS_CACHE_TTL,
+    TaggedStatsCache,
+    createRedisClient,
+    createTaggedCache,
+} from '../../../../src';
+import type { IStatsCache, StatsCacheValue, StatsResult } from '../../../../src';
 
 const START = Date.UTC(2026, 8, 23);
 
-function buildAnswer(rows: number): EventStatsResult {
+function buildAnswer(rows: number): StatsResult {
     return {
         data: Array.from({ length: rows }, () => ({ createdAt: '2026-09-23T00:00:00.000Z', count: 1 })),
         meta: {
@@ -25,16 +30,15 @@ function buildAnswer(rows: number): EventStatsResult {
             to: '2026-09-24T00:00:00.000Z',
             bucket: 'hour',
             total: rows,
-            retentionDays: 7,
         },
     };
 }
 
 /** Whether the cache answered, with a value the read would not have given. */
-async function has(cache: IEventStatsCache, key: string): Promise<boolean> {
+async function has(cache: IStatsCache, key: string): Promise<boolean> {
     let reads = 0;
 
-    await cache.remember<EventStatsCacheValue>(key, async () => {
+    await cache.remember<StatsCacheValue>(key, async () => {
         reads++;
 
         throw new Error('missed');
@@ -43,15 +47,15 @@ async function has(cache: IEventStatsCache, key: string): Promise<boolean> {
     return reads === 0;
 }
 
-const put = (cache: IEventStatsCache, key: string, value: EventStatsCacheValue) => cache.remember(key, async () => value);
+const put = (cache: IStatsCache, key: string, value: StatsCacheValue) => cache.remember(key, async () => value);
 
-describe('LruEventStatsCache', () => {
+describe('LruStatsCache', () => {
     let time: number;
-    let cache: LruEventStatsCache;
+    let cache: LruStatsCache;
 
     beforeEach(() => {
         time = START;
-        cache = new LruEventStatsCache({ now: () => new Date(time), maxEntries: 2 });
+        cache = new LruStatsCache({ now: () => new Date(time), maxEntries: 2 });
     });
 
     it('should read once and answer the same value again', async () => {
@@ -91,7 +95,7 @@ describe('LruEventStatsCache', () => {
     });
 
     it('should bound the rows it holds over all answers', async () => {
-        cache = new LruEventStatsCache({ maxEntries: 10, maxRows: 10 });
+        cache = new LruStatsCache({ maxEntries: 10, maxRows: 10 });
 
         await put(cache, 'a', buildAnswer(4));
         await put(cache, 'b', buildAnswer(4));
@@ -104,7 +108,7 @@ describe('LruEventStatsCache', () => {
     });
 
     it('should answer but not hold an answer larger than the row limit', async () => {
-        cache = new LruEventStatsCache({ maxEntries: 10, maxRows: 10 });
+        cache = new LruStatsCache({ maxEntries: 10, maxRows: 10 });
 
         const answer = buildAnswer(11);
 
@@ -116,7 +120,7 @@ describe('LruEventStatsCache', () => {
     });
 
     it('should hold 500 entries by default', async () => {
-        cache = new LruEventStatsCache();
+        cache = new LruStatsCache();
 
         for (let i = 0; i < 501; i++) {
             await put(cache, `${i}`, i);
@@ -128,11 +132,11 @@ describe('LruEventStatsCache', () => {
     });
 });
 
-describe('TaggedEventStatsCache', () => {
+describe('TaggedStatsCache', () => {
     it('should read once per key and share the answer between instances', async () => {
         const tagged = createTaggedCache({ prefix: 'test', onError: () => undefined });
-        const first = new TaggedEventStatsCache(tagged.cache);
-        const second = new TaggedEventStatsCache(tagged.cache);
+        const first = new TaggedStatsCache(tagged.cache);
+        const second = new TaggedStatsCache(tagged.cache);
 
         await put(first, 'a', buildAnswer(2));
 
@@ -153,7 +157,7 @@ describe('TaggedEventStatsCache', () => {
                 errors.push(error);
             }, 
         });
-        const cache = new TaggedEventStatsCache(tagged.cache);
+        const cache = new TaggedStatsCache(tagged.cache);
 
         await tagged.ready();
 

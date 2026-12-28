@@ -6,7 +6,7 @@
  */
 
 import type { Node, RegistryProject } from '@privateaim/core-kit';
-import type { ActorContext } from '@privateaim/server-kit';
+import type { ActorContext, IStatsRepository } from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 /**
@@ -15,7 +15,7 @@ import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
  */
 export type NodeClientBinding = Pick<Node, 'id' | 'clientId' | 'realmId' | 'registryProjectId'>;
 
-export interface INodeRepository extends IEntityRepository<Node> {
+export interface INodeRepository extends IEntityRepository<Node>, IStatsRepository {
     /**
      * The node bound to the client in the client's own realm, read through
      * the read cache.

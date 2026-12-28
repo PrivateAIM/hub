@@ -6,7 +6,7 @@
  */
 
 import type { Analysis, AnalysisNode, AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
-import type { ActorContext } from '@privateaim/server-kit';
+import type { ActorContext, IStatsRepository } from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 /** A node, or every node of a realm — optionally only where its approval is given. */
@@ -17,7 +17,7 @@ export type AnalysisParticipationWhere = ({ nodeId: string } | { nodeRealmId: st
 /** The newest analysis-node write of an analysis. */
 export type AnalysisNodeActivity = { analysisId: string; lastUpdatedAt: Date };
 
-export interface IAnalysisNodeRepository extends IEntityRepository<AnalysisNode> {
+export interface IAnalysisNodeRepository extends IEntityRepository<AnalysisNode>, IStatsRepository {
     findManyWithNodeByAnalysis(analysisId: string): Promise<AnalysisNode[]>;
     /** The analyses a node, or any node of a realm, takes part in. */
     findAnalysisIds(where: AnalysisParticipationWhere): Promise<string[]>;

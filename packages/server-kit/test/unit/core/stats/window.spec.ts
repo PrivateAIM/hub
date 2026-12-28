@@ -18,18 +18,18 @@ import {
     or,
 } from '@rapiq/core';
 import { describe, expect, it } from 'vitest';
-import type { EventStatsMeta } from '@privateaim/telemetry-kit';
 import {
     readRecordQuery,
     resolveStatsWindow,
     splitWindowConditions,
-} from '../../../../../src/core/entities/event/stats/index.ts';
+} from '../../../../src';
+import type { StatsBucketUnit } from '../../../../src';
 
 const NOW = new Date('2026-09-23T10:30:00.000Z');
 const HOUR_IN_MS = 3_600_000;
 const DAY_IN_MS = 86_400_000;
 
-type Unit = EventStatsMeta['bucket'];
+type Unit = StatsBucketUnit;
 
 function bucket(unit: string, field = 'createdAt') {
     return { name: 'bucket', params: [field, unit] };
@@ -44,7 +44,11 @@ function build(filters: ICondition | undefined, groups: (string | ReturnType<typ
 }
 
 function resolve(filter: ICondition | undefined, unit: Unit, retentionDays?: number) {
-    return resolveStatsWindow(build(filter, [bucket(unit)]), { now: NOW, retentionDays: retentionDays ?? 0 });
+    return resolveStatsWindow(build(filter, [bucket(unit)]), {
+        name: 'event', 
+        now: NOW, 
+        retentionDays: retentionDays ?? 0, 
+    });
 }
 
 function ago(ms: number): string {
@@ -74,7 +78,11 @@ describe('resolveStatsWindow', () => {
 
         for (const groups of [[], ['scope'], ['scope', bucket('day')], [bucket('day', 'updatedAt')]]) {
             expectRefusal(
-                () => resolveStatsWindow(build(lower, groups), { now: NOW, retentionDays: 0 }),
+                () => resolveStatsWindow(build(lower, groups), {
+                    name: 'event', 
+                    now: NOW, 
+                    retentionDays: 0, 
+                }),
                 RULE_BUCKET,
             );
         }

@@ -11,6 +11,7 @@ import {
     FilterCompoundOperator,
     contains,
     defineQuery,
+    gte,
     isFilter,
     or,
 } from '@rapiq/core';
@@ -113,7 +114,11 @@ describe('src/adapters/http (query surface probes)', () => {
         expect((description.sorts?.allowed || []).length).toBeGreaterThan(0);
 
         for (const key of description.filters?.allowed || []) {
-            const path = `${endpoint}${buildQueryString({ filters: { [key]: buildFilterValue(key) } })}`;
+            // a timestamp takes a range only
+            const filters = key === 'createdAt' ?
+                gte(key, new Date(0).toISOString()) :
+                { [key]: buildFilterValue(key) };
+            const path = `${endpoint}${buildQueryString({ filters })}`;
             const status = await requestStatus(path);
 
             if (status !== 200) {

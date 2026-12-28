@@ -7,10 +7,18 @@
 
 import type { AnalysisNode } from '@privateaim/core-kit';
 import type { IEntityAPI } from '../types';
+import type { IEntityStatsAPI } from '../stats';
 
 export type AnalysisNodeCreatePayload =    & Pick<AnalysisNode, 'nodeId' | 'analysisId'> &
     Partial<Pick<AnalysisNode, 'executionStatus' | 'executionProgress' | 'approvalStatus' | 'comment'>>;
 
 export type AnalysisNodeUpdatePayload = Partial<AnalysisNodeCreatePayload>;
 
-export interface IAnalysisNodeAPI extends IEntityAPI<AnalysisNode, AnalysisNodeCreatePayload, AnalysisNodeUpdatePayload> {}
+/**
+ * What `getStats` groups by, besides the bucket of `createdAt`.
+ */
+export type AnalysisNodeStatsGroups = Pick<AnalysisNode, 'approvalStatus' | 'executionStatus'>;
+
+export interface IAnalysisNodeAPI extends
+    IEntityAPI<AnalysisNode, AnalysisNodeCreatePayload, AnalysisNodeUpdatePayload>,
+    IEntityStatsAPI<AnalysisNode, AnalysisNodeStatsGroups> {}

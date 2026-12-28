@@ -9,7 +9,9 @@ import type { ProjectNode } from '@privateaim/core-kit';
 import type {
     EntityCollectionResponse,
     EntityRecordResponse,
+    EntityStatsResponse,
     ProjectNodeCreatePayload,
+    ProjectNodeStatsGroups,
     ProjectNodeUpdatePayload,
 } from '@privateaim/core-http-kit';
 import {
@@ -27,12 +29,19 @@ import {
 import { useRequestQuery } from '@routup/basic/query';
 import type { IAppEvent } from 'routup';
 import { ForceLoggedInMiddleware, buildActorContext } from '@privateaim/server-http-kit';
-import { RECORD_QUERY_PARAMETERS, describeQuerySchema } from '@privateaim/server-kit';
+import type { IStatsService } from '@privateaim/server-kit';
+import {
+    LIST_QUERY_PARAMETERS,
+    RECORD_QUERY_PARAMETERS,
+    STATS_QUERY_PARAMETERS,
+    describeQuerySchema,
+} from '@privateaim/server-kit';
 import type { IProjectNodeService } from '../../../../../core/index.ts';
 import { projectNodeSchema } from '../../../../../core/index.ts';
 
 type ProjectNodeControllerContext = {
     service: IProjectNodeService;
+    statsService: IStatsService<ProjectNodeStatsGroups>;
 };
 
 @DTags('project-node')
@@ -40,8 +49,11 @@ type ProjectNodeControllerContext = {
 export class ProjectNodeController {
     protected service: IProjectNodeService;
 
+    protected statsService: IStatsService<ProjectNodeStatsGroups>;
+
     constructor(ctx: ProjectNodeControllerContext) {
         this.service = ctx.service;
+        this.statsService = ctx.statsService;
     }
 
     @DGet('', [ForceLoggedInMiddleware])
@@ -51,7 +63,7 @@ export class ProjectNodeController {
         const query = useRequestQuery(event);
         const { data, meta } = await this.service.getMany(query, buildActorContext(event));
 
-        return { data, meta: { ...meta, schema: describeQuerySchema(projectNodeSchema) } };
+        return { data, meta: { ...meta, schema: describeQuerySchema(projectNodeSchema, LIST_QUERY_PARAMETERS) } };
     }
 
     @DPost('', [ForceLoggedInMiddleware])
@@ -65,6 +77,16 @@ export class ProjectNodeController {
         const entity = await this.service.create(data, actor);
 
         return { data: entity, meta: {} };
+    }
+
+    // ahead of `/:id`, which would read `@stats` as an id
+    @DGet('/@stats', [ForceLoggedInMiddleware])
+    async getStats(
+        @DContext() event: IAppEvent,
+    ): Promise<EntityStatsResponse<ProjectNodeStatsGroups>> {
+        const { data, meta } = await this.statsService.getMany(useRequestQuery(event), buildActorContext(event));
+
+        return { data, meta: { ...meta, schema: describeQuerySchema(projectNodeSchema, STATS_QUERY_PARAMETERS) } };
     }
 
     @DGet('/:id', [ForceLoggedInMiddleware])

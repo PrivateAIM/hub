@@ -15,6 +15,8 @@ import type {
 } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
+import { buildStatsURL } from '../stats';
+import type { EntityStatsQuery, EntityStatsResponse } from '../stats';
 import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type {
     INodeAPI,
@@ -22,6 +24,7 @@ import type {
     NodeClientCredentialsUpdate,
     NodeCreatePayload,
     NodeRegistryCredentials,
+    NodeStatsGroups,
     NodeUpdatePayload,
 } from './types';
 
@@ -34,6 +37,19 @@ export class NodeAPI extends BaseAPI implements INodeAPI {
         });
 
         return response.data;
+    }
+
+    async getStats(
+        query?: EntityStatsQuery<Node>,
+        options?: APIRequestOptions,
+    ): Promise<EntityStatsResponse<NodeStatsGroups>> {
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: buildStatsURL('nodes', query),
+            ...buildRequestConfig(options),
+        });
+
+        return response;
     }
 
     async getOne(

@@ -19,13 +19,21 @@ import type {
     EntityRecordResponse,
     IEntityAPI,
 } from '../types';
+import type { IEntityStatsAPI } from '../stats';
 
 export type AnalysisCreatePayload =    & Pick<Analysis, 'projectId'> &
     Partial<Pick<Analysis, 'name' | 'displayName' | 'description' | 'masterImageId' | 'registryId' | 'imageCommandArguments'>>;
 
 export type AnalysisUpdatePayload = Partial<AnalysisCreatePayload>;
 
-export interface IAnalysisAPI extends IEntityAPI<Analysis, AnalysisCreatePayload, AnalysisUpdatePayload> {
+/**
+ * What `getStats` groups by, besides the bucket of `createdAt`.
+ */
+export type AnalysisStatsGroups = Pick<Analysis, 'buildStatus' | 'distributionStatus' | 'executionStatus' | 'configurationLocked'>;
+
+export interface IAnalysisAPI extends
+    IEntityAPI<Analysis, AnalysisCreatePayload, AnalysisUpdatePayload>,
+    IEntityStatsAPI<Analysis, AnalysisStatsGroups> {
     getResultDownloadPath(id: Analysis['id']) : string;
     getFilesDownloadPath(id: Analysis['id']) : string;
 

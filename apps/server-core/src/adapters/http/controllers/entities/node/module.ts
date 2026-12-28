@@ -9,7 +9,9 @@ import type { Node } from '@privateaim/core-kit';
 import type {
     EntityCollectionResponse,
     EntityRecordResponse,
+    EntityStatsResponse,
     NodeCreatePayload,
+    NodeStatsGroups,
     NodeUpdatePayload,
 } from '@privateaim/core-http-kit';
 import {
@@ -27,12 +29,19 @@ import {
 import { useRequestQuery } from '@routup/basic/query';
 import type { IAppEvent } from 'routup';
 import { ForceLoggedInMiddleware, buildActorContext } from '@privateaim/server-http-kit';
-import { RECORD_QUERY_PARAMETERS, describeQuerySchema } from '@privateaim/server-kit';
+import type { IStatsService } from '@privateaim/server-kit';
+import {
+    LIST_QUERY_PARAMETERS,
+    RECORD_QUERY_PARAMETERS,
+    STATS_QUERY_PARAMETERS,
+    describeQuerySchema,
+} from '@privateaim/server-kit';
 import type { INodeService } from '../../../../../core/index.ts';
 import { nodeSchema } from '../../../../../core/index.ts';
 
 type NodeControllerContext = {
     service: INodeService;
+    statsService: IStatsService<NodeStatsGroups>;
 };
 
 @DTags('node')
@@ -40,8 +49,11 @@ type NodeControllerContext = {
 export class NodeController {
     protected service: INodeService;
 
+    protected statsService: IStatsService<NodeStatsGroups>;
+
     constructor(ctx: NodeControllerContext) {
         this.service = ctx.service;
+        this.statsService = ctx.statsService;
     }
 
     @DGet('', [ForceLoggedInMiddleware])
@@ -51,7 +63,7 @@ export class NodeController {
         const query = useRequestQuery(event);
         const { data, meta } = await this.service.getMany(query, buildActorContext(event));
 
-        return { data, meta: { ...meta, schema: describeQuerySchema(nodeSchema) } };
+        return { data, meta: { ...meta, schema: describeQuerySchema(nodeSchema, LIST_QUERY_PARAMETERS) } };
     }
 
     @DPost('', [ForceLoggedInMiddleware])
@@ -65,6 +77,16 @@ export class NodeController {
         const entity = await this.service.create(data, actor);
 
         return { data: entity, meta: {} };
+    }
+
+    // ahead of `/:id`, which would read `@stats` as an id
+    @DGet('/@stats', [ForceLoggedInMiddleware])
+    async getStats(
+        @DContext() event: IAppEvent,
+    ): Promise<EntityStatsResponse<NodeStatsGroups>> {
+        const { data, meta } = await this.statsService.getMany(useRequestQuery(event), buildActorContext(event));
+
+        return { data, meta: { ...meta, schema: describeQuerySchema(nodeSchema, STATS_QUERY_PARAMETERS) } };
     }
 
     @DGet('/:id', [ForceLoggedInMiddleware])

@@ -56,6 +56,7 @@ See [Shared Configuration](/reference/#shared-configuration) and [Database Confi
 | `GET/POST/DELETE` | `/analyses` | Analysis CRUD (update is `POST /analyses/:id`) |
 | `GET/POST/DELETE` | `/projects` | Project CRUD |
 | `GET/POST/DELETE` | `/nodes` | Node CRUD |
+| `GET` | `/analyses/@stats`, `/projects/@stats`, `/nodes/@stats`, `/analysis-nodes/@stats`, `/project-nodes/@stats`, `/node-components/@stats` | Count them over time or by current state, see [Entity statistics](#entity-statistics) |
 | `GET/POST/DELETE` | `/registries` | Registry CRUD |
 | `GET/DELETE` | `/master-images` | Master image read + delete (`POST /master-images/command` runs sync/build) |
 | `GET/POST` | `/nodes/:id/client/credentials` | Read / update the node's OAuth2 client credentials (secret, name, display name) — usable by the node's own client or a `NODE_UPDATE` manager |
@@ -105,6 +106,69 @@ Authup `ClientPermission` records, for which no Hub-side query schema exists.
 
 See [API Reference](/guide/development/api#response-shapes) for the full contract and the
 `meta.schema` reading rules.
+
+## Entity Statistics
+
+`GET /<entity>/@stats` answers grouped counts instead of rows, for the entities of the second table. They take three parameters and ignore every other one:
+
+| Parameter | Value |
+|-----------|-------|
+| `filter` | The same filter as the list |
+| `group` | At least one key of the table below. `bucket(createdAt,hour)`, `bucket(createdAt,day)` or `bucket(createdAt,month)` has to come first. Buckets are UTC. |
+| `aggregate` | `count` |
+
+| Endpoint | Groups besides the bucket |
+|----------|---------------------------|
+| `/analyses/@stats` | `buildStatus`, `distributionStatus`, `executionStatus`, `configurationLocked` |
+| `/nodes/@stats` | `online`, `hidden`, `type` |
+| `/projects/@stats` | none |
+| `/analysis-nodes/@stats` | `approvalStatus`, `executionStatus` |
+| `/project-nodes/@stats` | `approvalStatus` |
+| `/node-components/@stats` | `name`, `status` |
+
+**By current state**, without a bucket: one row per group, and `meta.total` is their sum.
+
+```
+GET /analyses/@stats?group=executionStatus&aggregate=count
+```
+
+```json
+{
+    "data": [
+        { "executionStatus": null, "count": 40 },
+        { "executionStatus": "failed", "count": 3 },
+        { "executionStatus": "started", "count": 12 }
+    ],
+    "meta": { "total": 55, "schema": {} }
+}
+```
+
+`null` is a group of its own: these analyses were never started. The order of the groups is the
+database's, so `null` may also come last.
+
+**Over time**, with a bucket: the filter needs a lower bound on `createdAt`.
+
+```
+GET /analyses/@stats?filter=gte(createdAt,'2026-12-01T00:00:00.000Z')&group=bucket(createdAt,day),executionStatus&aggregate=count
+```
+
+Rows, window, `meta` and refusals are those of the
+[event statistics](/reference/telemetry/#event-statistics), except that nothing is ever pruned: there is no
+`meta.retentionDays`, and a window may start at any time within the limit of 744 buckets.
+
+- A deleted row is not counted: "created per day" means the rows that still exist. The state is the one of
+  now, also in a time bucket. For what happened, count the
+  [events](/reference/telemetry/#event-statistics).
+- The read needs the permission of the list and counts what the caller's list shows, analyses its realm
+  takes part in included. The exception is a grant with a policy that cannot become part of the database
+  query, such as one that is checked analysis by analysis or one that withholds single fields: the list
+  applies it, the statistic then counts nothing, participation included.
+- A filter key the endpoint does not know answers 400, also in the bracket form, which the list drops.
+- An answer is kept for up to a minute per caller, in Redis when it is configured and per replica
+  otherwise; `meta.total` of a time bucket may be up to two minutes old.
+
+The lists filter by `createdAt` as well, with `lt`, `lte`, `gt` and `gte` only. So do lists that filter
+through a relation to one of them, for example `analysis.createdAt` on `/analysis-nodes`.
 
 ## Analysis Events
 

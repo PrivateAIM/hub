@@ -42,7 +42,8 @@ Uniform across server-core, server-storage and server-telemetry (#1794):
 - **`meta.schema`**: every query-capable `GET` publishes its rapiq vocabulary via
   `describeQuerySchema()` (`@privateaim/server-kit`, `src/core/query/describe.ts`): the
   full description on collections, `describeQuerySchema(x, RECORD_QUERY_PARAMETERS)`
-  (fields + relations) on record reads. Relation vocabulary is referenced, not expanded:
+  (fields + relations) on record reads, `LIST_QUERY_PARAMETERS` on the list of an entity with
+  [statistics](query-surface.md#entity-statistics). Relation vocabulary is referenced, not expanded:
   `relations.schemas` names each target schema.
 - It is the **static** allow-list upper bound. Actor-dependent gates (the `accountSecret`
   field gate, realm scoping) are not reflected; the service enforces them.

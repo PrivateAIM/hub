@@ -50,6 +50,7 @@ const { data: removed } = await client.analysis.delete(analysisId);
 |------|-------|---------|
 | `EntityRecordResponse<R, M>` | `{ data: R, meta: M }` | `getOne`, `create`, `update`, `delete`, entity commands |
 | `EntityCollectionResponse<R>` | `{ data: R[], meta: { total, limit?, offset?, schema? } }` | `getMany` |
+| `EntityStatsResponse<G>` | `{ data: EntityStatsRow<G>[], meta: { total, from?, to?, bucket?, schema } }` | `getStats` |
 | `EntityRecordMeta` | `Record<string, any> & { schema?: SchemaDescription }` | default `M` of `EntityRecordResponse` |
 | `IEntityAPISlim<T>` | `getMany` / `getOne` / `create` / `delete` | read(+create/delete)-only sub-APIs |
 | `IEntityAPI<T>` | `IEntityAPISlim<T>` + `update` | full CRUD sub-APIs |
@@ -218,6 +219,27 @@ The client exposes a property per domain entity. These carry `getMany`, `getOne`
 - `client.registryProject`
 
 `client.analysisBucket` has no `update`. `client.masterImage` and `client.masterImageGroup` have neither `create` nor `update` (master images arrive through `masterImage.runCommand('sync' | 'build')`).
+
+`client.analysis`, `client.project`, `client.node`, `client.analysisNode`, `client.projectNode` and
+`client.nodeComponent` also carry `getStats(query, options?)`, the grouped counts of
+[`GET /<entity>/@stats`](/reference/core/#entity-statistics):
+
+```typescript
+import { gte } from '@rapiq/core';
+
+// by current state
+const states = await client.analysis.getStats({
+    groups: ['executionStatus'],
+    aggregates: ['count'],
+});
+
+// over time
+const days = await client.analysis.getStats({
+    filters: gte('createdAt', '2026-12-01T00:00:00.000Z'),
+    groups: [{ name: 'bucket', params: ['createdAt', 'day'] }],
+    aggregates: ['count'],
+});
+```
 
 `client.node.reportStatus(id, report)` sends the adapter snapshot (`PUT /nodes/:id/status`, replaces the component set) and resolves to the stored components as a collection. `client.node.reportComponentStatus(id, name, report)` upserts one component (`PUT /nodes/:id/components/:name/status`) and resolves to the record. Both are accepted only from the node's own client. `client.nodeComponent.getMany(query?)` lists reported components (read-only, no `getOne`).
 

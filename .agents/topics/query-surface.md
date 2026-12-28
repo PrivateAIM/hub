@@ -80,3 +80,29 @@ Read before changing a rapiq schema (allow-lists, indexes), the depth bound of q
   (`verify-latest-migration.mjs`) is not ported, because it boots the real app,
   which needs Authup and other infrastructure the migration job lacks. See
   [database.md](database.md#migration-tests).
+
+## Entity statistics
+
+`GET /events/@stats` (server-telemetry) and `GET /{analyses,projects,nodes,analysis-nodes,project-nodes,node-components}/@stats` (server-core) share
+`StatsService` (server-kit `core/stats`, port of authup's `core/stats` without rollups, ownership split and
+route realm). An entity supplies its schema, decode, scope and repository.
+
+- **The scope is the list's own gate**, never a second implementation. For analyses and
+  analysis nodes that is `AnalysisReachService.narrow`, participation included. A `post` verdict narrows to nothing, since a count
+  cannot decide per row.
+- With a bucket, the gate runs on the query **without** its `createdAt` window, and `meta.total` counts that
+  windowless query. Without a bucket, a `createdAt` range is a plain filter the gate sees, and `meta.total` is
+  the sum of the rows.
+- **The gate runs before the cache lookup**, and the key holds the actor type, the actor id and the **lowered**
+  query: reach belongs to the request, not to the identity. A `RegExp` in a lowered policy is written out in the
+  key, since JSON reduces it to `{}`. The key is taken before the open upper bound is appended, which moves with
+  every request.
+- An answer lives one minute: in Redis when configured (`TaggedStatsCache`, no tags, expires by ttl alone), else
+  in process (`LruStatsCache`, 500 entries and 50,000 rows over all answers, frozen values; the tagged cache's
+  memory driver has no size limit).
+- `groups` / `aggregates` of a schema are read only by a decode that names them. A list ignores both and has to
+  describe itself with `LIST_QUERY_PARAMETERS`, or its `meta.schema` advertises them.
+- The `@stats` decode sets `throwOnFailure`: a dropped filter key would answer a larger count that nobody can
+  tell from the right one. Setting it in the schema would also turn it on for the list.
+- Group only by closed sets (enums, booleans): the row count is not limited otherwise.
+- Declare the `@stats` route ahead of `/:id`, which matches it as an id.

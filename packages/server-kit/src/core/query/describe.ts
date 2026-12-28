@@ -23,6 +23,19 @@ export const RECORD_QUERY_PARAMETERS: `${Parameter}`[] = [
     Parameter.RELATIONS,
 ];
 
+/**
+ * The parameters a list decodes. A schema's groups and aggregates belong to
+ * its statistic (`STATS_QUERY_PARAMETERS`), so the list of a schema that
+ * declares them describes itself with this subset.
+ */
+export const LIST_QUERY_PARAMETERS: `${Parameter}`[] = [
+    Parameter.FIELDS,
+    Parameter.FILTERS,
+    Parameter.PAGINATION,
+    Parameter.RELATIONS,
+    Parameter.SORTS,
+];
+
 const cache = new WeakMap<Schema<any>, Map<string, SchemaDescription>>();
 
 function deepFreeze<T>(input: T) : T {

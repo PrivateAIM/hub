@@ -27,6 +27,7 @@ const ID = '00000000-0000-4000-8000-000000000000';
  */
 const ENTITY_METHODS : MethodTable = {
     getMany: (o) => [undefined, o],
+    getStats: (o) => [undefined, o],
     getOne: (o) => [ID, undefined, o],
     create: (o) => [{}, o],
     update: (o) => [ID, {}, o],

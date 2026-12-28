@@ -46,6 +46,7 @@
         "envix": "^2.1.0",
         "hapic": "^3.4.0",
         "hubwire": "^0.2.4",
+        "lru-cache": "^11.6.8",
         "orkos": "^1.2.0",
         "repoly": "^0.4.0",
         "triple-beam": "^1.4.1",

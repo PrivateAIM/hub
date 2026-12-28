@@ -24,23 +24,12 @@ import type { EntityRepositoryFindManyResult } from 'repoly';
 import {
     AbstractEntityService,
     findManyScoped,
-    scopeReadQuery,
 } from '@privateaim/server-kit';
 import { eq } from '@rapiq/core';
 import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { nodeSchema } from './schema.ts';
+import { NODE_READ_PERMISSIONS, scopeNodeRead } from './scope.ts';
 import type { INodeRepository, INodeService, IRegistryManager } from './types.ts';
-
-/**
- * Nodes are a global catalog: any one of these grants reads every node, in
- * every realm. The grant is checked, but results are not narrowed by realm.
- */
-export const NODE_READ_PERMISSIONS = [
-    PermissionName.NODE_READ,
-    PermissionName.NODE_CREATE,
-    PermissionName.NODE_UPDATE,
-    PermissionName.NODE_DELETE,
-];
 
 type NodeServiceContext = {
     repository: INodeRepository;
@@ -64,16 +53,7 @@ export class NodeService extends AbstractEntityService implements INodeService {
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Node>> {
         const decoded = await decodeQuery(query, { schema: nodeSchema, actor });
 
-        const scoped = await scopeReadQuery(
-            decoded,
-            actor,
-            {
-                names: NODE_READ_PERMISSIONS, 
-                schema: nodeSchema,
-                compile: false, 
-            },
-        );
-
+        const scoped = await scopeNodeRead(decoded, actor);
         const result = await findManyScoped(this.repository, scoped, actor);
 
         return { ...result, data: await redactUnreachedRelations(result.data, decoded, nodeSchema, actor) };

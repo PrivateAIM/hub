@@ -36,8 +36,9 @@ const { data: entity } = await client.event.getOne(eventId);
 ### Event Statistics
 
 `event.getStats` reads [`GET /events/@stats`](/reference/telemetry/#event-statistics): event counts per
-hour, day or month. The query needs a lower bound on `createdAt`, a time bucket as the first group,
-and the `count` aggregate.
+hour, day or month. The query needs the `count` aggregate and, with a time bucket as the first group, a
+lower bound on `createdAt`. Without a bucket it counts per `scope`, `name` or `refType` alone, and `createdAt`,
+`from`, `to` and `bucket` are absent.
 
 ```typescript
 import { and, eq, gte } from '@rapiq/core';

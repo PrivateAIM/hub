@@ -26,17 +26,15 @@ import type {
     EventStatsResponse,
 } from '@privateaim/telemetry-kit';
 import { ForceLoggedInMiddleware, buildActorContext } from '@privateaim/server-http-kit';
-import { RECORD_QUERY_PARAMETERS, describeQuerySchema } from '@privateaim/server-kit';
+import { 
+    LIST_QUERY_PARAMETERS, 
+    RECORD_QUERY_PARAMETERS, 
+    STATS_QUERY_PARAMETERS, 
+    describeQuerySchema, 
+} from '@privateaim/server-kit';
 import type { IAppEvent } from 'routup';
 import type { IEventService, IEventStatsService } from '../../../../core/entities/index.ts';
-import { EVENT_STATS_QUERY_PARAMETERS, eventSchema } from '../../../../core/entities/index.ts';
-import type { QueryParameter } from '../../../../core/query/index.ts';
-
-/**
- * The parameters the list decodes: the schema's groups and aggregates belong
- * to the statistics alone.
- */
-const LIST_QUERY_PARAMETERS: QueryParameter[] = ['fields', 'filters', 'pagination', 'relations', 'sorts'];
+import { eventSchema } from '../../../../core/entities/index.ts';
 
 type EventControllerContext = {
     service: IEventService;
@@ -87,7 +85,7 @@ export class EventController {
         const actor = buildActorContext(event);
         const { data, meta } = await this.statsService.getMany(useRequestQuery(event), actor);
 
-        return { data, meta: { ...meta, schema: describeQuerySchema(eventSchema, EVENT_STATS_QUERY_PARAMETERS) } };
+        return { data, meta: { ...meta, schema: describeQuerySchema(eventSchema, STATS_QUERY_PARAMETERS) } };
     }
 
     @DGet('/:id', [ForceLoggedInMiddleware])

@@ -39,7 +39,7 @@ type AnalysisNodeServiceContext = {
  * Every row of an analysis is visible to whoever reaches the analysis (D2),
  * other nodes' rows included.
  */
-const REACH_TARGET: AnalysisReachTarget = {
+export const ANALYSIS_NODE_REACH_TARGET: AnalysisReachTarget = {
     analysisPath: 'analysis',
     analysisIdAttributeName: 'analysisId',
 };
@@ -73,7 +73,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<AnalysisNode>> {
         const decoded = await decodeQuery(query, { schema: analysisNodeSchema, actor });
 
-        const reach = await this.reach.resolve(actor, REACH_TARGET);
+        const reach = await this.reach.resolve(actor, ANALYSIS_NODE_REACH_TARGET);
 
         const result = await this.reach.findMany(this.repository, decoded, reach);
 
@@ -88,7 +88,7 @@ export class AnalysisNodeService extends AbstractEntityService implements IAnaly
             actor,
         });
 
-        const reach = await this.reach.resolve(actor, REACH_TARGET);
+        const reach = await this.reach.resolve(actor, ANALYSIS_NODE_REACH_TARGET);
 
         const { data: [entity] } = await this.reach.findMany(
             this.repository,

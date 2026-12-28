@@ -23,6 +23,11 @@ export type DecodeQueryOptions<RECORD extends ObjectLiteral = ObjectLiteral> = {
      */
     parameters?: QueryParameter[],
     /**
+     * Refuse a key the schema does not allow instead of dropping it, for a
+     * read whose answer cannot show that it was dropped (a count).
+     */
+    throwOnFailure?: boolean,
+    /**
      * The acting identity, handed to the schema validate hooks (the
      * relations read gate). Every request decode passes it; a decode
      * without one is a system call and runs ungated.

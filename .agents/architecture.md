@@ -131,7 +131,7 @@ Read on demand; never imported by `CLAUDE.md`.
 | [messaging](topics/messaging.md) | Domain events, hubwire bus, dispatchers, workers, aggregators, scheduled components, process-status locking |
 | [messaging-delivery](topics/messaging-delivery.md) | Retry, ordering, redelivery, race-safe status transitions, reconciler, bucket reply correlation |
 | [http-api](topics/http-api.md) | Thin controllers, response envelope, `meta.schema`, field selection and secret gates, HTTP client kits and `FakeClient` |
-| [query-surface](topics/query-surface.md) | rapiq depth bound, schema `indexes`, leading-key invariant, schema drift gate |
+| [query-surface](topics/query-surface.md) | rapiq depth bound, schema `indexes`, leading-key invariant, schema drift gate, entity statistics (`@stats`) |
 | [database](topics/database.md) | Migrations, UTC timestamps and boot locks, table and column naming, migration and UTC specs |
 | [dependencies](topics/dependencies.md) | Dependency classification, root `overrides`, Authup/rapiq/validup upgrade notes, TypeScript 7 verdict |
 | [server-telemetry](topics/server-telemetry.md) | server-telemetry layout and modules, audit event hardening, retention |
