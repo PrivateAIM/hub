@@ -8,10 +8,8 @@
 import {
     DomainType,
 } from '@privateaim/core-kit';
-import { usePermissionCheck } from '@authup/client-web-kit';
-import { FDisplayName, createEntityManager, toCheckRealm } from '@privateaim/client-vue';
-import { PermissionName } from '@privateaim/kit';
-import type { BreadcrumbItem, NavigationItem } from '@vuecs/navigation';
+import { FDisplayName, createEntityManager } from '@privateaim/client-vue';
+import type { BreadcrumbItem } from '@vuecs/navigation';
 import { VCBreadcrumb } from '@vuecs/navigation';
 import { VCIcon } from '@vuecs/icon';
 import { isClientErrorWithStatusCode } from 'hapic';
@@ -20,12 +18,15 @@ import { definePageMeta, useToast } from '#imports';
 import {
     createError,
     navigateTo,
+    useNuxtApp,
     useRoute,
 } from '#app';
+import AnalysisContent from '../../components/analysis/AnalysisContent.vue';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
 
 export default defineComponent({
     components: {
+        AnalysisContent,
         FDisplayName,
         VCBreadcrumb,
         VCIcon,
@@ -36,6 +37,7 @@ export default defineComponent({
             [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
         });
 
+        const nuxtApp = useNuxtApp();
         const toast = useToast();
 
         const manager = createEntityManager({
@@ -53,23 +55,16 @@ export default defineComponent({
             },
         });
 
-        // Writes need ANALYSIS_UPDATE reaching the analysis' realm, as the server
-        // checks: a participating realm reads the analysis, it does not edit it.
-        // Created before the first await, where inject() still resolves.
-        const canEdit = usePermissionCheck(() => ({
-            name: PermissionName.ANALYSIS_UPDATE,
-            realm: toCheckRealm(manager.data.value?.realmId),
-        }));
-
         await manager.resolve();
 
         if (!manager.data.value) {
-            if (isClientErrorWithStatusCode(manager.error, 404)) {
+            if (isClientErrorWithStatusCode(manager.error.value, 404)) {
                 // Analyses have no collection route of their own — they are
                 // reached through their project. The entity did not resolve,
                 // so its `projectId` is unknown and the project list is the
                 // nearest thing that exists.
-                await navigateTo({ path: '/projects' });
+                // The await above lost the Nuxt context navigateTo() needs.
+                await nuxtApp.runWithContext(() => navigateTo({ path: '/projects' }));
             }
 
             throw createError({});
@@ -112,59 +107,8 @@ export default defineComponent({
             ];
         });
 
-        const tabs = computed<NavigationItem[]>(() => {
-            const base = `/analyses/${manager.data.value?.id}`;
-
-            // No back arrow: the breadcrumb's "Analyses" crumb points at the
-            // same place, and two back affordances on one page is one too many.
-            const items: NavigationItem[] = [
-                {
-                    name: 'Overview',
-                    icon: 'fa6-solid:bars',
-                    url: base,
-                },
-                {
-                    name: 'Nodes',
-                    icon: 'fa6-solid:city',
-                    url: `${base}/nodes`,
-                },
-                {
-                    name: 'Code',
-                    icon: 'fa6-solid:code',
-                    url: `${base}/code-files`,
-                },
-                {
-                    name: 'Image',
-                    icon: 'fa6-solid:compact-disc',
-                    url: `${base}/image`,
-                },
-                {
-                    name: 'Results',
-                    icon: 'fa6-solid:chart-bar',
-                    url: `${base}/result-files`,
-                },
-                {
-                    name: 'Events',
-                    icon: 'fa6-solid:clock-rotate-left',
-                    url: `${base}/events`,
-                },
-            ];
-
-            if (canEdit.value) {
-                items.push({
-                    name: 'Settings',
-                    icon: 'fa6-solid:gear',
-                    url: `${base}/settings`,
-                });
-            }
-
-            return items;
-        });
-
         return {
             breadcrumbItems,
-            canEdit,
-            tabs,
             entity: manager.data,
             handleFailed: manager.failed,
             handleUpdated: manager.updated,
@@ -194,29 +138,12 @@ export default defineComponent({
             </span>
         </h1>
 
-        <div v-if="entity">
-            <div class="flex-wrap flex-row flex items-center">
-                <VCNavItems
-                    :data="tabs"
-                    variant="pills"
-                />
-            </div>
-        </div>
-
-        <template v-if="entity">
-            <div class="flex flex-col gap-1">
-                <hr>
-
-                <div>
-                    <NuxtPage
-                        :entity="entity"
-                        :writable="canEdit"
-                        @updated="handleUpdated"
-                        @failed="handleFailed"
-                    />
-                </div>
-            </div>
-        </template>
+        <AnalysisContent
+            v-if="entity"
+            :entity="entity"
+            @updated="handleUpdated"
+            @failed="handleFailed"
+        />
         <template v-else>
             Not found...
         </template>
