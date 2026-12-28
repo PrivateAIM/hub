@@ -8,6 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { Project } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
+import { createTimestampFiltersGate } from '@privateaim/server-kit';
 import { createRelationsReadGate } from '../../query/relations.ts';
 
 const schemaMapping = { masterImage: DomainType.MASTER_IMAGE };
@@ -29,14 +30,26 @@ export const projectSchema = defineSchema<Project>({
     types: {
         name: 'string',
         displayName: 'string',
+        createdAt: 'date',
     },
     fields: {
         default: ['id', 'name', 'displayName', 'description', 'nodes', 'analyses', 'createdAt', 'updatedAt', 'realmId', 'clientId', 'robotId', 'userId', 'masterImageId'],
         allowed: ['id', 'name', 'displayName', 'description', 'nodes', 'analyses', 'createdAt', 'updatedAt', 'realmId', 'clientId', 'robotId', 'userId', 'masterImageId'],
     },
-    filters: { allowed: ['id', 'name', 'displayName', 'realmId', 'userId'], indexed: true },
+    filters: {
+        allowed: ['id', 'name', 'displayName', 'realmId', 'userId', 'createdAt'],
+        indexed: true,
+        validate: createTimestampFiltersGate(),
+    },
     relations: { allowed: ['masterImage'], validate: createRelationsReadGate(schemaMapping) },
     sorts: { allowed: ['id', 'name', 'displayName', 'updatedAt', 'createdAt'], indexed: true },
+    // read by `@stats` only: a decode that does not name these two, the list's
+    // included, leaves them unread.
+    groups: {
+        allowed: [],
+        functions: { bucket: { allowed: ['createdAt'] } },
+    },
+    aggregates: { functions: { count: {} } },
     pagination: { maxLimit: 50 },
     schemaMapping,
 });

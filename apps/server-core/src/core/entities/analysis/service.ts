@@ -37,7 +37,8 @@ import type { AnalysisBuilder } from '../../services/analysis-builder/index.ts';
 import type { AnalysisConfigurator } from '../../services/analysis-configurator/index.ts';
 import type { AnalysisDistributor } from '../../services/analysis-distributor/index.ts';
 import type { AnalysisStorageManager } from '../../services/analysis-storage-manager/index.ts';
-import type { AnalysisReachTarget, IAnalysisReachService } from '../../services/analysis-reach/index.ts';
+import type { IAnalysisReachService } from '../../services/analysis-reach/index.ts';
+import { ANALYSIS_REACH_TARGET } from '../../services/analysis-reach/constants.ts';
 import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
 import { analysisSchema } from './schema.ts';
 import type { IAnalysisMetadataRecalculator, IAnalysisRepository, IAnalysisService } from './types.ts';
@@ -55,11 +56,6 @@ type AnalysisServiceContext = {
     nodeRecalculator: IAnalysisNodeMetadataRecalculator;
     reach: IAnalysisReachService;
     skipAnalysisApproval?: boolean;
-};
-
-const REACH_TARGET: AnalysisReachTarget = {
-    analysisPath: '',
-    analysisIdAttributeName: 'id',
 };
 
 export class AnalysisService extends AbstractEntityService implements IAnalysisService {
@@ -108,7 +104,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
 
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Analysis>> {
         const decoded = await decodeQuery(query, { schema: analysisSchema, actor });
-        const reach = await this.reach.resolve(actor, REACH_TARGET, { query: decoded });
+        const reach = await this.reach.resolve(actor, ANALYSIS_REACH_TARGET, { query: decoded });
 
         const result = await this.reach.findMany(this.repository, decoded, reach);
 
@@ -125,7 +121,7 @@ export class AnalysisService extends AbstractEntityService implements IAnalysisS
             parameters: ['fields', 'relations'],
             actor,
         });
-        const reach = await this.reach.resolve(actor, REACH_TARGET, { query: decoded });
+        const reach = await this.reach.resolve(actor, ANALYSIS_REACH_TARGET, { query: decoded });
 
         const { data: [entity] } = await this.reach.findMany(
             this.repository,

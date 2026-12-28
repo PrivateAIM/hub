@@ -148,6 +148,17 @@ export type StatsDefinition<M extends Record<string, any> = Record<never, never>
     now?: () => Date,
 };
 
+/**
+ * What a service hands to the statistic of one of its entities.
+ */
+export type StatsServiceContext = {
+    repository: IStatsRepository,
+    /**
+     * Defaults to an `LruStatsCache`.
+     */
+    cache?: IStatsCache,
+};
+
 export interface IStatsService<
     G extends Record<string, any> = Record<string, StatsGroupValue>,
     M extends Record<string, any> = Record<never, never>,

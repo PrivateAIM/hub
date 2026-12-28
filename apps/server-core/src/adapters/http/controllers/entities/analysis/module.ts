@@ -14,9 +14,11 @@ import type {
 import { HubError, UnauthorizedError } from '@privateaim/errors';
 import type {
     AnalysisCreatePayload,
+    AnalysisStatsGroups,
     AnalysisUpdatePayload,
     EntityCollectionResponse,
     EntityRecordResponse,
+    EntityStatsResponse,
 } from '@privateaim/core-http-kit';
 import {
     DBody,
@@ -34,13 +36,20 @@ import { useRequestQuery } from '@routup/basic/query';
 import type { IAppEvent } from 'routup';
 import { withResponseServerTiming } from 'routup';
 import { ForceLoggedInMiddleware, buildActorContext, useRequestToken } from '@privateaim/server-http-kit';
-import { RECORD_QUERY_PARAMETERS, describeQuerySchema } from '@privateaim/server-kit';
+import type { IStatsService } from '@privateaim/server-kit';
+import {
+    LIST_QUERY_PARAMETERS,
+    RECORD_QUERY_PARAMETERS,
+    STATS_QUERY_PARAMETERS,
+    describeQuerySchema,
+} from '@privateaim/server-kit';
 import type { IAnalysisService } from '../../../../../core/index.ts';
 import { analysisSchema } from '../../../../../core/index.ts';
 import type { IStorageCapabilityService } from '../../../../../core/services/storage-capability/index.ts';
 
 type AnalysisControllerContext = {
     service: IAnalysisService;
+    statsService: IStatsService<AnalysisStatsGroups>;
     storageCapabilityService?: IStorageCapabilityService;
 };
 
@@ -49,10 +58,13 @@ type AnalysisControllerContext = {
 export class AnalysisController {
     protected service: IAnalysisService;
 
+    protected statsService: AnalysisControllerContext['statsService'];
+
     protected storageCapabilityService: IStorageCapabilityService | undefined;
 
     constructor(ctx: AnalysisControllerContext) {
         this.service = ctx.service;
+        this.statsService = ctx.statsService;
         this.storageCapabilityService = ctx.storageCapabilityService;
     }
 
@@ -70,7 +82,17 @@ export class AnalysisController {
             () => this.service.getMany(query, actor),
         );
 
-        return { data, meta: { ...meta, schema: describeQuerySchema(analysisSchema) } };
+        return { data, meta: { ...meta, schema: describeQuerySchema(analysisSchema, LIST_QUERY_PARAMETERS) } };
+    }
+
+    // ahead of `/:id`, which would read `@stats` as an id
+    @DGet('/@stats', [ForceLoggedInMiddleware])
+    async getStats(
+        @DContext() event: IAppEvent,
+    ): Promise<EntityStatsResponse<AnalysisStatsGroups>> {
+        const { data, meta } = await this.statsService.getMany(useRequestQuery(event), buildActorContext(event));
+
+        return { data, meta: { ...meta, schema: describeQuerySchema(analysisSchema, STATS_QUERY_PARAMETERS) } };
     }
 
     @DGet('/:id', [ForceLoggedInMiddleware])

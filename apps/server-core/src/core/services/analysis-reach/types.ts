@@ -125,4 +125,10 @@ export interface IAnalysisReachService {
         query: IQuery,
         reach: AnalysisReach,
     ): Promise<EntityRepositoryFindManyResult<T>>;
+
+    /**
+     * The query narrowed to the reach, for a read that answers no rows (a
+     * count). A `post` reach is decided per row, so it matches nothing here.
+     */
+    narrow(query: IQuery, reach: AnalysisReach): IQuery;
 }

@@ -144,6 +144,16 @@ describe('AnalysisReachService', () => {
         await expect(service.resolve(createDenyAllActor(), ANALYSIS)).rejects.toThrow(PermissionError);
     });
 
+    it('should narrow a query to a lowered reach, to nothing for a reach decided per row', async () => {
+        const query = new Query({ filters: and(eq('projectId', 'p-1')) });
+        const reach = await service.resolve(createScopedActor({ realmScope: 'any', policy: () => true }), ANALYSIS);
+
+        expect(reach.kind).toEqual('post');
+        expect(service.narrow(query, reach)).toEqual(appendQueryConditions(query, inArray('id', [])));
+        expect(service.narrow(query, lowered(eq('realmId', 'realm-a')))).toEqual(appendQueryConditions(query, eq('realmId', 'realm-a')));
+        expect(service.narrow(query, lowered(undefined))).toBe(query);
+    });
+
     it('should not narrow for a grant reaching every realm', async () => {
         const actor = createAllowAllActor('realm-a');
 

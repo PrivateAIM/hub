@@ -10,6 +10,8 @@ import { buildQueryString, nullifyEmptyObjectProperties } from '../../utils';
 import type { Project } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
+import { buildStatsURL } from '../stats';
+import type { EntityStatsQuery, EntityStatsResponse } from '../stats';
 import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
 import type { IProjectAPI, ProjectCreatePayload, ProjectUpdatePayload } from './types';
 
@@ -22,6 +24,19 @@ export class ProjectAPI extends BaseAPI implements IProjectAPI {
         });
 
         return response.data;
+    }
+
+    async getStats(
+        query?: EntityStatsQuery<Project>,
+        options?: APIRequestOptions,
+    ): Promise<EntityStatsResponse> {
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: buildStatsURL('projects', query),
+            ...buildRequestConfig(options),
+        });
+
+        return response;
     }
 
     async getOne(

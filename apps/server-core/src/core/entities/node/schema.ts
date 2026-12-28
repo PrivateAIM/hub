@@ -8,6 +8,7 @@
 import { defineSchema } from '@rapiq/core';
 import type { Node } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
+import { createTimestampFiltersGate } from '@privateaim/server-kit';
 import { createRelationsReadGate } from '../../query/relations.ts';
 
 const schemaMapping = {
@@ -40,6 +41,7 @@ export const nodeSchema = defineSchema<Node>({
         online: 'boolean',
         hidden: 'boolean',
         version: 'string',
+        createdAt: 'date',
     },
     fields: {
         default: ['id', 'name', 'clientId', 'externalName', 'hidden', 'type', 'online', 'publicKey', 'robotId', 'realmId', 'registryId', 'registryProjectId', 'version', 'createdAt', 'updatedAt'],
@@ -51,8 +53,9 @@ export const nodeSchema = defineSchema<Node>({
     // include. The policy applies per hop, so it also closes `node.registry*`
     // paths from the node-component and node junction schemas.
     filters: {
-        allowed: ['id', 'name', 'online', 'hidden', 'clientId', 'realmId', 'robotId', 'version'],
+        allowed: ['id', 'name', 'online', 'hidden', 'clientId', 'realmId', 'robotId', 'version', 'createdAt'],
         indexed: true,
+        validate: createTimestampFiltersGate(),
         relations: [],
     },
     relations: { allowed: ['registryProject', 'registry'], validate: createRelationsReadGate(schemaMapping) },
@@ -61,6 +64,13 @@ export const nodeSchema = defineSchema<Node>({
         indexed: true,
         relations: [],
     },
+    // read by `@stats` only: a decode that does not name these two, the list's
+    // included, leaves them unread. Closed sets only, so a statistic stays small.
+    groups: {
+        allowed: ['online', 'hidden', 'type'],
+        functions: { bucket: { allowed: ['createdAt'] } },
+    },
+    aggregates: { functions: { count: {} } },
     pagination: { maxLimit: 50 },
     schemaMapping,
 });

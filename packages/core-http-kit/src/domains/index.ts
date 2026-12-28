@@ -20,5 +20,6 @@ export * from './analysis-log';
 export * from './analysis-node';
 export * from './analysis-node-log';
 export * from './service';
+export * from './stats';
 export * from './helpers';
 export * from './types';

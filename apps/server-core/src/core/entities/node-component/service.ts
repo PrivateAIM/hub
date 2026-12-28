@@ -14,7 +14,7 @@ import {
     scopeReadQuery,
 } from '@privateaim/server-kit';
 import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
-import { NODE_READ_PERMISSIONS } from '../node/service.ts';
+import { NODE_READ_PERMISSIONS } from '../node/scope.ts';
 import { nodeComponentSchema } from './schema.ts';
 import type {
     INodeComponentRepository,

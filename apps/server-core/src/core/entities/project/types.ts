@@ -6,10 +6,10 @@
  */
 
 import type { Project } from '@privateaim/core-kit';
-import type { ActorContext } from '@privateaim/server-kit';
+import type { ActorContext, IStatsRepository } from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
-export interface IProjectRepository extends IEntityRepository<Project> {}
+export interface IProjectRepository extends IEntityRepository<Project>, IStatsRepository {}
 
 export interface IProjectService {
     getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<Project>>;

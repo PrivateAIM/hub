@@ -13,9 +13,9 @@ import type {
 } from '@privateaim/telemetry-kit';
 import type {
     ActorContext,
-    IStatsCache,
     IStatsRepository,
     IStatsService,
+    StatsServiceContext,
 } from '@privateaim/server-kit';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
@@ -51,16 +51,11 @@ export interface IEventService {
     delete(id: string, actor: ActorContext): Promise<Event>;
 }
 
-export type EventStatsServiceContext = {
-    repository: IStatsRepository,
+export type EventStatsServiceContext = StatsServiceContext & {
     /**
      * `EVENT_RETENTION_DAYS`, 0 = forever.
      */
     retentionDays: number,
-    /**
-     * Defaults to an `LruStatsCache`.
-     */
-    cache?: IStatsCache,
     now?: () => Date,
 };
 

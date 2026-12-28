@@ -10,7 +10,7 @@ import {
     MasterImageBuilderComponentDispatcher,
     MasterImageSynchronizerComponentDispatcher,
 } from '@privateaim/server-core-worker-kit';
-import { AuthupClientInjectionKey, MessageBusInjectionKey } from '@privateaim/server-kit';
+import { AuthupClientInjectionKey, MessageBusInjectionKey, createStatsCache } from '@privateaim/server-kit';
 import {
     AnalysisBucketFileService,
     AnalysisBucketService,
@@ -24,6 +24,9 @@ import {
     ProjectService,
     RegistryProjectService,
     RegistryService,
+    createAnalysisStatsService,
+    createNodeStatsService,
+    createProjectStatsService,
 } from '../../../core/index.ts';
 import { NodeController } from '../../../adapters/http/controllers/entities/node/module.ts';
 import { NodeComponentController } from '../../../adapters/http/controllers/entities/node-component/module.ts';
@@ -177,18 +180,34 @@ export function createControllers(container: IContainer): Record<string, any>[] 
         }) :
         undefined;
 
+    const statsCache = createStatsCache(container);
+
     // Create controller instances
     const controllers: Record<string, any>[] = [
-        new NodeController({ service: nodeService }),
+        new NodeController({
+            service: nodeService,
+            statsService: createNodeStatsService({ repository: nodeRepository, cache: statsCache }),
+        }),
         new NodeRegistryCredentialController({ service: nodeRegistryCredentialService }),
         new NodeComponentController({ service: nodeComponentService }),
         new NodeStatusController({ service: nodeStatusService }),
         new RegistryController({ service: registryService }),
         new MasterImageController({ service: masterImageService }),
         new MasterImageGroupController({ service: masterImageGroupService }),
-        new ProjectController({ service: projectService }),
+        new ProjectController({
+            service: projectService,
+            statsService: createProjectStatsService({ repository: projectRepository, cache: statsCache }),
+        }),
         new RegistryProjectController({ service: registryProjectService }),
-        new AnalysisController({ service: analysisService, storageCapabilityService }),
+        new AnalysisController({
+            service: analysisService,
+            statsService: createAnalysisStatsService({
+                repository: analysisRepository,
+                reach: analysisReachService,
+                cache: statsCache,
+            }),
+            storageCapabilityService,
+        }),
         new AnalysisBucketController({ service: analysisBucketService }),
         new AnalysisBucketFileController({ service: analysisBucketFileService }),
         new ProjectNodeController({ service: projectNodeService }),

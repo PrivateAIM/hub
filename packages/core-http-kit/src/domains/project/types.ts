@@ -7,9 +7,10 @@
 
 import type { Project } from '@privateaim/core-kit';
 import type { IEntityAPI } from '../types';
+import type { IEntityStatsAPI } from '../stats';
 
 export type ProjectCreatePayload =    Partial<Pick<Project, 'name' | 'displayName' | 'description' | 'masterImageId'>>;
 
 export type ProjectUpdatePayload = Partial<ProjectCreatePayload>;
 
-export interface IProjectAPI extends IEntityAPI<Project, ProjectCreatePayload, ProjectUpdatePayload> {}
+export interface IProjectAPI extends IEntityAPI<Project, ProjectCreatePayload, ProjectUpdatePayload>, IEntityStatsAPI<Project> {}
