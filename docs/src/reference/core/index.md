@@ -158,13 +158,15 @@ Rows, window, `meta` and refusals are those of the
   now, also in a time bucket. For what happened, count the
   [events](/reference/telemetry/#event-statistics).
 - The read needs the permission of the list and counts what the caller's list shows, analyses its realm
-  takes part in included. The one exception is a grant whose policy has to be checked analysis by
-  analysis: the list applies it, the statistic then counts nothing.
+  takes part in included. The exception is a grant with a policy that cannot become part of the database
+  query, such as one that is checked analysis by analysis or one that withholds single fields: the list
+  applies it, the statistic then counts nothing, participation included.
 - A filter key the endpoint does not know answers 400, also in the bracket form, which the list drops.
 - An answer is kept for up to a minute per caller, in Redis when it is configured and per replica
   otherwise; `meta.total` of a time bucket may be up to two minutes old.
 
-The lists filter by `createdAt` as well, with `lt`, `lte`, `gt` and `gte` only.
+The lists filter by `createdAt` as well, with `lt`, `lte`, `gt` and `gte` only. So do lists that filter
+through one of the three, for example `analysis.createdAt` on `/analysis-nodes`.
 
 ## Analysis Events
 
