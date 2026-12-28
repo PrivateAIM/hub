@@ -67,7 +67,7 @@ export class BucketService extends AbstractEntityService implements IBucketServi
         // beyond the covered or reached buckets.
         const condition = requester.type === 'capability' ?
             inArray('id', capabilityBucketIds(requester.capability.entries, StorageCapabilityAction.READ)) :
-            await resolveBucketReadReach(requester.actor);
+            await resolveBucketReadReach(requester.actor, { query: decoded });
 
         return this.repository.findMany(condition ? appendQueryConditions(decoded, condition) : decoded);
     }
@@ -80,6 +80,10 @@ export class BucketService extends AbstractEntityService implements IBucketServi
         if (!stored) {
             throw new EntityNotFoundError({ entity: 'bucket' });
         }
+
+        const decoded = query ?
+            decodeQuery(query, { schema: bucketSchema, parameters: ['fields', 'relations'] }) :
+            undefined;
 
         let reach: ICondition | undefined;
         let target: ICondition = eq('id', stored.id);
@@ -100,7 +104,7 @@ export class BucketService extends AbstractEntityService implements IBucketServi
             target = eq('id', covered.id);
         } else {
             // The list's condition: an unreached bucket is a 404, like a missing one.
-            reach = await resolveBucketReadReach(requester.actor);
+            reach = await resolveBucketReadReach(requester.actor, { query: decoded });
 
             // A name is unique per realm only: the unscoped lookup may have
             // picked another realm's bucket, so resolve it within the reach.
@@ -113,17 +117,13 @@ export class BucketService extends AbstractEntityService implements IBucketServi
             return stored;
         }
 
-        const decoded = query ?
-            decodeQuery(query, { schema: bucketSchema, parameters: ['fields', 'relations'] }) :
-            new Query({});
-
         const conditions: ICondition[] = [target];
 
         if (reach) {
             conditions.push(reach);
         }
 
-        const { data } = await this.repository.findMany(appendQueryConditions(decoded, ...conditions));
+        const { data } = await this.repository.findMany(appendQueryConditions(decoded ?? new Query({}), ...conditions));
 
         if (data.length === 0) {
             throw new EntityNotFoundError({ entity: 'bucket' });

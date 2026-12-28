@@ -401,7 +401,8 @@ socket authorization of core, storage, telemetry and messenger:
 - Storage reads do not honour it, lists and single records alike: they lower
   the permission into the query (`compileReadReach`), where a verdict that needs
   a per-row decision matches no row, so such a permission reaches no bucket or
-  file.
+  file. A policy naming fields is the exception, for buckets only: see
+  [Authup upgrade to beta.83](#authup-upgrade-to-beta-83).
 
 ## server-messenger authenticates against Authup
 
@@ -896,6 +897,39 @@ release. Hub needs no data changes:
 - **A token without the `global` scope introspects with no grants.** Hub already
   ignored such grants (see
   [Authup upgrade to beta.68](#authup-upgrade-to-beta-68)), so nothing changes.
+
+## Authup upgrade to beta.83
+
+Read the [Authup upgrade guide](https://authup.org/guide/deployment/upgrading)
+for the release. What matters for a Hub deployment:
+
+- **Replace every Authup replica at once**, not with a rolling deployment: a
+  beta.82 replica cannot refresh a token issued by beta.83. Apply Authup's
+  database migration (`auth_session_revocations`). With the Authup Helm chart
+  (0.5.13 or later) set `server.updateStrategy.type: Recreate`. After a rollback, users with
+  a new refresh token sign in again.
+- **A blank admin password, system secret or encryption key variable refuses
+  the start of Authup.** Remove the variable or set a value.
+- **The `realm_admin` role no longer picks up global permissions created through
+  the API** on startup. Bind Hub's permissions to it explicitly if they were
+  created that way. Existing bindings stay.
+- The provisioning key `globalPermissionsExclude` is now
+  `globalPermissionsExcluded`; the old one refuses the start.
+- The password grant enforces the access policy of the client it names, and
+  the own-account pages need the `global` scope.
+
+**A policy that names fields (`attributeNames`) now hides fields, not rows.** On a
+read grant of registry projects, analyses, events or buckets, Hub returns the row without the
+withheld fields, where it used to leave the whole row out. Review such grants:
+
+- To hide whole records, use a record policy (`attributes`, `realmMatch`).
+- Filtering or sorting by a withheld field finds nothing.
+- An analysis a node of your realm takes part in, and a bucket you own, show
+  every field.
+- Nodes and registries are catalogs: their read permission only opens the
+  catalog, and a policy on that grant does not narrow it.
+- Related records (analysis nodes, buckets and files of an analysis, files of a
+  bucket) and a bucket's download still need a grant without a withheld field.
 
 ## Storage capability tokens
 

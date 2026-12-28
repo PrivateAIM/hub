@@ -90,6 +90,14 @@ export type AnalysisReachOptions = {
      * node's or analysis' own client (D3: deleting logs is the owner side's).
      */
     grantOnly?: boolean;
+    /**
+     * The query of a read serving the analyses themselves: an attribute-names
+     * policy then decides their fields instead of the rows, and the projected
+     * fields of the query are narrowed IN PLACE. Ignored for a related entity,
+     * whose rows show no field the policy names: there such a grant is
+     * decided on the whole analysis.
+     */
+    query?: IQuery;
 };
 
 export interface IAnalysisReachService {

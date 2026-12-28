@@ -5,7 +5,12 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { BuiltInPolicyType, reachesRecordOneOf, scopeQuery } from '@authup/access';
+import {
+    BuiltInPolicyType,
+    compileQueryReach,
+    reachesRecordOneOf,
+    scopeQuery,
+} from '@authup/access';
 import type { ICondition, IQuery } from '@rapiq/core';
 import { inArray } from '@rapiq/core';
 import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
@@ -32,6 +37,13 @@ import type { CompileReadReachOptions, ReadScope, ScopeReadQueryOptions } from '
  *                   reads, and each row is decided by evaluation. Run the
  *                   scope through {@link findManyScoped}, which does that;
  *                   the actor's realm is never the answer.
+ *
+ * An attribute-names policy decides fields, not rows: the projection of
+ * `query` is narrowed IN PLACE to what the grants let the actor read, and a
+ * grant withholding a filter or sort key reaches no row. Such a grant is
+ * `post` only where the fields cannot be settled before the rows are known (a
+ * withheld field of a joined row, a grouped read, another policy that does
+ * not lower).
  */
 export async function scopeReadQuery(
     query: IQuery,
@@ -47,6 +59,7 @@ export async function scopeReadQuery(
 
     const scope = await scopeQuery(query, actor.permissionEvaluator, {
         names: options.names,
+        schema: options.schema,
         ...(typeof options.compile !== 'undefined' ? { compile: options.compile } : {}),
         // Forward the realm column only when set: naming one tells authup the
         // row may not carry a grant policy's fields, which turns every
@@ -148,17 +161,24 @@ function readRealm(row: object, attributeName: string): string | null | undefine
  * A `post` verdict cannot be expressed as a condition and matches nothing
  * here (fail closed, never the actor's realm): a caller that must honour a
  * grant policy that does not lower runs {@link scopeReadQuery} and
- * {@link findManyScoped} instead.
+ * {@link findManyScoped} instead. With `read`, an attribute-names policy is
+ * settled on the fields of that query and is no `post`.
  */
 export async function compileReadReach(
     actor: ActorContext,
     options: CompileReadReachOptions,
 ): Promise<ICondition | undefined> {
     // Forward the realm column only when set, as in scopeReadQuery.
-    const compiled = await actor.permissionEvaluator.compile({
+    const context = {
         name: options.names,
         ...(options.realmAttributeName ? { realmAttributeName: options.realmAttributeName } : {}),
-    });
+    };
+    const compiled = options.read ?
+        await compileQueryReach(options.read.query, actor.permissionEvaluator, context, {
+            schema: options.read.schema,
+            ownership: options.read.ownership,
+        }) :
+        await actor.permissionEvaluator.compile(context);
 
     switch (compiled.verdict) {
         case 'allow':

@@ -16,6 +16,8 @@ import { isPermissionError } from '@authup/access';
 import type { ActorContext } from '@privateaim/server-kit';
 import { compileReadReach, prefixConditionFields } from '@privateaim/server-kit';
 import { BUCKET_READ_PERMISSIONS } from './constants.ts';
+import { bucketSchema } from './schema.ts';
+import type { BucketReadReachOptions } from './types.ts';
 
 /**
  * The buckets an identity may read: those one of {@link BUCKET_READ_PERMISSIONS}
@@ -23,16 +25,27 @@ import { BUCKET_READ_PERMISSIONS } from './constants.ts';
  * permissions is no 403: the owner condition alone remains, which matches
  * nothing for a caller that owns nothing.
  *
- * `path` re-roots the condition onto a relation (`bucket` for bucket files):
+ * `options.path` re-roots the condition onto a relation (`bucket` for bucket files):
  * a file is judged by its bucket, never by its own (the uploader's) realm.
+ *
+ * `query` is the read serving the buckets themselves: an attribute-names
+ * policy then decides the fields of a bucket, and the projection of the query
+ * is narrowed IN PLACE. Without it (files, a bucket's content) such a grant
+ * reaches nothing.
  *
  * Answers `undefined` when the grant reaches every bucket.
  */
 export async function resolveBucketReadReach(
     actor: ActorContext,
-    path = '',
+    options: BucketReadReachOptions = {},
 ): Promise<ICondition | undefined> {
     const conditions: ICondition[] = [];
+    const ownership = actor.identity ?
+        and(
+            eq('actorType', actor.identity.type),
+            eq('actorId', actor.identity.id),
+        ) :
+        undefined;
 
     let granted = true;
 
@@ -47,7 +60,16 @@ export async function resolveBucketReadReach(
     }
 
     if (granted) {
-        const grant = await compileReadReach(actor, { names: BUCKET_READ_PERMISSIONS });
+        const grant = await compileReadReach(actor, {
+            names: BUCKET_READ_PERMISSIONS,
+            ...(options.query ? {
+                read: {
+                    query: options.query, 
+                    schema: bucketSchema, 
+                    ownership, 
+                }, 
+            } : {}),
+        });
 
         if (!grant) {
             return undefined;
@@ -56,11 +78,8 @@ export async function resolveBucketReadReach(
         conditions.push(grant);
     }
 
-    if (actor.identity) {
-        conditions.push(and(
-            eq('actorType', actor.identity.type),
-            eq('actorId', actor.identity.id),
-        ));
+    if (ownership) {
+        conditions.push(ownership);
     }
 
     if (conditions.length === 0) {
@@ -69,6 +88,6 @@ export async function resolveBucketReadReach(
 
     return prefixConditionFields(
         conditions.length === 1 ? conditions[0] : or(...conditions),
-        path,
+        options.path ?? '',
     );
 }
