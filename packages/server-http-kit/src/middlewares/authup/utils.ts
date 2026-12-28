@@ -22,6 +22,8 @@ type TokenVerificationDataMinimal = Pick<
 'realm_name' |
 'sub' |
 'sub_kind' |
+'client_id' |
+'client_name' |
 'scope'
 >;
 
@@ -156,6 +158,23 @@ export function buildRequestCapability(
     };
 }
 
+/**
+ * The subject's name, where a claim states it: `client_name` names the client
+ * the token was issued to (at issue time), which is the subject of a client's
+ * own token only. No claim names a user.
+ */
+function readSubjectName(data: TokenVerificationDataMinimal): string | undefined {
+    if (
+        data.sub_kind === OAuth2SubKind.CLIENT &&
+        data.sub === data.client_id &&
+        isNonEmptyString(data.client_name)
+    ) {
+        return data.client_name;
+    }
+
+    return undefined;
+}
+
 export function applyTokenVerificationData(
     event: IAppEvent,
     data: TokenVerificationDataMinimal,
@@ -170,20 +189,7 @@ export function applyTokenVerificationData(
         type: data.sub_kind,
         realmId: data.realm_id,
         realmName: data.realm_name,
-        /**
-         * Only the subject id is carried. `name` used to read the payload's
-         * subject-name claim, which authup removed in `1.0.0-beta.63` as a
-         * claim it never populated -- so this attribute has always resolved
-         * to `undefined`, and with it `metadata.actorName` on every audited
-         * write. Dropping it is behaviour-preserving.
-         *
-         * Do NOT restore it by reading a claim off the introspection payload:
-         * `JWTClaims` carries an index signature, so any key type-checks as
-         * `any` and a wrong guess fails silently rather than at the compiler.
-         * Re-populating the audit actor name needs the claim declared on the
-         * payload type upstream first.
-         */
-        attributes: { id: data.sub },
+        attributes: { id: data.sub, name: readSubjectName(data) },
     });
 
     setRequestEnv(event, 'scopes', scopes);

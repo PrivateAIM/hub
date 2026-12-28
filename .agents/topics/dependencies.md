@@ -91,11 +91,14 @@ Error-model invariants from this bump:
   `redirectUri` against the full URL including the query, so an exact
   registration fails only deep-link logins. See
   [reference/frontend](../../docs/src/reference/frontend/index.md#authentication).
-- **Audit `actorName` is always `undefined`.** `TokenVerificationData` declares
-  no subject-name claim, so `identity.attributes` carries only `id`
-  (`packages/server-http-kit/src/middlewares/authup/utils.ts`). Do not read a
-  claim off the introspection payload: `JWTClaims` has an index signature, so a
-  wrong key type-checks as `any`. The claim must be declared upstream first.
+- **Audit `actorName` names clients only**, from `client_name` when `sub` equals
+  `client_id` (`packages/server-http-kit/src/middlewares/authup/utils.ts`). That claim
+  names the client a token was issued to, so on a user's token it is not the actor.
+  Declare every claim read in `TokenVerificationDataMinimal`: `JWTClaims` has an index
+  signature, so a wrong key type-checks as `any`.
+- **`retry: 'safe'` is not adopted, on no authentication hook.** A service sends its first
+  request without a token and gets one through the 401: `'safe'` fails that request when
+  it is a write. Hub refuses with 401 before any effect, so the replay cannot repeat one.
 - **TypeScript 7 is not adopted; stay on 6.0.x** (6.0.3 is the last 6.x). TS 7's
   npm package ships no compiler API (promised for 7.1), and `vue-tsc` (client-vue
   declaration emit and `nuxi typecheck`), `typescript-eslint` (peers
