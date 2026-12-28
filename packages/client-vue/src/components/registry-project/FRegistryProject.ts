@@ -17,8 +17,9 @@ import {
     ServiceID,
     registryRobotSecretRegex,
 } from '@privateaim/core-kit';
-import { TypedContainer } from '@privateaim/kit';
+import { PermissionName, TypedContainer } from '@privateaim/kit';
 import { createValidator } from '@validup/zod';
+import { isClientErrorWithStatusCode } from 'hapic';
 import { z } from 'zod';
 import { VCButton } from '@vuecs/button';
 import { VCAlert } from '@vuecs/elements';
@@ -31,6 +32,7 @@ import {
     ref,
     resolveComponent,
 } from 'vue';
+import { useGlobalManageCheck } from '../../composables';
 import type { EntityManagerSlotsType } from '../../core';
 import {
     createEntityManager,
@@ -69,6 +71,12 @@ export default defineComponent({
 
         const toSeverity = (input: Severity) => (input === 'error' || input === 'warning' ? input : undefined);
 
+        // connecting and disconnecting are registry commands
+        const canExecute = useGlobalManageCheck(PermissionName.REGISTRY_MANAGE);
+
+        // cleared when the server refuses this viewer the secret
+        let canReadSecret = true;
+
         // monotonic guard for the socket-triggered secret re-read below
         let secretRefreshToken = 0;
 
@@ -89,7 +97,7 @@ export default defineComponent({
             // nulls the entity first, unmounting the panel for a frame and leaving
             // it blank for good if the re-read fails.
             onUpdated: (entity) => {
-                if (!entity || !entity.id) {
+                if (!entity || !entity.id || !canReadSecret) {
                     return;
                 }
 
@@ -117,6 +125,12 @@ export default defineComponent({
         });
 
         await manager.resolve({ query: { fields: ['+accountId', '+accountName', '+accountSecret'] } });
+
+        if (isClientErrorWithStatusCode(manager.error.value, 403)) {
+            canReadSecret = false;
+
+            await manager.resolve({ query: { fields: ['+accountId', '+accountName'] } });
+        }
 
         const execute = async (command: RegistryAPICommand) => wrapFnWithBusyState(busy, async () => {
             if (!manager.data.value) {
@@ -179,7 +193,7 @@ export default defineComponent({
                                 disabled: true,
                             }),
                         ]),
-                        h(
+                        canReadSecret ? h(
                             VCFormGroup,
                             {
                                 label: true,
@@ -196,7 +210,7 @@ export default defineComponent({
                                     placeholder: '...',
                                 }),
                             },
-                        ),
+                        ) : undefined,
                     ]),
 
                     h('div', [
@@ -207,57 +221,59 @@ export default defineComponent({
                         }),
                     ]),
                 ]),
-                h('hr'),
-                h('div', { class: 'flex flex-wrap -mx-2' }, [
-                    h('div', { class: 'flex-1 basis-0 px-2' }, [
-                        h(VCAlert, {
-                            color: 'info',
-                            variant: 'soft',
-                            size: 'sm',
-                            align: 'center',
-                            class: 'mb-3',
-                        }, {
-                            default: () => 'Connect the database entity to the registry.',
-                            actions: () => h(VCButton, {
-                                color: 'primary',
-                                size: 'xs',
-                                disabled: busy.value,
-                                onClick($event: any) {
-                                    $event.preventDefault();
+                ...(canExecute.value ? [
+                    h('hr'),
+                    h('div', { class: 'flex flex-wrap -mx-2' }, [
+                        h('div', { class: 'flex-1 basis-0 px-2' }, [
+                            h(VCAlert, {
+                                color: 'info',
+                                variant: 'soft',
+                                size: 'sm',
+                                align: 'center',
+                                class: 'mb-3',
+                            }, {
+                                default: () => 'Connect the database entity to the registry.',
+                                actions: () => h(VCButton, {
+                                    color: 'primary',
+                                    size: 'xs',
+                                    disabled: busy.value,
+                                    onClick($event: any) {
+                                        $event.preventDefault();
 
-                                    return execute(RegistryAPICommand.PROJECT_LINK);
-                                },
-                            }, () => [
-                                h(VCIcon, { name: 'fa6-solid:plug', class: 'pe-1' }),
-                                'Connect',
-                            ]),
-                        }),
-                    ]),
-                    h('div', { class: 'flex-1 basis-0 px-2' }, [
-                        h(VCAlert, {
-                            color: 'warning',
-                            variant: 'soft',
-                            size: 'sm',
-                            align: 'center',
-                            class: 'mb-3',
-                        }, {
-                            default: () => 'Disconnect the database entity of the registry.',
-                            actions: () => h(VCButton, {
-                                color: 'error',
-                                size: 'xs',
-                                disabled: busy.value,
-                                onClick($event: any) {
-                                    $event.preventDefault();
+                                        return execute(RegistryAPICommand.PROJECT_LINK);
+                                    },
+                                }, () => [
+                                    h(VCIcon, { name: 'fa6-solid:plug', class: 'pe-1' }),
+                                    'Connect',
+                                ]),
+                            }),
+                        ]),
+                        h('div', { class: 'flex-1 basis-0 px-2' }, [
+                            h(VCAlert, {
+                                color: 'warning',
+                                variant: 'soft',
+                                size: 'sm',
+                                align: 'center',
+                                class: 'mb-3',
+                            }, {
+                                default: () => 'Disconnect the database entity of the registry.',
+                                actions: () => h(VCButton, {
+                                    color: 'error',
+                                    size: 'xs',
+                                    disabled: busy.value,
+                                    onClick($event: any) {
+                                        $event.preventDefault();
 
-                                    return execute(RegistryAPICommand.PROJECT_UNLINK);
-                                },
-                            }, () => [
-                                h(VCIcon, { name: 'fa6-solid:power-off', class: 'pe-1' }),
-                                'Disconnect',
-                            ]),
-                        }),
+                                        return execute(RegistryAPICommand.PROJECT_UNLINK);
+                                    },
+                                }, () => [
+                                    h(VCIcon, { name: 'fa6-solid:power-off', class: 'pe-1' }),
+                                    'Disconnect',
+                                ]),
+                            }),
+                        ]),
                     ]),
-                ]),
+                ] : []),
             ]);
 
             return manager.render(fallback);

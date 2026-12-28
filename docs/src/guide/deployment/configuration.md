@@ -627,6 +627,10 @@ The built-in `admin` role holds them at `any`. The built-in `realm_admin` role h
 them at `ownOrNull` and is therefore refused, but still reads the catalogs. **Custom
 roles** that manage these catalogs need their grant raised to `any`.
 
+An operator who should manage registry projects but not the registries themselves needs
+`registry_project_manage` at `any` plus `registry_read`. The registry pages of the UI then
+show the projects only, without any `accountSecret`.
+
 If a `realm_admin` was assigned to someone who must not know the registry credentials,
 rotate the registry account's secret and the robot accounts of the registry's shared
 projects: earlier versions returned them.

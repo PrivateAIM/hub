@@ -22,7 +22,7 @@ export default defineNuxtComponent({
                 // Was authup's CLIENT_CREATE, which gates an unrelated
                 // resource: it let an actor with no registry rights open this
                 // form while locking out a registry admin who happens to lack
-                // it. The parent page already requires REGISTRY_MANAGE.
+                // it. The parent page also admits REGISTRY_PROJECT_MANAGE.
                 PermissionName.REGISTRY_MANAGE,
             ],
         });

@@ -345,6 +345,7 @@ export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
 
                 PermissionName.MASTER_IMAGE_MANAGE,
                 PermissionName.REGISTRY_MANAGE,
+                PermissionName.REGISTRY_PROJECT_MANAGE,
             ],
         },
         children: [
@@ -396,6 +397,7 @@ export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
                     [LayoutKey.REQUIRED_LOGGED_IN]: true,
                     [LayoutKey.REQUIRED_PERMISSIONS]: [
                         PermissionName.REGISTRY_MANAGE,
+                        PermissionName.REGISTRY_PROJECT_MANAGE,
                     ],
                 },
             },
