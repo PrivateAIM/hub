@@ -48,7 +48,7 @@ type ProjectControllerContext = {
 export class ProjectController {
     protected service: IProjectService;
 
-    protected statsService: ProjectControllerContext['statsService'];
+    protected statsService: IStatsService<Record<never, never>>;
 
     constructor(ctx: ProjectControllerContext) {
         this.service = ctx.service;

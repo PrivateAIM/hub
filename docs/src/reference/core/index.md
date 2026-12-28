@@ -56,7 +56,7 @@ See [Shared Configuration](/reference/#shared-configuration) and [Database Confi
 | `GET/POST/DELETE` | `/analyses` | Analysis CRUD (update is `POST /analyses/:id`) |
 | `GET/POST/DELETE` | `/projects` | Project CRUD |
 | `GET/POST/DELETE` | `/nodes` | Node CRUD |
-| `GET` | `/analyses/@stats`, `/projects/@stats`, `/nodes/@stats` | Count them over time or by current state, see [Entity statistics](#entity-statistics) |
+| `GET` | `/analyses/@stats`, `/projects/@stats`, `/nodes/@stats`, `/analysis-nodes/@stats`, `/project-nodes/@stats`, `/node-components/@stats` | Count them over time or by current state, see [Entity statistics](#entity-statistics) |
 | `GET/POST/DELETE` | `/registries` | Registry CRUD |
 | `GET/DELETE` | `/master-images` | Master image read + delete (`POST /master-images/command` runs sync/build) |
 | `GET/POST` | `/nodes/:id/client/credentials` | Read / update the node's OAuth2 client credentials (secret, name, display name) — usable by the node's own client or a `NODE_UPDATE` manager |
@@ -109,8 +109,7 @@ See [API Reference](/guide/development/api#response-shapes) for the full contrac
 
 ## Entity Statistics
 
-`GET /analyses/@stats`, `GET /projects/@stats` and `GET /nodes/@stats` answer grouped counts instead of
-rows. They take three parameters and ignore every other one:
+`GET /<entity>/@stats` answers grouped counts instead of rows, for the entities of the second table. They take three parameters and ignore every other one:
 
 | Parameter | Value |
 |-----------|-------|
@@ -123,6 +122,9 @@ rows. They take three parameters and ignore every other one:
 | `/analyses/@stats` | `buildStatus`, `distributionStatus`, `executionStatus`, `configurationLocked` |
 | `/nodes/@stats` | `online`, `hidden`, `type` |
 | `/projects/@stats` | none |
+| `/analysis-nodes/@stats` | `approvalStatus`, `executionStatus` |
+| `/project-nodes/@stats` | `approvalStatus` |
+| `/node-components/@stats` | `name`, `status` |
 
 **By current state**, without a bucket: one row per group, and `meta.total` is their sum.
 
@@ -166,7 +168,7 @@ Rows, window, `meta` and refusals are those of the
   otherwise; `meta.total` of a time bucket may be up to two minutes old.
 
 The lists filter by `createdAt` as well, with `lt`, `lte`, `gt` and `gte` only. So do lists that filter
-through one of the three, for example `analysis.createdAt` on `/analysis-nodes`.
+through a relation to one of them, for example `analysis.createdAt` on `/analysis-nodes`.
 
 ## Analysis Events
 

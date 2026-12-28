@@ -220,7 +220,8 @@ The client exposes a property per domain entity. These carry `getMany`, `getOne`
 
 `client.analysisBucket` has no `update`. `client.masterImage` and `client.masterImageGroup` have neither `create` nor `update` (master images arrive through `masterImage.runCommand('sync' | 'build')`).
 
-`client.analysis`, `client.project` and `client.node` also carry `getStats(query, options?)`, the grouped counts of
+`client.analysis`, `client.project`, `client.node`, `client.analysisNode`, `client.projectNode` and
+`client.nodeComponent` also carry `getStats(query, options?)`, the grouped counts of
 [`GET /<entity>/@stats`](/reference/core/#entity-statistics):
 
 ```typescript

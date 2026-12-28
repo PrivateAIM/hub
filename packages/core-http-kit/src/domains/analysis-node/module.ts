@@ -10,8 +10,15 @@ import { buildQueryString } from '../../utils';
 import type { AnalysisNode } from '@privateaim/core-kit';
 import { BaseAPI } from 'hapic';
 import type { APIRequestOptions, EntityCollectionResponse, EntityRecordResponse } from '../types';
+import { buildStatsURL } from '../stats';
+import type { EntityStatsQuery, EntityStatsResponse } from '../stats';
 import { buildRequestConfig, encodePathSegment } from '@authup/core-http-kit';
-import type { AnalysisNodeCreatePayload, AnalysisNodeUpdatePayload, IAnalysisNodeAPI } from './types';
+import type {
+    AnalysisNodeCreatePayload,
+    AnalysisNodeStatsGroups,
+    AnalysisNodeUpdatePayload,
+    IAnalysisNodeAPI,
+} from './types';
 
 export class AnalysisNodeAPI extends BaseAPI implements IAnalysisNodeAPI {
     async getMany(
@@ -21,6 +28,19 @@ export class AnalysisNodeAPI extends BaseAPI implements IAnalysisNodeAPI {
         const { data: response } = await this.call({
             method: 'GET',
             url: `analysis-nodes${buildQueryString(record)}`,
+            ...buildRequestConfig(options),
+        });
+
+        return response;
+    }
+
+    async getStats(
+        query?: EntityStatsQuery<AnalysisNode>,
+        options?: APIRequestOptions,
+    ): Promise<EntityStatsResponse<AnalysisNodeStatsGroups>> {
+        const { data: response } = await this.call({
+            method: 'GET',
+            url: buildStatsURL('analysis-nodes', query),
             ...buildRequestConfig(options),
         });
 

@@ -7,5 +7,6 @@
 
 export * from './constants.ts';
 export * from './service.ts';
+export * from './stats.ts';
 export * from './types.ts';
 export * from './schema.ts';

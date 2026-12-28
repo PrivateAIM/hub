@@ -11,10 +11,9 @@ import type { EntityRepositoryFindManyResult } from 'repoly';
 import {
     AbstractEntityService,
     findManyScoped,
-    scopeReadQuery,
 } from '@privateaim/server-kit';
 import { decodeQuery, redactUnreachedRelations } from '../../query/index.ts';
-import { NODE_READ_PERMISSIONS } from '../node/scope.ts';
+import { scopeNodeRead } from '../node/scope.ts';
 import { nodeComponentSchema } from './schema.ts';
 import type {
     INodeComponentRepository,
@@ -37,16 +36,7 @@ export class NodeComponentService extends AbstractEntityService implements INode
     async getMany(query: Record<string, any>, actor: ActorContext): Promise<EntityRepositoryFindManyResult<NodeComponent>> {
         const decoded = await decodeQuery(query, { schema: nodeComponentSchema, actor });
 
-        const scoped = await scopeReadQuery(
-            decoded,
-            actor,
-            {
-                names: NODE_READ_PERMISSIONS,
-                schema: nodeComponentSchema,
-                compile: false,
-            },
-        );
-
+        const scoped = await scopeNodeRead(decoded, actor, nodeComponentSchema);
         const result = await findManyScoped(this.repository, scoped, actor);
 
         return { ...result, data: await redactUnreachedRelations(result.data, decoded, nodeComponentSchema, actor) };

@@ -8,7 +8,7 @@
 import { PermissionName } from '@privateaim/kit';
 import type { ActorContext, ReadScope } from '@privateaim/server-kit';
 import { scopeReadQuery } from '@privateaim/server-kit';
-import type { IQuery } from '@rapiq/core';
+import type { IQuery, Schema } from '@rapiq/core';
 import { nodeSchema } from './schema.ts';
 
 /**
@@ -22,11 +22,15 @@ export const NODE_READ_PERMISSIONS = [
     PermissionName.NODE_DELETE,
 ];
 
-/** The read scope of nodes, for list and statistic alike. */
-export function scopeNodeRead(query: IQuery, actor: ActorContext): Promise<ReadScope> {
+/** The read scope of nodes and of what belongs to one, for list and statistic alike. */
+export function scopeNodeRead(
+    query: IQuery,
+    actor: ActorContext,
+    schema: Schema<any> = nodeSchema,
+): Promise<ReadScope> {
     return scopeReadQuery(query, actor, {
         names: NODE_READ_PERMISSIONS,
-        schema: nodeSchema,
+        schema,
         compile: false,
     });
 }

@@ -8,9 +8,11 @@
 import type { AnalysisNode } from '@privateaim/core-kit';
 import type {
     AnalysisNodeCreatePayload,
+    AnalysisNodeStatsGroups,
     AnalysisNodeUpdatePayload,
     EntityCollectionResponse,
     EntityRecordResponse,
+    EntityStatsResponse,
 } from '@privateaim/core-http-kit';
 import {
     DBody,
@@ -27,12 +29,19 @@ import {
 import { useRequestQuery } from '@routup/basic/query';
 import type { IAppEvent } from 'routup';
 import { ForceLoggedInMiddleware, buildActorContext } from '@privateaim/server-http-kit';
-import { RECORD_QUERY_PARAMETERS, describeQuerySchema } from '@privateaim/server-kit';
+import type { IStatsService } from '@privateaim/server-kit';
+import {
+    LIST_QUERY_PARAMETERS,
+    RECORD_QUERY_PARAMETERS,
+    STATS_QUERY_PARAMETERS,
+    describeQuerySchema,
+} from '@privateaim/server-kit';
 import type { IAnalysisNodeService } from '../../../../../core/index.ts';
 import { analysisNodeSchema } from '../../../../../core/index.ts';
 
 type AnalysisNodeControllerContext = {
     service: IAnalysisNodeService;
+    statsService: IStatsService<AnalysisNodeStatsGroups>;
 };
 
 @DTags('analysis-node')
@@ -40,8 +49,11 @@ type AnalysisNodeControllerContext = {
 export class AnalysisNodeController {
     protected service: IAnalysisNodeService;
 
+    protected statsService: IStatsService<AnalysisNodeStatsGroups>;
+
     constructor(ctx: AnalysisNodeControllerContext) {
         this.service = ctx.service;
+        this.statsService = ctx.statsService;
     }
 
     @DGet('', [ForceLoggedInMiddleware])
@@ -52,7 +64,7 @@ export class AnalysisNodeController {
         const query = useRequestQuery(event);
         const { data, meta } = await this.service.getMany(query, actor);
 
-        return { data, meta: { ...meta, schema: describeQuerySchema(analysisNodeSchema) } };
+        return { data, meta: { ...meta, schema: describeQuerySchema(analysisNodeSchema, LIST_QUERY_PARAMETERS) } };
     }
 
     @DPost('', [ForceLoggedInMiddleware])
@@ -66,6 +78,16 @@ export class AnalysisNodeController {
         const entity = await this.service.create(data, actor);
 
         return { data: entity, meta: {} };
+    }
+
+    // ahead of `/:id`, which would read `@stats` as an id
+    @DGet('/@stats', [ForceLoggedInMiddleware])
+    async getStats(
+        @DContext() event: IAppEvent,
+    ): Promise<EntityStatsResponse<AnalysisNodeStatsGroups>> {
+        const { data, meta } = await this.statsService.getMany(useRequestQuery(event), buildActorContext(event));
+
+        return { data, meta: { ...meta, schema: describeQuerySchema(analysisNodeSchema, STATS_QUERY_PARAMETERS) } };
     }
 
     @DGet('/:id', [ForceLoggedInMiddleware])

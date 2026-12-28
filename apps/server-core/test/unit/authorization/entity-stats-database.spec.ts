@@ -25,8 +25,9 @@ import {
     NodeEntity,
     ProjectEntity,
 } from '../../../src/adapters/database/index.ts';
+import { AnalysisInjectionKey } from '../../../src/app/modules/analysis/index.ts';
 import { DatabaseInjectionKey } from '../../../src/app/modules/database/index.ts';
-import { createAnalysisStatsService } from '../../../src/core/index.ts';
+import { AnalysisNodeService, createAnalysisNodeStatsService, createAnalysisStatsService } from '../../../src/core/index.ts';
 import { decodeQuery } from '../../../src/core/query/index.ts';
 import { analysisSchema } from '../../../src/core/entities/analysis/schema.ts';
 import { ANALYSIS_REACH_TARGET, AnalysisReachService } from '../../../src/core/services/analysis-reach/index.ts';
@@ -94,6 +95,7 @@ describe('analysis statistics through the database repositories', () => {
     const nodeClientId = randomUUID();
     const analysisClientId = randomUUID();
 
+    let started: AnalysisEntity;
     let idle: AnalysisEntity;
     let joinedNode: NodeEntity;
 
@@ -117,7 +119,7 @@ describe('analysis statistics through the database repositories', () => {
         filter = `eq(projectId,'${projectId}')`;
 
         // OWN_REALM: two started, one never started, one finished a day later
-        const started = await seedAnalysis({ executionStatus: ProcessStatus.STARTED, configurationLocked: true });
+        started = await seedAnalysis({ executionStatus: ProcessStatus.STARTED, configurationLocked: true });
 
         await seedAnalysis({ executionStatus: ProcessStatus.STARTED, configurationLocked: true });
         idle = await seedAnalysis({ clientId: analysisClientId });
@@ -199,6 +201,45 @@ describe('analysis statistics through the database repositories', () => {
 
         expect(states.meta.total).toBe(expected);
         expect(sum(states.data)).toBe(expected);
+    });
+
+    it.each([
+        ['a grant of every realm', () => createScopedActor({ realmScope: 'any' })],
+        ['the owner realm', () => createScopedActor({ realmScope: 'own', realmId: OWN_REALM })],
+        ['a participating realm', () => createScopedActor({ realmScope: 'own', realmId: JOINED_REALM })],
+        ['a third realm', () => createScopedActor({ realmScope: 'own', realmId: THIRD_REALM })],
+        ['the client of a participating node', () => createScopedActor({
+            realmScope: 'none',
+            realmId: JOINED_REALM,
+            identity: {
+                type: 'client',
+                id: nodeClientId,
+                realmId: JOINED_REALM,
+            },
+        })],
+    ])('should count the analysis nodes the list shows to %s', async (name, createActor) => {
+        const { container } = suite;
+        const repository = container.resolve(DatabaseInjectionKey.AnalysisNodeRepository);
+        const actor = createActor();
+        const query = { filter: `eq(analysisId,'${started.id}')` };
+
+        const list = await new AnalysisNodeService({
+            repository,
+            analysisRepository: container.resolve(DatabaseInjectionKey.AnalysisRepository),
+            projectNodeRepository: container.resolve(DatabaseInjectionKey.ProjectNodeRepository),
+            recalculator: container.resolve(AnalysisInjectionKey.NodeRecalculator),
+            reach,
+        }).getMany(query, actor);
+
+        const { data, meta } = await createAnalysisNodeStatsService({ repository, reach }).getMany({
+            ...query,
+            group: 'approvalStatus',
+            aggregate: 'count',
+        }, actor);
+
+        expect(meta.total).toBe(list.data.length);
+        expect(sum(data)).toBe(list.data.length);
+        expect(list.data.length > 0).toBe(name !== 'a third realm');
     });
 
     it('should count nothing for a grant decided per row', async () => {

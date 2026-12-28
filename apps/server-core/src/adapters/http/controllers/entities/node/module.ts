@@ -49,7 +49,7 @@ type NodeControllerContext = {
 export class NodeController {
     protected service: INodeService;
 
-    protected statsService: NodeControllerContext['statsService'];
+    protected statsService: IStatsService<NodeStatsGroups>;
 
     constructor(ctx: NodeControllerContext) {
         this.service = ctx.service;

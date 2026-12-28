@@ -24,8 +24,11 @@ import {
     ProjectService,
     RegistryProjectService,
     RegistryService,
+    createAnalysisNodeStatsService,
     createAnalysisStatsService,
+    createNodeComponentStatsService,
     createNodeStatsService,
+    createProjectNodeStatsService,
     createProjectStatsService,
 } from '../../../core/index.ts';
 import { NodeController } from '../../../adapters/http/controllers/entities/node/module.ts';
@@ -189,7 +192,10 @@ export function createControllers(container: IContainer): Record<string, any>[] 
             statsService: createNodeStatsService({ repository: nodeRepository, cache: statsCache }),
         }),
         new NodeRegistryCredentialController({ service: nodeRegistryCredentialService }),
-        new NodeComponentController({ service: nodeComponentService }),
+        new NodeComponentController({
+            service: nodeComponentService,
+            statsService: createNodeComponentStatsService({ repository: nodeComponentRepository, cache: statsCache }),
+        }),
         new NodeStatusController({ service: nodeStatusService }),
         new RegistryController({ service: registryService }),
         new MasterImageController({ service: masterImageService }),
@@ -210,8 +216,18 @@ export function createControllers(container: IContainer): Record<string, any>[] 
         }),
         new AnalysisBucketController({ service: analysisBucketService }),
         new AnalysisBucketFileController({ service: analysisBucketFileService }),
-        new ProjectNodeController({ service: projectNodeService }),
-        new AnalysisNodeController({ service: analysisNodeService }),
+        new ProjectNodeController({
+            service: projectNodeService,
+            statsService: createProjectNodeStatsService({ repository: projectNodeRepository, cache: statsCache }),
+        }),
+        new AnalysisNodeController({
+            service: analysisNodeService,
+            statsService: createAnalysisNodeStatsService({
+                repository: analysisNodeRepository,
+                reach: analysisReachService,
+                cache: statsCache,
+            }),
+        }),
     ];
 
     if (dispatcherResult.success) {

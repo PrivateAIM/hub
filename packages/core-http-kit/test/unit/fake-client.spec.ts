@@ -82,12 +82,14 @@ describe('FakeClient', () => {
         expect(client.requests[0].url).toContain('/projects/abc');
     });
 
-    it.each(['analysis', 'node', 'project'] as const)('should read the statistics of the %s api', async (name) => {
-        const path = {
-            analysis: 'analyses', 
-            node: 'nodes', 
-            project: 'projects', 
-        }[name];
+    it.each([
+        ['analysis', 'analyses'],
+        ['node', 'nodes'],
+        ['project', 'projects'],
+        ['analysisNode', 'analysis-nodes'],
+        ['projectNode', 'project-nodes'],
+        ['nodeComponent', 'node-components'],
+    ] as const)('should read the statistics of the %s api', async (name, path) => {
         const client = createFakeClient({ handlers: { [`GET /${path}/@stats`]: () => ({ data: [{ createdAt: '2026-03-02T00:00:00.000Z', count: 1 }], meta: { total: 1 } }) } });
 
         const { data } = await client[name].getStats({

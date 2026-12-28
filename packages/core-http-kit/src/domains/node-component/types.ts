@@ -8,9 +8,15 @@
 import type { NodeComponent } from '@privateaim/core-kit';
 import type { EntityQueryInput } from '../../utils';
 import type { APIRequestOptions, EntityCollectionResponse } from '../types';
+import type { IEntityStatsAPI } from '../stats';
+
+/**
+ * What `getStats` groups by, besides the bucket of `createdAt`.
+ */
+export type NodeComponentStatsGroups = Pick<NodeComponent, 'name' | 'status'>;
 
 /** Read-only: components appear through the node status report routes. */
-export interface INodeComponentAPI {
+export interface INodeComponentAPI extends IEntityStatsAPI<NodeComponent, NodeComponentStatsGroups> {
     getMany(
         record?: EntityQueryInput<NodeComponent>,
         options?: APIRequestOptions,

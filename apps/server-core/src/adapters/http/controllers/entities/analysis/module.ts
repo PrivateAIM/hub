@@ -58,7 +58,7 @@ type AnalysisControllerContext = {
 export class AnalysisController {
     protected service: IAnalysisService;
 
-    protected statsService: AnalysisControllerContext['statsService'];
+    protected statsService: IStatsService<AnalysisStatsGroups>;
 
     protected storageCapabilityService: IStorageCapabilityService | undefined;
 

@@ -302,6 +302,9 @@ The **Shape** column tells you which envelope from [Response Shapes](#response-s
 | `PUT` | `/nodes/:id/status` | Adapter snapshot; replaces the node's components | collection, `meta: { total }` |
 | `PUT` | `/nodes/:id/components/:name/status` | One component reports itself (upsert) | record, `meta: {}` |
 | `GET` | `/node-components` | List node components | collection + `schema` |
+| `GET` | `/node-components/@stats` | [Counts](/reference/core/#entity-statistics) per group or time bucket | `{ data: rows, meta }` + `schema` |
+| `GET` | `/analysis-nodes/@stats` | [Counts](/reference/core/#entity-statistics) per group or time bucket | `{ data: rows, meta }` + `schema` |
+| `GET` | `/project-nodes/@stats` | [Counts](/reference/core/#entity-statistics) per group or time bucket | `{ data: rows, meta }` + `schema` |
 
 Both `PUT` routes are restricted to the node's own client (`403` otherwise, `404` for an unknown
 node, `400` for an invalid body or name; the body is validated first). Units: `latency` in
@@ -312,7 +315,7 @@ milliseconds, `uptime` in seconds, `checksTotal` / `checksSuccessful` count the 
 `null` field keeps the stored value, except `message`, which is replaced together with `status`.
 The component route takes the same fields as a snapshot entry, with `name` from the path. The Hub stamps
 `reportedAt`; bodies carry no timestamps. `GET /node-components` filters on `nodeId`, `name`,
-`version` and `status`, sorts on `name`, `version`, `updatedAt` and `createdAt`, and allows
+`version`, `status` and a range of `createdAt`, sorts on `name`, `version`, `updatedAt` and `createdAt`, and allows
 `include=node` (`node.registry` and `node.registryProject` need the matching read permissions).
 Any other include path is refused with `403`.
 

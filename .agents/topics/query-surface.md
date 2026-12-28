@@ -83,12 +83,12 @@ Read before changing a rapiq schema (allow-lists, indexes), the depth bound of q
 
 ## Entity statistics
 
-`GET /events/@stats` (server-telemetry) and `GET /{analyses,projects,nodes}/@stats` (server-core) share
+`GET /events/@stats` (server-telemetry) and `GET /{analyses,projects,nodes,analysis-nodes,project-nodes,node-components}/@stats` (server-core) share
 `StatsService` (server-kit `core/stats`, port of authup's `core/stats` without rollups, ownership split and
 route realm). An entity supplies its schema, decode, scope and repository.
 
-- **The scope is the list's own gate**, never a second implementation. For analyses that is
-  `AnalysisReachService.narrow`, participation included. A `post` verdict narrows to nothing, since a count
+- **The scope is the list's own gate**, never a second implementation. For analyses and
+  analysis nodes that is `AnalysisReachService.narrow`, participation included. A `post` verdict narrows to nothing, since a count
   cannot decide per row.
 - With a bucket, the gate runs on the query **without** its `createdAt` window, and `meta.total` counts that
   windowless query. Without a bucket, a `createdAt` range is a plain filter the gate sees, and `meta.total` is
