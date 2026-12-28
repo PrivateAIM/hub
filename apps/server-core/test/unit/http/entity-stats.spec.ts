@@ -141,6 +141,28 @@ describe('entity statistics', () => {
         expect(meta.total).toBe((await suite.client.node.getMany({ filters: { version } })).meta.total);
     });
 
+    it('should count by the current state', async () => {
+        const nodes = await suite.client.node.getStats({
+            filters: eq('version', version),
+            groups: ['online'],
+            aggregates: ['count'],
+        });
+
+        expect(nodes.data).toHaveLength(2);
+        expect(nodes.data).toEqual(expect.arrayContaining([{ online: true, count: 2 }, { online: false, count: 1 }]));
+        expect(nodes.meta.total).toBe(3);
+
+        const analyses = await suite.client.analysis.getStats({
+            filters: and(eq('projectId', projectId), gte('createdAt', NEXT_DAY)),
+            groups: ['executionStatus'],
+            aggregates: ['count'],
+        });
+
+        expect(analyses.data).toEqual([{ executionStatus: null, count: 1 }]);
+        expect(analyses.meta.total).toBe(1);
+        expect(analyses.meta).not.toHaveProperty('bucket');
+    });
+
     it('should gate the statistics like the lists', async () => {
         const query = `?${DAYS}&filter=gte(createdAt,'${SINCE}')`;
         const [none, reader] = await Promise.all([
@@ -161,7 +183,7 @@ describe('entity statistics', () => {
 
     describe.each(['analyses', 'projects', 'nodes'])('/%s', (path) => {
         it.each([
-            ['no query, read as an id', '', 'The first group must be bucket(createdAt, hour|day|month).'],
+            ['no query, read as an id', '', 'The query must group by at least one key.'],
             ['a missing lower bound', `?${DAYS}`, 'The filter must carry a lower bound on createdAt.'],
             ['a disallowed filter key', `?${DAYS}&filter[description]=x`, 'rejected'],
             ['a disallowed group', `?group=bucket(createdAt,day),name&aggregate=count&filter=gte(createdAt,'${SINCE}')`, 'rejected'],

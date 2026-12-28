@@ -287,7 +287,32 @@ describe('event statistics', () => {
         const response = await fetchStats('');
 
         expect(response.status).toBe(400);
-        expect((await response.json()).message).toEqual('The first group must be bucket(createdAt, hour|day|month).');
+        expect((await response.json()).message).toEqual('The query must group by at least one key.');
+    });
+
+    it('should count without a bucket', async () => {
+        const refId = randomUUID();
+
+        await createEvent({ refId, createdAt: at(1) });
+        await createEvent({ refId, createdAt: at(40) });
+        await createEvent({
+            refId,
+            name: 'created',
+            createdAt: at(40),
+        });
+
+        const { data, meta } = await readStats({
+            filters: eq('refId', refId),
+            groups: ['name'],
+            aggregates: ['count'],
+        });
+
+        expect(data).toEqual([{ name: 'created', count: 1 }, { name: 'updated', count: 2 }]);
+        expect(meta).toMatchObject({ total: 3, retentionDays: 7 });
+
+        for (const key of ['from', 'to', 'bucket']) {
+            expect(meta).not.toHaveProperty(key);
+        }
     });
 
     const DAYS = 'group=bucket(createdAt,day)&aggregate=count';

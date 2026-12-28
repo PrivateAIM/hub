@@ -213,6 +213,64 @@ describe('StatsService', () => {
         expect((await create({ cache, schema: buildSchema('job') }).getMany(query(), actor)).meta.total).toBe(2);
     });
 
+    describe('without a bucket', () => {
+        const states = (input: Record<string, any> = {}) => query({
+            filters: undefined,
+            groups: ['state'],
+            ...input,
+        });
+
+        it('should count by state, without a window', async () => {
+            repository.rows = [{ state: null, count: 2 }, { state: 'started', count: 3 }];
+
+            expect(await create({ retentionDays: 7 }).getMany(states(), actor)).toEqual({
+                data: [{ state: null, count: 2 }, { state: 'started', count: 3 }],
+                meta: { total: 5 },
+            });
+            expect(repository.countCalls).toHaveLength(0);
+        });
+
+        it('should read a range as a filter, which the gate sees', async () => {
+            const range = gte('createdAt', '1990-01-01T00:00:00.000Z');
+            const seen: IQuery[] = [];
+
+            await create({
+                retentionDays: 7,
+                scope: async (input) => {
+                    seen.push(input);
+
+                    return input;
+                },
+            }).getMany(states({ filters: range }), actor);
+
+            expect(seen[0].filters.value).toEqual([range]);
+            expect(repository.aggregateCalls[0].filters.value).toEqual([range]);
+        });
+
+        it('should answer a repeated query from the cache, per reach', async () => {
+            let realmId = 'a';
+            const service = create({ scope: async (input) => appendQueryConditions(input, eq('realmId', realmId)) });
+
+            await service.getMany(states(), actor);
+            await service.getMany(states(), actor);
+            expect(repository.aggregateCalls).toHaveLength(1);
+
+            realmId = 'b';
+            await service.getMany(states(), actor);
+            expect(repository.aggregateCalls).toHaveLength(2);
+        });
+
+        it.each([
+            ['no group', { groups: [] }, 'The query must group by at least one key.'],
+            ['a bucket in second place', { groups: ['state', DAYS] }, 'The first group must be bucket(createdAt, hour|day|month).'],
+            ['no aggregate', { aggregates: undefined }, 'The query must aggregate count.'],
+        ])('should refuse %s', async (_name, input, message) => {
+            await expect(create().getMany(states(input), actor)).rejects.toMatchObject({ code: ErrorCode.BAD_REQUEST, message });
+
+            expect(repository.aggregateCalls).toEqual([]);
+        });
+    });
+
     it('should refuse a schema without a name', () => {
         expect(() => create({ schema: defineSchema<Run>({}) })).toThrow(TypeError);
     });

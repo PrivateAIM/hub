@@ -269,6 +269,7 @@ The **Shape** column tells you which envelope from [Response Shapes](#response-s
 | Method | Endpoint | Description | Shape |
 |--------|----------|-------------|-------|
 | `GET` | `/analyses` | List analyses | collection + `schema` |
+| `GET` | `/analyses/@stats` | [Counts](/reference/core/#entity-statistics) per group or time bucket | `{ data: rows, meta }` + `schema` |
 | `GET` | `/analyses/:id` | Get analysis by ID | record + `schema` |
 | `POST` | `/analyses` | Create analysis | record, `meta: {}` |
 | `POST` | `/analyses/:id` | Update analysis | record, `meta: {}` |
@@ -282,6 +283,7 @@ The **Shape** column tells you which envelope from [Response Shapes](#response-s
 | Method | Endpoint | Description | Shape |
 |--------|----------|-------------|-------|
 | `GET` | `/projects` | List projects | collection + `schema` |
+| `GET` | `/projects/@stats` | [Counts](/reference/core/#entity-statistics) per group or time bucket | `{ data: rows, meta }` + `schema` |
 | `GET` | `/projects/:id` | Get project by ID | record + `schema` |
 | `POST` | `/projects` | Create project | record, `meta: {}` |
 | `POST` | `/projects/:id` | Update project | record, `meta: {}` |
@@ -292,6 +294,7 @@ The **Shape** column tells you which envelope from [Response Shapes](#response-s
 | Method | Endpoint | Description | Shape |
 |--------|----------|-------------|-------|
 | `GET` | `/nodes` | List nodes | collection + `schema` |
+| `GET` | `/nodes/@stats` | [Counts](/reference/core/#entity-statistics) per group or time bucket | `{ data: rows, meta }` + `schema` |
 | `GET` | `/nodes/:id` | Get node by ID | record + `schema` |
 | `POST` | `/nodes` | Create node | record, `meta: {}` |
 | `POST` | `/nodes/:id` | Update node | record, `meta: {}` |
@@ -366,7 +369,7 @@ Base URL: `http://localhost:<PORT>`
 | Method | Endpoint | Description | Shape |
 |--------|----------|-------------|-------|
 | `GET` | `/events` | List events | collection + `schema` |
-| `GET` | `/events/@stats` | [Event counts](/reference/telemetry/#event-statistics) per time bucket | `{ data: rows, meta }` + `schema` |
+| `GET` | `/events/@stats` | [Event counts](/reference/telemetry/#event-statistics) per group or time bucket | `{ data: rows, meta }` + `schema` |
 | `GET` | `/events/:id` | Get event by ID | record + `schema` |
 | `POST` | `/events` | Create event | record, `meta: {}` |
 | `DELETE` | `/events/:id` | Delete event | record, `meta: {}` |

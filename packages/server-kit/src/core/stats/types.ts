@@ -43,23 +43,26 @@ export type StatsWindowOptions = {
 export type StatsGroupValue = string | number | boolean | null;
 
 /**
- * One bucket of one group: the bucket start under `createdAt`, the values of
- * the other groups under their keys, and the count.
+ * One group: the values of its keys, the bucket start under `createdAt` when
+ * the query groups by one, and the count.
  */
 export type StatsRow<G extends Record<string, any> = Record<string, StatsGroupValue>> = G & {
     /**
      * An ISO instant in UTC.
      */
-    createdAt: string,
+    createdAt?: string,
     count: number,
 };
 
+/**
+ * `from`, `to` and `bucket` are absent when the query groups by no bucket.
+ */
 export type StatsMeta = {
-    from: string,
-    to: string,
-    bucket: StatsBucketUnit,
+    from?: string,
+    to?: string,
+    bucket?: StatsBucketUnit,
     /**
-     * The rows the filter admits without its window.
+     * The rows the filter admits, without its window when there is one.
      */
     total: number,
 };
@@ -164,11 +167,12 @@ export interface IStatsService<
     M extends Record<string, any> = Record<never, never>,
 > {
     /**
-     * Grouped counts over a window plus the window-independent total. The
-     * query's `filter`, `group` and `aggregate` decode through the entity
-     * schema; the first group buckets `createdAt` and the filter bounds it
-     * from below. Gated like the list, except that a reach which does not
-     * lower counts nothing.
+     * Grouped counts plus a total; the query's `filter`, `group` and
+     * `aggregate` decode through the entity schema. With a bucket of
+     * `createdAt` as the first group it counts over time: the filter bounds
+     * `createdAt` from below and the total ignores that window. Without one
+     * it counts by the current value of the groups. Gated like the list,
+     * except that a reach which does not lower counts nothing.
      */
     getMany(query: Record<string, any>, actor: ActorContext): Promise<StatsResult<G, M>>;
 }

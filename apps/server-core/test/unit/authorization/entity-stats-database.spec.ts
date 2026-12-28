@@ -194,6 +194,11 @@ describe('analysis statistics through the database repositories', () => {
         expect((await list(actor)).data).toHaveLength(expected);
         expect(meta.total).toBe(expected);
         expect(sum(data)).toBe(expected);
+
+        const states = await count(actor, { filter, group: 'executionStatus' });
+
+        expect(states.meta.total).toBe(expected);
+        expect(sum(states.data)).toBe(expected);
     });
 
     it('should count nothing for a grant decided per row', async () => {
@@ -207,6 +212,7 @@ describe('analysis statistics through the database repositories', () => {
         expect((await list(actor)).data).toHaveLength(5);
         expect(data).toEqual([]);
         expect(meta.total).toBe(0);
+        expect((await count(actor, { filter, group: 'executionStatus' })).meta.total).toBe(0);
     });
 
     it('should count several rows per group, a missing status as a group of its own', async () => {

@@ -160,7 +160,7 @@ describe('EventStatsService', () => {
     });
 
     it.each([
-        ['a missing bucket', { ...QUERY, group: 'scope' }, 'The first group must be bucket(createdAt, hour|day|month).'],
+        ['a bucket in second place', { ...QUERY, group: 'scope,bucket(createdAt,day)' }, 'The first group must be bucket(createdAt, hour|day|month).'],
         ['a missing lower bound', { ...QUERY, filter: undefined }, 'The filter must carry a lower bound on createdAt.'],
         ['a missing aggregate', { ...QUERY, aggregate: undefined }, 'The query must aggregate count.'],
         [

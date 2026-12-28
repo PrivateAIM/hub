@@ -16,9 +16,15 @@ import type {
     IStatsService,
     StatsDefinition,
     StatsGroupValue,
+    StatsMeta,
     StatsResult,
 } from './types.ts';
-import { readRecordQuery, resolveStatsWindow, splitWindowConditions } from './window.ts';
+import {
+    isBucketedQuery,
+    readRecordQuery,
+    resolveStatsWindow,
+    splitWindowConditions,
+} from './window.ts';
 
 /**
  * A driver row onto the wire: the bucket as an ISO instant, a boolean column
@@ -73,12 +79,29 @@ export class StatsService<
         // every group rather than a page of them
         const decoded = await this.definition.decode(query, actor);
 
+        if (!decoded.groups?.value.length) {
+            throw new BadRequestError('The query must group by at least one key.');
+        }
+
+        if (!decoded.aggregates?.value.length) {
+            throw new BadRequestError('The query must aggregate count.');
+        }
+
+        return isBucketedQuery(decoded) ?
+            this.countByBucket(decoded, actor) :
+            this.countByGroup(decoded, actor);
+    }
+
+    /**
+     * Counts over time, within a window.
+     */
+    protected async countByBucket(query: IQuery, actor: ActorContext): Promise<StatsResult<G, M>> {
         // the gate runs over the query without the caller's window, which is
         // appended afterwards: the total drops that window alone, never a
         // range the gate itself narrowed to. It runs before the cache lookup
         // and the key carries what it produced, since reach is a property of
         // the request, not of the identity
-        const split = splitWindowConditions(decoded);
+        const split = splitWindowConditions(query);
         const unwindowed = await this.definition.scope(split.query, actor);
         const scoped = appendQueryConditions(unwindowed, ...split.window);
 
@@ -87,10 +110,6 @@ export class StatsService<
             now: this.now(),
             retentionDays: this.definition.retentionDays,
         });
-
-        if (!scoped.aggregates?.value.length) {
-            throw new BadRequestError('The query must aggregate count.');
-        }
 
         return this.cache.remember(this.buildCacheKey('rows', actor, scoped), async () => {
             // an open window ends at the read instant, appended after the key is
@@ -104,25 +123,42 @@ export class StatsService<
                 this.countTotal(readRecordQuery(unwindowed), actor),
             ]);
 
-            // the schema's `groups` decide the keys of a row, `G` names them
-            const result = {
-                data: rows.map((row) => toStatsRow(row, scoped, this.definition.schema)),
-                meta: {
-                    from: window.from,
-                    to: window.to,
-                    bucket: window.unit,
-                    total,
-                    ...this.definition.meta,
-                },
-            } as unknown as StatsResult<G, M>;
-
-            // the in-process cache hands this one object to every caller
-            for (const part of [...result.data, result.data, result.meta, result]) {
-                Object.freeze(part);
-            }
-
-            return result;
+            return this.buildResult(rows, scoped, {
+                from: window.from,
+                to: window.to,
+                bucket: window.unit,
+                total,
+            });
         });
+    }
+
+    /**
+     * Counts by the current value of the groups. A range on `createdAt` is a
+     * filter like any other here, so the rows sum up to the total.
+     */
+    protected async countByGroup(query: IQuery, actor: ActorContext): Promise<StatsResult<G, M>> {
+        const scoped = await this.definition.scope(query, actor);
+
+        return this.cache.remember(this.buildCacheKey('rows', actor, scoped), async () => {
+            const rows = await this.definition.repository.aggregate(scoped);
+
+            return this.buildResult(rows, scoped, { total: rows.reduce((total, row) => total + Number(row.count), 0) });
+        });
+    }
+
+    protected buildResult(rows: Record<string, unknown>[], query: IQuery, meta: StatsMeta): StatsResult<G, M> {
+        // the schema's `groups` decide the keys of a row, `G` names them
+        const result = {
+            data: rows.map((row) => toStatsRow(row, query, this.definition.schema)),
+            meta: { ...meta, ...this.definition.meta },
+        } as unknown as StatsResult<G, M>;
+
+        // the in-process cache hands this one object to every caller
+        for (const part of [...result.data, result.data, result.meta, result]) {
+            Object.freeze(part);
+        }
+
+        return result;
     }
 
     /**

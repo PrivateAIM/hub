@@ -131,6 +131,8 @@ class NodeRepositoryAdapter extends EntityRepositoryAdapter<Node> {
 
 - `updateLocked(id, fn)` reads the row under a write lock, lets the synchronous `fn` check and change it, and saves it in the same
   transaction when `fn` returns `true`. better-sqlite3 has no row locks and runs it unlocked.
+- `aggregate(query)` and `count(query)` answer a grouped query and a row count, the `IStatsRepository` of
+  `@privateaim/server-kit`'s `StatsService`.
 - `transaction(fn)` locks nothing unless you pass `{ lock: 'write' }`.
 - A lookup by name is off unless you set `nameProperty`. A malformed id is refused on PostgreSQL and matches nothing elsewhere.
 - A constructor that takes more than the TypeORM repository needs an override of `withManager`.

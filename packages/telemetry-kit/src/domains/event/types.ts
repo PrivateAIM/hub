@@ -142,39 +142,43 @@ export type EventInput = Omit<Event, 'references'> & {
 };
 
 /**
- * A statistics read: the events to count (`filters`, with a lower bound on
- * `createdAt`), the grouping (`groups`, first a `bucket(createdAt, <unit>)`)
- * and the measure (`aggregates`, `count` only).
+ * A statistics read: the events to count (`filters`), the grouping (`groups`)
+ * and the measure (`aggregates`, `count` only). With a
+ * `bucket(createdAt, <unit>)` as the first group it counts over time and the
+ * filter needs a lower bound on `createdAt`.
  */
 export type EventStatsQuery = Pick<QueryBuildInput<Event>, 'filters' | 'groups' | 'aggregates'>;
 
 /**
- * One bucket of one group; `scope`, `name` and `refType` are present when the
+ * One group; `scope`, `name` and `refType` are present when the
  * query groups by them.
  */
 export type EventStatsRow = {
     /**
-     * The bucket start, an ISO instant in UTC.
+     * The bucket start, an ISO instant in UTC. Absent without a bucket.
      */
-    createdAt: string,
+    createdAt?: string,
     scope?: string,
     name?: string,
     refType?: string,
     count: number,
 };
 
+/**
+ * `from`, `to` and `bucket` are absent when the query groups by no bucket.
+ */
 export type EventStatsMeta = {
     /**
      * The window start: the lower bound, snapped onto a bucket start.
      */
-    from: string,
+    from?: string,
     /**
      * The window end: the upper bound, else the instant of the read.
      */
-    to: string,
-    bucket: 'hour' | 'day' | 'month',
+    to?: string,
+    bucket?: 'hour' | 'day' | 'month',
     /**
-     * The events the filter admits without its window.
+     * The events the filter admits, without its window when there is one.
      */
     total: number,
     /**
@@ -189,8 +193,8 @@ export type EventStatsMeta = {
 };
 
 /**
- * Not the entity envelope: a row is not an entity. Only buckets holding
- * events are listed, ordered by bucket, then by the other groups.
+ * Not the entity envelope: a row is not an entity. Only groups holding
+ * events are listed, ordered by the bucket, if any, then by the other groups.
  */
 export type EventStatsResponse = {
     data: EventStatsRow[],

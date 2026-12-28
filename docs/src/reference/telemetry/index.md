@@ -49,7 +49,7 @@ See [Shared Configuration](/reference/#shared-configuration) and [Database Confi
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/events` | List events |
-| `GET` | `/events/@stats` | Count events per time bucket, see [Event statistics](#event-statistics) |
+| `GET` | `/events/@stats` | Count events per group or time bucket, see [Event statistics](#event-statistics) |
 | `GET` | `/events/:id` | Get event |
 | `POST` | `/events` | Create event |
 | `DELETE` | `/events/:id` | Delete event |
@@ -111,8 +111,8 @@ every other one:
 
 | Parameter | Value |
 |-----------|-------|
-| `filter` | The same filter as `GET /events`, `references.` keys included. It must carry a lower bound on `createdAt` (`gte` or `gt`) that is not nested in an `or` or a `not`. Without an upper bound the window ends now. |
-| `group` | First `bucket(createdAt,hour)`, `bucket(createdAt,day)` or `bucket(createdAt,month)`, then any of `scope`, `name` and `refType`. Buckets are UTC. |
+| `filter` | The same filter as `GET /events`, `references.` keys included. With a bucket it must carry a lower bound on `createdAt` (`gte` or `gt`) that is not nested in an `or` or a `not`; without an upper bound the window ends now. |
+| `group` | Any of `scope`, `name` and `refType`. To count over time, first `bucket(createdAt,hour)`, `bucket(createdAt,day)` or `bucket(createdAt,month)`. Buckets are UTC. |
 | `aggregate` | `count` |
 
 ```
@@ -141,6 +141,9 @@ GET /events/@stats?filter=and(gte(createdAt,'2026-12-09T00:00:00.000Z'),eq(refer
   moved: a lower bound inside a bucket leaves that bucket partly counted. Send the start of a
   bucket; a bound that moves with every request also never hits the cache.
 - `meta.total` counts every event the filter admits **without** its `createdAt` window.
+- Without a bucket the answer has one row per group and no window: rows carry no `createdAt`, `meta` no
+  `from`, `to` and `bucket`, and `meta.total` is the sum of the rows. A range on `createdAt` is optional
+  then and filters like any other key.
 - `meta.retentionDays` is `EVENT_RETENTION_DAYS` (`0` for forever).
 - `meta.schema` (shortened above) describes the filters, groups and aggregates.
 
@@ -148,8 +151,9 @@ These requests answer 400, the message names the rule:
 
 | Request | Message |
 |---------|---------|
-| The first group is not a time bucket | `The first group must be bucket(createdAt, hour\|day\|month).` |
-| No lower bound on `createdAt` | `The filter must carry a lower bound on createdAt.` |
+| No `group` | `The query must group by at least one key.` |
+| A time bucket that is not the first group | `The first group must be bucket(createdAt, hour\|day\|month).` |
+| A bucket without a lower bound on `createdAt` | `The filter must carry a lower bound on createdAt.` |
 | No `aggregate=count` | `The query must aggregate count.` |
 | More than 744 buckets (31 days of hours) | `The window spans more than 744 buckets.` |
 | A window past the retention | `The window reaches back past the event retention of 7 days.` |

@@ -61,7 +61,8 @@ under its own key prefix, and drop them by tag when a record changes.
   to 60 seconds.
 
 server-telemetry keeps the answers of `GET /events/@stats` the same way, under the prefix
-`hub-telemetry`. They are not dropped when an event is stored; they expire after 60 seconds.
+`hub-telemetry`, and server-core those of its [entity statistics](/reference/core/#entity-statistics). A
+write does not drop them; they expire after 60 seconds.
 
 ## Client addresses and rate limiting
 

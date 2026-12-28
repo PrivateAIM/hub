@@ -101,6 +101,14 @@ function isPastRetention(
 }
 
 /**
+ * Whether a grouped query counts over time. Without a bucket it counts by the
+ * current value of its groups and has no window.
+ */
+export function isBucketedQuery(query: IQuery): boolean {
+    return !!query.groups?.value.some((group) => group.lowering?.fn === 'bucket');
+}
+
+/**
  * The window of a decoded grouped query: the first group buckets `createdAt`,
  * a top-level lower bound on it exists, the window spans at most
  * `STATS_MAX_BUCKETS` buckets and stays inside the retention. Each refusal
