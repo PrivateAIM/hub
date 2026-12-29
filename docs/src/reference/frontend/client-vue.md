@@ -96,6 +96,19 @@ registry-project, master-image-group and login components carry no `F` prefix (`
 | Event / Log | list, details |
 | Utility | `FEntityDelete`, `FProcessStatus`, `FContentAction`, `FTranslation`, `LoginForm` |
 
+`FEntityDelete` takes an optional `prompt` for other wording in its confirmation, for example "Remove" instead of
+"Delete". `FProjectForm` does not listen for live updates itself: pass the current project as `entity`. When it
+changes, the form takes over the fields the user has not edited.
+
+### Analysis State
+
+`resolveAnalysisState()` and `resolveAnalysisStage()` derive the [state](/guide/user/analyses#states-in-the-interface)
+and the stage of an analysis from its record. `buildAnalysisStateCondition()` and `buildAnalysisStageCondition()` return
+the matching list filter, with an optional relation prefix such as `analysis`; `countAnalysisStates()` sums up the rows
+of `GET /analyses/@stats`, which must be grouped by all three statuses.
+
+### Content Action
+
 `FContentAction` is the primary action of a collection section, rendered at the
 right of the section's title row. It is route-aware: `+ Add` on `overviewUrl`,
 `← Back` on `addUrl`, and **nothing** on any other route. A section therefore

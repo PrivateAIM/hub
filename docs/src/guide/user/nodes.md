@@ -62,6 +62,10 @@ check counts). The Hub keeps the latest report only.
 - A component is **stale** when it has not reported for 5 minutes; its last values are shown
   as of the last report.
 
+The start page of the **Admin** area shows the health of all visible nodes to users who may manage nodes. Each node is
+healthy, has a number of faulty components, is offline, or has no report. An offline node counts as offline whatever its
+components reported last. Pick a node to see its components.
+
 ## API Endpoints
 
 | Method | Endpoint | Description |

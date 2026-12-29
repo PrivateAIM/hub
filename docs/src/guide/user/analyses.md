@@ -52,6 +52,26 @@ The execution status of an analysis (`executionStatus`) is derived from its node
 | `executing` | Some nodes have finished, the others have not started yet |
 | none (`null`) | No node has started |
 
+### States in the Interface
+
+Lists, tiles and the dashboard sum up build, distribution and execution in one state. The first row that applies decides:
+
+| State | Meaning |
+|-------|---------|
+| **Failed** | Build, distribution or execution failed |
+| **Finished** | Every node has finished |
+| **In progress** | One of the three steps is running |
+| **Waiting** | Everything else: not started, waiting for an approval, or stopped |
+
+The dots next to an analysis stand for configuration, build, approval, distribution and execution, in this order. A node can withdraw its approval after the distribution has started; that does not stop the analysis, and its approval dot shows as open again.
+
+## Finding an Analysis
+
+The **Analyses** tab of a project has two lists:
+
+- **Outgoing**: the analyses of the project, with filters for state, stage, node and creator.
+- **Incoming**: analyses that ask a node of your realm for approval, with filters for approval, stage, node and requesting realm. It opens with the pending requests. A request can be rejected at any time, but approved only once the image is built.
+
 ## Events
 
 The **Events** tab of an analysis lists what happened to it: who approved which node, when it was built, distributed, started and stopped, and which buckets and files were created. Everyone who can open the analysis sees it, nodes still waiting for their approval included; events of a file show only to those who may read its bucket's files. Events from before Hub 0.24.1 are not listed, and every event is removed after the telemetry retention (`EVENT_RETENTION_DAYS`, 7 days by default).
