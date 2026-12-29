@@ -169,7 +169,6 @@ export default defineComponent({
 
             return [
                 configuration,
-                approval,
                 {
                     key: 'build',
                     label: 'Build',
@@ -177,6 +176,8 @@ export default defineComponent({
                     sub: buildSub,
                     icon: null,
                 },
+                // nodes approve the built image
+                approval,
                 {
                     key: 'distribution',
                     label: 'Distribution',
