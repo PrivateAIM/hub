@@ -32,6 +32,8 @@ export type EntityCountsOptions<K extends string> = {
 
 export type ProjectAnalysesOptions = {
     projectId: string,
+    /** The realm of the project: only it gets the events of its analyses. */
+    realmId: () => string | undefined,
     /**
      * The counter stored with the project, which follows the live updates of
      * the project: a change of it is a refresh.

@@ -131,6 +131,7 @@ const searchFields = [
             <FAnalyses
                 ref="list"
                 :query="query"
+                :realm-id="entity.realmId"
                 :load-on-setup="loadOnSetup"
                 :no-more="false"
                 @deleted="refreshMembership"

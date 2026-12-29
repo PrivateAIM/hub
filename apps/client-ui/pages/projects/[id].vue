@@ -80,6 +80,7 @@ export default defineComponent({
         // everything that needs the instance stands before the first await
         const analyses = useProjectAnalyses({
             projectId,
+            realmId: () => manager.data.value?.realmId,
             stored: () => manager.data.value?.analyses,
             onError: () => {
                 toast.show({ variant: 'warning', body: 'Not all numbers of the project could be loaded.' });

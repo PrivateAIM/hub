@@ -22,7 +22,7 @@ export class OfflineClientManager extends ClientManager {
     }
 }
 
-/** Deliver events of the realm `r1`, as the server would. */
+/** Deliver the events of a realm, as the server would. */
 export function createEventEmitter(manager: ClientManager) {
     return (
         type: `${DomainType}`,
@@ -30,9 +30,10 @@ export function createEventEmitter(manager: ClientManager) {
         data: { id: string, [key: string]: unknown },
         /** To whoever follows this one record, instead of the followers of the type. */
         target = false,
+        realmId = 'r1',
     ) => {
         const listeners = manager
-            .inject(buildDomainNamespaceName('r1'))
+            .inject(buildDomainNamespaceName(realmId))
             .listeners(buildDomainEventFullName(type, event));
 
         for (const listener of listeners) {

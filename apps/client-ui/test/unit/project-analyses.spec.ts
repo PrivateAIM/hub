@@ -31,7 +31,11 @@ function mountSuite(options: { states?: boolean } = {}) {
         emit,
         output: analyses,
     } = mountComposable(client, () => {
-        const output = useProjectAnalyses({ projectId: 'p1', stored: () => stored.value });
+        const output = useProjectAnalyses({
+            projectId: 'p1',
+            realmId: () => 'r1',
+            stored: () => stored.value,
+        });
 
         if (options.states !== false) {
             output.demandStates();
