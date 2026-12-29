@@ -54,6 +54,7 @@ export function useDashboardRead<T>(options: DashboardReadOptions<T>) : Dashboar
 
     const value = shallowRef<T>();
     const busy = ref(false);
+    const failed = ref(false);
     const forbidden = ref(false);
     const key = {};
 
@@ -66,6 +67,7 @@ export function useDashboardRead<T>(options: DashboardReadOptions<T>) : Dashboar
         sequence++;
         value.value = undefined;
         busy.value = false;
+        failed.value = false;
         forbidden.value = false;
         reporter.settled(key);
     };
@@ -84,14 +86,21 @@ export function useDashboardRead<T>(options: DashboardReadOptions<T>) : Dashboar
 
         busy.value = true;
 
+        const assertCurrent = () => {
+            if (current !== sequence) {
+                throw new Error('A later load took over.');
+            }
+        };
+
         try {
-            const next = await read(realmId.value);
+            const next = await read(realmId.value, assertCurrent);
 
             if (current !== sequence) {
                 return;
             }
 
             value.value = next;
+            failed.value = false;
             forbidden.value = false;
             reporter.settled(key);
         } catch (e) {
@@ -101,9 +110,11 @@ export function useDashboardRead<T>(options: DashboardReadOptions<T>) : Dashboar
 
             if (isClientErrorWithStatusCode(e, 403)) {
                 value.value = undefined;
+                failed.value = false;
                 forbidden.value = true;
                 reporter.settled(key);
             } else {
+                failed.value = true;
                 reporter.failed(key, e);
             }
         }
@@ -120,6 +131,7 @@ export function useDashboardRead<T>(options: DashboardReadOptions<T>) : Dashboar
 
     return {
         busy,
+        failed,
         forbidden,
         load,
         value,

@@ -191,6 +191,17 @@ export const LayoutSideDefaultNavigation: NavigationItem<NavigationItemMeta>[] =
         meta: { [LayoutKey.REQUIRED_LOGGED_OUT]: true },
     },
 ];
+
+/**
+ * What opens the admin pages of the nodes (any of them): for the navigation,
+ * the route guard and the node health on the admin start page.
+ */
+export const ADMIN_NODES_PERMISSIONS: string[] = [
+    PermissionName.NODE_CREATE,
+    PermissionName.NODE_DELETE,
+    PermissionName.NODE_UPDATE,
+];
+
 export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
     {
         name: 'Auth',
@@ -368,11 +379,7 @@ export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
                 icon: 'fa6-solid:server',
                 meta: {
                     [LayoutKey.REQUIRED_LOGGED_IN]: true,
-                    [LayoutKey.REQUIRED_PERMISSIONS]: [
-                        PermissionName.NODE_CREATE,
-                        PermissionName.NODE_DELETE,
-                        PermissionName.NODE_UPDATE,
-                    ],
+                    [LayoutKey.REQUIRED_PERMISSIONS]: ADMIN_NODES_PERMISSIONS,
                 },
             },
             {

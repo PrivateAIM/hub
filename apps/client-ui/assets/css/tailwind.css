@@ -79,7 +79,7 @@
 /*
  * The states on the dashboard: finished / healthy, in progress, failed,
  * waiting / offline. Told apart with a colour-vision deficiency too, so change
- * them together. The daily chart reads them from the document root.
+ * them together.
  */
 @layer base {
     :root {

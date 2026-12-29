@@ -172,7 +172,11 @@ export type FailureReporter = {
 };
 
 export type DashboardReadOptions<T> = {
-    read: (realmId: string) => Promise<T>,
+    /**
+     * `assertCurrent` throws once a later load took over: a read of several
+     * pages calls it before each of them.
+     */
+    read: (realmId: string, assertCurrent: () => void) => Promise<T>,
     /** The realm of the user. Nothing is read without one. */
     realmId: Readonly<Ref<string | null | undefined>>,
     /** What else the value depends on, e.g. a time range. */
@@ -184,6 +188,8 @@ export type DashboardRead<T> = {
     /** Undefined until it is known. */
     value: Ref<T | undefined>,
     busy: Ref<boolean>,
+    /** Whether the last load failed, apart from a 403. */
+    failed: Ref<boolean>,
     /** Whether the last answer was a 403. */
     forbidden: Ref<boolean>,
     load: () => Promise<void>,

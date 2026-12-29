@@ -33,6 +33,8 @@ export type MountProjectPageOptions = {
     permissions: string[],
     /** The pages below the project frame, as the router nests them. */
     routes: RouteRecordRaw[],
+    /** Pages outside of the frame. */
+    pages?: RouteRecordRaw[],
 };
 
 /**
@@ -42,6 +44,7 @@ export type MountProjectPageOptions = {
 export async function mountProjectPage(options: MountProjectPageOptions) {
     const {
         client,
+        pages = [],
         path,
         permissions,
         routes,
@@ -74,7 +77,7 @@ export async function mountProjectPage(options: MountProjectPageOptions) {
             name: 'projects-id',
             component: ProjectFrame,
             children: routes,
-        }, { path: '/:rest(.*)', component: { render: () => null } }],
+        }, ...pages, { path: '/:rest(.*)', component: { render: () => null } }],
     });
 
     await router.push(path);

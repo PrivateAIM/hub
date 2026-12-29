@@ -7,7 +7,7 @@
 
 import type { AnalysisState } from '@privateaim/client-vue';
 import { buildAnalysisStateCondition, countAnalysisStates } from '@privateaim/client-vue';
-import type { EntityStatsRow, StatsBucketUnit } from '@privateaim/core-http-kit';
+import type { EntityStatsRow } from '@privateaim/core-http-kit';
 import { getManyAll } from '@privateaim/core-http-kit';
 import type { Analysis } from '@privateaim/core-kit';
 import type { ICondition } from '@rapiq/core';
@@ -20,18 +20,17 @@ import {
 } from '@rapiq/core';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, watch } from 'vue';
-import {
-    DASHBOARD_WINDOWS,
-    buildAnalysisSeries,
-    buildBucketAxis,
-    countProjectStates,
-    sumCounts,
-} from '../components/dashboard/helpers';
-import type { AnalysisVolume, ProjectState } from '../components/dashboard/types';
+import { buildWindowStart, countProjectStates, sumCounts } from '../components/dashboard/helpers';
+import type { ProjectState } from '../components/dashboard/types';
 import { useDashboardRead } from './dashboard-read';
-import type { DashboardCard, DashboardRead, DashboardStatsOptions } from './types';
+import type {
+    DashboardCard,
+    DashboardRead,
+    DashboardReadOptions,
+    DashboardStatsOptions,
+} from './types';
 
-const LIST_LIMIT = 6;
+const LIST_LIMIT = 10;
 
 const ANALYSIS_GROUPS = ['configurationLocked', 'buildStatus', 'distributionStatus', 'executionStatus'];
 
@@ -50,13 +49,6 @@ function countApprovals(
         rejected: count('rejected'),
     };
 }
-
-/** Counts per bucket. The total of the answer is not limited to the window. */
-const perBucket = (unit: StatsBucketUnit, axis: string[], condition: ICondition, groups: string[] = []) => ({
-    aggregates: ['count' as const],
-    filters: and(condition, gte('createdAt', axis[0]!)),
-    groups: defineGroups([{ name: 'bucket', params: ['createdAt', unit] }, ...groups]),
-});
 
 const perState = (condition: ICondition, groups: string[]) => ({
     aggregates: ['count' as const],
@@ -81,10 +73,10 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
         projectNodes: ComputedRef<DashboardCard<ApprovalKey>>,
         analysisNodes: ComputedRef<DashboardCard<ApprovalKey>>,
     },
-    volume: ComputedRef<AnalysisVolume | undefined>,
     /** The analyses of the table, undefined until they are known. */
     analyses: Ref<Analysis[] | undefined>,
-    analysesBusy: Ref<boolean>,
+    /** Whether the last read of them got no answer to show. */
+    analysesFailed: ComputedRef<boolean>,
     /** Whether the user may read none of the cards. */
     forbidden: ComputedRef<boolean>,
     load: () => Promise<void>,
@@ -99,16 +91,22 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
 
     const now = options.now ?? (() => new Date());
 
-    const useCurrent = <T>(read: (realmId: string) => Promise<T>) => useDashboardRead({
+    const useCurrent = <T>(read: DashboardReadOptions<T>['read']) => useDashboardRead({
         read, 
         realmId, 
         reporter, 
     });
 
-    const useWindowed = <T>(
-        read: (realmId: string, unit: StatsBucketUnit, axis: string[]) => Promise<T>,
+    const getWindowStart = () => buildWindowStart(window.value, now());
+
+    const useWindowed = (
+        read: (realmId: string, condition: ICondition) => Promise<{ meta: { total: number } }>,
     ) => useDashboardRead({
-        read: (realm) => read(realm, DASHBOARD_WINDOWS[window.value].unit, buildBucketAxis(window.value, now())),
+        read: async (realm) => {
+            const { meta } = await read(realm, gte('createdAt', getWindowStart()));
+
+            return meta.total;
+        },
         realmId,
         reporter,
         scope: () => window.value,
@@ -116,16 +114,17 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
 
     const current = {
         // the server can neither group nor filter by the two numbers
-        projects: useCurrent(async (realm) => {
-            const rows = await getManyAll((pagination) => client.project.getMany({
-                fields: ['id', 'nodes', 'analyses'],
+        projects: useCurrent((realm, assertCurrent) => getManyAll((pagination) => {
+            assertCurrent();
+
+            return client.project.getMany({
+                fields: ['id', 'nodes', 'analyses', 'createdAt'],
                 filters: byRealm(realm),
                 pagination,
-                sorts: { createdAt: 'ASC' },
-            }));
-
-            return { total: rows.length, values: countProjectStates(rows) };
-        }),
+                // pages by offset need a unique order
+                sorts: { id: 'ASC' },
+            });
+        })),
         analyses: useCurrent(async (realm) => {
             const { data, meta } = await client.analysis.getStats(perState(byRealm(realm), ANALYSIS_GROUPS));
 
@@ -149,40 +148,20 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
         }),
     };
 
+    // a statistic has to group by something
     const windowed = {
-        projects: useWindowed(async (realm, unit, axis) => {
-            const { data } = await client.project.getStats(perBucket(unit, axis, byRealm(realm)));
-
-            return sumCounts(data);
-        }),
-        analyses: useWindowed(async (realm, unit, axis) => {
-            const name = window.value;
-            const { data } = await client.analysis.getStats(perBucket(unit, axis, byRealm(realm), ANALYSIS_GROUPS));
-
-            return {
-                created: sumCounts(data),
-                volume: {
-                    axis, 
-                    series: buildAnalysisSeries(axis, data), 
-                    window: name, 
-                },
-            };
-        }),
-        nodes: useWindowed(async (_realm, unit, axis) => {
-            const { data } = await client.node.getStats(perBucket(unit, axis, byVisibility()));
-
-            return sumCounts(data);
-        }),
-        projectNodes: useWindowed(async (realm, unit, axis) => {
-            const { data } = await client.projectNode.getStats(perBucket(unit, axis, byProjectNodeRealm(realm)));
-
-            return sumCounts(data);
-        }),
-        analysisNodes: useWindowed(async (realm, unit, axis) => {
-            const { data } = await client.analysisNode.getStats(perBucket(unit, axis, byAnalysisNodeRealm(realm)));
-
-            return sumCounts(data);
-        }),
+        analyses: useWindowed((realm, condition) => client.analysis.getStats(
+            perState(and(byRealm(realm), condition), ['executionStatus']),
+        )),
+        nodes: useWindowed((_realm, condition) => client.node.getStats(
+            perState(and(byVisibility(), condition), ['online']),
+        )),
+        projectNodes: useWindowed((realm, condition) => client.projectNode.getStats(
+            perState(and(byProjectNodeRealm(realm), condition), ['approvalStatus']),
+        )),
+        analysisNodes: useWindowed((realm, condition) => client.analysisNode.getStats(
+            perState(and(byAnalysisNodeRealm(realm), condition), ['approvalStatus']),
+        )),
     };
 
     const list = useDashboardRead({
@@ -221,28 +200,42 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
 
     const defineCard = <K extends string>(
         stats: DashboardRead<CurrentStats<K>>,
-        created: () => number | undefined,
-        window: Pick<DashboardRead<unknown>, 'forbidden'>,
+        created: DashboardRead<number>,
     ) => computed<DashboardCard<K>>(() => ({
         ...stats.value.value,
-        created: created(),
-        forbidden: stats.forbidden.value || window.forbidden.value,
+        created: created.value.value,
+        forbidden: stats.forbidden.value || created.forbidden.value,
     }));
 
     const cards = {
-        projects: defineCard(current.projects, () => windowed.projects.value.value, windowed.projects),
-        analyses: defineCard(current.analyses, () => windowed.analyses.value.value?.created, windowed.analyses),
-        nodes: defineCard(current.nodes, () => windowed.nodes.value.value, windowed.nodes),
-        projectNodes: defineCard(current.projectNodes, () => windowed.projectNodes.value.value, windowed.projectNodes),
-        analysisNodes: defineCard(current.analysisNodes, () => windowed.analysisNodes.value.value, windowed.analysisNodes),
+        projects: computed<DashboardCard<ProjectState>>(() => {
+            const rows = current.projects.value.value;
+            const forbidden = current.projects.forbidden.value;
+
+            if (!rows) {
+                return { forbidden };
+            }
+
+            const start = Date.parse(getWindowStart());
+
+            return {
+                created: rows.filter((row) => Date.parse(row.createdAt) >= start).length,
+                forbidden,
+                total: rows.length,
+                values: countProjectStates(rows),
+            };
+        }),
+        analyses: defineCard(current.analyses, windowed.analyses),
+        nodes: defineCard(current.nodes, windowed.nodes),
+        projectNodes: defineCard(current.projectNodes, windowed.projectNodes),
+        analysisNodes: defineCard(current.analysisNodes, windowed.analysisNodes),
     };
 
     return {
         analyses: list.value,
-        analysesBusy: list.busy,
+        analysesFailed: computed(() => list.failed.value || list.forbidden.value),
         cards,
         forbidden: computed(() => Object.values(cards).every((card) => card.value.forbidden)),
         load,
-        volume: computed(() => windowed.analyses.value.value?.volume),
     };
 }

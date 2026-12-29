@@ -17,7 +17,8 @@ const props = defineProps<{
     /** Undefined until they are known. */
     data?: Analysis[],
     view: AnalysisListView,
-    busy?: boolean,
+    /** Whether they could not be read. */
+    failed?: boolean,
 }>();
 
 const columns: TableColumn<Analysis>[] = [
@@ -50,18 +51,18 @@ const empty = computed(() => {
 });
 </script>
 <template>
-    <!-- a refresh keeps the rows, so only a first load is busy -->
+    <!-- busy until the first answer, also on the server; a refresh keeps the rows -->
     <ProjectAnalysisTable
         class="min-w-[32rem]!"
         :data="data ?? []"
         :columns="columns"
-        :busy="busy && !data"
+        :busy="!data && !failed"
         :empty="empty"
     >
         <template #cell-displayName="{ row }">
             <VCLink
                 :to="'/analyses/' + row.id"
-                class="block max-w-44 2xl:max-w-64 truncate font-bold"
+                class="block max-w-44 sm:max-w-80 truncate font-bold"
             >
                 <FDisplayName
                     :name="row.name"
@@ -70,7 +71,7 @@ const empty = computed(() => {
             </VCLink>
             <span
                 v-if="row.project"
-                class="block max-w-44 2xl:max-w-64 truncate text-xs text-fg-muted"
+                class="block max-w-44 sm:max-w-80 truncate text-xs text-fg-muted"
             >in {{ row.project.displayName || row.project.name }}</span>
         </template>
     </ProjectAnalysisTable>

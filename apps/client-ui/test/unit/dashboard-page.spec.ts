@@ -1,0 +1,151 @@
+/*
+ * Copyright (c) 2026.
+ * Author Peter Placzek (tada5hi)
+ * For the full copyright and license information,
+ * view the LICENSE file that was distributed with this source code.
+ */
+
+// @vitest-environment happy-dom
+
+import type { FakeHandler } from '@privateaim/core-http-kit/testing';
+import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
+import { PermissionName } from '@privateaim/kit';
+import { enableAutoUnmount } from '@vue/test-utils';
+import {
+    afterEach,
+    describe,
+    expect,
+    it,
+} from 'vitest';
+import AdminPage from '../../pages/admin/index.vue';
+import DashboardPage from '../../pages/index.vue';
+import { mountProjectPage } from '../utils/project-pages';
+
+const NODES = ['alpha', 'bravo'].map((name) => ({
+    id: name,
+    name,
+    online: name === 'alpha',
+    type: 'default',
+}));
+
+const HANDLERS : Record<string, FakeHandler> = {
+    'GET /projects': () => ({ data: [], meta: { total: 0 } }),
+    'GET /analyses': () => ({ data: [], meta: { total: 0 } }),
+    'GET /nodes': () => ({ data: NODES, meta: { total: 2 } }),
+    'GET /node-components': ({ url }) => {
+        const data = decodeURIComponent(url).includes('eq(status') ? [] : NODES.map((node) => ({
+            id: `c-${node.id}`,
+            nodeId: node.id,
+            name: `storage-${node.id}`,
+            status: 'ok',
+            reportedAt: '2026-01-01T00:00:00.000Z',
+        }));
+
+        return { data, meta: { total: data.length } };
+    },
+    ...Object.fromEntries(['analyses', 'analysis-nodes', 'nodes', 'project-nodes'].map((name) => [
+        `GET /${name}/@stats`,
+        () => ({ data: [], meta: { total: 0 } }),
+    ])),
+};
+
+const mountPage = (handlers: Record<string, FakeHandler> = {}, path = '/', permissions: string[] = []) => mountProjectPage({
+    client: createFakeClient({ handlers: { ...HANDLERS, ...handlers } }),
+    path,
+    permissions,
+    pages: [{ path: '/', component: DashboardPage }, { path: '/admin', component: AdminPage }],
+    routes: [],
+});
+
+enableAutoUnmount(afterEach);
+
+describe('the dashboard', () => {
+    it('should show each entity next to its approvals', async () => {
+        const { client, wrapper } = await mountPage();
+
+        expect(wrapper.findAll('h2').map((el) => el.text())).toEqual([
+            'Projects',
+            'Project approvals',
+            'Analyses',
+            'Analysis approvals',
+            'Nodes',
+            'Analyses',
+        ]);
+
+        // the nodes are counted only
+        expect(client.requests.filter(({ url }) => /\/(nodes|node-components)\?/.test(url))).toEqual([]);
+    });
+
+    it('should leave out a card the user may not read', async () => {
+        const { wrapper } = await mountPage({ 'GET /project-nodes/@stats': () => fakeResponse(403) });
+        const titles = wrapper.findAll('h2').map((el) => el.text());
+
+        expect(titles).not.toContain('Project approvals');
+        expect(titles.slice(0, 4)).toEqual(['Projects', 'Analyses', 'Analysis approvals', 'Nodes']);
+    });
+
+    it('should welcome a user who may read nothing', async () => {
+        const { toasts, wrapper } = await mountPage(Object.fromEntries(
+            Object.keys(HANDLERS).map((key) => [key, () => fakeResponse(403)]),
+        ));
+
+        expect(wrapper.findAll('h2').map((el) => el.text())).toEqual(['Welcome to the FLAME Hub']);
+        expect(toasts.entries.value).toHaveLength(0);
+    });
+});
+
+describe('the admin start page', () => {
+    const mountAdmin = (permissions: string[], handlers?: Record<string, FakeHandler>) => mountPage(handlers, '/admin', permissions);
+
+    it('should show the nodes only to who may open their pages', async () => {
+        const refused = await mountAdmin([PermissionName.MASTER_IMAGE_MANAGE]);
+
+        expect(refused.wrapper.find('h1').text()).toBe('Admin');
+        expect(refused.wrapper.find('h2').exists()).toBe(false);
+        expect(refused.client.requests).toEqual([]);
+
+        const { wrapper } = await mountAdmin([PermissionName.NODE_UPDATE]);
+
+        expect(wrapper.find('h2').text()).toBe('Node health');
+        expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(2);
+    });
+
+    it('should hide the nodes the server refuses', async () => {
+        const forbid = () => fakeResponse(403);
+        const { toasts, wrapper } = await mountAdmin([PermissionName.NODE_UPDATE], {
+            'GET /nodes': forbid,
+            'GET /node-components': forbid,
+        });
+
+        expect(wrapper.find('h1').exists()).toBe(true);
+        expect(wrapper.find('h2').exists()).toBe(false);
+        expect(toasts.entries.value).toHaveLength(0);
+    });
+
+    it('should tell when the nodes could not be loaded', async () => {
+        const { toasts, wrapper } = await mountAdmin([PermissionName.NODE_UPDATE], { 'GET /nodes': () => fakeResponse(500) });
+
+        expect(wrapper.text()).toContain('The nodes are not available.');
+        expect(toasts.entries.value).toHaveLength(1);
+    });
+
+    it('should open the node picked in the grid', async () => {
+        const { settle, wrapper } = await mountAdmin([PermissionName.NODE_UPDATE]);
+        const tile = wrapper.findAll<HTMLButtonElement>('button[aria-pressed]').find((el) => el.text().includes('bravo'))!;
+
+        expect(wrapper.text()).toContain('storage-alpha');
+
+        // a native button in the tab order: the browser turns Enter and Space into a click
+        expect(tile.element.tabIndex).toBe(0);
+        tile.element.focus();
+        expect(document.activeElement).toBe(tile.element);
+        tile.element.click();
+        await settle();
+
+        expect(tile.attributes('aria-pressed')).toBe('true');
+        expect(wrapper.text()).toContain('storage-bravo');
+        expect(wrapper.text()).not.toContain('storage-alpha');
+        // only what changes with the choice is announced
+        expect(wrapper.find('[aria-live]').text()).toMatch(/^bravo\s*Offline$/);
+    });
+});

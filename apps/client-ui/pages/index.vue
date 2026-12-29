@@ -9,23 +9,14 @@ import { injectStore, storeToRefs } from '@authup/client-web-kit';
 import { injectCoreHTTPClient } from '@privateaim/client-vue';
 import { VCFormRadio, VCFormRadioGroup } from '@vuecs/forms';
 import { VCLink } from '@vuecs/link';
-import {
-    computed,
-    defineAsyncComponent,
-    nextTick,
-    ref,
-} from 'vue';
+import { computed, ref } from 'vue';
 import { definePageMeta } from '#imports';
 import AnalysisList from '../components/dashboard/AnalysisList.vue';
 import EntityStatsCard from '../components/dashboard/EntityStatsCard.vue';
 import { DASHBOARD_WINDOWS } from '../components/dashboard/helpers';
-import LiveNetwork from '../components/dashboard/LiveNetwork.vue';
-import NodeHealth from '../components/dashboard/NodeHealth.vue';
-import { ANALYSIS_STATES, STATE_TOKEN } from '../components/dashboard/theme';
 import type { AnalysisListView, DashboardWindow, StatsSegment } from '../components/dashboard/types';
 import { createFailureReporter, useVisibleRefresh } from '../composables/dashboard-read';
 import { useDashboardStats } from '../composables/dashboard-stats';
-import { useNodeHealth } from '../composables/node-health';
 import { useToast } from '../composables/toast';
 import { LayoutKey, LayoutNavigationID } from '../config/layout';
 
@@ -33,9 +24,6 @@ definePageMeta({
     [LayoutKey.REQUIRED_LOGGED_IN]: true,
     [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
 });
-
-// apart from the page, so only the dashboard loads the chart library
-const AnalysisChart = defineAsyncComponent(() => import('../components/dashboard/AnalysisChart.vue'));
 
 const REFRESH_INTERVAL = 60_000;
 
@@ -61,26 +49,12 @@ const stats = useDashboardStats({
 });
 const {
     analyses, 
-    analysesBusy, 
+    analysesFailed, 
     cards, 
     forbidden, 
-    volume, 
 } = stats;
 
-const health = useNodeHealth({
-    client, 
-    realmId, 
-    reporter, 
-});
-const {
-    network, 
-    nodes, 
-    remaining, 
-    selected, 
-    total: nodesTotal, 
-} = health;
-
-useVisibleRefresh(() => Promise.all([stats.load(), health.load()]), REFRESH_INTERVAL);
+useVisibleRefresh(stats.load, REFRESH_INTERVAL);
 
 const PROJECT_SEGMENTS = [
     {
@@ -100,6 +74,29 @@ const PROJECT_SEGMENTS = [
     },
 ];
 
+const ANALYSIS_SEGMENTS = [
+    {
+        key: 'finished',
+        label: 'Finished',
+        color: 'var(--dashboard-success)',
+    },
+    {
+        key: 'progress',
+        label: 'In progress',
+        color: 'var(--dashboard-active)',
+    },
+    {
+        key: 'failed',
+        label: 'Failed',
+        color: 'var(--dashboard-error)',
+    },
+    {
+        key: 'waiting',
+        label: 'Waiting',
+        color: 'var(--dashboard-idle)',
+    },
+];
+
 const NODE_SEGMENTS = [
     {
         key: 'online', 
@@ -109,7 +106,7 @@ const NODE_SEGMENTS = [
     {
         key: 'offline', 
         label: 'Offline', 
-        color: 'var(--dashboard-error)', 
+        color: 'var(--dashboard-idle)', 
     },
 ];
 
@@ -154,10 +151,7 @@ const visibleCards = computed(() => [
         key: 'analyses',
         label: 'Analyses',
         card: cards.analyses.value,
-        segments: buildSegments(
-            ANALYSIS_STATES.map((state) => ({ ...state, color: `var(${STATE_TOKEN[state.key]})` })),
-            cards.analyses.value.values,
-        ),
+        segments: buildSegments(ANALYSIS_SEGMENTS, cards.analyses.value.values),
     },
     {
         key: 'analysisNodes',
@@ -173,17 +167,6 @@ const visibleCards = computed(() => [
     },
 ].filter((entry) => !entry.card.forbidden));
 
-const healthSection = ref<HTMLElement | null>(null);
-
-// the network stands apart from the components it opens
-const selectFromNetwork = async (id: string) => {
-    health.select(id);
-
-    await nextTick();
-
-    healthSection.value?.querySelector('[data-node-detail]')?.scrollIntoView({ block: 'nearest' });
-};
-
 const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
 </script>
 <template>
@@ -194,7 +177,7 @@ const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
                     Dashboard
                 </h1>
                 <p class="mt-1 text-sm text-fg-muted">
-                    What runs in this realm and how the nodes are doing.
+                    What runs in this realm.
                 </p>
             </div>
             <VCFormRadioGroup
@@ -245,108 +228,38 @@ const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
                 />
             </div>
 
-            <div class="flex flex-col gap-4 xl:flex-row">
-                <section
-                    v-if="!cards.analyses.value.forbidden"
-                    :class="CARD_CLASS"
-                    class="flex flex-col xl:flex-[1.5_1_0]"
-                >
-                    <div class="px-4 pb-2 pt-3">
-                        <h2 class="text-base">
-                            Analyses created per {{ window === '24h' ? 'hour' : 'day' }}
-                        </h2>
-                        <p class="text-xs text-fg-muted">
-                            Coloured by the state they have today
-                        </p>
-                    </div>
-                    <div class="flex min-h-80 flex-1 flex-col px-4 pb-4">
-                        <div class="relative flex-1">
-                            <AnalysisChart
-                                v-if="volume"
-                                :volume="volume"
-                            />
-                        </div>
-                    </div>
-                </section>
-
-                <section
-                    v-if="!health.forbidden.value"
-                    :class="CARD_CLASS"
-                    class="xl:flex-[1_1_0]"
-                >
-                    <div class="px-4 pb-2 pt-3">
-                        <h2 class="text-base">
-                            Live network
-                        </h2>
-                        <p class="text-xs text-fg-muted">
-                            Dots travel to nodes that run an analysis now
-                        </p>
-                    </div>
-                    <div class="min-h-[26rem] px-4 pb-4">
-                        <LiveNetwork
-                            v-if="nodesTotal !== undefined"
-                            :layout="network"
-                            :selected="selected?.node.id"
-                            @select="selectFromNetwork"
+            <section
+                v-if="!cards.analyses.value.forbidden"
+                :class="CARD_CLASS"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                    <h2 class="text-base">
+                        Analyses
+                    </h2>
+                    <VCFormRadioGroup
+                        v-model="listView"
+                        segmented
+                        :theme-variant="{ size: 'sm' }"
+                        aria-label="Analyses shown"
+                    >
+                        <VCFormRadio
+                            value="progress"
+                            label-content="In progress"
                         />
-                    </div>
-                </section>
-            </div>
-
-            <div class="flex flex-col gap-4 xl:flex-row xl:items-start">
-                <section
-                    v-if="!health.forbidden.value"
-                    id="node-health"
-                    ref="healthSection"
-                    :class="CARD_CLASS"
-                    class="min-h-60 scroll-mt-4 px-4 pb-4 xl:shrink xl:grow xl:basis-5/12"
-                >
-                    <NodeHealth
-                        :nodes="nodes"
-                        :total="nodesTotal"
-                        :online="cards.nodes.value.values?.online"
-                        :selected="selected"
-                        :remaining="remaining"
-                        :busy="health.busy.value"
-                        @more="health.loadMore"
-                        @select="health.select"
+                        <VCFormRadio
+                            value="latest"
+                            label-content="Latest"
+                        />
+                    </VCFormRadioGroup>
+                </div>
+                <div class="overflow-x-auto border-t border-border">
+                    <AnalysisList
+                        :data="analyses"
+                        :view="listView"
+                        :failed="analysesFailed"
                     />
-                </section>
-
-                <section
-                    v-if="!cards.analyses.value.forbidden"
-                    :class="CARD_CLASS"
-                    class="xl:shrink xl:grow xl:basis-7/12"
-                >
-                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                        <h2 class="text-base">
-                            Analyses
-                        </h2>
-                        <VCFormRadioGroup
-                            v-model="listView"
-                            segmented
-                            :theme-variant="{ size: 'sm' }"
-                            aria-label="Analyses shown"
-                        >
-                            <VCFormRadio
-                                value="progress"
-                                label-content="In progress"
-                            />
-                            <VCFormRadio
-                                value="latest"
-                                label-content="Latest"
-                            />
-                        </VCFormRadioGroup>
-                    </div>
-                    <div class="overflow-x-auto border-t border-border">
-                        <AnalysisList
-                            :data="analyses"
-                            :view="listView"
-                            :busy="analysesBusy"
-                        />
-                    </div>
-                </section>
-            </div>
+                </div>
+            </section>
         </template>
     </div>
 </template>

@@ -76,7 +76,6 @@
         "@vuecs/timeago": "^2.3.0",
         "@vuecs/tree": "^1.2.0",
         "@vueuse/core": "^15.1.0",
-        "chart.js": "^4.6.3",
         "date-fns": "^4.4.0",
         "hapic": "^3.4.0",
         "happy-dom": "^21.0.4",
@@ -88,7 +87,6 @@
         "validup": "^3.1.0",
         "vitest": "^5.1.2",
         "vue": "^3.5.48",
-        "vue-chartjs": "^5.3.7",
         "vue-tsc": "^3.4.5",
         "zod": "^4.6.7"
     },

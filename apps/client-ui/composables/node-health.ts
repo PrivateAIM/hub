@@ -8,16 +8,15 @@
 import { getManyAll } from '@privateaim/core-http-kit';
 import type { NodeComponent } from '@privateaim/core-kit';
 import { NodeComponentName, NodeComponentStatus } from '@privateaim/core-kit';
-import { ProcessStatus } from '@privateaim/kit';
 import {
     and,
     eq,
     inArray,
 } from '@rapiq/core';
-import type { ComputedRef } from 'vue';
+import type { ComputedRef, Ref } from 'vue';
 import { computed, ref, watch } from 'vue';
-import { compareNodes, layoutNetwork, resolveNodeHealth } from '../components/dashboard/helpers';
-import type { DashboardNode, NetworkLayout } from '../components/dashboard/types';
+import { compareNodes, resolveNodeHealth } from '../components/dashboard/helpers';
+import type { DashboardNode } from '../components/dashboard/types';
 import { useDashboardRead } from './dashboard-read';
 import type { NodeHealthOptions } from './types';
 
@@ -28,13 +27,6 @@ const PAGE_SIZE = 50;
  * them could skip rows: the server has no unique order for components.
  */
 const COMPONENT_NODES = Math.floor(PAGE_SIZE / Object.keys(NodeComponentName).length);
-
-const RUNNING_STATUSES = [
-    ProcessStatus.STARTING,
-    ProcessStatus.STARTED,
-    ProcessStatus.EXECUTING,
-    ProcessStatus.STOPPING,
-];
 
 function groupByNode<T extends { nodeId: string }>(rows: T[] | undefined) : Map<string, T[]> {
     const output = new Map<string, T[]>();
@@ -53,22 +45,25 @@ function groupByNode<T extends { nodeId: string }>(rows: T[] | undefined) : Map<
 }
 
 /**
- * The visible nodes with what their components reported and what runs on them.
+ * The visible nodes with what their components reported.
  *
- * Running executions and faulty components are read for all nodes, since they
- * decide which nodes come first. All components are read for the nodes shown.
+ * Faulty components are read for all nodes, since they decide which node opens
+ * first. All components are read for the nodes shown.
  */
 export function useNodeHealth(options: NodeHealthOptions) : {
     /** The nodes loaded so far, and the selected one if it is a later one. */
     nodes: ComputedRef<DashboardNode[]>,
     /** How many visible nodes there are. */
     total: ComputedRef<number | undefined>,
+    /** How many of them are online. */
+    online: Ref<number | undefined>,
     /** How many of them `loadMore` can still add. */
     remaining: ComputedRef<number>,
-    network: ComputedRef<NetworkLayout>,
     selected: ComputedRef<DashboardNode | undefined>,
     select: (id: string) => void,
     busy: ComputedRef<boolean>,
+    /** Whether the nodes could not be read. */
+    failed: ComputedRef<boolean>,
     forbidden: ComputedRef<boolean>,
     load: () => Promise<void>,
     loadMore: () => Promise<void>,
@@ -87,56 +82,69 @@ export function useNodeHealth(options: NodeHealthOptions) : {
     let sequence = 0;
 
     const list = useDashboardRead({
-        read: async () => {
+        read: async (_realm, assertCurrent) => {
             const read = (offset: number) => client.node.getMany({
                 filters: { hidden: false },
                 pagination: { limit: PAGE_SIZE, offset },
                 sorts: { name: 'ASC' },
             });
 
-            const responses = await Promise.all(
-                Array.from({ length: pages }, (_el, index) => read(index * PAGE_SIZE)),
-            );
+            try {
+                const responses = await Promise.all(
+                    Array.from({ length: pages }, (_el, index) => read(index * PAGE_SIZE)),
+                );
 
-            return {
-                data: responses.flatMap((response) => response.data),
-                total: responses[0]!.meta.total,
-            };
+                return {
+                    data: responses.flatMap((response) => response.data),
+                    total: responses[0]!.meta.total,
+                };
+            } catch (e) {
+                assertCurrent();
+
+                // the pages of before stay, so `loadMore` tries the same one again
+                pages = Math.max(Math.ceil((list.value.value?.data.length ?? 0) / PAGE_SIZE), 1);
+
+                throw e;
+            }
+        },
+        realmId,
+        reporter,
+    });
+
+    const online = useDashboardRead({
+        read: async () => {
+            const { meta } = await client.node.getMany({
+                filters: { hidden: false, online: true },
+                pagination: { limit: 1 },
+            });
+
+            return meta.total;
         },
         realmId,
         reporter,
     });
 
     const faulty = useDashboardRead({
-        read: () => getManyAll((pagination) => client.nodeComponent.getMany({
-            filters: and(eq('status', NodeComponentStatus.ERROR), eq('node.hidden', false)),
-            pagination,
-            relations: ['node'],
-            sorts: { createdAt: 'ASC' },
-        })),
-        realmId,
-        reporter,
-    });
+        read: (_realm, assertCurrent) => getManyAll((pagination) => {
+            assertCurrent();
 
-    const running = useDashboardRead({
-        read: () => getManyAll((pagination) => client.analysisNode.getMany({
-            filters: and(inArray('executionStatus', RUNNING_STATUSES), eq('node.hidden', false)),
-            pagination,
-            relations: ['node'],
-            sorts: { createdAt: 'ASC' },
-        })),
+            return client.nodeComponent.getMany({
+                filters: and(eq('status', NodeComponentStatus.ERROR), eq('node.hidden', false)),
+                pagination,
+                relations: ['node'],
+                sorts: { createdAt: 'ASC' },
+            });
+        }),
         realmId,
         reporter,
     });
 
     const faultyByNode = computed(() => groupByNode(faulty.value.value));
-    const runningByNode = computed(() => groupByNode(running.value.value));
 
-    /** Every node known by now, with what the reads for all nodes say. */
+    /** Every node known by now, with what the read for all nodes says. */
     const known = computed(() => {
         const nodes = [
             ...(faulty.value.value ?? []).map((row) => row.node),
-            ...(running.value.value ?? []).map((row) => row.node),
             ...(list.value.value?.data ?? []),
         ].filter((node) => !!node);
 
@@ -147,16 +155,9 @@ export function useNodeHealth(options: NodeHealthOptions) : {
                 node,
                 // without an error the components have to tell
                 health: errors.length > 0 || !node.online ? resolveNodeHealth(node, errors) : undefined,
-                running: runningByNode.value.get(node.id)?.length ?? 0,
             }];
         }));
     });
-
-    const placeNodes = (nodes: Map<string, DashboardNode>) => layoutNetwork(
-        Array.from(nodes.values()),
-        undefined,
-        Math.max(list.value.value?.total ?? 0, nodes.size),
-    );
 
     const listNodes = (nodes: Map<string, DashboardNode>) => {
         const ids = new Set((list.value.value?.data ?? []).map((node) => node.id));
@@ -169,11 +170,8 @@ export function useNodeHealth(options: NodeHealthOptions) : {
     };
 
     const components = useDashboardRead({
-        read: async () => {
-            const ids = [...new Set([
-                ...listNodes(known.value),
-                ...placeNodes(known.value).nodes,
-            ].map((entry) => entry.node.id))];
+        read: async (_realm, assertCurrent) => {
+            const ids = listNodes(known.value).map((entry) => entry.node.id);
 
             const chunks : string[][] = [];
 
@@ -181,11 +179,15 @@ export function useNodeHealth(options: NodeHealthOptions) : {
                 chunks.push(ids.slice(i, i + COMPONENT_NODES));
             }
 
-            const rows = await Promise.all(chunks.map((chunk) => getManyAll((pagination) => client.nodeComponent.getMany({
-                filters: inArray('nodeId', chunk),
-                pagination,
-                sorts: { name: 'ASC' },
-            }))));
+            const rows = await Promise.all(chunks.map((chunk) => getManyAll((pagination) => {
+                assertCurrent();
+
+                return client.nodeComponent.getMany({
+                    filters: inArray('nodeId', chunk),
+                    pagination,
+                    sorts: { name: 'ASC' },
+                });
+            })));
 
             const byNode = groupByNode<NodeComponent>(rows.flat());
 
@@ -215,7 +217,7 @@ export function useNodeHealth(options: NodeHealthOptions) : {
 
         const current = sequence;
 
-        await Promise.all([faulty.load(), list.load(), running.load()]);
+        await Promise.all([faulty.load(), list.load(), online.load()]);
 
         if (current !== sequence) {
             return;
@@ -236,20 +238,18 @@ export function useNodeHealth(options: NodeHealthOptions) : {
         pages++;
 
         await load();
-
-        // a failed read kept the pages it had
-        pages = Math.max(Math.ceil((list.value.value?.data.length ?? 0) / PAGE_SIZE), 1);
     };
 
     watch(realmId, load);
 
     return {
         busy: computed(() => list.busy.value || components.busy.value),
+        failed: computed(() => list.failed.value),
         forbidden: computed(() => list.forbidden.value),
         load,
         loadMore,
-        network: computed(() => placeNodes(entries.value)),
         nodes: computed(() => listNodes(entries.value)),
+        online: online.value,
         remaining: computed(() => (list.value.value ? list.value.value.total - list.value.value.data.length : 0)),
         select: (id) => {
             selectedId.value = id;
