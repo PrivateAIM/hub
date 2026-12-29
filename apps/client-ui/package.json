@@ -43,6 +43,7 @@
         "@pinia/nuxt": "^1.0.4",
         "@privateaim/client-vue": "^0.27.1",
         "@privateaim/client-vue-theme": "^0.27.1",
+        "@privateaim/core-http-kit": "^0.27.1",
         "@privateaim/core-kit": "^0.27.1",
         "@privateaim/kit": "^0.27.1",
         "@privateaim/storage-kit": "^0.27.1",

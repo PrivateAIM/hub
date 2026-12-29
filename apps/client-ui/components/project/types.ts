@@ -1,0 +1,40 @@
+/*
+ * Copyright (c) 2026.
+ * Author Peter Placzek (tada5hi)
+ * For the full copyright and license information,
+ * view the LICENSE file that was distributed with this source code.
+ */
+
+import type { Analysis } from '@privateaim/core-kit';
+
+export type ProjectTone = 'success' | 'error' | 'warning' | 'info' | 'neutral';
+
+export type ProjectTile = {
+    key: string,
+    label: string,
+    /** Shown as a dash while it is not known. */
+    value?: number,
+    tone?: 'success' | 'error' | 'warning',
+};
+
+export type ProjectTab = {
+    label: string,
+    url: string,
+    /** Hidden while it is not known. */
+    count?: number,
+};
+
+export type AnalysisProgressSource = Pick<
+    Analysis,
+    'configurationLocked' |
+    'buildStatus' |
+    'distributionStatus' |
+    'executionStatus' |
+    'nodes' |
+    'nodesApproved'
+>;
+
+export type AnalysisProgress = {
+    label: string,
+    tone: ProjectTone,
+};

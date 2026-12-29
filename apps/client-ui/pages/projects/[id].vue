@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { injectStore, usePermissionCheck } from '@authup/client-web-kit';
+import { injectStore } from '@authup/client-web-kit';
 import type {
     Project,
     ProjectNode,
@@ -13,15 +13,14 @@ import type {
 import {
     DomainType,
 } from '@privateaim/core-kit';
-import { FDisplayName, createEntityManager, injectCoreHTTPClient } from '@privateaim/client-vue';
-import { PermissionName } from '@privateaim/kit';
-import { VCIcon } from '@vuecs/icon';
-import type { BreadcrumbItem, NavigationItem } from '@vuecs/navigation';
+import { createEntityManager, injectCoreHTTPClient } from '@privateaim/client-vue';
+import type { BreadcrumbItem } from '@vuecs/navigation';
 import { VCBreadcrumb } from '@vuecs/navigation';
 import type { Ref } from 'vue';
 import {
     computed,
     defineComponent,
+    onMounted,
     ref,
 } from 'vue';
 import {
@@ -33,13 +32,14 @@ import {
     navigateTo,
     useRoute,
 } from '#app';
+import ProjectHeader from '../../components/project/ProjectHeader.vue';
+import { useEntityCounts } from '../../composables/entity-counts';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
 
 export default defineComponent({
     components: {
-        FDisplayName,
+        ProjectHeader,
         VCBreadcrumb,
-        VCIcon,
     },
     async setup() {
         definePageMeta({
@@ -52,11 +52,11 @@ export default defineComponent({
         const store = injectStore();
         const api = injectCoreHTTPClient();
 
-        const canEdit = usePermissionCheck({ name: PermissionName.PROJECT_UPDATE });
+        const projectId = route.params.id as string;
 
         const manager = createEntityManager<`${DomainType.PROJECT}`, Project>({
             type: DomainType.PROJECT,
-            props: { entityId: useRoute('projects-id').params.id as string },
+            props: { entityId: projectId },
             onUpdated() {
                 if (toast) {
                     toast.show({ variant: 'success', body: 'The project was successfully updated.' });
@@ -72,6 +72,30 @@ export default defineComponent({
             },
         });
 
+        const projectNode : Ref<ProjectNode | null> = ref(null);
+
+        // todo: maybe ref of store.realmId
+        const isProjectOwner = computed(() => !!manager.data.value && store.realmId === manager.data.value.realmId);
+
+        const isNodeAuthority = computed(() => !!projectNode.value);
+
+        const { counts, load: loadCounts } = useEntityCounts({
+            queries: () => ({
+                analyses: (page) => api.analysis.getMany({
+                    fields: ['id'],
+                    filters: { projectId },
+                    ...page,
+                }),
+            }),
+        });
+
+        // registered before the first await, which drops the instance
+        onMounted(() => {
+            if (isProjectOwner.value || isNodeAuthority.value) {
+                loadCounts();
+            }
+        });
+
         await manager.resolve();
 
         if (!manager.data.value) {
@@ -79,8 +103,6 @@ export default defineComponent({
 
             throw createError({});
         }
-
-        const projectNode : Ref<ProjectNode | null> = ref(null);
 
         if (manager.data.value.realmId !== store.realmId) {
             const response = await api.projectNode.getMany({
@@ -96,11 +118,6 @@ export default defineComponent({
                 projectNode.value = data;
             }
         }
-
-        // todo: maybe ref of store.realmId
-        const isProjectOwner = computed(() => manager.data.value && store.realmId === manager.data.value.realmId);
-
-        const isNodeAuthority = computed(() => !!projectNode.value);
 
         const backLink = computed(() => {
             if (typeof route.query.refPath === 'string') {
@@ -179,44 +196,6 @@ export default defineComponent({
             return items;
         });
 
-        const tabs = computed<NavigationItem[]>(() => {
-            const base = `/projects/${manager.data.value?.id}`;
-
-            const items: NavigationItem[] = [
-                {
-                    name: '',
-                    icon: 'fa6-solid:arrow-left',
-                    url: backLink.value,
-                },
-                {
-                    name: 'Overview',
-                    icon: 'fa6-solid:bars',
-                    url: base,
-                },
-            ];
-
-            if (isProjectOwner.value || isNodeAuthority.value) {
-                items.push({
-                    name: 'Analyses',
-                    icon: 'fa6-solid:microscope',
-                    url: `${base}/analyses`,
-                });
-            }
-
-            if (
-                isProjectOwner.value &&
-                canEdit.value
-            ) {
-                items.push({
-                    name: 'Settings',
-                    icon: 'fa6-solid:gear',
-                    url: `${base}/settings`,
-                });
-            }
-
-            return items;
-        });
-
         const handleUpdated = (data: Project) => {
             manager.updated(data);
         };
@@ -229,7 +208,10 @@ export default defineComponent({
             breadcrumbItems,
             entity: manager.data.value,
             backLink,
-            tabs,
+            counts,
+            isNodeAuthority,
+            isProjectOwner,
+            loadCounts,
             handleDeleted,
             handleUpdated,
         };
@@ -242,27 +224,19 @@ export default defineComponent({
             :items="breadcrumbItems"
         />
 
-        <h1 class="title no-border mb-2">
-            <VCIcon name="fa6-solid:diagram-project" />
-            <FDisplayName
-                :name="entity.name"
-                :display-name="entity.displayName"
-            />
-        </h1>
-
-        <div class="m-b-20 m-t-10">
-            <div class="flex-wrap flex-row flex items-center">
-                <VCNavItems
-                    :data="tabs"
-                    variant="pills"
-                />
-            </div>
-        </div>
+        <ProjectHeader
+            :entity="entity"
+            :owner="isProjectOwner"
+            :participant="isNodeAuthority"
+            :analyses="counts.analyses"
+            :back-link="backLink"
+        />
 
         <NuxtPage
             :entity="entity"
             @deleted="handleDeleted"
             @updated="handleUpdated"
+            @analyses-changed="loadCounts"
         />
     </div>
 </template>
