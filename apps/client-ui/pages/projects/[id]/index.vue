@@ -23,7 +23,6 @@ import { definePageMeta } from '#imports';
 import ProjectAnalysisTable from '../../../components/project/ProjectAnalysisTable.vue';
 import ProjectDetails from '../../../components/project/ProjectDetails.vue';
 import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
-import ProjectNodesLink from '../../../components/project/ProjectNodesLink.vue';
 import ProjectTiles from '../../../components/project/ProjectTiles.vue';
 import { buildAnalysisTiles } from '../../../components/project/helpers';
 import { useListState } from '../../../composables/list-state';
@@ -170,7 +169,12 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
                     <h2 class="text-lg">
                         Nodes
                     </h2>
-                    <ProjectNodesLink :entity="entity" />
+                    <VCLink
+                        :to="`/projects/${entity.id}/nodes`"
+                        class="text-sm font-bold text-primary-600 hover:underline"
+                    >
+                        Nodes <span aria-hidden="true">→</span>
+                    </VCLink>
                 </div>
                 <FProjectNodes
                     ref="nodeList"
