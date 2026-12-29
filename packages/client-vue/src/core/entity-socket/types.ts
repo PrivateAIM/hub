@@ -21,6 +21,8 @@ export type EntitySocketContext<
     target?: boolean,
     targetId?: MaybeRef<DomainEntityID<T> | undefined>,
     lockId?: MaybeRef<DomainEntityID<T> | undefined>,
+    /** Listen only while this holds, e.g. for whoever may read the events. */
+    enabled?: MaybeRef<boolean>,
     onCreated?(entity: T): any,
     onUpdated?(entity: Partial<T>): any,
     onDeleted?(entity: T): any,

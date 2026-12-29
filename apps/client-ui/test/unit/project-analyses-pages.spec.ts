@@ -181,6 +181,8 @@ describe('the analyses pages of a project', () => {
 
         expect(reader.getLinks('Project').join()).toContain('Analyses');
         expect(reader.getLinks('Direction')).toEqual(['Outgoing']);
+        expect(reader.client.requests.filter((request) => /analysis-nodes\?/.test(request.url) &&
+            /approvalStatus/.test(decodeURIComponent(request.url)))).toEqual([]);
 
         const approver = await mountPage('/projects/p1/analyses/in', [PermissionName.ANALYSIS_APPROVE]);
 

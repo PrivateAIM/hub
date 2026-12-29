@@ -21,9 +21,13 @@ const { realmId } = storeToRefs(injectStore());
 const route = useRoute();
 const toast = useToast();
 
+const canOpenList = usePermissionCheck({ name: PROJECT_ANALYSES_PERMISSIONS });
+const canOpenRequests = usePermissionCheck({ name: PROJECT_REQUESTS_PERMISSIONS });
+
 const requests = useProjectRequests({
     projectId: props.entity.id,
     realmId: () => realmId.value,
+    enabled: canOpenRequests,
     onError: () => {
         toast.show({ variant: 'warning', body: 'The numbers of the incoming analyses could not be loaded.' });
     },
@@ -31,17 +35,10 @@ const requests = useProjectRequests({
 
 provideProjectRequests(requests);
 
-const canOpenList = usePermissionCheck({ name: PROJECT_ANALYSES_PERMISSIONS });
-const canOpenRequests = usePermissionCheck({ name: PROJECT_REQUESTS_PERMISSIONS });
-
 const { membership } = injectProjectAnalyses();
 
 // a deleted analysis takes its requests along, without an event of their own
-watch(membership, () => {
-    if (canOpenRequests.value) {
-        requests.load();
-    }
-});
+watch(membership, () => requests.load());
 
 const segments = computed(() => {
     const base = `/projects/${props.entity.id}/analyses`;

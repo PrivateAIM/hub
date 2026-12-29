@@ -69,6 +69,8 @@ export type ProjectRequestsOptions = {
     projectId: string,
     /** The realm whose nodes are asked. */
     realmId: () => string | undefined,
+    /** Whether the user may open the requests: else nothing is counted. */
+    enabled: Ref<boolean>,
     onError?: (error: unknown) => void,
 };
 

@@ -23,6 +23,7 @@ import {
     onScopeDispose,
     provide,
     ref,
+    watch,
 } from 'vue';
 import { useEntityCounts } from './entity-counts';
 import type { EntityCountQuery, ProjectRequests, ProjectRequestsOptions } from './types';
@@ -34,7 +35,7 @@ const ProjectRequestsKey: InjectionKey<ProjectRequests> = Symbol('ProjectRequest
  * decision, kept live.
  */
 export function useProjectRequests(options: ProjectRequestsOptions) : ProjectRequests {
-    const { projectId } = options;
+    const { enabled, projectId } = options;
     const api = injectCoreHTTPClient();
 
     // An undefined filter value is dropped, which would count every realm.
@@ -50,7 +51,7 @@ export function useProjectRequests(options: ProjectRequestsOptions) : ProjectReq
         ...page,
     });
 
-    const { counts, load } = useEntityCounts({
+    const { counts, load: count } = useEntityCounts({
         queries: () => ({
             pending: countStatus(null),
             approved: countStatus(AnalysisNodeApprovalStatus.APPROVED),
@@ -59,6 +60,12 @@ export function useProjectRequests(options: ProjectRequestsOptions) : ProjectReq
         scope: () => getRealmId() ?? '',
         onError: options.onError,
     });
+
+    const load = async () => {
+        if (enabled.value) {
+            await count();
+        }
+    };
 
     const revision = ref(0);
 
@@ -69,7 +76,8 @@ export function useProjectRequests(options: ProjectRequestsOptions) : ProjectReq
     }, 1_000, { maxWait: 5_000 });
 
     onScopeDispose(() => refresh.cancel());
-    onMounted(load);
+    // the verdict of the permission check may follow
+    onMounted(() => watch(enabled, load, { immediate: true }));
 
     // A running execution reports its progress on the same event: only
     // another decision is news.
@@ -77,6 +85,7 @@ export function useProjectRequests(options: ProjectRequestsOptions) : ProjectReq
 
     createEntitySocket({
         type: DomainType.ANALYSIS_NODE,
+        enabled,
         // the event names no project
         processEvent: (event) => event.data.nodeRealmId === options.realmId(),
         buildSubscribeEventName: (realmId) => buildDomainEventFullName(

@@ -182,13 +182,15 @@ export function createEntitySocket<
         }
     };
 
+    const isEnabled = computed(() => unref(ctx.enabled) ?? true);
+
     let isActive = false;
     // The namespace the active subscription lives in: realmId can change
     // (management realm switch) while subscribed, and unsubscribe must leave
     // the namespace it joined, not the recomputed one.
     let activeRealmId : string | undefined;
     const join = async () => {
-        if ((ctx.target && !targetId.value) || isActive) {
+        if (!isEnabled.value || (ctx.target && !targetId.value) || isActive) {
             return;
         }
 
@@ -317,8 +319,8 @@ export function createEntitySocket<
         return unsubscribe();
     });
 
-    watch([targetId, realmId], ([val, realm], [oldValue, oldRealm]) => {
-        if ((val !== oldValue || realm !== oldRealm) && isMounted) {
+    watch([targetId, realmId, isEnabled], () => {
+        if (isMounted) {
             Promise.resolve().then(() => unsubscribe())
                 .then(() => subscribe());
         }

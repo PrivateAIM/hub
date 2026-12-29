@@ -18,10 +18,11 @@ import {
     it,
     vi,
 } from 'vitest';
+import { ref } from 'vue';
 import { useProjectRequests } from '../../composables/project-requests';
 import { mountComposable } from '../utils';
 
-function mountSuite(realmId?: string) {
+function mountSuite(realmId?: string, enabled = ref(true)) {
     let total = 2;
 
     const client = createFakeClient({ handlers: { 'GET /analysis-nodes': () => ({ data: [], meta: { total } }) } });
@@ -30,7 +31,11 @@ function mountSuite(realmId?: string) {
         app,
         emit,
         output: requests,
-    } = mountComposable(client, () => useProjectRequests({ projectId: 'p1', realmId: () => realmId }));
+    } = mountComposable(client, () => useProjectRequests({
+        projectId: 'p1',
+        realmId: () => realmId,
+        enabled,
+    }));
 
     return {
         app,
@@ -72,6 +77,33 @@ describe('useProjectRequests', () => {
             rejected: 2, 
         });
         expect(requests.revision.value).toBe(0);
+    });
+
+    it('should neither count nor listen before the user may open the requests', async () => {
+        const enabled = ref(false);
+        const {
+            client, 
+            emit, 
+            requests, 
+        } = mountSuite('r1', enabled);
+
+        await vi.advanceTimersByTimeAsync(10);
+        await requests.load();
+        emit(EntityDefaultEventName.CREATED, {});
+        await vi.advanceTimersByTimeAsync(6_000);
+
+        expect(client.requests).toHaveLength(0);
+        expect(requests.revision.value).toBe(0);
+
+        enabled.value = true;
+        await vi.advanceTimersByTimeAsync(10);
+
+        expect(client.requests).toHaveLength(3);
+
+        emit(EntityDefaultEventName.CREATED, {});
+        await vi.advanceTimersByTimeAsync(6_000);
+
+        expect(requests.revision.value).toBe(1);
     });
 
     it('should count again at once after a decision', async () => {
