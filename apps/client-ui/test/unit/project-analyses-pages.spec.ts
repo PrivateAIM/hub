@@ -13,6 +13,7 @@ import { createFakeClient } from '@privateaim/core-http-kit/testing';
 import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { enableAutoUnmount } from '@vue/test-utils';
+import { VCFilterChoice } from '@vuecs/filters';
 import {
     afterEach,
     describe,
@@ -73,10 +74,9 @@ async function mountPage(path: string, permissions: string[]) {
             'GET /analysis-buckets': () => answer([]),
             'GET /analyses': () => answer(analyses),
             'GET /analysis-nodes': (request) => {
-                const url = decodeURIComponent(request.url);
+                const status = /eq\(approvalStatus,(?:'(\w+)'|null)\)/.exec(decodeURIComponent(request.url));
 
-                // the other decisions count nothing
-                return answer(isCount(request) && /approved|rejected/.test(url) ? [] : requests);
+                return answer(status ? requests.filter((el) => el.approvalStatus === (status[1] ?? null)) : requests);
             },
             'POST /analysis-nodes/:id': (request) => {
                 requests = [{ ...REQUEST, ...(request.body as { approvalStatus: string }) }];
@@ -173,6 +173,19 @@ describe('the analyses pages of a project', () => {
 
         expect(reads.filter((request) => !isCount(request))).toHaveLength(1);
         expect(reads.filter((request) => isCount(request))).toHaveLength(3);
+
+        // decided, it waits no more
+        expect(page.wrapper.find('tbody a[href="/analyses/a1"]').exists()).toBe(false);
+        expect(page.wrapper.text()).toContain('No analysis waits for a decision');
+        expect(page.getFirstTile()).toBe('0');
+        expect(page.getLinks('Direction')).toEqual(['Incoming']);
+
+        const status = command === 'approve' ? 'approved' : 'rejected';
+
+        page.wrapper.findComponent(VCFilterChoice).vm.$emit('update:modelValue', status);
+        await page.settle();
+
+        expect(page.wrapper.find('tbody a[href="/analyses/a1"]').exists()).toBe(true);
         expect(page.wrapper.find('tbody').text()).toContain(command === 'approve' ? 'Approved' : 'Rejected');
     });
 
