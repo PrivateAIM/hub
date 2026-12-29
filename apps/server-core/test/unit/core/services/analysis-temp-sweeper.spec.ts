@@ -323,6 +323,33 @@ describe('AnalysisTempSweeper', () => {
         expect(recalculator.getCallCount()).toEqual(0);
     });
 
+    it('should not stop an analysis whose node resumed during the clear', async () => {
+        const analysisId = seedAnalysis([
+            { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) },
+            { executionStatus: null, updatedAt: ago(10) },
+        ]);
+
+        storageManager.onClear = async () => {
+            const row = find(analysisId).find((node) => node.executionStatus === null);
+
+            await nodeRepository.save({
+                ...row,
+                executionStatus: ProcessStatus.STARTED,
+                updatedAt: NOW.toISOString(),
+            });
+        };
+
+        const result = await sweeper.sweep(NOW);
+
+        expect(find(analysisId).map((node) => node.executionStatus).sort()).toEqual([
+            ProcessStatus.EXECUTED,
+            ProcessStatus.STARTED,
+        ]);
+        expect(recalculator.getCallCount()).toEqual(0);
+        expect(result.cleared).toEqual([analysisId]);
+        expect(result.stopped).toEqual([]);
+    });
+
     it('should stop unstarted nodes of a stale analysis with finished ones', async () => {
         const analysisId = seedAnalysis([
             { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) },
@@ -569,6 +596,17 @@ describe('AnalysisTempSweeper', () => {
             [{ executionStatus: ProcessStatus.STOPPED, updatedAt: ago(10) }],
             { executionStatus: null },
         );
+
+        await sweeper.sweep(NOW);
+
+        expect(recalculator.getCalls()).toEqual([analysisId]);
+    });
+
+    it('should repair a finished status that contradicts the idle nodes', async () => {
+        const analysisId = seedAnalysis([
+            { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) },
+            { executionStatus: ProcessStatus.STOPPED, updatedAt: ago(10) },
+        ], { executionStatus: ProcessStatus.EXECUTED });
 
         await sweeper.sweep(NOW);
 
