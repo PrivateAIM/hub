@@ -61,16 +61,24 @@ const REQUEST = {
 const isCount = (request: FakeRequest) => /page\[limit\]=[01](&|$)/.test(decodeURIComponent(request.url));
 
 /** The project frame with its analyses pages, as the router nests them. */
-async function mountPage(path: string, permissions: string[]) {
-    let analyses = [ANALYSIS];
+async function mountPage(path: string, permissions: string[], ownerRealmId = 'r1') {
+    let analyses = [{ ...ANALYSIS, realmId: ownerRealmId }];
     let requests = [REQUEST];
 
     const answer = <T>(rows: T[]) => ({ data: rows, meta: { total: rows.length } });
 
     const client = createFakeClient({
         handlers: {
-            'GET /projects/:id': () => ({ data: PROJECT, meta: {} }),
-            'GET /project-nodes': () => answer([]),
+            'GET /projects/:id': () => ({ data: { ...PROJECT, realmId: ownerRealmId }, meta: {} }),
+            // the realm of the user takes part
+            'GET /project-nodes': () => answer([{
+                ...DATES,
+                id: 'pn1',
+                projectId: PROJECT.id,
+                nodeId: 'n1',
+                nodeRealmId: 'r1',
+                projectRealmId: ownerRealmId,
+            }]),
             'GET /analysis-buckets': () => answer([]),
             'GET /analyses': () => answer(analyses),
             'GET /analysis-nodes': (request) => {
@@ -108,6 +116,9 @@ async function mountPage(path: string, permissions: string[]) {
 
     return {
         ...page,
+        change: (values: Partial<typeof ANALYSIS>) => {
+            analyses = analyses.map((el) => ({ ...el, ...values }));
+        },
         /** The number of the first stats card. */
         getFirstCard: () => page.wrapper.find('.vc-stat-card-value').text(),
     };
@@ -187,6 +198,30 @@ describe('the analyses pages of a project', () => {
 
         expect(page.wrapper.find('tbody a[href="/analyses/a1"]').exists()).toBe(true);
         expect(page.wrapper.find('tbody').text()).toContain(command === 'approve' ? 'Approved' : 'Rejected');
+    });
+
+    it('should follow the analyses of a project of another realm', async () => {
+        const page = await mountPage('/projects/p1/analyses', [PermissionName.ANALYSIS_UPDATE], 'r2');
+
+        expect(page.wrapper.find('tbody [data-status]').text()).toBe('ready');
+
+        const changed = {
+            ...ANALYSIS, 
+            realmId: 'r2', 
+            buildStatus: 'failed', 
+        };
+
+        page.change(changed);
+        page.reset();
+        page.emit(DomainType.ANALYSIS, EntityDefaultEventName.UPDATED, changed, false, 'r2');
+        await page.settle();
+
+        // the row at once, the numbers with the next refresh
+        expect(page.wrapper.find('tbody [data-status]').text()).toBe('failed');
+
+        await vi.waitFor(() => {
+            expect(page.client.requests.some((request) => /analyses\?/.test(request.url) && isCount(request))).toBe(true);
+        }, { timeout: 3_000 });
     });
 
     it('should link only the pages the user may open', async () => {

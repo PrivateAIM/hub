@@ -32,6 +32,8 @@ export type EntityCountsOptions<K extends string> = {
 
 export type ProjectAnalysesOptions = {
     projectId: string,
+    /** The realm of the project: only it gets the events of its analyses. */
+    realmId: () => string | undefined,
     /**
      * The counter stored with the project, which follows the live updates of
      * the project: a change of it is a refresh.
@@ -123,6 +125,8 @@ export type ProjectNodes = {
     load: () => Promise<void>,
     /** Count again and tell the lists, debounced. */
     refresh: () => void,
+    /** The same at once, instead of a debounced one that waits. */
+    refreshNow: () => Promise<void>,
     /** Grows with every refresh after the first load: a list reloads on it. */
     revision: Ref<number>,
     /** Call it in the setup of a page that shows the approved nodes. */

@@ -16,6 +16,7 @@ import { and, eq } from '@rapiq/core';
 import { useDebounceFn } from '@vueuse/core';
 import type { InjectionKey } from 'vue';
 import {
+    computed,
     inject,
     onScopeDispose,
     provide,
@@ -92,6 +93,7 @@ export function useProjectAnalyses(options: ProjectAnalysesOptions) : ProjectAna
 
     createEntitySocket({
         type: DomainType.ANALYSIS,
+        realmId: computed(() => options.realmId()),
         processEvent: (event) => event.data.projectId === projectId,
         onCreated: refreshMembership,
         onUpdated: refresh,

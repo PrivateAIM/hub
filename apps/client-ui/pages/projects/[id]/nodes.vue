@@ -177,12 +177,6 @@ watch(adding, (value) => {
     }
 });
 
-watch(add.busy, (value) => {
-    if (!value) {
-        void reload();
-    }
-});
-
 const handleRemoveFailed = (error: Error, entity: ProjectNode) => {
     removeProblem.value = {
         title: `${entity.node?.name ?? 'The node'} was not removed`,

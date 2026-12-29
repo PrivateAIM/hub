@@ -148,6 +148,7 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
                 <FAnalyses
                     ref="analysisList"
                     :query="analysisQuery"
+                    :realm-id="entity.realmId"
                     :no-more="false"
                     @deleted="refresh"
                 >

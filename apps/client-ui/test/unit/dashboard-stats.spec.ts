@@ -221,6 +221,27 @@ describe('useDashboardStats', () => {
         });
     });
 
+    it('should keep the total when only the states cannot be read', async () => {
+        let failing = false;
+        const states = [{ executionStatus: 'executed', count: 11 }];
+        const { errors, stats } = createSuite({ analyses: () => (failing ? fakeResponse(500) : { data: states, meta: { total: 11 } }) });
+
+        await stats.load();
+        expect(stats.cards.analyses.value.values).toMatchObject({ finished: 11 });
+
+        failing = true;
+        await stats.load();
+
+        // the states of before would not add up to it
+        expect(stats.cards.analyses.value).toEqual({
+            created: 4,
+            forbidden: false,
+            total: 11,
+            values: undefined,
+        });
+        expect(errors).toHaveLength(1);
+    });
+
     it('should know the states of an empty realm', async () => {
         const nothing = () => ({ data: [], meta: { total: 0 } });
         const { stats } = createSuite({
@@ -344,7 +365,7 @@ describe('useDashboardStats', () => {
         expect(stats.analyses.value).toBeUndefined();
 
         await flush();
-        expect(stats.cards.analyses.value.total).toBeUndefined();
+        expect(stats.cards.analyses.value.values).toBeUndefined();
         expect(stats.cards.projects.value.total).toBe(4);
         expect(errors).toHaveLength(1);
     });

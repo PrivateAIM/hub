@@ -6,7 +6,7 @@
  */
 
 import { getManyAll } from '@privateaim/core-http-kit';
-import type { NodeComponent } from '@privateaim/core-kit';
+import type { Node, NodeComponent } from '@privateaim/core-kit';
 import { NodeComponentName, NodeComponentStatus } from '@privateaim/core-kit';
 import {
     and,
@@ -14,7 +14,12 @@ import {
     inArray,
 } from '@rapiq/core';
 import type { ComputedRef, Ref } from 'vue';
-import { computed, ref, watch } from 'vue';
+import {
+    computed,
+    ref,
+    shallowRef,
+    watch,
+} from 'vue';
 import { compareNodes, resolveNodeHealth } from '../components/dashboard/helpers';
 import type { DashboardNode } from '../components/dashboard/types';
 import { useDashboardRead } from './dashboard-read';
@@ -143,12 +148,51 @@ export function useNodeHealth(options: NodeHealthOptions) : {
 
     const faultyByNode = computed(() => groupByNode(faulty.value.value));
 
+    const listed = computed(() => [
+        ...(faulty.value.value ?? []).map((row) => row.node),
+        ...(list.value.value?.data ?? []),
+    ].filter((node) => !!node));
+
+    const findListed = (id: string | undefined) => listed.value.find((node) => node.id === id);
+
+    // The selected node as last read: one of a later page is listed only while
+    // it has an error.
+    const kept = shallowRef<Node>();
+
+    watch(() => findListed(selectedId.value), (node) => {
+        kept.value = node ?? kept.value;
+    }, { flush: 'sync' });
+
+    const lone = useDashboardRead({
+        read: async (_realm, assertCurrent) => {
+            const id = selectedId.value;
+
+            if (!id || findListed(id)) {
+                return;
+            }
+
+            const { data } = await client.node.getMany({
+                filters: { id, hidden: false },
+                pagination: { limit: 1 },
+            });
+
+            assertCurrent();
+
+            if (id === selectedId.value) {
+                kept.value = data[0];
+            }
+        },
+        realmId,
+        reporter,
+    });
+
     /** Every node known by now, with what the read for all nodes says. */
     const known = computed(() => {
-        const nodes = [
-            ...(faulty.value.value ?? []).map((row) => row.node),
-            ...(list.value.value?.data ?? []),
-        ].filter((node) => !!node);
+        const nodes = [...listed.value];
+
+        if (kept.value && kept.value.id === selectedId.value && !findListed(kept.value.id)) {
+            nodes.push(kept.value);
+        }
 
         return new Map(nodes.map((node) : [string, DashboardNode] => {
             const errors = faultyByNode.value.get(node.id) ?? [];
@@ -208,17 +252,24 @@ export function useNodeHealth(options: NodeHealthOptions) : {
 
         // rows kept from before must not hide an error reported since
         const isOutdated = components.failed.value && !faulty.failed.value;
+        const health = resolveNodeHealth(entry.node, rows);
+
+        // nor tell one that is gone
+        if (isOutdated && !entry.health && health.state === 'error') {
+            return [id, entry];
+        }
 
         return [id, {
             ...entry,
             components: rows,
-            health: (isOutdated && entry.health) || resolveNodeHealth(entry.node, rows),
+            health: (isOutdated && entry.health) || health,
         }];
     })));
 
     watch(realmId, () => {
         pages = 1;
         selectedId.value = undefined;
+        kept.value = undefined;
     }, { flush: 'sync' });
 
     const load = async () => {
@@ -230,6 +281,12 @@ export function useNodeHealth(options: NodeHealthOptions) : {
         busy.value = true;
 
         await Promise.all([faulty.load(), list.load(), online.load()]);
+
+        if (current !== sequence) {
+            return;
+        }
+
+        await lone.load();
 
         if (current !== sequence) {
             return;

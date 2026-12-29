@@ -32,7 +32,7 @@ const LIST_LIMIT = 10;
 
 const ANALYSIS_GROUPS = ['configurationLocked', 'buildStatus', 'distributionStatus', 'executionStatus'];
 
-type CurrentStats<K extends string> = { total: number, values?: Record<K, number> };
+type CurrentStats<K extends string> = Pick<DashboardCard<K>, 'total' | 'values'>;
 
 type ApprovalKey = 'approved' | 'pending' | 'rejected';
 
@@ -47,9 +47,6 @@ function countApprovals(
         rejected: count('rejected'),
     };
 }
-
-/** Rows the statistic does not count have states nobody knows, not none. */
-const isSplitKnown = (total: number, rows: unknown[]) => total === 0 || rows.length > 0;
 
 const perState = (condition: ICondition, groups: string[]) => ({
     aggregates: ['count' as const],
@@ -131,15 +128,9 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
             return { total: meta.total };
         }),
         analyses: useCurrent(async (realm) => {
-            const [{ meta }, states] = await Promise.all([
-                countAnalyses(byRealm(realm)),
-                client.analysis.getStats(perState(byRealm(realm), ANALYSIS_GROUPS)),
-            ]);
+            const { meta } = await countAnalyses(byRealm(realm));
 
-            return {
-                total: meta.total,
-                values: isSplitKnown(meta.total, states.data) ? countAnalysisStates(states.data) : undefined,
-            };
+            return { total: meta.total };
         }),
         nodes: useCurrent(async () => {
             const { data, meta } = await client.node.getStats(perState(byVisibility(), ['online']));
@@ -153,15 +144,23 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
             return { total: meta.total, values: countApprovals(data) };
         }),
         analysisNodes: useCurrent(async (realm) => {
-            const [{ meta }, states] = await Promise.all([
-                countAnalysisNodes(byAnalysisNodeRealm(realm)),
-                client.analysisNode.getStats(perState(byAnalysisNodeRealm(realm), ['approvalStatus'])),
-            ]);
+            const { meta } = await countAnalysisNodes(byAnalysisNodeRealm(realm));
 
-            return {
-                total: meta.total,
-                values: isSplitKnown(meta.total, states.data) ? countApprovals(states.data) : undefined,
-            };
+            return { total: meta.total };
+        }),
+    };
+
+    // a read of their own: without them the total still stands
+    const states = {
+        analyses: useCurrent(async (realm) => {
+            const { data } = await client.analysis.getStats(perState(byRealm(realm), ANALYSIS_GROUPS));
+
+            return data;
+        }),
+        analysisNodes: useCurrent(async (realm) => {
+            const { data } = await client.analysisNode.getStats(perState(byAnalysisNodeRealm(realm), ['approvalStatus']));
+
+            return data;
         }),
     };
 
@@ -205,7 +204,7 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
     };
 
     const load = async () => {
-        await Promise.all([loadAll(current), loadAll(windowed), list.load()]);
+        await Promise.all([loadAll(current), loadAll(states), loadAll(windowed), list.load()]);
     };
 
     watch(realmId, load);
@@ -213,7 +212,7 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
     watch(listView, () => list.load());
 
     const defineCard = <K extends string>(
-        stats: DashboardRead<CurrentStats<K>>,
+        stats: Pick<DashboardRead<CurrentStats<K>>, 'forbidden' | 'value'>,
         created: DashboardRead<number>,
     ) => computed<DashboardCard<K>>(() => ({
         ...stats.value.value,
@@ -221,12 +220,29 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
         forbidden: stats.forbidden.value || created.forbidden.value,
     }));
 
+    const withStates = <K extends string, T>(
+        stats: DashboardRead<{ total: number }>,
+        split: DashboardRead<T[]>,
+        count: (rows: T[]) => Record<K, number>,
+    ) => ({
+        forbidden: computed(() => stats.forbidden.value || split.forbidden.value),
+        value: computed<CurrentStats<K>>(() => {
+            const total = stats.value.value?.total;
+            const rows = split.failed.value ? undefined : split.value.value;
+
+            // what the statistic does not count has states nobody knows, not none
+            const isKnown = total !== undefined && !!rows && (total === 0 || rows.length > 0);
+
+            return { total, values: isKnown ? count(rows) : undefined };
+        }),
+    });
+
     const cards = {
         projects: defineCard<never>(current.projects, windowed.projects),
-        analyses: defineCard(current.analyses, windowed.analyses),
+        analyses: defineCard(withStates(current.analyses, states.analyses, countAnalysisStates), windowed.analyses),
         nodes: defineCard(current.nodes, windowed.nodes),
         projectNodes: defineCard(current.projectNodes, windowed.projectNodes),
-        analysisNodes: defineCard(current.analysisNodes, windowed.analysisNodes),
+        analysisNodes: defineCard(withStates(current.analysisNodes, states.analysisNodes, countApprovals), windowed.analysisNodes),
     };
 
     return {
