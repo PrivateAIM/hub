@@ -42,32 +42,26 @@ export default defineComponent({
             const items: NavigationItem[] = [
                 {
                     name: 'Overview',
-                    icon: 'fa6-solid:bars',
                     url: base,
                 },
                 {
                     name: 'Nodes',
-                    icon: 'fa6-solid:city',
                     url: `${base}/nodes`,
                 },
                 {
                     name: 'Code',
-                    icon: 'fa6-solid:code',
                     url: `${base}/code-files`,
                 },
                 {
                     name: 'Image',
-                    icon: 'fa6-solid:compact-disc',
                     url: `${base}/image`,
                 },
                 {
                     name: 'Results',
-                    icon: 'fa6-solid:chart-bar',
                     url: `${base}/result-files`,
                 },
                 {
                     name: 'Events',
-                    icon: 'fa6-solid:clock-rotate-left',
                     url: `${base}/events`,
                 },
             ];
@@ -75,7 +69,6 @@ export default defineComponent({
             if (canEdit.value) {
                 items.push({
                     name: 'Settings',
-                    icon: 'fa6-solid:gear',
                     url: `${base}/settings`,
                 });
             }
@@ -94,24 +87,16 @@ export default defineComponent({
 </script>
 <template>
     <div>
-        <div class="flex-wrap flex-row flex items-center">
-            <VCNavItems
-                :data="tabs"
-                variant="pills"
-            />
-        </div>
+        <VCNavItems
+            :data="tabs"
+            variant="pills"
+        />
 
-        <div class="flex flex-col gap-1">
-            <hr>
-
-            <div>
-                <NuxtPage
-                    :entity="entity"
-                    :writable="canEdit"
-                    @updated="handleUpdated"
-                    @failed="handleFailed"
-                />
-            </div>
-        </div>
+        <NuxtPage
+            :entity="entity"
+            :writable="canEdit"
+            @updated="handleUpdated"
+            @failed="handleFailed"
+        />
     </div>
 </template>
