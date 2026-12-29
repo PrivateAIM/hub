@@ -133,17 +133,17 @@ const STATUS: Record<string, {
     [NodeComponentStatus.OK]: {
         label: 'Ok', 
         tone: 'success', 
-        color: 'var(--dashboard-success)', 
+        color: 'var(--privateaim-status-success)', 
     },
     [NodeComponentStatus.ERROR]: {
         label: 'Error', 
         tone: 'error', 
-        color: 'var(--dashboard-error)', 
+        color: 'var(--privateaim-status-error)', 
     },
     [NodeComponentStatus.DISABLED]: {
         label: 'Disabled', 
         tone: 'neutral', 
-        color: 'var(--dashboard-idle)', 
+        color: 'var(--privateaim-status-idle)', 
     },
 };
 
@@ -151,12 +151,12 @@ const describeComponent = ({ status }: NodeComponent) => STATUS[status] ??
     {
         label: status, 
         tone: 'neutral' as const, 
-        color: 'var(--dashboard-idle)', 
+        color: 'var(--privateaim-status-idle)', 
     };
 
 const getBarColor = (entry: DashboardNode, component: NodeComponent) => (entry.node.online ?
     describeComponent(component).color :
-    'var(--dashboard-idle)');
+    'var(--privateaim-status-idle)');
 
 const getTone = (entry: DashboardNode) => TONE_CLASS[HEALTH_TONE[entry.health?.state ?? ''] ?? 'neutral'];
 

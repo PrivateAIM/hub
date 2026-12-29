@@ -67,7 +67,7 @@ describe('FAnalysisStageRail', () => {
         });
         const { wrapper } = mountClientVueComponent(() => h(FAnalysisStageRail, { entity, compact: true }));
 
-        expect(wrapper.find('[title="Approval: 0 of 5"]').classes('border-warning-600')).toBe(isWaiting);
+        expect(wrapper.find('[title="Approval: 0 of 5"]').classes('border-status-waiting')).toBe(isWaiting);
     });
 
     it.each([true, false])('should not show a running step in the colour of errors (compact: %s)', (compact) => {
@@ -79,7 +79,7 @@ describe('FAnalysisStageRail', () => {
 
         const { wrapper } = mountClientVueComponent(() => h(FAnalysisStageRail, { entity, compact }));
 
-        expect(wrapper.html()).toContain('border-info-600');
+        expect(wrapper.html()).toContain('border-status-active');
         expect(wrapper.html()).not.toMatch(/primary|error/);
     });
 

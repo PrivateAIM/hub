@@ -227,7 +227,7 @@ const searchFields = [
                         <template #cell-analysis="{ row }">
                             <div
                                 class="max-w-64 border-s-[3px] ps-2.5"
-                                :class="resolveAnalysisNodeApprovalState(row) === 'pending' ? 'border-warning-600' : 'border-transparent'"
+                                :class="resolveAnalysisNodeApprovalState(row) === 'pending' ? 'border-status-waiting' : 'border-transparent'"
                             >
                                 <VCLink
                                     :to="'/analyses/' + row.analysisId"

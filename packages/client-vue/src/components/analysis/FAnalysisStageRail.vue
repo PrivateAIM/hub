@@ -18,11 +18,11 @@ import type { AnalysisStage, AnalysisStageCurrent, AnalysisStageState } from './
 const DOT_INSET = 'calc(10% - 0.4375rem)';
 
 const STATE_CIRCLE_CLASS : Record<AnalysisStageState, string> = {
-    done: 'bg-success-600 border-success-600 text-white',
+    done: 'bg-status-success border-status-success text-on-status',
     // not primary, which is red here and reads as an error
-    run: 'border-info-600 text-info-600 dark:border-info-400 dark:text-info-400 bg-bg',
-    fail: 'bg-error-600 border-error-600 text-white',
-    wait: 'border-warning-600 text-warning-600 bg-bg',
+    run: 'border-status-active text-status-active bg-bg',
+    fail: 'bg-status-error border-status-error text-on-status',
+    wait: 'border-status-waiting text-status-waiting bg-bg',
     idle: 'border-border text-fg-muted bg-bg',
 };
 
@@ -258,7 +258,7 @@ export default defineComponent({
                     v-if="index > 0"
                     class="h-0.5 flex-1"
                     :class="[
-                        stages[index - 1]?.state === 'done' ? 'bg-success-600' : 'bg-border',
+                        stages[index - 1]?.state === 'done' ? 'bg-status-success' : 'bg-border',
                         compact ? 'min-w-1.5' : 'mt-3 min-w-2',
                     ]"
                 />

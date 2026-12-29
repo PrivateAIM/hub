@@ -76,26 +76,14 @@
 @source "../../node_modules/@authup/client-web-admin/dist";
 @source "../../../../node_modules/@authup/client-web-admin/dist";
 
-/*
- * The states on the dashboard: finished / healthy, in progress, failed,
- * waiting / offline. Told apart with a colour-vision deficiency too, so change
- * them together.
- */
+/* Lines and empty bars on the dashboard. */
 @layer base {
     :root {
-        --dashboard-success: #0f9a90;
-        --dashboard-active: #1e6fd0;
-        --dashboard-error: #e0564f;
-        --dashboard-idle: #8a8d99;
         /* the border of the theme disappears on a dark card */
         --dashboard-line: #e0e0e4;
     }
 
     .dark {
-        --dashboard-success: #22b394;
-        --dashboard-active: #4a93e8;
-        --dashboard-error: #e5645e;
-        --dashboard-idle: #9a9dab;
         --dashboard-line: #535767;
     }
 }

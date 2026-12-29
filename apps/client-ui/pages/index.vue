@@ -60,22 +60,22 @@ const ANALYSIS_SEGMENTS = [
     {
         key: 'finished',
         label: 'Finished',
-        color: 'var(--dashboard-success)',
+        color: 'var(--privateaim-status-success)',
     },
     {
         key: 'progress',
         label: 'In progress',
-        color: 'var(--dashboard-active)',
+        color: 'var(--privateaim-status-active)',
     },
     {
         key: 'failed',
         label: 'Failed',
-        color: 'var(--dashboard-error)',
+        color: 'var(--privateaim-status-error)',
     },
     {
         key: 'waiting',
         label: 'Waiting',
-        color: 'var(--dashboard-idle)',
+        color: 'var(--privateaim-status-idle)',
     },
 ];
 
@@ -83,12 +83,12 @@ const NODE_SEGMENTS = [
     {
         key: 'online', 
         label: 'Online', 
-        color: 'var(--dashboard-success)', 
+        color: 'var(--privateaim-status-success)', 
     },
     {
         key: 'offline', 
         label: 'Offline', 
-        color: 'var(--dashboard-idle)', 
+        color: 'var(--privateaim-status-idle)', 
     },
 ];
 
@@ -96,17 +96,17 @@ const APPROVAL_SEGMENTS = [
     {
         key: 'approved', 
         label: 'Approved', 
-        color: 'var(--dashboard-success)', 
+        color: 'var(--privateaim-status-success)', 
     },
     {
         key: 'pending', 
         label: 'Pending', 
-        color: 'var(--dashboard-idle)', 
+        color: 'var(--privateaim-status-idle)', 
     },
     {
         key: 'rejected', 
         label: 'Rejected', 
-        color: 'var(--dashboard-error)', 
+        color: 'var(--privateaim-status-error)', 
     },
 ];
 

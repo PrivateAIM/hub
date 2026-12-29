@@ -49,6 +49,15 @@
 @import "./styles/kit-list.css";
 @import "./styles/kit-form-validation.css";
 
+@theme inline {
+    --color-status-success: var(--privateaim-status-success);
+    --color-status-active: var(--privateaim-status-active);
+    --color-status-error: var(--privateaim-status-error);
+    --color-status-idle: var(--privateaim-status-idle);
+    --color-status-waiting: var(--privateaim-status-waiting);
+    --color-on-status: var(--privateaim-status-on);
+}
+
 /* ------------------------------------------------------------------
    PrivateAIM design tokens
    Override `--vc-color-*` (or palette names via setColorPalette()) to
@@ -102,6 +111,22 @@
         --privateaim-brand-rust:            #a6592d;
 
         /*
+         * What became of something: finished / approved / healthy, running,
+         * failed / rejected, nothing yet / offline, waiting for somebody. For
+         * FILLS, BORDERS and LINES (bars, dots, rings), as `bg-status-*` and
+         * `border-status-*`; text keeps the palettes. The five are equally
+         * light, so no state stands out, and reach 3:1 on a card: change them
+         * together.
+         */
+        --privateaim-status-success:        #3f9486;
+        --privateaim-status-active:         #5c86c4;
+        --privateaim-status-error:          #c76f6b;
+        --privateaim-status-idle:           #878b98;
+        --privateaim-status-waiting:        #a8813f;
+        /* an icon on such a fill */
+        --privateaim-status-on:             #ffffff;
+
+        /*
          * Primary palette → hub brand coral. Overrides the vuecs primary
          * scale (which @vuecs/design aliases to blue); theme-tailwind
          * bridges `--color-primary-*` from these, so every `primary`
@@ -148,6 +173,13 @@
         --privateaim-chrome-edge-shadow-top:    0 6px 0 0 rgba(0, 0, 0, 0.3) inset;
         --privateaim-chrome-edge-shadow-right:  none;
         --privateaim-chrome-edge-inset:     6px;
+
+        --privateaim-status-success:        #4fa594;
+        --privateaim-status-active:         #7098d4;
+        --privateaim-status-error:          #cf817d;
+        --privateaim-status-idle:           #8a8d9b;
+        --privateaim-status-waiting:        #b59152;
+        --privateaim-status-on:             #23262d;
 
         /*
          * Content surface — soft dark that pairs with the warm chrome
