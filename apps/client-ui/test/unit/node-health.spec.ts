@@ -8,7 +8,7 @@
 import type { FakeHandler, FakeRequest } from '@privateaim/core-http-kit/testing';
 import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
 import { describe, expect, it } from 'vitest';
-import { effectScope, ref } from 'vue';
+import { effectScope, ref, watch } from 'vue';
 import { createFailureReporter } from '../../composables/dashboard-read';
 import { useNodeHealth } from '../../composables/node-health';
 
@@ -29,20 +29,22 @@ function createSuite(options: {
     intercept?: () => unknown,
     handlers?: Record<string, FakeHandler>,
 } = {}) {
-    const nodes = Array.from({ length: options.count ?? 3 }, (_el, index) => ({
-        id: buildName(index),
-        name: buildName(index),
-        hidden: false,
-        online: !options.offline?.includes(buildName(index)),
-        type: 'default',
-    }));
     const state = {
         errors: options.errors ?? [],
+        offline: options.offline ?? [],
+        removed: new Array<string>(),
         /** Whether the read of all components of the nodes shown fails. */
         failing: false,
     };
+    const readNodes = () => Array.from({ length: options.count ?? 3 }, (_el, index) => ({
+        id: buildName(index),
+        name: buildName(index),
+        hidden: false,
+        online: !state.offline.includes(buildName(index)),
+        type: 'default',
+    })).filter((node) => !state.removed.includes(node.id));
 
-    const readComponents = () : Component[] => nodes
+    const readComponents = () : Component[] => readNodes()
         .filter((node) => !options.silent?.includes(node.id))
         .flatMap((node) => ['api', 'storage'].map((name) => ({
             id: `${node.id}-${name}`,
@@ -63,10 +65,16 @@ function createSuite(options: {
         handlers: {
             'GET /nodes': async (request) => {
                 if (request.url.includes('online')) {
-                    return paginate(nodes.filter((node) => node.online), request);
+                    return paginate(readNodes().filter((node) => node.online), request);
                 }
 
-                return await options.intercept?.() ?? paginate(nodes, request);
+                const id = /eq\(id,'(\w+)'\)/.exec(decodeURIComponent(request.url))?.[1];
+
+                if (id) {
+                    return paginate(readNodes().filter((node) => node.id === id), request);
+                }
+
+                return await options.intercept?.() ?? paginate(readNodes(), request);
             },
             'GET /node-components': (request) => {
                 const url = decodeURIComponent(request.url);
@@ -74,7 +82,7 @@ function createSuite(options: {
                 if (url.includes('eq(status,\'error\')')) {
                     return paginate(readComponents()
                         .filter((row) => row.status === 'error')
-                        .map((row) => ({ ...row, node: nodes.find((node) => node.id === row.nodeId) })), request);
+                        .map((row) => ({ ...row, node: readNodes().find((node) => node.id === row.nodeId) })), request);
                 }
 
                 if (state.failing) {
@@ -318,6 +326,66 @@ describe('useNodeHealth', () => {
         expect(health.nodes.value.map((el) => el.health?.state)).toEqual(['healthy', 'error', 'healthy']);
         // the last known ones stay
         expect(health.nodes.value[1]!.components).toHaveLength(2);
+    });
+
+    it('should drop a known error that is gone, although the components could not be read again', async () => {
+        const { health, state } = createSuite({ errors: ['n001'], offline: ['n002'] });
+
+        await health.load();
+        expect(health.nodes.value[1]!.health?.state).toBe('error');
+
+        state.errors = [];
+        state.failing = true;
+        await health.load();
+
+        // what it is now, the components would have to tell
+        expect(health.nodes.value.map((el) => el.health?.state)).toEqual(['healthy', undefined, 'offline']);
+        expect(health.nodes.value[1]!.components).toBeUndefined();
+    });
+
+    it('should keep a selected node of a later page that has recovered', async () => {
+        const {
+            health, 
+            state, 
+            urls, 
+        } = createSuite({ count: 60, errors: ['n055'] });
+
+        await health.load();
+        expect(health.selected.value?.node.id).toBe('n055');
+
+        state.errors = [];
+
+        const seen : (string | undefined)[] = [];
+        const stop = watch(() => health.selected.value?.node.id, (id) => {
+            seen.push(id);
+        }, { flush: 'sync' });
+
+        await health.load();
+        await health.load();
+        stop();
+
+        expect(seen).toEqual([]);
+        expect(health.selected.value?.health?.state).toBe('healthy');
+        expect(health.nodes.value.map((el) => el.node.id)).toContain('n055');
+        expect(health.remaining.value).toBe(10);
+        expect(urls('nodes').some((url) => url.includes('eq(id,\'n055\')'))).toBe(true);
+
+        // as it is now, not as it was
+        state.offline = ['n055'];
+        await health.load();
+        expect(health.selected.value?.health?.state).toBe('offline');
+    });
+
+    it('should select another node once the selected one is gone', async () => {
+        const { health, state } = createSuite({ count: 60, errors: ['n055'] });
+
+        await health.load();
+        state.errors = [];
+        state.removed = ['n055'];
+        await health.load();
+
+        expect(health.selected.value?.node.id).toBe('n000');
+        expect(health.nodes.value).toHaveLength(50);
     });
 
     it('should tell when nodes may not be read', async () => {
