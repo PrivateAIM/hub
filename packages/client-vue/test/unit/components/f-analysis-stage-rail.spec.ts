@@ -106,6 +106,8 @@ describe('FAnalysisStageRail', () => {
                 nodesApproved: 2,
             }],
             ['execution', 'failed', 'Execution', '5', { executionStatus: ProcessStatus.FAILED }],
+            // no process yet
+            ['build', 'ready', 'Build', '2', { buildStatus: null }],
         ] as const)('should show the status of %s below its dot', (step, status, name, column, input) => {
             const wrapper = mountRail({
                 step, 

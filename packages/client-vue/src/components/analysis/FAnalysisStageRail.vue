@@ -29,8 +29,8 @@ const STATE_CIRCLE_CLASS : Record<AnalysisStageState, string> = {
 const STATE_LABEL_CLASS : Record<AnalysisStageState, string> = {
     done: 'text-fg',
     run: 'text-info-700 dark:text-info-300',
-    fail: 'text-error-600',
-    wait: 'text-warning-600',
+    fail: 'text-error-700 dark:text-error-300',
+    wait: 'text-warning-700 dark:text-warning-300',
     idle: 'text-fg-muted',
 };
 
@@ -213,6 +213,11 @@ export default defineComponent({
             };
         });
 
+        // the words of the caller for the current step, so the two never differ
+        const resolveTitle = (stage: AnalysisStage) => (stage.key === currentView.value?.key ?
+            currentView.value.text :
+            `${stage.label}: ${stage.sub}`);
+
         const resolveName = (stage: AnalysisStage) => (stage.key === 'configuration' ? 'Config' : stage.label);
 
         return {
@@ -220,6 +225,7 @@ export default defineComponent({
             currentView,
             DOT_INSET,
             resolveName,
+            resolveTitle,
             resolveIcon,
             STATE_CIRCLE_CLASS,
             STATE_LABEL_CLASS,
@@ -267,8 +273,8 @@ export default defineComponent({
                     role="img"
                     class="grid h-3.5 w-3.5 flex-none place-items-center rounded-full border-2 text-[0.4rem]"
                     :class="STATE_CIRCLE_CLASS[stage.state]"
-                    :aria-label="`${stage.label}: ${stage.sub}`"
-                    :title="`${stage.label}: ${stage.sub}`"
+                    :aria-label="resolveTitle(stage)"
+                    :title="resolveTitle(stage)"
                 >
                     <VCIcon
                         v-if="resolveIcon(stage)"
