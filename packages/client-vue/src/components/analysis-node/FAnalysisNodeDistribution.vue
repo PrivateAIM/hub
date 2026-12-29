@@ -14,14 +14,14 @@ import {
 } from '../../core';
 
 const SEGMENT_CLASS : Record<string, string> = {
-    approved: 'bg-success-600',
-    pending: 'bg-warning-600',
-    rejected: 'bg-error-600',
-    done: 'bg-success-600',
-    running: 'bg-primary-600',
-    waiting: 'bg-fg-muted/40',
-    stopped: 'bg-warning-600',
-    failed: 'bg-error-600',
+    approved: 'bg-status-success',
+    pending: 'bg-status-waiting',
+    rejected: 'bg-status-error',
+    done: 'bg-status-success',
+    running: 'bg-status-active',
+    waiting: 'bg-status-idle',
+    stopped: 'bg-status-waiting',
+    failed: 'bg-status-error',
 };
 
 const COUNT_CLASS : Record<string, string> = {

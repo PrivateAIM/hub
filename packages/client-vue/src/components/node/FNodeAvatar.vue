@@ -70,9 +70,9 @@ export default defineComponent({
         class="inline-flex h-6 w-6 flex-none items-center justify-center rounded-full border-2 bg-bg-muted font-mono
                text-[0.58rem] font-bold text-fg ring-2 ring-bg-elevated"
         :class="{
-            'border-success-600': status === 'approved',
-            'border-dashed border-warning-600': status === 'pending',
-            'border-error-600': status === 'rejected',
+            'border-status-success': status === 'approved',
+            'border-dashed border-status-waiting': status === 'pending',
+            'border-status-error': status === 'rejected',
             'border-border text-fg-muted': !status,
         }"
     >{{ initials }}</span>

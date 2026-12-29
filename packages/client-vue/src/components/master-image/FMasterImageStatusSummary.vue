@@ -27,22 +27,22 @@ const OPTIONS: Option[] = [
     {
         key: MasterImageStatusFilter.BUILT,
         label: 'Built',
-        dotClass: 'bg-success-600',
+        dotClass: 'bg-status-success',
     },
     {
         key: MasterImageStatusFilter.BUILDING,
         label: 'Building',
-        dotClass: 'bg-info-600',
+        dotClass: 'bg-status-active',
     },
     {
         key: MasterImageStatusFilter.FAILED,
         label: 'Failed',
-        dotClass: 'bg-error-600',
+        dotClass: 'bg-status-error',
     },
     {
         key: MasterImageStatusFilter.NOT_BUILT,
         label: 'Not built',
-        dotClass: 'bg-border',
+        dotClass: 'bg-status-idle',
     },
 ];
 

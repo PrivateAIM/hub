@@ -138,10 +138,10 @@ export default defineComponent({
                 <span
                     class="block h-full"
                     :class="{
-                        'bg-error-600': executionState === 'failed',
-                        'bg-warning-600': executionState === 'stopped',
-                        'bg-success-600': executionState === 'done',
-                        'bg-primary-600': executionState === 'running' || executionState === 'waiting',
+                        'bg-status-error': executionState === 'failed',
+                        'bg-status-waiting': executionState === 'stopped',
+                        'bg-status-success': executionState === 'done',
+                        'bg-status-active': executionState === 'running' || executionState === 'waiting',
                     }"
                     :style="{ width: progress + '%' }"
                 />

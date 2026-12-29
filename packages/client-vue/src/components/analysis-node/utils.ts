@@ -19,13 +19,13 @@ export function getAnalysisNodeExecutionProgress(item: AnalysisNode): number {
 export function getAnalysisNodeExecutionProgressColor(item: AnalysisNode): string {
     switch (item.executionStatus) {
         case ProcessStatus.EXECUTED:
-            return 'bg-success-600';
+            return 'bg-status-success';
         case ProcessStatus.FAILED:
-            return 'bg-error-600';
+            return 'bg-status-error';
         case ProcessStatus.STOPPED:
         case ProcessStatus.STOPPING:
-            return 'bg-warning-500';
+            return 'bg-status-waiting';
         default:
-            return 'bg-primary-600';
+            return 'bg-status-active';
     }
 }

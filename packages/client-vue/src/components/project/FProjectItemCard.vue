@@ -254,17 +254,17 @@ export default defineComponent({
                 <span class="flex h-2 min-w-16 flex-1 overflow-hidden rounded-full border border-border bg-bg">
                     <span
                         v-if="fleet.approved"
-                        class="h-full bg-success-600"
+                        class="h-full bg-status-success"
                         :style="{ flexGrow: fleet.approved }"
                     />
                     <span
                         v-if="fleet.pending"
-                        class="h-full bg-warning-600"
+                        class="h-full bg-status-waiting"
                         :style="{ flexGrow: fleet.pending }"
                     />
                     <span
                         v-if="fleet.rejected"
-                        class="h-full bg-error-600"
+                        class="h-full bg-status-error"
                         :style="{ flexGrow: fleet.rejected }"
                     />
                 </span>

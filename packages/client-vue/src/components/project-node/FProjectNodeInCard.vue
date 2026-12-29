@@ -119,7 +119,7 @@ export default defineComponent({
     <div
         class="relative flex w-full flex-row gap-5"
         :class="approvalState === 'pending' ?
-            'ps-3 before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:rounded-full before:bg-warning-600 before:content-[\'\']' :
+            'ps-3 before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:rounded-full before:bg-status-waiting before:content-[\'\']' :
             ''"
     >
         <div class="flex min-w-0 flex-1 flex-col gap-2">

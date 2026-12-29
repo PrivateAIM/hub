@@ -15,7 +15,7 @@ export default defineComponent({
         },
         colorClass: {
             type: String,
-            default: 'bg-success-600',
+            default: 'bg-status-success',
         },
         showText: {
             type: Boolean,
