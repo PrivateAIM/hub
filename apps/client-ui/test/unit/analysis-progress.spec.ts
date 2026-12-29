@@ -7,10 +7,11 @@
 
 // @vitest-environment happy-dom
 
+import { AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import { describe, expect, it } from 'vitest';
-import { describeAnalysisProgress } from '../../components/project/helpers';
-import type { AnalysisProgressSource } from '../../components/project/types';
+import { describeAnalysisProgress, describeRequestExecution } from '../../components/project/helpers';
+import type { AnalysisProgressSource, RequestExecutionSource } from '../../components/project/types';
 
 const base: AnalysisProgressSource = {
     configurationLocked: true,
@@ -48,5 +49,30 @@ describe('describeAnalysisProgress', () => {
         ['Ready to run', 'neutral', {}],
     ])('should read "%s"', (label, tone, input) => {
         expect(describeAnalysisProgress({ ...base, ...input })).toEqual({ label, tone });
+    });
+});
+
+describe('describeRequestExecution', () => {
+    const { APPROVED, REJECTED } = AnalysisNodeApprovalStatus;
+
+    it.each<[string, string, Partial<RequestExecutionSource>]>([
+        ['Waiting for approval', 'neutral', { approvalStatus: null }],
+        ['Waiting for the image', 'neutral', { approvalStatus: null, analysis: { buildStatus: null } }],
+        ['Waiting for approval', 'neutral', { approvalStatus: null, analysis: { buildStatus: ProcessStatus.EXECUTED } }],
+        ['–', 'neutral', { approvalStatus: REJECTED }],
+        ['Not started', 'neutral', {}],
+        ['Running · 40%', 'info', { executionStatus: ProcessStatus.EXECUTING, executionProgress: 40 }],
+        ['Running', 'info', { executionStatus: ProcessStatus.STARTED }],
+        ['Stopping', 'info', { executionStatus: ProcessStatus.STOPPING }],
+        ['Stopped', 'neutral', { executionStatus: ProcessStatus.STOPPED }],
+        ['Failed', 'error', { executionStatus: ProcessStatus.FAILED }],
+        ['Completed', 'success', { executionStatus: ProcessStatus.EXECUTED }],
+    ])('should read "%s"', (label, tone, input) => {
+        expect(describeRequestExecution({
+            approvalStatus: APPROVED,
+            executionStatus: null,
+            executionProgress: null,
+            ...input,
+        })).toEqual({ label, tone });
     });
 });

@@ -5,9 +5,19 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { resolveAnalysisStage, resolveAnalysisState } from '@privateaim/client-vue';
+import {
+    resolveAnalysisNodeApprovalState,
+    resolveAnalysisNodeExecutionState,
+    resolveAnalysisStage,
+    resolveAnalysisState,
+} from '@privateaim/client-vue';
 import { ProcessStatus } from '@privateaim/kit';
-import type { AnalysisProgress, AnalysisProgressSource, ProjectTone } from './types';
+import type {
+    AnalysisProgress,
+    AnalysisProgressSource,
+    ProjectTone,
+    RequestExecutionSource,
+} from './types';
 
 export const TONE_CLASS: Record<ProjectTone, string> = {
     success: 'text-success-700 dark:text-success-300',
@@ -73,5 +83,41 @@ export function describeAnalysisProgress(input: AnalysisProgressSource) : Analys
             return { label: describeActiveStep(input), tone: 'info' };
         default:
             return { label: describeWaiting(input), tone: 'neutral' };
+    }
+}
+
+/** The execution of an analysis on one node, as its operators see it. */
+export function describeRequestExecution(input: RequestExecutionSource) : AnalysisProgress {
+    const approval = resolveAnalysisNodeApprovalState(input);
+
+    if (approval === 'rejected') {
+        return { label: '–', tone: 'neutral' };
+    }
+
+    if (approval === 'pending') {
+        // the server refuses an approval before the image is built
+        const isBuilt = !input.analysis || input.analysis.buildStatus === ProcessStatus.EXECUTED;
+
+        return { label: isBuilt ? 'Waiting for approval' : 'Waiting for the image', tone: 'neutral' };
+    }
+
+    switch (resolveAnalysisNodeExecutionState(input)) {
+        case 'done':
+            return { label: 'Completed', tone: 'success' };
+        case 'failed':
+            return { label: 'Failed', tone: 'error' };
+        case 'stopped':
+            return { label: 'Stopped', tone: 'neutral' };
+        case 'running': {
+            if (input.executionStatus === ProcessStatus.STOPPING) {
+                return { label: 'Stopping', tone: 'info' };
+            }
+
+            const progress = typeof input.executionProgress === 'number' ? ` · ${input.executionProgress}%` : '';
+
+            return { label: `Running${progress}`, tone: 'info' };
+        }
+        default:
+            return { label: 'Not started', tone: 'neutral' };
     }
 }

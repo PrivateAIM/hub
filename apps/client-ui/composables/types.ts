@@ -51,3 +51,35 @@ export type ProjectAnalysesContext = ProjectAnalyses & {
     /** Whether the user gets the analyses pages of the project. */
     visible: ComputedRef<boolean>,
 };
+
+/** What a list tells its slots about its last load. */
+export type ListState = { busy: boolean, meta: { total?: number } };
+
+export type ProjectRequestsOptions = {
+    projectId: string,
+    /** The realm whose nodes are asked. */
+    realmId: () => string | undefined,
+    onError?: (error: unknown) => void,
+};
+
+export type ProjectRequestsCountKey = 'pending' | 'approved' | 'rejected';
+
+export type ProjectRequests = {
+    counts: Ref<Partial<Record<ProjectRequestsCountKey, number>>>,
+    /** Count again at once, e.g. after a decision made on the page. */
+    load: () => Promise<void>,
+    /** Grows with every live change: a list reloads on it. */
+    revision: Ref<number>,
+};
+
+/** The values in the URL, by filter of the panel. */
+export type AnalysisFilterValues = Partial<
+    Record<'q' | 'in' | 'status' | 'stage' | 'node' | 'creator' | 'realm', string>
+>;
+
+export type AnalysisFilterContext = {
+    /** The rows of the list: analyses, or the requests of analyses to nodes. */
+    target?: 'analysis' | 'request',
+    /** The signed-in user. */
+    userId?: string,
+};

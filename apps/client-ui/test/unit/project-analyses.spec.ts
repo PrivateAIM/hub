@@ -7,15 +7,9 @@
 
 // @vitest-environment happy-dom
 
-import { injectStore, install as installAuthup } from '@authup/client-web-kit';
-import { createFakeClient as createFakeAuthupClient } from '@authup/core-http-kit/testing';
 import { EntityDefaultEventName } from '@authup/core-kit';
-import { ClientManager } from '@authup/core-realtime-kit';
-import { install, provideSocketManager } from '@privateaim/client-vue';
 import { createFakeClient } from '@privateaim/core-http-kit/testing';
-import { DomainType, buildDomainChannelName, buildDomainNamespaceName } from '@privateaim/core-kit';
-import { buildDomainEventFullName } from '@privateaim/kit';
-import { createPinia } from 'pinia';
+import { DomainType } from '@privateaim/core-kit';
 import {
     afterEach,
     beforeEach,
@@ -24,82 +18,29 @@ import {
     it,
     vi,
 } from 'vitest';
-import { createApp, defineComponent, ref } from 'vue';
-import type { ProjectAnalyses } from '../../composables/types';
+import { ref } from 'vue';
 import { useProjectAnalyses } from '../../composables/project-analyses';
-
-const noop = () => undefined;
-
-// Hands out real, never-connected sockets; acks resolve at once.
-class OfflineClientManager extends ClientManager {
-    override async connect(namespace?: string) {
-        const socket = this.inject(namespace);
-
-        socket.emitWithAck = async () => undefined;
-
-        return socket;
-    }
-}
+import { mountComposable } from '../utils';
 
 function mountSuite() {
-    const manager = new OfflineClientManager({ url: 'http://fake.test', options: { autoConnect: false } });
     const client = createFakeClient({ handlers: { 'GET /analyses': () => ({ data: [], meta: { total: 14 } }) } });
     const stored = ref<number | undefined>();
-    const pinia = createPinia();
-    let output: ProjectAnalyses | undefined;
 
-    const app = createApp(defineComponent({
-        setup() {
-            injectStore().setRealmManagement({ id: 'r1', name: 'one' });
-            output = useProjectAnalyses({ projectId: 'p1', stored: () => stored.value });
-
-            return () => null;
-        },
-    }));
-
-    app.use(pinia);
-    app.use({ install: installAuthup }, {
-        baseURL: 'http://authup.fake.test',
-        httpClient: createFakeAuthupClient(),
-        pinia,
-        isServer: true,
-        cookieGet: noop,
-        cookieSet: noop,
-        cookieUnset: noop,
-    });
-    app.use({ install }, {
-        coreURL: 'http://core.fake.test',
-        storageURL: 'http://storage.fake.test',
-        telemetryURL: 'http://telemetry.fake.test',
-        coreHTTPClient: client,
-        pinia,
-    });
-    provideSocketManager(manager, app);
-    app.mount(document.createElement('div'));
-
-    const emit = (event: `${EntityDefaultEventName}`, projectId: string) => {
-        const listeners = manager
-            .inject(buildDomainNamespaceName('r1'))
-            .listeners(buildDomainEventFullName(DomainType.ANALYSIS, event));
-
-        for (const listener of listeners) {
-            listener({
-                data: { id: 'not-in-any-list', projectId },
-                meta: {
-                    event,
-                    refType: DomainType.ANALYSIS,
-                    refId: 'not-in-any-list',
-                    roomName: buildDomainChannelName(DomainType.ANALYSIS),
-                },
-            });
-        }
-    };
+    const {
+        app,
+        emit,
+        output: analyses,
+    } = mountComposable(client, () => useProjectAnalyses({ projectId: 'p1', stored: () => stored.value }));
 
     return {
-        analyses: output!,
+        analyses,
         app,
         client,
-        emit,
+        emit: (event: `${EntityDefaultEventName}`, projectId: string) => emit(
+            DomainType.ANALYSIS,
+            event,
+            { id: 'not-in-any-list', projectId },
+        ),
         stored,
     };
 }

@@ -16,7 +16,6 @@ import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import {
     computed,
-    onMounted,
     ref,
     watch,
 } from 'vue';
@@ -26,6 +25,7 @@ import ProjectDetails from '../../../components/project/ProjectDetails.vue';
 import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
 import ProjectTiles from '../../../components/project/ProjectTiles.vue';
 import type { ProjectTile } from '../../../components/project/types';
+import { useListState } from '../../../composables/list-state';
 import { injectProjectAnalyses } from '../../../composables/project-analyses';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
@@ -51,18 +51,7 @@ const analysisList = ref<{ reload: () => Promise<void> } | null>(null);
 // the rows of a failed reload stay
 watch(revision, () => analysisList.value?.reload().catch(() => undefined));
 
-const mounted = ref(false);
-
-onMounted(() => {
-    mounted.value = true;
-});
-
-type ListState = { busy: boolean, meta: { total?: number } };
-
-// Only a completed load sets the total. A load that failed on the server is
-// repeated by the browser, so both render it as still loading.
-const isLoaded = (list: ListState) => typeof list.meta.total === 'number';
-const isBusy = (list: ListState) => list.busy || (!mounted.value && !isLoaded(list));
+const { isBusy, isLoaded } = useListState();
 
 const tiles = computed<ProjectTile[]>(() => [
     {

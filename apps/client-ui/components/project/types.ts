@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Analysis } from '@privateaim/core-kit';
+import type { Analysis, AnalysisNode } from '@privateaim/core-kit';
 
 export type ProjectTone = 'success' | 'error' | 'warning' | 'info' | 'neutral';
 
@@ -37,4 +37,14 @@ export type AnalysisProgressSource = Pick<
 export type AnalysisProgress = {
     label: string,
     tone: ProjectTone,
+};
+
+export type RequestExecutionSource = Pick<
+    AnalysisNode,
+    'approvalStatus' |
+    'executionStatus' |
+    'executionProgress'
+> & {
+    /** Missing when the relation is not loaded. */
+    analysis?: Pick<Analysis, 'buildStatus'>,
 };

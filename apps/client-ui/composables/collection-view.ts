@@ -81,11 +81,22 @@ export function useCollectionViewList(
 ) : { loadOnSetup: boolean, reload: () => Promise<boolean> } {
     const { pagination } = view;
 
-    const reload = createCollectionReloader(
+    const load = createCollectionReloader(
         () => list.value as CollectionViewList | null,
         () => false,
         () => ({ limit: pagination.limit.value, offset: pagination.offset.value }),
     );
+
+    // Vue hands the rejection of a hook or watcher to the error page
+    const reload = async () => {
+        try {
+            return await load();
+        } catch (e) {
+            console.warn('The list could not be loaded.', e);
+
+            return false;
+        }
+    };
 
     const loadOnSetup = pagination.page.value <= 1;
 

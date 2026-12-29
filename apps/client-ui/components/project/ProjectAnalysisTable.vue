@@ -22,7 +22,8 @@ import ProjectRowDelete from './ProjectRowDelete.vue';
 /**
  * The analyses of a project. The caller picks the columns: `displayName`,
  * `progress`, `updatedAt` and `options` are drawn here, any other one (or a
- * replacement) through its `cell-<key>` slot.
+ * replacement) through its `cell-<key>` slot. The image stands below the name
+ * when the list loads the `masterImage` relation.
  *
  * VCTable renders its rows without a key, so a re-ordered page reuses each
  * row's cells: stateful cells are keyed by the row id.
@@ -86,6 +87,10 @@ const progress = computed(() => new Map(props.data.map((entity) => [entity.id, d
                     :display-name="row.displayName"
                 />
             </VCLink>
+            <span
+                v-if="row.masterImage"
+                class="block max-w-80 truncate font-mono text-xs text-fg-muted"
+            >{{ row.masterImage.virtualPath || row.masterImage.name }}</span>
         </template>
         <template #cell-progress="{ row }">
             <div class="flex w-52 flex-col gap-1">
