@@ -48,12 +48,31 @@ describe('entity socket namespace', () => {
 // subscribe/unsubscribe chain runs offline. Listener counts per namespace
 // show which namespace a subscription is (still) attached to.
 class OfflineClientManager extends ClientManager<STCEvents, CTSEvents> {
+    /** What was sent, in order. */
+    readonly events : string[] = [];
+
+    /** How many of the next events get no answer. */
+    refusals = 0;
+
     override async connect(namespace?: string) {
         const socket = this.inject(namespace);
 
-        socket.emitWithAck = async () => undefined;
+        socket.emitWithAck = (event) => this.answer(String(event));
 
         return socket;
+    }
+
+    // each event has an answer of its own type
+    protected answer(event: string) : Promise<any> {
+        this.events.push(event);
+
+        if (this.refusals > 0) {
+            this.refusals--;
+
+            return Promise.reject(new Error('No answer.'));
+        }
+
+        return Promise.resolve(undefined);
     }
 }
 
@@ -88,45 +107,82 @@ describe('entity socket subscription', () => {
         await flushPromises();
         expect([listeners('r1'), listeners('r2')]).toEqual([0, 0]);
     });
+});
 
-    it('should follow the enabled option and leave once unmounted', async () => {
+// A refused subscribe is tried again after a moment, in which it may no longer
+// be wanted: the server would keep a room nobody listens to.
+describe('entity socket retry', () => {
+    async function mountRefused() {
+        const enabled = ref(true);
         const manager = new OfflineClientManager({ url: 'http://fake.test', options: { autoConnect: false } });
-        const created = buildDomainEventFullName(DomainType.ANALYSIS, EntityDefaultEventName.CREATED);
-        const listeners = () => manager.inject(buildDomainNamespaceName('r1')).listeners(created).length;
-        const enabled = ref(false);
+        const { events } = manager;
 
-        const component = defineComponent({
+        manager.refusals = 1;
+
+        const { wrapper } = mountClientVueComponent(defineComponent({
             setup() {
                 provideSocketManager(manager, getCurrentInstance()?.appContext.app);
+                injectStore().setRealmManagement({ id: 'r1', name: 'one' });
                 createEntitySocket({
                     type: DomainType.ANALYSIS,
-                    realmId: 'r1',
                     enabled,
                     onCreated: () => {},
                 });
 
                 return () => h('div');
             },
-        });
+        }), {}, {});
 
-        const { wrapper } = mountClientVueComponent(component, {}, {});
+        // microtasks only: the retry waits for a timer
+        for (let i = 0; i < 20 && events.length === 0; i++) {
+            await Promise.resolve();
+        }
 
-        await flushPromises();
-        expect(listeners()).toBe(0);
+        expect(events).toEqual(['analysisSubscribe']);
 
-        enabled.value = true;
-        await flushPromises();
-        expect(listeners()).toBe(1);
+        return {
+            enabled,
+            events,
+            settle: () => new Promise((resolve) => {
+                setTimeout(resolve, 20);
+            }),
+            wrapper,
+        };
+    }
+
+    it('should try a refused subscribe again', async () => {
+        const { events, settle } = await mountRefused();
+
+        await settle();
+        expect(events).toEqual(['analysisSubscribe', 'analysisSubscribe']);
+    });
+
+    it('should not subscribe again once disabled, but when enabled again', async () => {
+        const {
+            enabled, 
+            events, 
+            settle, 
+        } = await mountRefused();
 
         enabled.value = false;
-        await flushPromises();
-        expect(listeners()).toBe(0);
+        await settle();
+        expect(events).toEqual(['analysisSubscribe', 'analysisUnsubscribe']);
 
         enabled.value = true;
-        await flushPromises();
+        await settle();
+        expect(events).toEqual(['analysisSubscribe', 'analysisUnsubscribe', 'analysisSubscribe']);
+    });
+
+    it('should not subscribe again once unmounted', async () => {
+        const {
+            events, 
+            settle, 
+            wrapper, 
+        } = await mountRefused();
+
         wrapper.unmount();
-        await flushPromises();
-        expect(listeners()).toBe(0);
+        await settle();
+        expect(events).toEqual(['analysisSubscribe', 'analysisUnsubscribe']);
     });
 });
 
