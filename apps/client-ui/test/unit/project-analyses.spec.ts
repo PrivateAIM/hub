@@ -22,7 +22,7 @@ import { ref } from 'vue';
 import { useProjectAnalyses } from '../../composables/project-analyses';
 import { mountComposable } from '../utils';
 
-function mountSuite() {
+function mountSuite(options: { states?: boolean } = {}) {
     const client = createFakeClient({ handlers: { 'GET /analyses': () => ({ data: [], meta: { total: 14 } }) } });
     const stored = ref<number | undefined>();
 
@@ -30,7 +30,15 @@ function mountSuite() {
         app,
         emit,
         output: analyses,
-    } = mountComposable(client, () => useProjectAnalyses({ projectId: 'p1', stored: () => stored.value }));
+    } = mountComposable(client, () => {
+        const output = useProjectAnalyses({ projectId: 'p1', stored: () => stored.value });
+
+        if (options.states !== false) {
+            output.demandStates();
+        }
+
+        return output;
+    });
 
     return {
         analyses,
@@ -66,6 +74,21 @@ describe('useProjectAnalyses', () => {
         expect(client.requests).toHaveLength(4);
         expect(analyses.counts.value.analyses).toBe(14);
         expect(analyses.revision.value).toBe(0);
+
+        app.unmount();
+    });
+
+    it('should count by state only for a page that shows it', async () => {
+        const {
+            analyses, 
+            app, 
+            client, 
+        } = mountSuite({ states: false });
+
+        await vi.advanceTimersByTimeAsync(10);
+
+        expect(client.requests).toHaveLength(1);
+        expect(analyses.counts.value).toEqual({ analyses: 14 });
 
         app.unmount();
     });

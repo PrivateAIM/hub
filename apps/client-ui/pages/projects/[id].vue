@@ -33,6 +33,7 @@ import {
 } from '#app';
 import ProjectHeader from '../../components/project/ProjectHeader.vue';
 import { provideProjectAnalyses, useProjectAnalyses } from '../../composables/project-analyses';
+import { provideProjectNodes, useProjectNodes } from '../../composables/project-nodes';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
 import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../config/project';
 
@@ -57,11 +58,6 @@ export default defineComponent({
         const manager = createEntityManager<`${DomainType.PROJECT}`, Project>({
             type: DomainType.PROJECT,
             props: { entityId: projectId },
-            onUpdated() {
-                if (toast) {
-                    toast.show({ variant: 'success', body: 'The project was successfully updated.' });
-                }
-            },
             onFailed(e) {
                 if (toast) {
                     toast.show({ variant: 'warning', body: e.message });
@@ -80,15 +76,20 @@ export default defineComponent({
         const isNodeAuthority = computed(() => !!projectNode.value);
 
         // everything that needs the instance stands before the first await
-        const {
-            counts,
-            refresh,
-            revision,
-        } = useProjectAnalyses({
+        const analyses = useProjectAnalyses({
             projectId,
             stored: () => manager.data.value?.analyses,
             onError: () => {
                 toast.show({ variant: 'warning', body: 'Not all numbers of the project could be loaded.' });
+            },
+        });
+
+        const nodes = useProjectNodes({
+            projectId,
+            owner: () => isProjectOwner.value,
+            stored: () => manager.data.value?.nodes,
+            onError: () => {
+                toast.show({ variant: 'warning', body: 'The number of nodes could not be loaded.' });
             },
         });
 
@@ -107,12 +108,8 @@ export default defineComponent({
             return canOpenRequests.value ? 'analyses/in' : undefined;
         });
 
-        provideProjectAnalyses({
-            counts,
-            refresh,
-            revision,
-            canOpenList,
-        });
+        provideProjectAnalyses({ ...analyses, canOpenList });
+        provideProjectNodes(nodes);
 
         await manager.resolve();
 
@@ -191,6 +188,11 @@ export default defineComponent({
                     icon: 'fa6-solid:plus',
                 },
                 {
+                    url: `${base}/nodes`,
+                    label: 'Nodes',
+                    icon: 'fa6-solid:hospital',
+                },
+                {
                     url: `${base}/settings`,
                     label: 'Settings',
                     icon: 'fa6-solid:gear',
@@ -214,8 +216,10 @@ export default defineComponent({
             return items;
         });
 
+        // The user's own save; a change made elsewhere arrives in the manager.
         const handleUpdated = (data: Project) => {
             manager.updated(data);
+            toast.show({ variant: 'success', body: 'The project was successfully updated.' });
         };
 
         const handleDeleted = async () => {
@@ -227,7 +231,8 @@ export default defineComponent({
             breadcrumbItems,
             entity: manager.data.value,
             backLink,
-            counts,
+            analysisCounts: analyses.counts,
+            nodeCounts: nodes.counts,
             isProjectOwner,
             handleDeleted,
             handleUpdated,
@@ -245,7 +250,8 @@ export default defineComponent({
             :entity="entity"
             :owner="isProjectOwner"
             :analyses-path="analysesPath"
-            :analyses="counts.analyses"
+            :analyses="analysisCounts.analyses"
+            :nodes="nodeCounts.nodes"
             :back-link="backLink"
         />
 

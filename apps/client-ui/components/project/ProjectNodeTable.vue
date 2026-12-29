@@ -42,6 +42,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
     deleted: [entity: ProjectNode],
+    failed: [error: Error, entity: ProjectNode],
     updated: [entity: ProjectNode],
     'update:sort': [sort: TableSortState],
 }>();
@@ -82,7 +83,6 @@ const hasCommentColumn = computed(() => props.columns.some((column) => column.ke
         :busy="busy"
         scrollable
         must-sort
-        multi-sort
         @update:sort="emit('update:sort', $event)"
     >
         <template #cell-node="{ row }">
@@ -91,8 +91,14 @@ const hasCommentColumn = computed(() => props.columns.some((column) => column.ke
                     :name="row.node?.name ?? row.nodeId"
                     :status="toProjectNodeApprovalState(row.approvalStatus)"
                 />
-                <div class="min-w-0 max-w-80">
-                    <span class="block truncate font-bold">{{ row.node?.name ?? row.nodeId }}</span>
+                <div
+                    class="min-w-0"
+                    :class="hasCommentColumn ? 'max-w-48' : 'max-w-80'"
+                >
+                    <span
+                        class="block truncate font-bold"
+                        :title="row.node?.name"
+                    >{{ row.node?.name ?? row.nodeId }}</span>
                     <span
                         v-if="row.comment && !hasCommentColumn"
                         class="block truncate text-xs text-fg-muted"
@@ -111,7 +117,10 @@ const hasCommentColumn = computed(() => props.columns.some((column) => column.ke
             >{{ getStatus(row).label }}</span>
         </template>
         <template #cell-comment="{ row }">
-            <span class="text-sm text-fg-muted">{{ row.comment }}</span>
+            <span
+                class="block max-w-40 truncate text-sm text-fg-muted"
+                :title="row.comment ?? undefined"
+            >{{ row.comment || '–' }}</span>
         </template>
         <template #cell-updatedAt="{ row }">
             <span class="whitespace-nowrap text-sm text-fg-muted">
@@ -126,7 +135,16 @@ const hasCommentColumn = computed(() => props.columns.some((column) => column.ke
                     entity-type="projectNode"
                     :permission="PermissionName.PROJECT_UPDATE"
                     :realm-id="row.projectRealmId"
+                    :prompt="{
+                        title: `Remove ${row.node?.name ?? 'the node'} from the project?`,
+                        description: row.node?.type === NodeType.AGGREGATOR ?
+                            'You can add the node again later.' :
+                            'If you add the node again, it has to approve the project again.',
+                        confirmLabel: 'Remove',
+                    }"
+                    :aria-label="`Remove ${row.node?.name ?? 'the node'} from the project`"
                     @deleted="handleDeleted(row)"
+                    @failed="emit('failed', $event, row)"
                 />
             </div>
         </template>

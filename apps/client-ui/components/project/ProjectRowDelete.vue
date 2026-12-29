@@ -18,9 +18,15 @@ const props = defineProps<{
     entityType: 'analysis' | 'projectNode',
     permission: `${PermissionName}`,
     realmId: string | null | undefined,
+    /** Texts of the confirmation, if deleting the record is not the point. */
+    prompt?: {
+        title: string, 
+        description: string, 
+        confirmLabel: string 
+    },
 }>();
 
-const emit = defineEmits<{ deleted: [] }>();
+const emit = defineEmits<{ deleted: [], failed: [error: Error] }>();
 
 const canDelete = usePermissionCheck(() => ({
     name: props.permission,
@@ -33,7 +39,9 @@ const canDelete = usePermissionCheck(() => ({
         :with-text="false"
         :entity-id="entityId"
         :entity-type="entityType"
+        :prompt="prompt"
         size="sm"
         @deleted="emit('deleted')"
+        @failed="emit('failed', $event)"
     />
 </template>

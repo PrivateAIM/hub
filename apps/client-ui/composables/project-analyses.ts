@@ -17,17 +17,17 @@ import { useDebounceFn } from '@vueuse/core';
 import type { InjectionKey } from 'vue';
 import {
     inject,
-    onMounted,
     onScopeDispose,
     provide,
     ref,
     watch,
 } from 'vue';
-import { useEntityCounts } from './entity-counts';
+import { useEntityCountDemand, useEntityCounts } from './entity-counts';
 import type {
     EntityCountQuery,
     ProjectAnalyses,
     ProjectAnalysesContext,
+    ProjectAnalysesCountKey,
     ProjectAnalysesOptions,
 } from './types';
 
@@ -47,16 +47,20 @@ export function useProjectAnalyses(options: ProjectAnalysesOptions) : ProjectAna
         ...page,
     });
 
-    const { counts, load } = useEntityCounts({
+    const { demand, isDemanded } = useEntityCountDemand(() => load());
+
+    const { counts, load } = useEntityCounts<ProjectAnalysesCountKey>({
         queries: () => ({
             analyses: (page) => api.analysis.getMany({
                 fields: ['id'],
                 filters: { projectId },
                 ...page,
             }),
-            progress: countState('progress'),
-            finished: countState('finished'),
-            failed: countState('failed'),
+            ...(isDemanded() ? {
+                progress: countState('progress'),
+                finished: countState('finished'),
+                failed: countState('failed'),
+            } : {}),
         }),
         onError: options.onError,
     });
@@ -71,7 +75,6 @@ export function useProjectAnalyses(options: ProjectAnalysesOptions) : ProjectAna
     }, 1_000, { maxWait: 5_000 });
 
     onScopeDispose(() => refresh.cancel());
-    onMounted(load);
 
     createEntitySocket({
         type: DomainType.ANALYSIS,
@@ -90,6 +93,7 @@ export function useProjectAnalyses(options: ProjectAnalysesOptions) : ProjectAna
 
     return {
         counts,
+        demandStates: demand,
         refresh,
         revision,
     };

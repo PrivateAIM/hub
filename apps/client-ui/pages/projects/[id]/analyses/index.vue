@@ -50,9 +50,12 @@ const { userId } = storeToRefs(injectStore());
 
 const {
     counts, 
+    demandStates, 
     refresh, 
     revision, 
 } = injectProjectAnalyses();
+
+demandStates();
 
 const tiles = computed<ProjectTile[]>(() => [
     {

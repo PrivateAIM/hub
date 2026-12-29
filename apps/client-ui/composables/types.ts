@@ -5,6 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { ICoreClient } from '@privateaim/core-http-kit';
+import type { Node } from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
 
 /**
@@ -17,7 +19,7 @@ export type EntityCountQuery = (
 
 export type EntityCountsOptions<K extends string> = {
     /** Read on every load, so the queries follow the scope of the caller. */
-    queries: () => Record<K, EntityCountQuery>,
+    queries: () => Partial<Record<K, EntityCountQuery>>,
     /**
      * What the numbers are about, e.g. a realm id. Once it changed, the next
      * load clears the old numbers first.
@@ -40,11 +42,14 @@ export type ProjectAnalysesOptions = {
 export type ProjectAnalysesCountKey = 'analyses' | 'progress' | 'finished' | 'failed';
 
 export type ProjectAnalyses = {
+    /** The numbers by state are there while a page demands them. */
     counts: Ref<Partial<Record<ProjectAnalysesCountKey, number>>>,
     /** Grows with every refresh after the first load: a list reloads on it. */
     revision: Ref<number>,
     /** Count again and tell the lists, debounced. */
     refresh: () => void,
+    /** Call it in the setup of a page that shows the numbers by state. */
+    demandStates: () => void,
 };
 
 export type ProjectAnalysesContext = ProjectAnalyses & {
@@ -82,4 +87,62 @@ export type AnalysisFilterContext = {
     target?: 'analysis' | 'request',
     /** The signed-in user. */
     userId?: string,
+};
+
+export type ProjectNodesOptions = {
+    projectId: string,
+    /** Whether the project belongs to the realm of the user. */
+    owner: () => boolean,
+    /** The counter stored with the project, as for its analyses. */
+    stored?: () => number | undefined,
+    onError?: (error: unknown) => void,
+};
+
+export type ProjectNodesCountKey = 'nodes' | 'approved';
+
+export type ProjectNodes = {
+    counts: Ref<Partial<Record<ProjectNodesCountKey, number>>>,
+    /** Count again at once, e.g. after a change made on the page. */
+    load: () => Promise<void>,
+    /** Count again and tell the lists, debounced. */
+    refresh: () => void,
+    /** Grows with every refresh after the first load: a list reloads on it. */
+    revision: Ref<number>,
+    /** Call it in the setup of a page that shows the approved nodes. */
+    demandApproved: () => void,
+};
+
+export type ProjectNodeFilterValues = Partial<Record<'q' | 'status' | 'type', string>>;
+
+export type ProjectNodeAddOptions = {
+    client: Pick<ICoreClient, 'projectNode'>,
+    projectId: string,
+};
+
+export type ProjectNodeAddFailure = { nodeId: string, message: string };
+
+export type ProjectNodeAdd = {
+    /** The ids of the nodes to add. */
+    selected: Ref<string[]>,
+    /** The nodes the last submit could not add. */
+    failed: Ref<ProjectNodeAddFailure[]>,
+    busy: Ref<boolean>,
+    toggle: (id: string) => void,
+    /** Resolves true once every selected node is added. */
+    submit: () => Promise<boolean>,
+};
+
+export type ProjectNodeCandidate = Pick<Node, 'id' | 'name' | 'type'> & {
+    /** The name of its realm, unless the user may not read it. */
+    realm?: string,
+};
+
+export type ProjectNodeCandidatesOptions = {
+    client: Pick<ICoreClient, 'node' | 'projectNode'>,
+    projectId: string,
+    readRealms: () => Promise<{
+        id: string, 
+        name: string, 
+        displayName?: string | null 
+    }[]>,
 };

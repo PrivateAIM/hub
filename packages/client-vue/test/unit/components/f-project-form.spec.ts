@@ -15,7 +15,6 @@ import {
     h,
 } from 'vue';
 import { describe, expect, it } from 'vitest';
-import FProjectNodeAssignAction from '../../../src/components/project-node/FProjectNodeAssignAction';
 import { FProjectForm } from '../../../src/components/project/FProjectForm';
 import { mountClientVueComponent } from '../../utils';
 
@@ -70,14 +69,14 @@ describe('FProjectForm', () => {
         expect(wrapper.find('hr').exists()).toBe(false);
     });
 
-    it('should scope the node assignment to the realm of the project', async () => {
+    it('should leave the nodes of an existing project to its own page', async () => {
         const entity = {
             id: 'project-id',
             name: 'project',
             realmId: 'realm-id',
         };
 
-        const { wrapper } = mountClientVueComponent(
+        const { wrapper, coreClient } = mountClientVueComponent(
             defineComponent({
                 setup() {
                     getCurrentInstance()?.appContext.app.use(installOverlays);
@@ -87,33 +86,13 @@ describe('FProjectForm', () => {
                 },
             }),
             {},
-            {
-                core: {
-                    'GET /master-image-groups': () => ({ data: [], meta: { total: 0 } }),
-                    'GET /nodes': () => ({
-                        data: [{
-                            id: 'node-id', 
-                            name: 'node', 
-                            type: 'default', 
-                        }],
-                        meta: {
-                            total: 1, 
-                            limit: 10, 
-                            offset: 0, 
-                        }, 
-                    }),
-                    'GET /project-nodes': () => ({ data: [], meta: { total: 0 } }),
-                },
-            },
+            { core: { 'GET /master-image-groups': () => ({ data: [], meta: { total: 0 } }) } },
         );
 
         await flush();
         await flush();
 
-        expect(wrapper.findComponent(FProjectNodeAssignAction).props()).toMatchObject({
-            projectId: 'project-id',
-            nodeId: 'node-id',
-            realmId: 'realm-id',
-        });
+        expect(wrapper.findAll('.vc-form-section')).toHaveLength(1);
+        expect(coreClient.requests.filter((request) => request.url.includes('nodes'))).toHaveLength(0);
     });
 });

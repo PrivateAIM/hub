@@ -107,6 +107,16 @@ export default defineComponent({
             type: Boolean,
             default: true,
         },
+        // Replaces texts of that dialog, e.g. where a record is only taken
+        // out of another one.
+        prompt: {
+            type: Object as PropType<{
+                title?: string,
+                description?: string,
+                confirmLabel?: string,
+            }>,
+            default: undefined,
+        },
     },
     emits: ['deleted', 'failed'],
     setup(props, ctx) {
@@ -231,6 +241,7 @@ export default defineComponent({
                         confirmLabel: labels[TranslatorTranslationActionKey.DELETE],
                         cancelLabel: labels[TranslatorTranslationActionKey.ABORT],
                         tone: 'error',
+                        ...props.prompt,
                     });
                 } finally {
                     busy.value = false;

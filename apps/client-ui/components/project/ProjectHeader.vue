@@ -14,6 +14,7 @@ import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { useProjectManageCheck } from '../../composables/project-manage';
 import type { ProjectTab } from './types';
 
 /**
@@ -28,22 +29,21 @@ const props = defineProps<{
     analysesPath?: string,
     /** Number of analyses, once it is known. */
     analyses?: number,
+    /** Number of nodes, once it is known. */
+    nodes?: number,
     backLink: string,
 }>();
 
 const route = useRoute();
 
-const canUpdate = usePermissionCheck(() => ({
-    name: PermissionName.PROJECT_UPDATE,
-    realm: toCheckRealm(props.entity.realmId),
-}));
+const canManage = useProjectManageCheck(() => props.entity);
 const canCreateAnalysis = usePermissionCheck(() => ({
     name: PermissionName.ANALYSIS_CREATE,
     realm: toCheckRealm(props.entity.realmId),
 }));
 
 const base = computed(() => `/projects/${props.entity.id}`);
-const settingsUrl = computed(() => (props.owner && canUpdate.value ? `${base.value}/settings` : undefined));
+const settingsUrl = computed(() => (canManage.value ? `${base.value}/settings` : undefined));
 
 const tabs = computed<ProjectTab[]>(() => {
     const items: ProjectTab[] = [{ label: 'Overview', url: base.value }];
@@ -55,6 +55,13 @@ const tabs = computed<ProjectTab[]>(() => {
             count: props.analyses, 
         });
     }
+
+    // whoever may read the project may read its nodes
+    items.push({
+        label: 'Nodes',
+        url: `${base.value}/nodes`,
+        count: props.nodes,
+    });
 
     if (settingsUrl.value) {
         items.push({ label: 'Settings', url: settingsUrl.value });

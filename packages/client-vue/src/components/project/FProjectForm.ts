@@ -51,7 +51,6 @@ import {
 } from '../../core';
 import { FMasterImagePicker } from '../master-image';
 import FNodes from '../node/FNodes';
-import { FProjectNodeAssignAction } from '../project-node';
 import { FPagination, FSearch } from '../utility';
 
 const FProjectForm = defineComponent({
@@ -75,13 +74,16 @@ const FProjectForm = defineComponent({
         const nodeIds = ref<string[]>([]);
 
         // Attaching a node changes the project's composition: the server
-        // requires PROJECT_UPDATE for it, on create as well as on edit.
+        // requires PROJECT_UPDATE for it, also for a project just created.
         const canAssignNodes = usePermissionCheck({ name: PermissionName.PROJECT_UPDATE });
 
         const manager = createEntityManager({
             type: `${DomainType.PROJECT}`,
             setup,
             props,
+            // The caller keeps `entity` current. A second subscription would
+            // emit `updated` for the changes of others, which reads as a save.
+            socket: false,
             onFailed: (error) => showServerIssues(error),
         });
 
@@ -261,18 +263,11 @@ const FProjectForm = defineComponent({
                         }),
                     ],
                     [EntityListSlotName.ITEM]: (props: ListItemSlotProps<Node>) => {
-                        const action = manager.data.value ?
-                            h(FProjectNodeAssignAction, {
-                                key: props.data.id,
-                                nodeId: props.data.id,
-                                projectId: manager.data.value.id,
-                                realmId: manager.data.value.realmId,
-                            }) :
-                            renderEntityAssignAction({
-                                item: nodeIds.value.includes(props.data.id) ? props.data.id : undefined,
-                                add: () => toggleNodeIds(props.data.id),
-                                drop: () => toggleNodeIds(props.data.id),
-                            });
+                        const action = renderEntityAssignAction({
+                            item: nodeIds.value.includes(props.data.id) ? props.data.id : undefined,
+                            add: () => toggleNodeIds(props.data.id),
+                            drop: () => toggleNodeIds(props.data.id),
+                        });
 
                         return h('div', { class: 'flex flex-row w-full' }, [
                             h('div', [
@@ -317,11 +312,12 @@ const FProjectForm = defineComponent({
                     description,
                     masterImagePicker,
                 ]),
-                h(VCFormSection, {
+                // the nodes of an existing project are managed on their own
+                ...(props.entity ? [] : [h(VCFormSection, {
                     title: 'Nodes',
                     description: 'The nodes taking part in the project.',
                     columns: 1,
-                }, () => [nodeVNode]),
+                }, () => [nodeVNode])]),
                 // wrapped: the column would stretch the button to full width
                 h('div', [submitNode]),
             ]);

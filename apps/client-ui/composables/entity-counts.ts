@@ -9,6 +9,8 @@ import { isClientErrorWithStatusCode } from 'hapic';
 import type { Ref } from 'vue';
 import {
     getCurrentScope,
+    onBeforeUnmount,
+    onMounted,
     onScopeDispose,
     ref,
     shallowRef,
@@ -87,7 +89,8 @@ export function useEntityCounts<K extends string>(options: EntityCountsOptions<K
         busy.value = true;
 
         await Promise.all(
-            Object.entries<EntityCountQuery>(options.queries()).map(([key, query]) => count(key, query)),
+            Object.entries<EntityCountQuery | undefined>(options.queries())
+                .map(([key, query]) => query && count(key, query)),
         );
 
         if (!(current === sequence)) {
@@ -110,4 +113,37 @@ export function useEntityCounts<K extends string>(options: EntityCountsOptions<K
         counts,
         load,
     };
+}
+
+/**
+ * Loads the counts of a frame once it is mounted. Some of them only a few
+ * pages show: such a page calls `demand` in its setup, and the queries of the
+ * frame ask `isDemanded` whether to include them.
+ */
+export function useEntityCountDemand(load: () => Promise<void>) : {
+    demand: () => void,
+    isDemanded: () => boolean,
+} {
+    let pages = 0;
+    let mounted = false;
+
+    onMounted(() => {
+        mounted = true;
+
+        return load();
+    });
+
+    const demand = () => {
+        // the first load of the frame serves a page opened with it
+        const served = !mounted;
+
+        pages++;
+
+        onMounted(() => (served ? undefined : load()));
+        onBeforeUnmount(() => {
+            pages--;
+        });
+    };
+
+    return { demand, isDemanded: () => pages > 0 };
 }

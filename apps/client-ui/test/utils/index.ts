@@ -7,28 +7,13 @@
 
 import { injectStore, install as installAuthup } from '@authup/client-web-kit';
 import { createFakeClient as createFakeAuthupClient } from '@authup/core-http-kit/testing';
-import type { EntityDefaultEventName } from '@authup/core-kit';
-import { ClientManager } from '@authup/core-realtime-kit';
 import { install, provideSocketManager } from '@privateaim/client-vue';
 import type { FakeClient } from '@privateaim/core-http-kit/testing';
-import type { DomainType } from '@privateaim/core-kit';
-import { buildDomainChannelName, buildDomainNamespaceName } from '@privateaim/core-kit';
-import { buildDomainEventFullName } from '@privateaim/kit';
 import { createPinia } from 'pinia';
 import { createApp, defineComponent } from 'vue';
+import { OfflineClientManager, createEventEmitter } from './socket';
 
 const noop = () => undefined;
-
-// Hands out real, never-connected sockets; acks resolve at once.
-class OfflineClientManager extends ClientManager {
-    override async connect(namespace?: string) {
-        const socket = this.inject(namespace);
-
-        socket.emitWithAck = async () => undefined;
-
-        return socket;
-    }
-}
 
 /**
  * Run a composable in the setup of an app that has a fake core client and
@@ -68,28 +53,7 @@ export function mountComposable<T>(client: FakeClient, setup: () => T) {
     provideSocketManager(manager, app);
     app.mount(document.createElement('div'));
 
-    /** Deliver an event of the realm, as the server would. */
-    const emit = (
-        type: `${DomainType}`,
-        event: `${EntityDefaultEventName}`,
-        data: { id: string, [key: string]: unknown },
-    ) => {
-        const listeners = manager
-            .inject(buildDomainNamespaceName('r1'))
-            .listeners(buildDomainEventFullName(type, event));
-
-        for (const listener of listeners) {
-            listener({
-                data,
-                meta: {
-                    event,
-                    refType: type,
-                    refId: data.id,
-                    roomName: buildDomainChannelName(type),
-                },
-            });
-        }
-    };
+    const emit = createEventEmitter(manager);
 
     return {
         app,

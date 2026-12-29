@@ -23,10 +23,12 @@ import { definePageMeta } from '#imports';
 import ProjectAnalysisTable from '../../../components/project/ProjectAnalysisTable.vue';
 import ProjectDetails from '../../../components/project/ProjectDetails.vue';
 import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
+import ProjectNodesLink from '../../../components/project/ProjectNodesLink.vue';
 import ProjectTiles from '../../../components/project/ProjectTiles.vue';
 import type { ProjectTile } from '../../../components/project/types';
 import { useListState } from '../../../composables/list-state';
 import { injectProjectAnalyses } from '../../../composables/project-analyses';
+import { injectProjectNodes } from '../../../composables/project-nodes';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 definePageMeta({
@@ -42,14 +44,22 @@ const NODES_PAGE_SIZE = 10;
 const {
     canOpenList,
     counts,
+    demandStates,
     refresh,
     revision,
 } = injectProjectAnalyses();
+
+demandStates();
 
 const analysisList = ref<{ reload: () => Promise<void> } | null>(null);
 
 // the rows of a failed reload stay
 watch(revision, () => analysisList.value?.reload().catch(() => undefined));
+
+const nodes = injectProjectNodes();
+const nodeList = ref<{ reload: () => Promise<void> } | null>(null);
+
+watch(nodes.revision, () => nodeList.value?.reload().catch(() => undefined));
 
 const { isBusy, isLoaded } = useListState();
 
@@ -180,10 +190,14 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
             </section>
 
             <section>
-                <h2 class="mb-2 text-lg">
-                    Nodes
-                </h2>
+                <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+                    <h2 class="text-lg">
+                        Nodes
+                    </h2>
+                    <ProjectNodesLink :entity="entity" />
+                </div>
                 <FProjectNodes
+                    ref="nodeList"
                     :query="nodeQuery"
                     :source-id="entity.id"
                     :header="false"

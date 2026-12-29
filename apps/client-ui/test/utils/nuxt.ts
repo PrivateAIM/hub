@@ -6,11 +6,13 @@
  */
 
 import type { RouteLocationRaw } from 'vue-router';
+import { defineComponent } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from '../../composables/toast';
 
 /** What the pages import from `#app` and `#imports`, without Nuxt. */
 export { useRoute, useToast };
+export const defineNuxtComponent = defineComponent;
 
 // A compiler macro in a Nuxt build.
 export function definePageMeta() {}

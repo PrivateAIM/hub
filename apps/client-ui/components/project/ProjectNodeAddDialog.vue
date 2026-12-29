@@ -1,0 +1,309 @@
+<!--
+  - Copyright (c) 2026.
+  - Author Peter Placzek (tada5hi)
+  - For the full copyright and license information,
+  - view the LICENSE file that was distributed with this source code.
+  -->
+<script setup lang="ts">
+import { injectHTTPClient } from '@authup/client-web-kit';
+import { injectCoreHTTPClient } from '@privateaim/client-vue';
+import { getManyAll } from '@privateaim/core-http-kit';
+import type { Project } from '@privateaim/core-kit';
+import { NodeType } from '@privateaim/core-kit';
+import { VCButton } from '@vuecs/button';
+import { VCAlert } from '@vuecs/elements';
+import { VCFormCheckbox, VCFormInput } from '@vuecs/forms';
+import { VCIcon } from '@vuecs/icon';
+import {
+    VCModal,
+    VCModalClose,
+    VCModalContent,
+    VCModalDescription,
+    VCModalTitle,
+} from '@vuecs/overlays';
+import {
+    computed,
+    onBeforeUnmount,
+    ref,
+    watch,
+} from 'vue';
+import { useProjectManageCheck } from '../../composables/project-manage';
+import { useProjectNodeAdd } from '../../composables/project-node-add';
+import { useProjectNodeCandidates } from '../../composables/project-node-candidates';
+import { useToast } from '../../composables/toast';
+import type { ProjectNodeCandidate } from '../../composables/types';
+
+/**
+ * The button and the dialog to add nodes to a project, for whoever manages it.
+ * The dialog may be closed while it adds: the rest is still added, and what
+ * failed is there again once it is opened.
+ */
+const props = defineProps<{
+    entity: Project,
+    /** Grows with every change of the project's nodes. */
+    revision: number,
+}>();
+
+const emit = defineEmits<{
+    /** The nodes of the project may have changed. */
+    changed: [],
+    /** Nodes were refused while the dialog was closed. */
+    failed: [messages: string[]],
+    opened: [],
+}>();
+
+const canManage = useProjectManageCheck(() => props.entity);
+
+const open = ref(false);
+
+const client = injectCoreHTTPClient();
+const authupClient = injectHTTPClient();
+const toast = useToast();
+
+const {
+    busy,
+    failed,
+    selected,
+    submit,
+    toggle,
+} = useProjectNodeAdd({ client, projectId: props.entity.id });
+
+const {
+    busy: loading,
+    items,
+    load,
+    matches,
+    search,
+} = useProjectNodeCandidates({
+    client,
+    projectId: props.entity.id,
+    readRealms: () => getManyAll((pagination) => authupClient.realm.getMany({ sorts: { name: 'ASC' }, pagination })),
+});
+
+// an added node leaves the candidates, its failure must still name it
+const names = new Map<string, string>();
+
+const failures = computed(() => failed.value.map((el) => `${names.get(el.nodeId) ?? el.nodeId}: ${el.message}`));
+
+const refresh = async () => {
+    await load();
+
+    for (const item of items.value ?? []) {
+        names.set(item.id, item.name);
+    }
+
+    if (busy.value || !items.value) {
+        return;
+    }
+
+    // somebody else added or hid a selected node
+    const ids = new Set(items.value.map((item) => item.id));
+
+    selected.value = selected.value.filter((id) => ids.has(id));
+};
+
+watch(open, (value) => {
+    if (value) {
+        search.value = '';
+        emit('opened');
+        void refresh();
+    } else if (!busy.value) {
+        selected.value = [];
+        failed.value = [];
+    }
+});
+
+watch(() => props.revision, () => {
+    if (open.value) {
+        void refresh();
+    }
+});
+
+let unmounted = false;
+
+onBeforeUnmount(() => {
+    unmounted = true;
+});
+
+const handleSubmit = async () => {
+    if (busy.value || selected.value.length === 0) {
+        return;
+    }
+
+    const added = await submit();
+
+    if (unmounted) {
+        if (!added) {
+            toast.show({
+                variant: 'warning', 
+                title: 'Not every node was added', 
+                body: failures.value.join(' '), 
+            });
+        }
+
+        return;
+    }
+
+    emit('changed');
+
+    if (added) {
+        open.value = false;
+    } else if (open.value) {
+        void refresh();
+    } else {
+        emit('failed', failures.value);
+    }
+};
+
+const handleOpenFocus = (event: Event) => {
+    const input = event.target instanceof HTMLElement && event.target.querySelector<HTMLInputElement>('input[type="search"]');
+
+    // the first control is the close button
+    if (!input) {
+        return;
+    }
+
+    event.preventDefault();
+    input.focus();
+};
+
+const describeType = (item: ProjectNodeCandidate) => {
+    const label = item.type === NodeType.AGGREGATOR ? 'Aggregator' : 'Default';
+
+    return item.realm ? ` · ${label}` : label;
+};
+
+const describe = (count: number) => (count === 1 ? '1 node' : `${count} nodes`);
+</script>
+<template>
+    <VCButton
+        v-if="canManage"
+        size="sm"
+        aria-haspopup="dialog"
+        @click="open = true"
+    >
+        <VCIcon name="fa6-solid:plus" /> Add nodes
+    </VCButton>
+    <VCModal v-model:open="open">
+        <VCModalContent
+            class="modal-md"
+            @open-auto-focus="handleOpenFocus"
+        >
+            <div class="modal-header">
+                <VCModalTitle class="modal-title">
+                    Add nodes
+                </VCModalTitle>
+                <VCModalClose class="btn-close" />
+            </div>
+            <div class="modal-body flex min-w-0 flex-col gap-3">
+                <VCModalDescription class="text-sm text-fg-muted">
+                    Each node decides whether it takes part. Aggregators are approved right away.
+                </VCModalDescription>
+                <div class="flex items-center gap-3">
+                    <VCFormInput
+                        v-model="search"
+                        type="search"
+                        class="min-w-0 flex-1"
+                        placeholder="Search nodes by name or realm"
+                        aria-label="Search nodes"
+                    />
+                    <span
+                        class="whitespace-nowrap text-xs text-fg-muted"
+                        aria-live="polite"
+                    >{{ selected.length }} selected</span>
+                </div>
+                <VCAlert
+                    v-if="failures.length > 0"
+                    color="error"
+                    variant="soft"
+                    size="sm"
+                >
+                    <ul>
+                        <li
+                            v-for="failure in failures"
+                            :key="failure"
+                            class="break-words"
+                        >
+                            {{ failure }}
+                        </li>
+                    </ul>
+                </VCAlert>
+                <ul
+                    v-if="matches.length > 0"
+                    aria-label="Nodes"
+                    class="max-h-[45vh] divide-y divide-border overflow-y-auto rounded-md border border-border"
+                >
+                    <li
+                        v-for="item in matches"
+                        :key="item.id"
+                        class="px-3 hover:bg-bg-muted"
+                    >
+                        <VCFormCheckbox
+                            :model-value="selected.includes(item.id)"
+                            :disabled="busy"
+                            :label="true"
+                            :theme-class="{ group: 'flex items-center gap-2.5' }"
+                            @update:model-value="toggle(item.id)"
+                        >
+                            <template #label="{ id }">
+                                <label
+                                    :for="id"
+                                    class="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 py-2 text-sm"
+                                >
+                                    <span
+                                        class="truncate font-bold"
+                                        :title="item.name"
+                                    >{{ item.name }}</span>
+                                    <span class="flex max-w-[55%] flex-none text-xs text-fg-muted">
+                                        <span
+                                            v-if="item.realm"
+                                            class="truncate"
+                                            :title="item.realm"
+                                        >{{ item.realm }}</span>
+                                        <span class="whitespace-pre">{{ describeType(item) }}</span>
+                                    </span>
+                                </label>
+                            </template>
+                        </VCFormCheckbox>
+                    </li>
+                </ul>
+                <p
+                    v-else
+                    role="status"
+                    class="rounded-md border border-border px-3 py-6 text-center text-sm text-fg-muted"
+                >
+                    <template v-if="items">
+                        {{ items.length > 0 ? 'No nodes match this search' : 'Every visible node is part of the project' }}
+                    </template>
+                    <template v-else>
+                        {{ loading ? 'Loading nodes …' : 'The nodes are not available.' }}
+                    </template>
+                </p>
+            </div>
+            <div class="modal-footer">
+                <VCButton
+                    size="sm"
+                    color="neutral"
+                    variant="outline"
+                    @click="open = false"
+                >
+                    {{ busy ? 'Close' : 'Cancel' }}
+                </VCButton>
+                <!-- not disabled while it adds: that would drop the focus -->
+                <VCButton
+                    size="sm"
+                    :disabled="selected.length === 0"
+                    :aria-busy="busy"
+                    @click="handleSubmit"
+                >
+                    <template v-if="busy">
+                        Adding {{ describe(selected.length) }} …
+                    </template>
+                    <template v-else>
+                        {{ selected.length > 0 ? `Invite ${describe(selected.length)}` : 'Invite nodes' }}
+                    </template>
+                </VCButton>
+            </div>
+        </VCModalContent>
+    </VCModal>
+</template>

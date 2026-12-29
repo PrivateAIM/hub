@@ -7,16 +7,10 @@
 
 // @vitest-environment happy-dom
 
-import { injectStore, install as installAuthup } from '@authup/client-web-kit';
-import { createFakeClient as createFakeAuthupClient } from '@authup/core-http-kit/testing';
-import { install } from '@privateaim/client-vue';
 import type { FakeRequest } from '@privateaim/core-http-kit/testing';
 import { createFakeClient } from '@privateaim/core-http-kit/testing';
 import { PermissionName } from '@privateaim/kit';
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import vuecs from '@vuecs/core';
-import installOverlays, { VCAlertDialogProvider } from '@vuecs/overlays';
-import { createPinia } from 'pinia';
+import { enableAutoUnmount } from '@vue/test-utils';
 import {
     afterEach,
     describe,
@@ -24,17 +18,10 @@ import {
     it,
     vi,
 } from 'vitest';
-import {
-    Suspense,
-    defineComponent,
-    h,
-    ref,
-} from 'vue';
-import { RouterView, createMemoryHistory, createRouter } from 'vue-router';
-import ProjectFrame from '../../pages/projects/[id].vue';
 import AnalysesFrame from '../../pages/projects/[id]/analyses.vue';
 import IncomingPage from '../../pages/projects/[id]/analyses/in.vue';
 import AnalysesPage from '../../pages/projects/[id]/analyses/index.vue';
+import { mountProjectPage } from '../utils/project-pages';
 
 const DATES = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
 
@@ -67,8 +54,6 @@ const REQUEST = {
     nodeRealmId: 'r1',
     approvalStatus: null as string | null,
 };
-
-const noop = () => undefined;
 
 const isCount = (request: FakeRequest) => /page\[limit\]=[01](&|$)/.test(decodeURIComponent(request.url));
 
@@ -105,108 +90,24 @@ async function mountPage(path: string, permissions: string[]) {
         },
     });
 
-    const authupClient = createFakeAuthupClient({
-        handlers: {
-            'POST /token/introspect': () => ({
-                active: true,
-                sub: `user-${permissions.join('-')}`,
-                sub_kind: 'user',
-                name: 'user',
-                realm_id: 'r1',
-                realm_name: 'one',
-                scope: 'global',
-                exp: Math.floor(Date.now() / 1000) + 3600,
-                permissions: permissions.map((name) => ({ name, realm_scope: 'any' })),
-            }),
-            'POST /authorization/check': () => permissions.map((name) => ({ name, targetRealms: ['r1', null] })),
-        },
-    });
-
-    const pinia = createPinia();
-    const router = createRouter({
-        history: createMemoryHistory(),
+    const page = await mountProjectPage({
+        client,
+        path,
+        permissions,
         routes: [{
-            path: '/projects/:id',
-            name: 'projects-id',
-            component: ProjectFrame,
-            children: [{
-                path: 'analyses',
-                component: AnalysesFrame,
-                children: [
-                    { path: '', component: AnalysesPage },
-                    { path: 'in', component: IncomingPage },
-                ],
-            }],
-        }, { path: '/:rest(.*)', component: { render: () => null } }],
-    });
-
-    await router.push(path);
-
-    const wrapper = mount(defineComponent({
-        setup() {
-            const store = injectStore();
-
-            const ready = ref(false);
-
-            store.accessToken = 'token';
-            // as the route guard does before a page opens
-            store.resolve().then(() => {
-                ready.value = true;
-            });
-
-            return () => (ready.value ?
-                [h(Suspense, () => h('div', [h(RouterView)])), h(VCAlertDialogProvider)] :
-                undefined);
-        },
-    }), {
-        attachTo: document.body,
-        global: {
-            // an unknown icon is fetched from the network
-            stubs: { VCIcon: true },
-            components: { NuxtPage: RouterView },
-            plugins: [
-                pinia,
-                router,
-                vuecs,
-                installOverlays,
-                [{ install: installAuthup }, {
-                    baseURL: 'http://authup.fake.test',
-                    httpClient: authupClient,
-                    pinia,
-                    isServer: true,
-                    cookieGet: noop,
-                    cookieSet: noop,
-                    cookieUnset: noop,
-                }],
-                [{ install }, {
-                    coreURL: 'http://core.fake.test',
-                    storageURL: 'http://storage.fake.test',
-                    telemetryURL: 'http://telemetry.fake.test',
-                    coreHTTPClient: client,
-                    pinia,
-                }],
+            path: 'analyses',
+            component: AnalysesFrame,
+            children: [
+                { path: '', component: AnalysesPage },
+                { path: 'in', component: IncomingPage },
             ],
-        },
+        }],
     });
-
-    const settle = async () => {
-        for (let i = 0; i < 10; i++) {
-            await flushPromises();
-        }
-    };
-
-    await settle();
 
     return {
-        client,
-        settle,
-        wrapper,
-        /** Forget the requests so far. */
-        reset: () => client.requests.splice(0),
+        ...page,
         /** The number of the first tile. */
-        getFirstTile: () => wrapper.find('dl dd').text(),
-        getLinks: (label: string) => wrapper.findAll(`nav[aria-label="${label}"] a`)
-            .map((link) => link.text().replace(/\s+/g, ' ')),
+        getFirstTile: () => page.wrapper.find('dl dd').text(),
     };
 }
 
@@ -270,7 +171,7 @@ describe('the analyses pages of a project', () => {
     it('should link only the pages the user may open', async () => {
         const reader = await mountPage('/projects/p1/analyses', [PermissionName.ANALYSIS_READ]);
 
-        expect(reader.getLinks('Project').at(-1)).toMatch(/^Analyses/);
+        expect(reader.getLinks('Project').join()).toContain('Analyses');
         expect(reader.getLinks('Direction')).toEqual(['Outgoing']);
 
         const approver = await mountPage('/projects/p1/analyses/in', [PermissionName.ANALYSIS_APPROVE]);
