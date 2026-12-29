@@ -179,7 +179,7 @@ buildDomainNamespaceName('realm-id'); // '/resources:realm-id'
 
 | Export | Purpose |
 |---|---|
-| `ProcessStatus`, `ProcessStatusRank`, `aggregateProcessStatus` | Process states and the status of a whole from its parts: `failed` if any failed, else the lowest ranked of `starting`, `started`, `stopping` and `executing`, else `stopped` if any stopped, `executed` only if all are, `executing` if only some are, `null` if none started |
+| `ProcessStatus`, `aggregateProcessStatus` | Process states and the status of a whole from its parts: `failed` if any failed, else the first of `starting`, `started`, `stopping` and `executing` that any part has, else `stopped` if any stopped, `executed` only if all are, `executing` if only some are, `null` if none started |
 | `EnvironmentName` | `test`, `development`, `production` |
 | `MINUTE_IN_MS`, `HOUR_IN_MS`, `DAY_IN_MS`, `WEEK_IN_MS`, `MONTH_IN_MS` | Durations in milliseconds |
 | `createNanoID(alphabet?, len?)` | Random id; default alphabet `0-9a-z`, default length 21 |

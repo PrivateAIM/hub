@@ -7,17 +7,7 @@
 
 import { ProcessStatus } from '../constants.ts';
 
-export const ProcessStatusRank: Record<`${ProcessStatus}`, number> = {
-    [ProcessStatus.FAILED]: -1,
-    [ProcessStatus.STARTING]: 0,
-    [ProcessStatus.STARTED]: 1,
-    [ProcessStatus.STOPPING]: 2,
-    [ProcessStatus.STOPPED]: 3,
-    [ProcessStatus.EXECUTING]: 4,
-    [ProcessStatus.EXECUTED]: 5,
-};
-
-/** Ordered by rank. */
+/** Statuses of a part still in progress; the first one any part has decides the status of the whole. */
 const ACTIVE_PROCESS_STATUSES: `${ProcessStatus}`[] = [
     ProcessStatus.STARTING,
     ProcessStatus.STARTED,
@@ -27,7 +17,8 @@ const ACTIVE_PROCESS_STATUSES: `${ProcessStatus}`[] = [
 
 /**
  * Status of a whole from the statuses of its parts, `null` being a part that has not started:
- * failed if any failed, else the lowest ranked active one, else stopped if any stopped.
+ * failed if any failed, else starting, started, stopping or executing (the first of these that any
+ * part has), else stopped if any stopped.
  * It is executed only when every part is; until then executed parts count as executing.
  */
 export function aggregateProcessStatus(

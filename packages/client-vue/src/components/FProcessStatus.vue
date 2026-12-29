@@ -29,6 +29,7 @@ export default defineComponent({
             switch (props.value) {
                 case ProcessStatus.STARTING:
                 case ProcessStatus.STARTED:
+                case ProcessStatus.EXECUTING:
                 case ProcessStatus.STOPPED:
                     return 'primary';
                 case ProcessStatus.EXECUTED:
@@ -46,6 +47,7 @@ export default defineComponent({
             switch (props.value) {
                 case ProcessStatus.STARTING:
                 case ProcessStatus.STARTED:
+                case ProcessStatus.EXECUTING:
                 case ProcessStatus.STOPPING:
                     return 'fa6-solid:rotate';
                 case ProcessStatus.EXECUTED:
@@ -62,6 +64,7 @@ export default defineComponent({
             switch (props.value) {
                 case ProcessStatus.STARTING:
                 case ProcessStatus.STARTED:
+                case ProcessStatus.EXECUTING:
                 case ProcessStatus.STOPPING:
                     return 'animate-spin';
                 case ProcessStatus.EXECUTED:
