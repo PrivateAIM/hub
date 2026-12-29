@@ -6,6 +6,7 @@
  */
 
 import type { SqlKeyFragment } from '@rapiq/adapter-sql';
+import { escapeTableName } from '@rapiq/adapter-sql';
 import type { TypeormKeyContext, TypeormKeyLoad, TypeormKeyResolver } from '@rapiq/adapter-typeorm';
 import type { ConditionPlan, SchemaKey } from '@rapiq/core';
 import { AdapterError } from '@rapiq/core';
@@ -47,7 +48,7 @@ export class ProjectNodeApprovalKeyResolver implements TypeormKeyResolver {
         const projectId = filters.buildField(path ? `${path}.id` : 'id');
 
         const build = (condition: string, isNegated: boolean, params: unknown[] = []) : SqlKeyFragment => [
-            `${isNegated ? 'not ' : ''}exists (select 1 from ${escapeField(metadata.tableName)} ${escapeField(ALIAS)} ` +
+            `${isNegated ? 'not ' : ''}exists (select 1 from ${escapeTableName(metadata.tablePath, escapeField)} ${escapeField(ALIAS)} ` +
             `where ${buildColumn('projectId')} = ${projectId} and ${condition})`,
             params,
         ];
@@ -56,12 +57,15 @@ export class ProjectNodeApprovalKeyResolver implements TypeormKeyResolver {
             return build(`${status} is null`, plan.negated);
         }
 
+        // as rapiq compares any other text column
+        const fold = (input: string) => ('caseFold' in plan && plan.caseFold ? filters.caseFold(input) : input);
+
         if (plan.kind === 'compare' && plan.op === 'eq') {
-            return build(`${status} = ${filters.buildParamPlaceholder()}`, plan.negated, [plan.value]);
+            return build(`${fold(status)} = ${fold(filters.buildParamPlaceholder())}`, plan.negated, [plan.value]);
         }
 
         if (plan.kind === 'one-of') {
-            const condition = `${status} in (${filters.buildParamsPlaceholders(plan.values).join(', ')})`;
+            const condition = `${fold(status)} in (${filters.buildParamsPlaceholders(plan.values).map(fold).join(', ')})`;
 
             return build(
                 plan.includesNull ? `(${condition} or ${status} is null)` : condition,
