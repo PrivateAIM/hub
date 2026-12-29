@@ -94,11 +94,9 @@ const approvals = useProjectApprovals({
     },
 });
 
-const CARD_TOTAL = 'total';
-
 const statsCards = computed<ProjectStatsCard[]>(() => [
     {
-        key: CARD_TOTAL,
+        key: '',
         label: 'Total',
         value: approvals.counts.value.total,
     },
@@ -113,8 +111,6 @@ const statsCards = computed<ProjectStatsCard[]>(() => [
         tone,
     })),
 ]);
-
-const selectCard = (key: string) => set({ status: key === CARD_TOTAL ? '' : key });
 
 const columns: TableColumn<Project>[] = withSortableColumns([
     {
@@ -173,8 +169,8 @@ const searchFields = [
             <ProjectStatsCards
                 class="mb-3"
                 :cards="statsCards"
-                :selected="state ?? CARD_TOTAL"
-                @select="selectCard"
+                :selected="state ?? ''"
+                @select="set({ status: $event })"
             />
         </template>
         <template #body="page">

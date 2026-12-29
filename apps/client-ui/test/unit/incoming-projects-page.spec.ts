@@ -8,6 +8,7 @@
 // @vitest-environment happy-dom
 
 import { EntityDefaultEventName } from '@authup/core-kit';
+import { provideEntityCollectionViewStore } from '@authup/client-web-components';
 import { injectStore } from '@authup/client-web-kit';
 import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
 import type { FakeHandler } from '@privateaim/core-http-kit/testing';
@@ -15,6 +16,7 @@ import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { VCFilterSelect } from '@vuecs/filters';
+import { createRouteFilterStore } from '@vuecs/filters/router';
 import {
     afterEach,
     describe,
@@ -23,6 +25,7 @@ import {
     vi,
 } from 'vitest';
 import { defineComponent, h } from 'vue';
+import { useRouter } from 'vue-router';
 import IncomingPage from '../../pages/projects/index/in.vue';
 import { mountProjectPage } from '../utils/project-pages';
 
@@ -60,8 +63,12 @@ function select(rows: Row[], input: string) {
         (!status || String(row.approvalStatus) === status));
 }
 
-async function mountSuite(options: { count?: FakeHandler } = {}) {
-    const rows = [
+async function mountSuite(options: {
+    count?: FakeHandler, 
+    path?: string, 
+    rows?: Row[] 
+} = {}) {
+    const rows = options.rows ?? [
         createRow('n1', 'r1', null),
         createRow('n2', 'r1', null),
         createRow('n3', 'r1', 'approved'),
@@ -99,12 +106,14 @@ async function mountSuite(options: { count?: FakeHandler } = {}) {
 
     const page = await mountProjectPage({
         client,
-        path: '/projects/in',
+        path: options.path ?? '/projects/in',
         permissions: [PermissionName.PROJECT_APPROVE],
         pages: [{
             path: '/projects/in',
             component: defineComponent(() => {
                 store = injectStore();
+                // as the plugin of the app: the filters live in the URL
+                provideEntityCollectionViewStore(createRouteFilterStore(useRouter()));
 
                 return () => h(IncomingPage);
             }),
@@ -119,6 +128,12 @@ async function mountSuite(options: { count?: FakeHandler } = {}) {
             store!.realm = { id, name: id };
             await page.settle();
         },
+        clickCard: async (label: string) => {
+            await page.wrapper.findAll('button.vc-stat-card').find((card) => card.text().startsWith(label))!.trigger('click');
+            await page.settle();
+        },
+        getPressed: () => page.wrapper.findAll('button.vc-stat-card[aria-pressed="true"]').map((card) => card.text()),
+        getLists: () => client.requests.filter(({ method, url }) => method.toUpperCase() === 'GET' && !isCount(url)).map(({ url }) => decodeURIComponent(url)),
         getStatsCards: () => page.wrapper.findAll('.vc-stat-card').map((card) => card.text().replace(/\s+/g, ' ')),
         getURLs: () => client.requests.map(({ url }) => decodeURIComponent(url)).filter((url) => url.includes('project-nodes')),
     };
@@ -138,6 +153,104 @@ describe('the incoming projects', () => {
         // the same rows as the list
         expect(getURLs()).toHaveLength(5);
         expect(getURLs().every((url) => url.includes("eq(nodeRealmId,'r1')"))).toBe(true);
+    });
+
+    it('should filter the list by a card, as the select does', async () => {
+        const {
+            clickCard,
+            getLists,
+            getPressed,
+            router,
+            wrapper,
+        } = await mountSuite();
+        const getState = () => ({
+            pressed: getPressed(),
+            rows: wrapper.findAll('tbody tr').length,
+            select: wrapper.findComponent(VCFilterSelect).props('modelValue'),
+            url: router.currentRoute.value.query.status,
+        });
+
+        expect(getState()).toEqual({
+            pressed: ['Pending2'],
+            rows: 2,
+            select: 'pending',
+            url: undefined,
+        });
+
+        await clickCard('Approved');
+
+        expect(getState()).toEqual({
+            pressed: ['Approved3'],
+            rows: 3,
+            select: 'approved',
+            url: 'approved',
+        });
+
+        await clickCard('Total');
+
+        expect(getState()).toEqual({
+            pressed: ['Total6'],
+            rows: 6,
+            select: '',
+            url: 'any',
+        });
+
+        await clickCard('Rejected');
+        expect(getState().rows).toBe(1);
+
+        // the pressed one lists every request again
+        await clickCard('Rejected');
+        expect(getState()).toMatchObject({ pressed: ['Total6'], rows: 6 });
+
+        await clickCard('Pending');
+        expect(getState()).toMatchObject({
+            pressed: ['Pending2'], 
+            rows: 2, 
+            url: undefined, 
+        });
+
+        // one request each
+        expect(getLists()).toHaveLength(6);
+    });
+
+    it('should go back to the first page by a card', async () => {
+        const {
+            clickCard, 
+            getLists, 
+            router, 
+        } = await mountSuite({
+            path: '/projects/in?status=any&page=2',
+            rows: Array.from({ length: 150 }, (_el, index) => createRow(`n${index}`, 'r1', 'approved')),
+        });
+
+        await clickCard('Approved');
+
+        expect(router.currentRoute.value.query.page).toBeUndefined();
+        expect(getLists()).toHaveLength(2);
+        expect(getLists()[0]).toMatch(/page\[offset\]=[1-9]/);
+        expect(getLists()[1]).not.toMatch(/page\[offset\]=[1-9]/);
+    });
+
+    it('should read the filtered list again when somebody else decides', async () => {
+        const {
+            emit,
+            getLists,
+            getStatsCards,
+            rows,
+            settle,
+            wrapper,
+        } = await mountSuite();
+
+        vi.useFakeTimers();
+        rows[0]!.approvalStatus = 'rejected';
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, rows[0]!);
+        await vi.advanceTimersByTimeAsync(6_000);
+        vi.useRealTimers();
+        await settle();
+
+        expect(getStatsCards()).toEqual(['Total6', 'Approved3', 'Rejected2', 'Pending1']);
+        expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+        expect(getLists()).toHaveLength(2);
     });
 
     it('should not follow the status filter', async () => {

@@ -193,6 +193,29 @@ describe('the projects of a realm', () => {
         expect(getCounts()).toHaveLength(requests);
     });
 
+    it('should list every project again by a second click on the pressed card', async () => {
+        const {
+            clickCard,
+            getLists,
+            getNames,
+            getPressed,
+            router,
+        } = await mountSuite();
+
+        await clickCard('Pending');
+        await clickCard('Pending');
+
+        expect(getNames()).toHaveLength(5);
+        expect(getPressed()).toEqual(['Total5']);
+        expect(router.currentRoute.value.query.status).toBeUndefined();
+        expect(getLists()).toHaveLength(3);
+
+        await clickCard('Total');
+
+        expect(getPressed()).toEqual(['Total5']);
+        expect(getLists()).toHaveLength(3);
+    });
+
     it('should filter by the select, and keep the numbers during a search', async () => {
         const {
             getNames,

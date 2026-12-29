@@ -11,6 +11,7 @@ import type { Analysis, AnalysisNode } from '@privateaim/core-kit';
 export type ProjectTone = 'success' | 'error' | 'warning' | 'info' | 'neutral';
 
 export type ProjectStatsCard = {
+    /** The value of the filter it stands for, empty for the total. */
     key: string,
     label: string,
     /** Shown as a dash while it is not known. */

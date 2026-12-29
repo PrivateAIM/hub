@@ -197,7 +197,11 @@ const searchFields = [
     <VCFilterLayout placement="right">
         <!-- the gap between the parts of a list page -->
         <div class="flex flex-col gap-[1.7rem]">
-            <ProjectStatsCards :cards="statsCards" />
+            <ProjectStatsCards
+                :cards="statsCards"
+                :selected="approvalValue"
+                @select="approvalValue = $event"
+            />
 
             <FAnalysisNodes
                 ref="list"

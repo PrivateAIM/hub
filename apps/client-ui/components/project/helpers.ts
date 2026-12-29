@@ -35,20 +35,20 @@ export const TONE_CLASS: Record<ProjectTone, string> = {
     neutral: 'text-fg/75',
 };
 
-/** The numbers of the analyses of a project, above its lists. */
+/** The numbers of the analyses of a project, by the value of their status filter. */
 export const buildAnalysisStatsCards = (counts: Partial<Record<ProjectAnalysesCountKey, number>>) : ProjectStatsCard[] => [
     {
-        key: 'analyses',
+        key: '',
         label: 'Total',
         value: counts.analyses,
     },
     {
-        key: 'progress',
+        key: 'running',
         label: 'In progress',
         value: counts.progress,
     },
     {
-        key: 'finished',
+        key: 'completed',
         label: 'Finished',
         value: counts.finished,
         tone: 'success',

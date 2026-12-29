@@ -13,7 +13,7 @@ import { createFakeClient } from '@privateaim/core-http-kit/testing';
 import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { enableAutoUnmount } from '@vue/test-utils';
-import { VCFilterChoice } from '@vuecs/filters';
+import { VCFilterChoice, VCFilterSearch } from '@vuecs/filters';
 import {
     afterEach,
     describe,
@@ -198,6 +198,76 @@ describe('the analyses pages of a project', () => {
 
         expect(page.wrapper.find('tbody a[href="/analyses/a1"]').exists()).toBe(true);
         expect(page.wrapper.find('tbody').text()).toContain(command === 'approve' ? 'Approved' : 'Rejected');
+    });
+
+    it.each([
+        {
+            path: '/projects/p1/analyses',
+            list: /\/analyses\?/,
+            initial: 'Total',
+            cards: [
+                ['In progress', 'running', /executionStatus/],
+                ['Finished', 'completed', /eq\(executionStatus,'executed'\)/],
+                ['Failed', 'failed', /eq\(buildStatus,'failed'\)/],
+            ] as const,
+        },
+        {
+            path: '/projects/p1/analyses/in',
+            list: /\/analysis-nodes\?/,
+            initial: 'Pending',
+            cards: [
+                ['Approved', 'approved', /eq\(approvalStatus,'approved'\)/],
+                ['Rejected', 'rejected', /eq\(approvalStatus,'rejected'\)/],
+                ['Pending', 'pending', /eq\(approvalStatus,null\)/],
+            ] as const,
+        },
+    ])('should filter the list on $path by a card, next to the other filters', async ({
+        cards,
+        initial,
+        list,
+        path,
+    }) => {
+        const page = await mountPage(path, [PermissionName.ANALYSIS_READ, PermissionName.ANALYSIS_APPROVE]);
+        const getCards = () => page.wrapper.findAll<HTMLButtonElement>('button.vc-stat-card');
+        const getPressed = () => getCards().filter((card) => card.attributes('aria-pressed') === 'true').map((card) => card.find('.vc-stat-card-label').text());
+        const getReads = () => page.client.requests
+            .filter((request) => request.method.toUpperCase() === 'GET' && list.test(request.url) && !isCount(request))
+            .map((request) => decodeURIComponent(request.url));
+        const click = async (label: string) => {
+            page.reset();
+            await getCards().find((card) => card.text().startsWith(label))!.trigger('click');
+            await page.settle();
+
+            expect(getReads()).toHaveLength(1);
+
+            return getReads()[0]!;
+        };
+        const getChoice = () => page.wrapper.findComponent(VCFilterChoice).props('modelValue');
+
+        expect(getPressed()).toEqual([initial]);
+        // native buttons in the tab order
+        expect(getCards().every((card) => card.element.tabIndex === 0 && card.element.type === 'button')).toBe(true);
+
+        page.wrapper.findComponent(VCFilterSearch).vm.$emit('update:modelValue', 'alpha');
+        await page.settle();
+
+        for (const [label, value, condition] of cards) {
+            const url = await click(label);
+
+            expect(url).toMatch(condition);
+            expect(url).toContain('alpha');
+            expect(getPressed()).toEqual([label]);
+            expect(getChoice()).toBe(value);
+        }
+
+        // the pressed one is the way back to any status
+        const [label, , condition] = cards.at(-1)!;
+        const url = await click(label);
+
+        expect(url).not.toMatch(condition);
+        expect(url).toContain('alpha');
+        expect(getPressed()).toEqual(initial === 'Total' ? ['Total'] : []);
+        expect(getChoice()).toBe('');
     });
 
     it('should follow the analyses of a project of another realm', async () => {

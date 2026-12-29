@@ -15,9 +15,9 @@ The **Outgoing** page lists the projects of your realm. Four boxes above the lis
 | **Rejected** | that at least one node rejected |
 | **Pending** | that no node rejected and at least one has not decided on yet |
 
-A project without nodes counts in the total only. Select a box to list only its projects, or **Total** to list all again. The **Status** filter does the same, and the choice is part of the page address.
+A project without nodes counts in the total only. Select a box to list only its projects, or **Total**, or the selected box once more, to list all again. The **Status** filter does the same, and the choice is part of the page address.
 
-The **Incoming** page lists the projects of other realms that want your nodes to join. Four numbers above the list count all these requests, whatever filter is set: in total, approved, rejected and pending.
+The **Incoming** page lists the projects of other realms that want your nodes to join. Four boxes above the list count all these requests, whatever filter is set: in total, approved, rejected and pending. They filter the list as on the **Outgoing** page; it opens with the pending requests.
 
 ## Creating a Project
 

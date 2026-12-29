@@ -19,7 +19,7 @@ import {
 import { PermissionName } from '@privateaim/kit';
 import type { ProjectNode } from '@privateaim/core-kit';
 import { NodeType } from '@privateaim/core-kit';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
     FDisplayName,
     FNodeAvatar,
@@ -112,7 +112,7 @@ export default defineNuxtComponent({
 
         const statsCards = computed<ProjectStatsCard[]>(() => [
             {
-                key: 'total',
+                key: '',
                 label: 'Total',
                 value: requests.counts.value.total,
             },
@@ -135,6 +135,8 @@ export default defineNuxtComponent({
                 tone: 'warning',
             },
         ]);
+
+        watch(requests.revision, () => reload());
 
         // a decision moves the request to another status
         const handleUpdated = () => Promise.all([reload(), requests.load()]);
@@ -204,7 +206,11 @@ export default defineNuxtComponent({
     <VCFilterLayout placement="right">
         <!-- the gap between the parts of a list page -->
         <div class="flex flex-col gap-[1.7rem]">
-            <ProjectStatsCards :cards="statsCards" />
+            <ProjectStatsCards
+                :cards="statsCards"
+                :selected="status"
+                @select="status = $event"
+            />
 
             <FProjectNodes
                 ref="listNode"

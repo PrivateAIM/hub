@@ -12,10 +12,14 @@ import type { ProjectStatsCard } from './types';
 
 defineProps<{
     cards: ProjectStatsCard[],
-    /** Makes each card a button; the key of the pressed one. */
+    /**
+     * Makes each card a button; the key of the pressed one. The total has the
+     * empty key, as a filter has no value then.
+     */
     selected?: string,
 }>();
 
+/** The empty key also by a second click on the pressed card. */
 defineEmits<{ select: [key: string] }>();
 
 const buildThemeClass = (card: ProjectStatsCard) => (card.tone && card.value ?
@@ -50,7 +54,7 @@ const buildThemeClass = (card: ProjectStatsCard) => (card.tone && card.value ?
                     :value="card.value"
                     :theme-class="buildThemeClass(card)"
                     :theme-variant="{ interactive: true }"
-                    @click="$emit('select', card.key)"
+                    @click="$emit('select', card.key === selected ? '' : card.key)"
                 />
             </li>
         </template>

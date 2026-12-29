@@ -74,6 +74,9 @@ const {
 } = view;
 const { active, values } = filter;
 
+// a value the panel does not offer is ignored
+const status = computed(() => ANALYSIS_STATUS_OPTIONS.find((option) => option.value === values.value.status)?.value ?? '');
+
 const conditions = computed(() => buildAnalysisFilters(values.value, { userId: userId.value }));
 
 const query = computed<QueryBuildInput<Analysis, 3>>(() => ({
@@ -127,7 +130,11 @@ const searchFields = [
     <VCFilterLayout placement="right">
         <!-- the gap between the parts of a list page -->
         <div class="flex flex-col gap-[1.7rem]">
-            <ProjectStatsCards :cards="statsCards" />
+            <ProjectStatsCards
+                :cards="statsCards"
+                :selected="status"
+                @select="filter.set({ status: $event })"
+            />
 
             <FAnalyses
                 ref="list"
