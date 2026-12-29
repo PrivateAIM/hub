@@ -39,7 +39,7 @@ export const TONE_CLASS: Record<ProjectTone, string> = {
 export const buildAnalysisTiles = (counts: Partial<Record<ProjectAnalysesCountKey, number>>) : ProjectTile[] => [
     {
         key: 'analyses',
-        label: 'Analyses',
+        label: 'Total',
         value: counts.analyses,
     },
     {
