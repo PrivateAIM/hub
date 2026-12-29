@@ -24,6 +24,7 @@ import {
     createSSRApp,
     defineComponent,
     h,
+    nextTick,
     ref,
 } from 'vue';
 import { renderToString } from 'vue/server-renderer';
@@ -262,6 +263,33 @@ describe('the activity of an entity', () => {
         expect(getEventURLs()).toHaveLength(boxes > 1 ? 1 : 0);
     });
 
+    it('should show the total alone once a realm out of reach of the grant is managed', async () => {
+        const {
+            getEventURLs, 
+            mountPath, 
+            realmId, 
+        } = await createSuite({ realmScope: 'own' });
+        const {
+            getBoxes, 
+            getWindows, 
+            settle, 
+        } = await mountPath('/host');
+
+        expect(getBoxes()).toHaveLength(4);
+
+        realmId.value = 'r2';
+        await settle();
+
+        expect(getBoxes()).toEqual(['Total2all time']);
+        expect(getWindows()).toHaveLength(0);
+        expect(getEventURLs()).toHaveLength(1);
+
+        realmId.value = 'r1';
+        await settle();
+
+        expect(getBoxes()).toHaveLength(4);
+    });
+
     it('should ask for nothing in the server render', async () => {
         const {
             getCountURLs,
@@ -298,6 +326,17 @@ describe('the activity of an entity', () => {
         expect(getEventURLs()).toHaveLength(2);
         expect(getBoxes()[1]).toBe('Created3in 24 hours');
         expect(wrapper.findAll('[title="The audit log keeps these records for 3 days."]').map((el) => el.text()))
+            .toEqual(['Last 7 days', 'Last 30 days', 'Last 90 days']);
+    });
+
+    it('should fall back to a day when an answered week is longer than the retention', async () => {
+        const { getEventURLs, mountPath } = await createSuite({ events: () => buildEvents(6) });
+        const { getBoxes, wrapper } = await mountPath('/host');
+
+        expect(getEventURLs()).toHaveLength(2);
+        expect(isHourly(getEventURLs()[1]!)).toBe(true);
+        expect(getBoxes()[1]).toBe('Created3in 24 hours');
+        expect(wrapper.findAll('[title="The audit log keeps these records for 6 days."]').map((el) => el.text()))
             .toEqual(['Last 7 days', 'Last 30 days', 'Last 90 days']);
     });
 
@@ -340,6 +379,44 @@ describe('the activity of an entity', () => {
 
         expect(getBoxes()).toEqual([]);
         expect(toasts.entries.value).toHaveLength(0);
+    });
+
+    it('should blank the events of one realm until those of another are there, but not for a window', async () => {
+        const answers : ((value: unknown) => void)[] = [];
+        const { mountPath, realmId } = await createSuite({
+            events: ({ url }) => (decodeURIComponent(url).includes("'r1'") && !isHourly(url) ? buildEvents() : new Promise((resolve) => {
+                answers.push(resolve);
+            })),
+        });
+        const {
+            getBoxes, 
+            getWindows, 
+            settle, 
+        } = await mountPath('/host');
+
+        realmId.value = 'r2';
+        await nextTick();
+
+        // the server is asked about the permission first
+        expect(getBoxes()).toHaveLength(4);
+        expect(getBoxes()[1]).toBe('Created–in 7 days');
+
+        await settle();
+
+        expect(answers).toHaveLength(1);
+        expect(getBoxes()).toEqual(['Total2all time', 'Created–in 7 days', 'Updated–in 7 days', 'Deleted–in 7 days']);
+        expect(getWindows().length).toBeGreaterThan(0);
+
+        answers[0]!(buildEvents());
+        await settle();
+
+        expect(getBoxes()[1]).toBe('Created3in 7 days');
+
+        await getWindows()[0]!.trigger('click');
+        await settle();
+
+        expect(answers).toHaveLength(2);
+        expect(getBoxes()[1]).toMatch(/^Created3/);
     });
 
     it('should show no number of one realm under another, and drop a late answer', async () => {

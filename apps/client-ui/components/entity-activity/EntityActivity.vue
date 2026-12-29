@@ -8,7 +8,7 @@
 import { AStatsWindowSwitch, ENTITY_STATS_WINDOWS, useEntityStats } from '@authup/client-web-admin';
 import {
     injectTranslatorLocale,
-    usePermissionCheck,
+    usePermissionCheckState,
     useTranslation,
     useTranslations,
 } from '@authup/client-web-kit';
@@ -24,6 +24,7 @@ import {
     onBeforeUnmount,
     onMounted,
     ref,
+    toRaw,
     watch,
 } from 'vue';
 import { useEntityCounts } from '../../composables/entity-counts';
@@ -59,12 +60,21 @@ const props = defineProps<{
 const telemetry = injectTelemetryHTTPClient();
 const locale = injectTranslatorLocale();
 
-// The events of an entity without a realm carry none either. A grant for the
-// own realm does not reach them: its zeros would say that nothing happened.
-const canReadEvents = usePermissionCheck(() => ({
+// Asked for the realm of the events, which is none for an entity without one:
+// the zeros of a grant that does not reach them would say that nothing happened.
+const { allowed: canReadEvents, settled } = usePermissionCheckState(() => ({
     name: PermissionName.EVENT_READ,
-    ...(props.realmId === undefined ? { realm: null } : {}),
+    realm: props.realmId ?? null,
 }));
+
+// The server is asked about another realm: until then the boxes keep their place.
+const canShowEvents = ref(false);
+
+watch([canReadEvents, settled], () => {
+    if (settled.value) {
+        canShowEvents.value = canReadEvents.value;
+    }
+}, { immediate: true });
 
 const window = ref<keyof typeof ENTITY_STATS_WINDOWS>('7d');
 const windowEntry = computed(() => ENTITY_STATS_WINDOWS[window.value]);
@@ -82,11 +92,24 @@ const {
 onMounted(count);
 watch(() => props.realmId, count);
 
+/** The realm the permission was last answered for: a switch reaches the statistic before the check. */
+const checkedRealm = ref<string | null>();
+
+watch(settled, (value) => {
+    if (value) {
+        checkedRealm.value = props.realmId ?? null;
+    }
+}, { immediate: true, flush: 'sync' });
+
 let deletedAt = -CACHE_TIME;
+
+/** The realm each answer is about, as the one of the last realm stays until the next is there. */
+const answerRealms = new WeakMap<object, string | null | undefined>();
 
 const eventStats = useEntityStats({
     load: async (query) => {
         const now = Date.now();
+        const { realmId } = props;
 
         // An end makes it another query than the cached one, which would not
         // know of the delete yet. It lies ahead, for a clock that is behind.
@@ -94,7 +117,11 @@ const eventStats = useEntityStats({
             and(defineFilters(query.filters ?? {}), lt('createdAt', new Date(now + CACHE_TIME).toISOString())) :
             query.filters;
 
-        return assertBuckets(await telemetry.event.getStats({ ...query, filters }));
+        const answer = assertBuckets(await telemetry.event.getStats({ ...query, filters }));
+
+        answerRealms.set(answer, realmId);
+
+        return answer;
     },
     filters: () => ({
         scope: EventScope.ENTITY,
@@ -104,7 +131,7 @@ const eventStats = useEntityStats({
     window: windowEntry,
     groups: ['name'],
     // the server render asks for nothing either: it learns the permission after the setup
-    paused: () => !canReadEvents.value,
+    paused: () => !canReadEvents.value || checkedRealm.value !== (props.realmId ?? null),
     onError: (error) => {
         // refused for a retention shorter than the window, which only an answer tells
         if (isClientErrorWithStatusCode(error, 400)) {
@@ -132,9 +159,17 @@ const refresh = () => {
 
 defineExpose({ refresh });
 
-const countOf = (name: `${DomainEventName}`) => (eventStats.response.value?.data ?? [])
-    .filter((row) => row.name === name)
-    .reduce((sum, row) => sum + row.count, 0);
+const countOf = (name: `${DomainEventName}`) => {
+    const { value: response } = eventStats.response;
+
+    if (!response || answerRealms.get(toRaw(response)) !== props.realmId) {
+        return undefined;
+    }
+
+    return response.data
+        .filter((row) => row.name === name)
+        .reduce((sum, row) => sum + row.count, 0);
+};
 
 const translations = useTranslations([
     { namespace: TranslatorTranslationNamespace.APP, key: TranslatorTranslationAppKey.ACTIVITY_TOTAL },
@@ -161,9 +196,14 @@ const retentionDays = ref<number>();
 
 watch(eventStats.response, (response) => {
     retentionDays.value = response?.meta.retentionDays ?? retentionDays.value;
+
+    // The server answers a week for six days as well, but the switch offers none.
+    if (retentionDays.value && windowEntry.value.days > retentionDays.value) {
+        window.value = '24h';
+    }
 });
 
-const canSwitch = computed(() => canReadEvents.value &&
+const canSwitch = computed(() => canShowEvents.value &&
     !eventStats.forbidden.value &&
     retentionDays.value !== undefined);
 const coverage = computed(() => ({ retentionDays: retentionDays.value ?? 0 }));
@@ -174,22 +214,23 @@ const retentionTitle = useTranslation({
 });
 
 const boxes = computed(() => {
-    const { format } = new Intl.NumberFormat(locale.value);
+    const numberFormat = new Intl.NumberFormat(locale.value);
+    // in its place while the number of another realm is read
+    const format = (value: number | undefined) => (value === undefined ? '–' : numberFormat.format(value));
     const output : EntityActivityBox[] = [];
 
     const { total } = counts.value;
 
-    // in its place while the one of another realm is read
     if (total !== undefined || isCounting.value) {
         output.push({
             key: 'total',
             label: translations.activityTotal,
-            value: total === undefined ? '–' : format(total),
+            value: format(total),
             hint: translations.activityAllTime,
         });
     }
 
-    if (canReadEvents.value && eventStats.response.value && !eventStats.forbidden.value) {
+    if (canShowEvents.value && eventStats.response.value && !eventStats.forbidden.value) {
         output.push(
             {
                 key: DomainEventName.CREATED,
@@ -215,7 +256,7 @@ const boxes = computed(() => {
     return output;
 });
 
-const busy = computed(() => isCounting.value || eventStats.busy.value);
+const busy = computed(() => isCounting.value || eventStats.busy.value || (canShowEvents.value && !settled.value));
 </script>
 <template>
     <div

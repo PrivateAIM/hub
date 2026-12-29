@@ -9,13 +9,21 @@
 
 import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
 import { ToastManager, provideToastManager } from '@vuecs/overlays';
-import { describe, expect, it } from 'vitest';
+import {
+    afterEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 import {
     createApp,
     defineComponent,
+    h,
     ref,
     shallowRef,
 } from 'vue';
+import CollectionReload from '../../components/collection/CollectionReload.vue';
 import { useCollectionViewList } from '../../composables/collection-view';
 
 function mountSuite() {
@@ -94,5 +102,51 @@ describe('useCollectionViewList', () => {
         answer(403);
         expect(await reload()).toBe(false);
         expect(toasts.entries.value).toHaveLength(0);
+    });
+});
+
+describe('CollectionReload', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('should give up waiting for a busy list once unmounted', async () => {
+        vi.useFakeTimers();
+
+        const revision = ref(0);
+        const loads: unknown[] = [];
+        // a slot hands out a snapshot: the last one stays busy
+        const list = {
+            busy: true,
+            load: async (input: unknown) => {
+                loads.push(input);
+            },
+        };
+        const pagination = {
+            page: ref(1),
+            limit: ref(10),
+            offset: ref(0),
+        };
+
+        const app = createApp(defineComponent(() => () => h(CollectionReload, {
+            // only these fields of the view are read
+            view: { pagination, pending: ref(false) } as InstanceType<typeof CollectionReload>['$props']['view'],
+            list,
+            revision: revision.value,
+        })));
+
+        provideToastManager(new ToastManager(), app);
+        app.mount(document.createElement('div'));
+
+        revision.value++;
+        await vi.advanceTimersByTimeAsync(200);
+
+        expect(vi.getTimerCount()).toBe(1);
+
+        app.unmount();
+        await vi.advanceTimersByTimeAsync(200);
+
+        expect(vi.getTimerCount()).toBe(0);
+        expect(loads).toHaveLength(0);
     });
 });

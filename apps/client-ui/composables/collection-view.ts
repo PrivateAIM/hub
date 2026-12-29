@@ -23,6 +23,7 @@ import type { Ref } from 'vue';
 import {
     computed,
     onMounted,
+    onScopeDispose,
     provide,
     watch,
 } from 'vue';
@@ -80,8 +81,15 @@ export function useCollectionReload(
 ) : () => Promise<boolean> {
     const { pagination } = view;
 
+    // it waits for a busy list, which one that is gone may stay forever
+    let disposed = false;
+
+    onScopeDispose(() => {
+        disposed = true;
+    });
+
     const load = createCollectionReloader(
-        list,
+        () => (disposed ? null : list()),
         hold,
         () => ({ limit: pagination.limit.value, offset: pagination.offset.value }),
     );

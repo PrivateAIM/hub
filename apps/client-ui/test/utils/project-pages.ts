@@ -70,7 +70,12 @@ export async function mountProjectPage(options: MountProjectPageOptions) {
                 exp: Math.floor(Date.now() / 1000) + 3600,
                 permissions: permissions.map((name) => ({ name, realm_scope: realmScope })),
             }),
-            'POST /authorization/check': () => permissions.map((name) => ({ name, targetRealms: realmScope === 'any' ? ['r1', null] : ['r1'] })),
+            'POST /authorization/check': ({ body }: { body?: any }) => {
+                const asked : (string | null)[] = Array.isArray(body?.targetRealms) ? body.targetRealms : ['r1', null];
+                const targetRealms = asked.filter((id) => realmScope === 'any' || id === 'r1');
+
+                return targetRealms.length > 0 ? permissions.map((name) => ({ name, targetRealms })) : [];
+            },
         },
     });
 
