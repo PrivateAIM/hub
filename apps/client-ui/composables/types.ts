@@ -213,7 +213,7 @@ export type DashboardCard<K extends string> = {
 };
 
 export type NodeHealthOptions = {
-    client: Pick<ICoreClient, 'analysisNode' | 'node' | 'nodeComponent'>,
+    client: Pick<ICoreClient, 'node' | 'nodeComponent'>,
     realmId: DashboardReadOptions<unknown>['realmId'],
     reporter: FailureReporter,
 };

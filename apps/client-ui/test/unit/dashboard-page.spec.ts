@@ -148,4 +148,108 @@ describe('the admin start page', () => {
         // only what changes with the choice is announced
         expect(wrapper.find('[aria-live]').text()).toMatch(/^bravo\s*Offline$/);
     });
+
+    describe('with more nodes than a page holds', () => {
+        const nodes = Array.from({ length: 60 }, (_el, index) => ({
+            id: `n${index}`,
+            name: `node-${index}`,
+            online: true,
+            type: 'default',
+        }));
+
+        async function mountMany() {
+            const state : { answer?: () => unknown } = {};
+            const page = await mountAdmin([PermissionName.NODE_UPDATE], {
+                'GET /nodes': async (request) => {
+                    const offset = Number(/page\[offset\]=(\d+)/.exec(decodeURIComponent(request.url))?.[1] ?? 0);
+
+                    return (offset > 0 && await state.answer?.()) ||
+                        { data: nodes.slice(offset, offset + 50), meta: { total: nodes.length } };
+                },
+                'GET /node-components': () => ({ data: [], meta: { total: 0 } }),
+            });
+
+            return {
+                ...page,
+                getButton: () => page.wrapper.findAll<HTMLButtonElement>('button').find((el) => el.text().includes('Show more')),
+                state,
+            };
+        }
+
+        it('should lead the focus to the first new tile', async () => {
+            const {
+                client,
+                getButton,
+                settle,
+                state,
+                wrapper,
+            } = await mountMany();
+            const gate = Promise.withResolvers<void>();
+
+            state.answer = () => gate.promise;
+
+            const { element } = getButton()!;
+
+            element.focus();
+            element.click();
+            await settle();
+
+            // still there and focused, but another press does nothing
+            expect(document.activeElement).toBe(element);
+            expect(element.getAttribute('aria-disabled')).toBe('true');
+            element.click();
+            await settle();
+            expect(client.requests.filter(({ url }) => decodeURIComponent(url).includes('page[offset]=50'))).toHaveLength(1);
+
+            gate.resolve();
+            await settle();
+
+            expect(getButton()).toBeUndefined();
+            expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(60);
+            expect(document.activeElement?.textContent).toContain('node-50');
+        });
+
+        it('should leave the focus where the user moved it meanwhile', async () => {
+            const {
+                getButton, 
+                settle, 
+                state, 
+                wrapper, 
+            } = await mountMany();
+            const gate = Promise.withResolvers<void>();
+
+            state.answer = () => gate.promise;
+            getButton()!.element.focus();
+            getButton()!.element.click();
+            await settle();
+
+            const link = wrapper.find<HTMLElement>('a[href="/admin/nodes"]').element;
+
+            link.focus();
+            gate.resolve();
+            await settle();
+
+            expect(wrapper.findAll('button[aria-pressed]')).toHaveLength(60);
+            expect(document.activeElement).toBe(link);
+        });
+
+        it('should keep the focus on the button when the page could not be loaded', async () => {
+            const {
+                getButton, 
+                settle, 
+                state, 
+            } = await mountMany();
+
+            state.answer = () => fakeResponse(500);
+
+            const { element } = getButton()!;
+
+            element.focus();
+            element.click();
+            await settle();
+
+            expect(document.activeElement).toBe(element);
+            expect(element.getAttribute('aria-disabled')).toBe('false');
+        });
+    });
 });

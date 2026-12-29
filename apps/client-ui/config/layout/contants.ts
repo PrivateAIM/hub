@@ -349,9 +349,7 @@ export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
         meta: {
             [LayoutKey.REQUIRED_LOGGED_IN]: true,
             [LayoutKey.REQUIRED_PERMISSIONS]: [
-                PermissionName.NODE_CREATE,
-                PermissionName.NODE_DELETE,
-                PermissionName.NODE_UPDATE,
+                ...ADMIN_NODES_PERMISSIONS,
 
                 PermissionName.MASTER_IMAGE_MANAGE,
                 PermissionName.REGISTRY_MANAGE,

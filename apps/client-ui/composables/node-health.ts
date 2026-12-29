@@ -61,7 +61,8 @@ export function useNodeHealth(options: NodeHealthOptions) : {
     remaining: ComputedRef<number>,
     selected: ComputedRef<DashboardNode | undefined>,
     select: (id: string) => void,
-    busy: ComputedRef<boolean>,
+    /** Whether a load is under way, from its first read to its last. */
+    busy: Ref<boolean>,
     /** Whether the nodes could not be read. */
     failed: ComputedRef<boolean>,
     forbidden: ComputedRef<boolean>,
@@ -75,6 +76,7 @@ export function useNodeHealth(options: NodeHealthOptions) : {
     } = options;
 
     const selectedId = ref<string>();
+    const busy = ref(false);
 
     let pages = 1;
 
@@ -217,6 +219,9 @@ export function useNodeHealth(options: NodeHealthOptions) : {
 
         const current = sequence;
 
+        // for the whole load: a tile may wait for any of the reads
+        busy.value = true;
+
         await Promise.all([faulty.load(), list.load(), online.load()]);
 
         if (current !== sequence) {
@@ -232,6 +237,10 @@ export function useNodeHealth(options: NodeHealthOptions) : {
         }
 
         await components.load();
+
+        if (current === sequence) {
+            busy.value = false;
+        }
     };
 
     const loadMore = async () => {
@@ -243,7 +252,7 @@ export function useNodeHealth(options: NodeHealthOptions) : {
     watch(realmId, load);
 
     return {
-        busy: computed(() => list.busy.value || components.busy.value),
+        busy,
         failed: computed(() => list.failed.value),
         forbidden: computed(() => list.forbidden.value),
         load,

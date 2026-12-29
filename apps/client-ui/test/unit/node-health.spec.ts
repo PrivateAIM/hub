@@ -324,6 +324,59 @@ describe('useNodeHealth', () => {
         expect(errors).toHaveLength(1);
     });
 
+    it('should be busy until the slowest read has answered', async () => {
+        const gate = Promise.withResolvers<void>();
+        const { health } = createSuite({
+            handlers: {
+                'GET /node-components': async ({ url }) => {
+                    if (decodeURIComponent(url).includes('eq(status')) {
+                        await gate.promise;
+                    }
+
+                    return { data: [], meta: { total: 0 } };
+                },
+            },
+        });
+
+        expect(health.busy.value).toBe(false);
+
+        const loading = health.load();
+
+        await flush();
+        // the tiles are there, but nothing tells yet how the nodes are
+        expect(health.nodes.value.map((el) => el.health)).toEqual([undefined, undefined, undefined]);
+        expect(health.busy.value).toBe(true);
+
+        gate.resolve();
+        await loading;
+        expect(health.nodes.value.map((el) => el.health?.state)).toEqual(['none', 'none', 'none']);
+        expect(health.busy.value).toBe(false);
+    });
+
+    it('should stay busy until the load that took over is done', async () => {
+        const gate = Promise.withResolvers<void>();
+        let reads = 0;
+        const { health } = createSuite({
+            intercept: async () => {
+                reads++;
+
+                if (reads > 1) {
+                    await gate.promise;
+                }
+            },
+        });
+
+        const first = health.load();
+        const second = health.load();
+
+        await first;
+        expect(health.busy.value).toBe(true);
+
+        gate.resolve();
+        await second;
+        expect(health.busy.value).toBe(false);
+    });
+
     it('should clear the nodes of another realm at once and drop its late answers', async () => {
         const pending : (() => void)[] = [];
         let delayed = true;

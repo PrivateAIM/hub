@@ -12,7 +12,12 @@ import { NodeComponentStatus, NodeType } from '@privateaim/core-kit';
 import { VCButton } from '@vuecs/button';
 import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
-import { computed, nextTick, ref } from 'vue';
+import {
+    computed,
+    nextTick,
+    ref,
+    watch,
+} from 'vue';
 import { createFailureReporter, useVisibleRefresh } from '../../composables/dashboard-read';
 import { useNodeHealth } from '../../composables/node-health';
 import { useToast } from '../../composables/toast';
@@ -71,6 +76,49 @@ const pick = async (id: string) => {
 
     detailElement.value?.scrollIntoView({ block: 'nearest' });
 };
+
+const gridElement = ref<HTMLElement | null>(null);
+
+// the tiles there when more were asked for
+let shown : Set<string> | undefined;
+
+const showMore = () => {
+    if (busy.value) {
+        return;
+    }
+
+    shown = new Set(nodes.value.map((entry) => entry.node.id));
+
+    void loadMore();
+};
+
+// the button goes with the last page, so the focus moves on to what it brought
+watch([nodes, busy], async () => {
+    if (!shown) {
+        return;
+    }
+
+    const { size } = shown;
+    const index = nodes.value.findIndex((entry) => !shown!.has(entry.node.id));
+
+    // nothing new yet
+    if (index === -1 && busy.value && nodes.value.length >= size) {
+        return;
+    }
+
+    shown = undefined;
+
+    const { activeElement } = document;
+
+    // a mouse does not focus the button in every browser
+    if (index === -1 || (activeElement !== document.body && !activeElement?.hasAttribute('data-more'))) {
+        return;
+    }
+
+    await nextTick();
+
+    gridElement.value?.querySelectorAll<HTMLElement>('button')[index]?.focus();
+});
 
 const HEALTH_TONE: Record<string, ProjectTone> = {
     error: 'error',
@@ -164,7 +212,10 @@ const describeMeasure = (component: NodeComponent) => {
         </p>
         <div class="gap-x-6 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
             <div>
-                <div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
+                <div
+                    ref="gridElement"
+                    class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2"
+                >
                     <button
                         v-for="entry in nodes"
                         :key="entry.node.id"
@@ -205,11 +256,12 @@ const describeMeasure = (component: NodeComponent) => {
 
                 <VCButton
                     v-if="remaining > 0"
-                    class="mt-3"
+                    data-more
+                    class="mt-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
                     size="sm"
                     color="neutral"
-                    :disabled="busy"
-                    @click="loadMore"
+                    :aria-disabled="busy"
+                    @click="showMore"
                 >
                     Show more ({{ remaining }})
                 </VCButton>
