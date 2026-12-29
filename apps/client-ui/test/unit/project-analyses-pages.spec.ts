@@ -124,6 +124,10 @@ describe('the analyses pages of a project', () => {
 
         expect(page.wrapper.findAll('tbody tr')).toHaveLength(1);
         expect(page.getLinks('Direction')).toEqual(['Outgoing', 'Incoming 1']);
+        expect(page.wrapper.findAll('thead th').map((el) => el.text().replace(/\W/g, ''))).toEqual(['Analysis', 'Progress', 'Updated', '']);
+
+        // the requests are counted for the tab, never read for the list
+        expect(page.client.requests.filter((request) => /analysis-nodes\?/.test(request.url) && !isCount(request))).toEqual([]);
 
         page.reset();
 

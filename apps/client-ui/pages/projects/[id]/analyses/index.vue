@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { AEntityCollectionSort, APagination, composeFilters } from '@authup/client-web-components';
 import { injectStore, storeToRefs } from '@authup/client-web-kit';
-import { FAnalyses, resolveAnalysisState } from '@privateaim/client-vue';
+import { FAnalyses } from '@privateaim/client-vue';
 import type { Analysis, Project } from '@privateaim/core-kit';
 import type { QueryBuildInput } from '@rapiq/core';
 import {
@@ -29,7 +29,6 @@ import ProjectTiles from '../../../../components/project/ProjectTiles.vue';
 import type { ProjectTile } from '../../../../components/project/types';
 import { ANALYSIS_STAGE_OPTIONS, ANALYSIS_STATUS_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis-filters';
 import { useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
-import { useFinishedNodes } from '../../../../composables/finished-nodes';
 import { useListState } from '../../../../composables/list-state';
 import { injectProjectAnalyses } from '../../../../composables/project-analyses';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
@@ -106,18 +105,10 @@ const query = computed<QueryBuildInput<Analysis, 3>>(() => ({
     sorts: view.sorts.value,
 }));
 
-const list = useTemplateRef<{ data: Analysis[] }>('list');
+const list = useTemplateRef('list');
 const { loadOnSetup, reload } = useCollectionViewList(view, query, list);
 
 watch(revision, () => reload());
-
-const getFinishedNodes = useFinishedNodes(() => list.value?.data);
-
-const getFinishedShare = (entity: Analysis) => {
-    const finished = getFinishedNodes(entity.id);
-
-    return finished && entity.nodes ? Math.min(100, (finished / entity.nodes) * 100) : 0;
-};
 
 const { isBusy, isLoaded } = useListState();
 
@@ -133,12 +124,6 @@ const columns: TableColumn<Analysis>[] = withSortableColumns([
     {
         key: 'progress',
         label: 'Progress',
-        headerClass: 'text-left',
-        cellClass: 'text-left',
-    },
-    {
-        key: 'nodes',
-        label: 'Nodes finished',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },
@@ -188,26 +173,7 @@ const searchFields = [
                         :empty="isLoaded(page) ? emptyText : 'The analyses are not available.'"
                         @deleted="page.deleted"
                         @updated="page.updated"
-                    >
-                        <template #cell-nodes="{ row }">
-                            <div
-                                class="flex items-center gap-2 text-sm text-fg-muted"
-                                :title="`${getFinishedNodes(row.id) ?? '–'} of ${row.nodes} nodes finished`"
-                            >
-                                <span
-                                    aria-hidden="true"
-                                    class="h-1.5 w-14 overflow-hidden rounded-full bg-bg-muted"
-                                >
-                                    <span
-                                        class="block h-full"
-                                        :class="resolveAnalysisState(row) === 'failed' ? 'bg-error-600' : 'bg-success-600'"
-                                        :style="{ width: `${getFinishedShare(row)}%` }"
-                                    />
-                                </span>
-                                <span class="tabular-nums">{{ getFinishedNodes(row.id) ?? '–' }}/{{ row.nodes }}</span>
-                            </div>
-                        </template>
-                    </ProjectAnalysisTable>
+                    />
                 </template>
                 <template #footer="page">
                     <!-- the live total: a deletion lowers it, not meta.total -->
