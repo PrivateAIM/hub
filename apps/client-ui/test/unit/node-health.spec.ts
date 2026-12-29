@@ -36,7 +36,11 @@ function createSuite(options: {
         online: !options.offline?.includes(buildName(index)),
         type: 'default',
     }));
-    const state = { errors: options.errors ?? [] };
+    const state = {
+        errors: options.errors ?? [],
+        /** Whether the read of all components of the nodes shown fails. */
+        failing: false,
+    };
 
     const readComponents = () : Component[] => nodes
         .filter((node) => !options.silent?.includes(node.id))
@@ -71,6 +75,10 @@ function createSuite(options: {
                     return paginate(readComponents()
                         .filter((row) => row.status === 'error')
                         .map((row) => ({ ...row, node: nodes.find((node) => node.id === row.nodeId) })), request);
+                }
+
+                if (state.failing) {
+                    return fakeResponse(500);
                 }
 
                 return paginate(readComponents().filter((row) => url.includes(`'${row.nodeId}'`)), request);
@@ -295,6 +303,21 @@ describe('useNodeHealth', () => {
         state.errors = [];
         await health.load();
         expect(health.nodes.value[1]!.health?.state).toBe('healthy');
+    });
+
+    it('should tell a new error although the components could not be read again', async () => {
+        const { health, state } = createSuite();
+
+        await health.load();
+        expect(health.nodes.value[1]!.health?.state).toBe('healthy');
+
+        state.errors = ['n001'];
+        state.failing = true;
+        await health.load();
+
+        expect(health.nodes.value.map((el) => el.health?.state)).toEqual(['healthy', 'error', 'healthy']);
+        // the last known ones stay
+        expect(health.nodes.value[1]!.components).toHaveLength(2);
     });
 
     it('should tell when nodes may not be read', async () => {
