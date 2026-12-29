@@ -66,6 +66,14 @@ The start page of the **Admin** area shows the health of all visible nodes to us
 healthy, has a number of faulty components, is offline, or has no report. An offline node counts as offline whatever its
 components reported last. Pick a node to see its components.
 
+## Activity
+
+The boxes above the list of nodes (`/admin/nodes`) and of registries (`/admin/registry`) show how many there are and,
+to users who may read events (`event_read`), how many were created, updated and deleted in the chosen window. The
+window reaches back as far as the events are kept ([`EVENT_RETENTION_DAYS`](/reference/telemetry/), 7 days by default).
+Registries belong to no realm, so a permission limited to one realm shows their total only. "Updated" also counts what
+the Hub writes to a node by itself: going online or offline, and the client assigned on creation.
+
 ## API Endpoints
 
 | Method | Endpoint | Description |

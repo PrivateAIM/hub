@@ -7,8 +7,14 @@
 <script setup lang="ts">
 import { AEntityCollectionView, AEntityTable, composeFilters } from '@authup/client-web-components';
 import { usePermissionCheck } from '@authup/client-web-kit';
-import { FEntityDelete, RegistryList, useGlobalManageCheck } from '@privateaim/client-vue';
+import {
+    FEntityDelete,
+    RegistryList,
+    injectCoreHTTPClient,
+    useGlobalManageCheck,
+} from '@privateaim/client-vue';
 import type { Registry } from '@privateaim/core-kit';
+import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
 import { VCFilterSearch } from '@vuecs/filters';
@@ -17,11 +23,13 @@ import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { definePageMeta } from '#imports';
-import { useCollectionView } from '~/composables/collection-view';
-import { LayoutKey, LayoutNavigationID } from '~/config/layout';
-import { buildSearchCondition } from '~/utils';
+import EntityActivity from '../../../../components/entity-activity/EntityActivity.vue';
+import { useCollectionView } from '../../../../composables/collection-view';
+import type { EntityCountQuery } from '../../../../composables/types';
+import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { buildSearchCondition } from '../../../../utils';
 
 // `name` is not in the registry endpoint's sort allow-list
 const SORT_KEYS = ['createdAt', 'updatedAt'];
@@ -58,6 +66,11 @@ const query = computed(() => ({
     sorts: view.sorts.value,
 }));
 
+const client = injectCoreHTTPClient();
+const activity = useTemplateRef('activity');
+
+const count : EntityCountQuery = (page) => client.registry.getMany({ fields: ['id'], ...page });
+
 const columns: TableColumn<Registry>[] = withSortableColumns([
     {
         key: 'name',
@@ -91,7 +104,16 @@ const columns: TableColumn<Registry>[] = withSortableColumns([
         :view="view"
         :component="RegistryList"
         :query="query"
+        @deleted="activity?.refresh()"
     >
+        <template #header>
+            <!-- registries belong to no realm, nor do their events -->
+            <EntityActivity
+                ref="activity"
+                :type="DomainType.REGISTRY"
+                :count="count"
+            />
+        </template>
         <template #body="page">
             <AEntityTable
                 :view="view"
