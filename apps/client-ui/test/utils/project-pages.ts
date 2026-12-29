@@ -9,6 +9,7 @@ import { injectStore, install as installAuthup } from '@authup/client-web-kit';
 import { createFakeClient as createFakeAuthupClient } from '@authup/core-http-kit/testing';
 import { install, provideSocketManager } from '@privateaim/client-vue';
 import type { FakeClient } from '@privateaim/core-http-kit/testing';
+import type { FakeClient as FakeTelemetryClient } from '@privateaim/telemetry-kit/testing';
 import { flushPromises, mount } from '@vue/test-utils';
 import vuecs from '@vuecs/core';
 import installOverlays, { ToastManager, VCAlertDialogProvider, provideToastManager } from '@vuecs/overlays';
@@ -29,6 +30,7 @@ const noop = () => undefined;
 
 export type MountProjectPageOptions = {
     client: FakeClient,
+    telemetryClient?: FakeTelemetryClient,
     path: string,
     permissions: string[],
     /** The pages below the project frame, as the router nests them. */
@@ -48,6 +50,7 @@ export async function mountProjectPage(options: MountProjectPageOptions) {
         path,
         permissions,
         routes,
+        telemetryClient,
     } = options;
 
     const authupClient = createFakeAuthupClient({
@@ -125,6 +128,7 @@ export async function mountProjectPage(options: MountProjectPageOptions) {
                     storageURL: 'http://storage.fake.test',
                     telemetryURL: 'http://telemetry.fake.test',
                     coreHTTPClient: client,
+                    telemetryHTTPClient: telemetryClient,
                     pinia,
                 }],
                 { install: (app: App) => provideSocketManager(manager, app) },

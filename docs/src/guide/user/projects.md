@@ -6,6 +6,8 @@ Projects are collaborative research units in FLAME Hub. They group analyses, nod
 
 ![Projects overview](/images/hub_proposal.png)
 
+Above the list, the page shows how many projects your realm has, and how many were created, updated and deleted in the last 24 hours, 7, 30 or 90 days. These three numbers come from the audit log and need the `event_read` permission. A period longer than the [retention of the events](/reference/telemetry/) (7 days by default) cannot be selected.
+
 ## Creating a Project
 
 ![Create project](/images/hub_proposal_create.png)
