@@ -227,9 +227,9 @@ export default defineComponent({
             <span
                 class="self-start rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold tracking-wide"
                 :class="{
-                    'bg-warning-600/15 text-warning-600': approvalState === 'pending',
-                    'bg-success-600/15 text-success-600': approvalState === 'approved',
-                    'bg-error-600/15 text-error-600': approvalState === 'rejected',
+                    'bg-warning-600/15 text-warning-800 dark:text-warning-300': approvalState === 'pending',
+                    'bg-success-600/15 text-success-800 dark:text-success-300': approvalState === 'approved',
+                    'bg-error-600/15 text-error-800 dark:text-error-300': approvalState === 'rejected',
                 }"
             >
                 {{ approvalState }}

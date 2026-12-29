@@ -272,12 +272,12 @@ export default defineComponent({
                     v-if="projectNodes.length > 0"
                     class="flex-none whitespace-nowrap tabular-nums text-fg-muted"
                 >
-                    <b class="text-success-600">{{ fleet.approved }}</b> joined
+                    <b class="text-success-700 dark:text-success-300">{{ fleet.approved }}</b> joined
                     <template v-if="fleet.pending">
-                        · <b class="text-warning-600">{{ fleet.pending }}</b> invited
+                        · <b class="text-warning-700 dark:text-warning-300">{{ fleet.pending }}</b> invited
                     </template>
                     <template v-if="fleet.rejected">
-                        · <b class="text-error-600">{{ fleet.rejected }}</b> declined
+                        · <b class="text-error-700 dark:text-error-300">{{ fleet.rejected }}</b> declined
                     </template>
                 </span>
                 <span
@@ -308,7 +308,7 @@ export default defineComponent({
             >Loading analyses…</span>
             <span
                 v-else-if="analysesFailed"
-                class="px-1.5 text-xs text-error-600"
+                class="px-1.5 text-xs text-error-700 dark:text-error-300"
             >The recent analyses could not be loaded.</span>
             <VCLink
                 v-for="analysis in (analysesBusy || analysesFailed ? [] : analyses)"
@@ -363,7 +363,7 @@ export default defineComponent({
                     name="fa6-solid:microscope"
                     class="text-[0.66rem]"
                 />
-                <b :class="entity.analyses > 0 ? 'text-success-600' : 'text-fg'">{{ entity.analyses }}</b>
+                <b :class="entity.analyses > 0 ? 'text-success-700 dark:text-success-300' : 'text-fg'">{{ entity.analyses }}</b>
                 {{ entity.analyses === 1 ? 'analysis' : 'analyses' }}
             </component>
             <span

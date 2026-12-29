@@ -127,7 +127,7 @@ export default defineComponent({
             <span class="grow">{{ option.label }}</span>
             <span
                 class="tabular-nums"
-                :class="option.key === 'failed' && counts.failed ? 'font-semibold text-error-600' : 'text-fg-muted'"
+                :class="option.key === 'failed' && counts.failed ? 'font-semibold text-error-700 dark:text-error-300' : 'text-fg-muted'"
             >
                 {{ typeof counts[option.key] === 'number' ? counts[option.key] : '–' }}
             </span>

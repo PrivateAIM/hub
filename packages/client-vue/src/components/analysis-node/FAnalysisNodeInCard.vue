@@ -129,9 +129,9 @@ export default defineComponent({
             <span
                 class="ms-auto rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold tracking-wide"
                 :class="{
-                    'bg-warning-600/15 text-warning-600': approvalState === 'pending',
-                    'bg-success-600/15 text-success-600': approvalState === 'approved',
-                    'bg-error-600/15 text-error-600': approvalState === 'rejected',
+                    'bg-warning-600/15 text-warning-800 dark:text-warning-300': approvalState === 'pending',
+                    'bg-success-600/15 text-success-800 dark:text-success-300': approvalState === 'approved',
+                    'bg-error-600/15 text-error-800 dark:text-error-300': approvalState === 'rejected',
                 }"
             >
                 {{ approvalState }}
@@ -156,10 +156,10 @@ export default defineComponent({
                 v-if="approvalState === 'approved' && executionState !== 'waiting'"
                 class="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg px-2.5 py-0.5 text-[0.68rem] font-bold"
                 :class="{
-                    'text-primary-600': executionState === 'running',
-                    'text-success-600': executionState === 'done',
-                    'text-error-600': executionState === 'failed',
-                    'text-warning-600': executionState === 'stopped',
+                    'text-info-700 dark:text-info-300': executionState === 'running',
+                    'text-success-700 dark:text-success-300': executionState === 'done',
+                    'text-error-700 dark:text-error-300': executionState === 'failed',
+                    'text-warning-700 dark:text-warning-300': executionState === 'stopped',
                 }"
             >
                 <VCIcon
