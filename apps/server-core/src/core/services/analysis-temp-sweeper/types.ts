@@ -24,7 +24,7 @@ export type AnalysisTempSweeperContext = {
 };
 
 export type AnalysisTempSweepResult = {
-    /** TEMP cleared; every node was already idle, or the analysis had finished. */
+    /** TEMP cleared; every node was already idle. */
     cleared: string[];
     /** TEMP confirmed empty and the unfinished nodes set to stopped. */
     stopped: string[];

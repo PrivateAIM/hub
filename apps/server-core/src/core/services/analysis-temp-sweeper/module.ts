@@ -74,13 +74,9 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
                     continue;
                 }
 
-                // a finished analysis is only cleared: stopping a node stuck at null would
-                // let the recalc relabel it stopped.
-                const finished = analysis.executionStatus === ProcessStatus.EXECUTED;
-
                 const isActive = (node: AnalysisNode) => !ANALYSIS_NODE_IDLE_EXECUTION_STATUSES.includes(node.executionStatus);
 
-                const hasActive = !finished && nodes.some(isActive);
+                const hasActive = nodes.some(isActive);
 
                 if (!hasActive && lastUpdatedAt.getTime() < skipBefore) {
                     continue;

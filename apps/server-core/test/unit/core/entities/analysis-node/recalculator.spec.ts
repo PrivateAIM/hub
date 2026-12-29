@@ -95,6 +95,14 @@ describe('AnalysisNodeMetadataRecalculator', () => {
         expect(analysisRepository.getAll()[0]).toMatchObject({ buildStatus: ProcessStatus.EXECUTED, nodes: 2 });
     });
 
+    it('should count an analysis as executing while a node has not started', async () => {
+        seedNodes([ProcessStatus.EXECUTED, null]);
+
+        await createRecalculator().recalc('analysis-1');
+
+        expect(analysisRepository.getAll()[0].executionStatus).toEqual(ProcessStatus.EXECUTING);
+    });
+
     it('should clear the temp bucket when every node executed', async () => {
         seedNodes([ProcessStatus.EXECUTED, ProcessStatus.EXECUTED]);
 

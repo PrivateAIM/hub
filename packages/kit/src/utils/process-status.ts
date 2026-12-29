@@ -17,28 +17,43 @@ export const ProcessStatusRank: Record<`${ProcessStatus}`, number> = {
     [ProcessStatus.EXECUTED]: 5,
 };
 
-export function getMinProcessStatus(
+/** Ordered by rank. */
+const ACTIVE_PROCESS_STATUSES: `${ProcessStatus}`[] = [
+    ProcessStatus.STARTING,
+    ProcessStatus.STARTED,
+    ProcessStatus.STOPPING,
+    ProcessStatus.EXECUTING,
+];
+
+/**
+ * Status of a whole from the statuses of its parts, `null` being a part that has not started:
+ * failed if any failed, else the lowest ranked active one, else stopped if any stopped.
+ * It is executed only when every part is; until then executed parts count as executing.
+ */
+export function aggregateProcessStatus(
     statuses: (`${ProcessStatus}` | null)[],
 ): `${ProcessStatus}` | null {
-    let minRank: number | null = null;
-    let minStatus: `${ProcessStatus}` | null = null;
-
-    for (const status of statuses) {
-        if (!status) {
-            continue;
-        }
-
-        const rank = ProcessStatusRank[status];
-
-        if (rank === -1) {
-            return ProcessStatus.FAILED;
-        }
-
-        if (minRank === null || rank < minRank) {
-            minRank = rank;
-            minStatus = status;
-        }
+    if (statuses.includes(ProcessStatus.FAILED)) {
+        return ProcessStatus.FAILED;
     }
 
-    return minStatus;
+    const active = ACTIVE_PROCESS_STATUSES.find((status) => statuses.includes(status));
+
+    if (active) {
+        return active;
+    }
+
+    if (statuses.includes(ProcessStatus.STOPPED)) {
+        return ProcessStatus.STOPPED;
+    }
+
+    if (!statuses.includes(ProcessStatus.EXECUTED)) {
+        return null;
+    }
+
+    const allExecuted = statuses.every((status) => status === ProcessStatus.EXECUTED);
+
+    return allExecuted ?
+        ProcessStatus.EXECUTED :
+        ProcessStatus.EXECUTING;
 }

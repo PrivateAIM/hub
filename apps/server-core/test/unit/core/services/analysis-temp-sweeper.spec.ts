@@ -20,6 +20,8 @@ import type {
 } from '@privateaim/core-kit';
 import { AnalysisBucketType, DomainType } from '@privateaim/core-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
+import { AnalysisNodeMetadataRecalculator } from '../../../../src/core/entities/analysis-node/recalculator.ts';
+import type { IAnalysisNodeMetadataRecalculator } from '../../../../src/core/entities/analysis-node/types.ts';
 import { AnalysisTempSweeper } from '../../../../src/core/services/analysis-temp-sweeper/module.ts';
 import { createFullAnalysis, createTestAnalysisNode } from '../../../utils/domains/index.ts';
 import { FakeAnalysisBucketFileRepository } from '../entities/analysis-bucket-file/fake-repository.ts';
@@ -131,6 +133,18 @@ describe('AnalysisTempSweeper', () => {
         return nodeRepository.getAll().filter((node) => node.analysisId === analysisId);
     }
 
+    function createSweeper(nodeRecalculator: Pick<IAnalysisNodeMetadataRecalculator, 'recalc'>) {
+        return new AnalysisTempSweeper({
+            analysisNodeRepository: nodeRepository,
+            analysisBucketFileRepository: fileRepository,
+            analysisRepository,
+            storageManager,
+            recalculator: nodeRecalculator,
+            thresholdDays: 7,
+            logger,
+        });
+    }
+
     beforeEach(() => {
         nodeRepository = new ScriptedNodeRepository();
         fileRepository = new FakeAnalysisBucketFileRepository();
@@ -138,15 +152,7 @@ describe('AnalysisTempSweeper', () => {
         storageManager = new FakeAnalysisStorageManager();
         recalculator = new FakeAnalysisNodeMetadataRecalculator(analysisRepository);
         logger = new FakeLogger();
-        sweeper = new AnalysisTempSweeper({
-            analysisNodeRepository: nodeRepository,
-            analysisBucketFileRepository: fileRepository,
-            analysisRepository,
-            storageManager,
-            recalculator,
-            thresholdDays: 7,
-            logger,
-        });
+        sweeper = createSweeper(recalculator);
     });
 
     it('should clear TEMP and stop a node stuck at null', async () => {
@@ -317,18 +323,46 @@ describe('AnalysisTempSweeper', () => {
         expect(recalculator.getCallCount()).toEqual(0);
     });
 
-    it('should only clear an executed analysis with a node stuck at null', async () => {
+    it('should stop unstarted nodes of a stale analysis with finished ones', async () => {
         const analysisId = seedAnalysis([
             { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) },
             { executionStatus: null, updatedAt: ago(10) },
+            { executionStatus: null, updatedAt: ago(10) },
+        ], { executionStatus: ProcessStatus.EXECUTED });
+
+        const result = await createSweeper(new AnalysisNodeMetadataRecalculator({
+            analysisRepository,
+            analysisNodeRepository: nodeRepository,
+            config: { env: 'test', skipAnalysisApproval: true },
+        })).sweep(NOW);
+
+        expect(storageManager.clearCalls).toEqual([{ analysisId, options: { type: AnalysisBucketType.TEMP } }]);
+        expect(find(analysisId).map((node) => node.executionStatus).sort()).toEqual([
+            ProcessStatus.EXECUTED,
+            ProcessStatus.STOPPED,
+            ProcessStatus.STOPPED,
+        ]);
+        expect(analysisRepository.getAll()[0].executionStatus).toEqual(ProcessStatus.STOPPED);
+        expect(result).toEqual({
+            cleared: [],
+            stopped: [analysisId],
+            pending: [],
+            failed: [],
+        });
+    });
+
+    it('should only clear an analysis whose nodes all finished', async () => {
+        const analysisId = seedAnalysis([
+            { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) },
+            { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(10) },
         ], { executionStatus: ProcessStatus.EXECUTED });
 
         const result = await sweeper.sweep(NOW);
 
         expect(storageManager.clearCalls).toEqual([{ analysisId, options: { type: AnalysisBucketType.TEMP } }]);
-        expect(find(analysisId).map((node) => node.executionStatus).sort()).toEqual([
+        expect(find(analysisId).map((node) => node.executionStatus)).toEqual([
             ProcessStatus.EXECUTED,
-            null,
+            ProcessStatus.EXECUTED,
         ]);
         expect(recalculator.getCallCount()).toEqual(0);
         expect(result).toEqual({
@@ -337,19 +371,6 @@ describe('AnalysisTempSweeper', () => {
             pending: [],
             failed: [],
         });
-    });
-
-    it('should skip an executed analysis older than twice the threshold', async () => {
-        seedAnalysis([
-            { executionStatus: ProcessStatus.EXECUTED, updatedAt: ago(15) },
-            { executionStatus: null, updatedAt: ago(15) },
-        ], { executionStatus: ProcessStatus.EXECUTED });
-
-        const result = await sweeper.sweep(NOW);
-
-        expect(storageManager.clearCalls).toEqual([]);
-        expect(result.cleared).toEqual([]);
-        expect(result.stopped).toEqual([]);
     });
 
     it('should skip an analysis that was never distributed', async () => {
