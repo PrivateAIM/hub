@@ -20,7 +20,6 @@ export default defineConfig({
         alias: {
             '#imports': nuxt,
             '#app': nuxt,
-            '~': fileURLToPath(new URL('..', import.meta.url)),
         },
     },
     test: { include: ['test/unit/**/*.spec.ts'] },

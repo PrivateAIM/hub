@@ -9,13 +9,11 @@ import { computed } from 'vue';
 import { AEntityCollectionView, AEntityTable, composeFilters } from '@authup/client-web-components';
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
 import type { Project } from '@privateaim/core-kit';
-import { DomainType } from '@privateaim/core-kit';
 import {
     FDisplayName,
     FEntityDelete,
     FProjectNodeStack,
     FProjects,
-    injectCoreHTTPClient,
 } from '@privateaim/client-vue';
 import { PermissionName } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
@@ -25,8 +23,6 @@ import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
-import EntityActivity from '~/components/entity-activity/EntityActivity.vue';
-import type { EntityActivityLoadFn } from '~/components/entity-activity/types';
 import { useCollectionView } from '~/composables/collection-view';
 import { LayoutKey, LayoutNavigationID } from '~/config/layout';
 import { buildSearchCondition } from '~/utils';
@@ -59,9 +55,6 @@ definePageMeta({
 
 const store = injectStore();
 const { realmId } = storeToRefs(store);
-
-const client = injectCoreHTTPClient();
-const loadStats : EntityActivityLoadFn = (input) => client.project.getStats(input);
 
 const canDelete = usePermissionCheck({ name: PermissionName.PROJECT_DELETE });
 
@@ -129,13 +122,6 @@ const searchFields = [
         :component="FProjects"
         :query="query"
     >
-        <template #header>
-            <EntityActivity
-                :type="DomainType.PROJECT"
-                :load="loadStats"
-                :realm-id="realmId"
-            />
-        </template>
         <template #body="page">
             <AEntityTable
                 :view="view"

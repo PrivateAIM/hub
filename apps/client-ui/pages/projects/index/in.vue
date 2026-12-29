@@ -202,7 +202,7 @@ export default defineNuxtComponent({
 </script>
 <template>
     <VCFilterLayout placement="right">
-        <!-- the gap below the boxes of a list page, as on /projects -->
+        <!-- the gap between the parts of a list page -->
         <div class="flex flex-col gap-[1.7rem]">
             <ProjectStatsCards :cards="statsCards" />
 
