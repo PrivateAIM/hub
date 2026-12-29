@@ -84,7 +84,7 @@ The **Analyses** tab of a project has two lists:
 - **Outgoing**: the analyses of the project, with filters for state, stage, node and creator.
 - **Incoming**: analyses that ask a node of your realm for approval, with filters for approval, stage, node and requesting realm. It opens with the pending requests. A request can be rejected at any time, but approved only once the image is built.
 
-The stage filter selects the step that is running, has failed or was stopped; analyses between two steps, such as `Build: ready`, are under **Not running**.
+The stage filter selects the step that is running, has failed or was stopped. **Configuration** holds the unlocked analyses, **Execution** also the finished ones. Analyses between two steps, such as `Build: ready`, are under **Not running**.
 
 ## Events
 
