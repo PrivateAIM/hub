@@ -184,6 +184,9 @@ through a relation to one of them, for example `analysis.createdAt` on `/analysi
 GET /analyses?filter=and(eq(distributionStatus,'executed'),eq(analysisNodes.nodeId,'<node id>'))
 ```
 
+`executionStatus` is `executed` only when every node of the analysis has finished, see
+[Execution Status](/guide/user/analyses#execution-status).
+
 The `@stats` endpoints of these lists take the same filters. `analysisNodes` can only be filtered by, and only
 by `nodeId`: `include=analysisNodes` is ignored. A negation such as `not(eq(analysisNodes.nodeId,'<node id>'))`
 matches analyses with some other node, also when this node is assigned too. List the nodes of an analysis with

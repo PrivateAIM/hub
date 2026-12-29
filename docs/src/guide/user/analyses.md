@@ -39,6 +39,19 @@ An analysis goes through:
 5. **Execute** — nodes pull and run the container against their local data
 6. **Complete** — results are collected and stored
 
+### Execution Status
+
+The execution status of an analysis (`executionStatus`) is derived from its nodes. The first row that applies decides:
+
+| Status | Meaning |
+|--------|---------|
+| `failed` | At least one node failed |
+| `starting`, `started`, `stopping`, `executing` | At least one node has this status; with several, the first in this order |
+| `stopped` | At least one node was stopped, and none is running |
+| `executed` | Every node has finished |
+| `executing` | Some nodes have finished, the others have not started yet |
+| none (`null`) | No node has started |
+
 ## Events
 
 The **Events** tab of an analysis lists what happened to it: who approved which node, when it was built, distributed, started and stopped, and which buckets and files were created. Everyone who can open the analysis sees it, nodes still waiting for their approval included; events of a file show only to those who may read its bucket's files. Events from before Hub 0.24.1 are not listed, and every event is removed after the telemetry retention (`EVENT_RETENTION_DAYS`, 7 days by default).

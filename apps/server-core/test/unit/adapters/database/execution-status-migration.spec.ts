@@ -128,9 +128,9 @@ describe.skipIf(databaseType !== 'mysql' && databaseType !== 'postgres')('recalc
 
     it('should give every analysis the status of its nodes and keep updated_at', async () => {
         const seeded: {
-            id: string, 
-            statuses: Status[], 
-            expected: Status 
+            id: string,
+            statuses: Status[],
+            expected: Status
         }[] = [];
 
         // once from a wrong status and once from none, so every row changes at least once

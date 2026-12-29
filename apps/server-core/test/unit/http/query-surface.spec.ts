@@ -7,7 +7,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { buildQueryString } from '@privateaim/core-http-kit';
-import { NodeType } from '@privateaim/core-kit';
+import { NodeComponentName, NodeComponentStatus, NodeType } from '@privateaim/core-kit';
 import { PermissionName, ProcessStatus } from '@privateaim/kit';
 import { createRestrictedAccessToken } from '@privateaim/server-test-kit';
 import type { ICondition } from '@rapiq/core';
@@ -33,6 +33,7 @@ import {
 import {
     AnalysisEntity,
     AnalysisNodeEntity,
+    NodeComponentEntity,
     NodeEntity,
     ProjectEntity,
     ProjectNodeEntity,
@@ -227,25 +228,25 @@ describe('src/adapters/http (filters by stage, creator, node and node type)', ()
 
         ownAnalysis = await seedAnalysis(
             {
-                realmId: ownRealmId, 
-                distributionStatus: ProcessStatus.EXECUTED, 
-                userId, 
+                realmId: ownRealmId,
+                distributionStatus: ProcessStatus.EXECUTED,
+                userId,
             },
             [[ownNode, ownRealmId], [ownAggregator, ownRealmId]],
         );
         joinedAnalysis = await seedAnalysis(
             {
-                realmId: foreignRealmId, 
-                distributionStatus: ProcessStatus.STARTED, 
-                userId, 
+                realmId: foreignRealmId,
+                distributionStatus: ProcessStatus.STARTED,
+                userId,
             },
             [[ownNode, ownRealmId], [foreignNode, foreignRealmId]],
         );
         foreignAnalysis = await seedAnalysis(
             {
-                realmId: foreignRealmId, 
-                distributionStatus: ProcessStatus.EXECUTED, 
-                userId: randomUUID(), 
+                realmId: foreignRealmId,
+                distributionStatus: ProcessStatus.EXECUTED,
+                userId: randomUUID(),
             },
             [[foreignNode, foreignRealmId]],
         );
@@ -309,6 +310,27 @@ describe('src/adapters/http (filters by stage, creator, node and node type)', ()
         const { data } = await suite.client.projectNode.getMany({ filters: and(eq('projectId', projectId), eq('node.type', NodeType.AGGREGATOR)) });
 
         expect(data.map((projectNode) => projectNode.nodeId)).toEqual([ownAggregator]);
+    });
+
+    it('should list analysis nodes by the type of the node', async () => {
+        const { data } = await suite.client.analysisNode.getMany({ filters: and(eq('analysisId', ownAnalysis), eq('node.type', NodeType.AGGREGATOR)) });
+
+        expect(data.map((analysisNode) => analysisNode.nodeId)).toEqual([ownAggregator]);
+    });
+
+    it('should list node components by the type of the node', async () => {
+        for (const nodeId of [ownNode, ownAggregator]) {
+            await suite.dataSource.getRepository(NodeComponentEntity).insert({
+                nodeId,
+                name: NodeComponentName.API,
+                status: NodeComponentStatus.OK,
+                reportedAt: new Date().toISOString(),
+            });
+        }
+
+        const { data } = await suite.client.nodeComponent.getMany({ filters: and(inArray('nodeId', [ownNode, ownAggregator]), eq('node.type', NodeType.AGGREGATOR)) });
+
+        expect(data.map((component) => component.nodeId)).toEqual([ownAggregator]);
     });
 
     it.each([

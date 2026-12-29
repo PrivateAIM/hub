@@ -1287,6 +1287,15 @@ and not shared between replicas.
 
 The TEMP bucket sweep (`ANALYSIS_TEMP_SWEEP_DAYS`, default `7`) runs only with RabbitMQ and a value above `0`. Its first run after rollout processes every distributed, unfinished analysis whose nodes went `ANALYSIS_TEMP_SWEEP_DAYS` days without an update, whatever its age: it clears TEMP and stops the unfinished nodes once storage confirmed the clear, so those analyses can no longer be resumed. An unfinished analysis whose newest node update is more than twice that old fails the run (logged at error level) for as long as storage has not confirmed its clear: the first run after rollout fails for every such analysis that still holds TEMP files, and later runs keep failing only while storage never confirms. Analyses whose nodes are all idle are only cleared, and only while their newest node update is at most twice that old. A larger value does not hold back analyses already older than it; to opt out, set `ANALYSIS_TEMP_SWEEP_DAYS=0` before rolling out.
 
+An analysis counts as unfinished while any of its nodes has not finished, also when other nodes have. The upgrade that introduces this [rule](/guide/user/analyses#execution-status) recalculates the status of all analyses: one shown as `executed` although a node never started becomes `executing`, and the next sweep handles it like any other unfinished analysis, so it ends as `stopped`. Count the affected analyses before upgrading:
+
+```sql
+SELECT COUNT(DISTINCT a.id)
+FROM analyses a
+JOIN analysis_nodes n ON n.analysis_id = a.id
+WHERE a.execution_status = 'executed' AND n.execution_status IS NULL;
+```
+
 ## Worker Variables (server-core-worker)
 
 | Variable | Required | Description |
