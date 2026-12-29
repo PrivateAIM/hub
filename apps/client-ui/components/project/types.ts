@@ -10,7 +10,7 @@ import type { Analysis, AnalysisNode } from '@privateaim/core-kit';
 
 export type ProjectTone = 'success' | 'error' | 'warning' | 'info' | 'neutral';
 
-export type ProjectTile = {
+export type ProjectStatsCard = {
     key: string,
     label: string,
     /** Shown as a dash while it is not known. */

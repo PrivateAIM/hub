@@ -8,7 +8,7 @@
 import type { ICoreClient } from '@privateaim/core-http-kit';
 import type { Node } from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
-import type { AnalysisListView, DashboardWindow } from '../components/dashboard/types';
+import type { DashboardAnalysisView, DashboardWindow } from '../components/dashboard/types';
 
 /**
  * A list request, made with the page it is handed: only the total of the
@@ -201,7 +201,7 @@ export type DashboardStatsOptions = {
     client: Pick<ICoreClient, 'analysis' | 'analysisNode' | 'node' | 'project' | 'projectNode'>,
     realmId: DashboardReadOptions<unknown>['realmId'],
     window: Readonly<Ref<DashboardWindow>>,
-    listView: Readonly<Ref<AnalysisListView>>,
+    listView: Readonly<Ref<DashboardAnalysisView>>,
     reporter: FailureReporter,
     now?: () => Date,
 };

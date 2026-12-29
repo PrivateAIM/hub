@@ -16,7 +16,7 @@ import { VCTimeago } from '@vuecs/timeago';
 import type { VNode } from 'vue';
 import { computed, useSlots } from 'vue';
 import { TONE_CLASS } from './helpers';
-import ProjectRowDelete from './ProjectRowDelete.vue';
+import ProjectRecordDelete from './ProjectRecordDelete.vue';
 import type { ProjectTone } from './types';
 
 /**
@@ -129,7 +129,7 @@ const hasCommentColumn = computed(() => props.columns.some((column) => column.ke
         </template>
         <template #cell-options="{ row }">
             <div class="flex items-center justify-end gap-1">
-                <ProjectRowDelete
+                <ProjectRecordDelete
                     :key="row.id"
                     :entity-id="row.id"
                     entity-type="projectNode"

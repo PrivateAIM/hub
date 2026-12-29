@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { usePermissionCheck } from '@authup/client-web-kit';
 import { definePageMeta } from '#imports';
-import NodeHealth from '../../components/dashboard/NodeHealth.vue';
+import NodeHealth from '../../components/node/NodeHealth.vue';
 import { ADMIN_NODES_PERMISSIONS, LayoutKey, LayoutNavigationID } from '../../config/layout';
 
 definePageMeta({

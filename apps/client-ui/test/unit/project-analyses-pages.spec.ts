@@ -108,15 +108,15 @@ async function mountPage(path: string, permissions: string[]) {
 
     return {
         ...page,
-        /** The number of the first tile. */
-        getFirstTile: () => page.wrapper.find('dl dd').text(),
+        /** The number of the first stats card. */
+        getFirstCard: () => page.wrapper.find('dl dd').text(),
     };
 }
 
 describe('the analyses pages of a project', () => {
     enableAutoUnmount(afterEach);
 
-    it('should show table, tiles and badge without a deleted analysis', async () => {
+    it('should show table, stats cards and badge without a deleted analysis', async () => {
         const page = await mountPage('/projects/p1/analyses', [
             PermissionName.ANALYSIS_DELETE,
             PermissionName.ANALYSIS_APPROVE,
@@ -152,10 +152,10 @@ describe('the analyses pages of a project', () => {
             /analyses\?/.test(request.url) && !isCount(request))).toBe(true);
         expect(page.wrapper.text()).not.toContain(ANALYSIS.name);
         expect(page.wrapper.text()).toContain('No analyses yet');
-        expect(page.getFirstTile()).toBe('0');
+        expect(page.getFirstCard()).toBe('0');
     });
 
-    it.each(['approve', 'reject'])('should show table, tiles and badge after the command "%s"', async (command) => {
+    it.each(['approve', 'reject'])('should show table, stats cards and badge after the command "%s"', async (command) => {
         const page = await mountPage('/projects/p1/analyses/in', [PermissionName.ANALYSIS_APPROVE]);
 
         expect(page.getLinks('Direction')).toEqual(['Incoming 1']);
@@ -177,7 +177,7 @@ describe('the analyses pages of a project', () => {
         // decided, it waits no more
         expect(page.wrapper.find('tbody a[href="/analyses/a1"]').exists()).toBe(false);
         expect(page.wrapper.text()).toContain('No analysis waits for a decision');
-        expect(page.getFirstTile()).toBe('0');
+        expect(page.getFirstCard()).toBe('0');
         expect(page.getLinks('Direction')).toEqual(['Incoming']);
 
         const status = command === 'approve' ? 'approved' : 'rejected';

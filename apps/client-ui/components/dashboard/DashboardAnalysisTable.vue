@@ -11,12 +11,12 @@ import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import { computed } from 'vue';
 import ProjectAnalysisTable from '../project/ProjectAnalysisTable.vue';
-import type { AnalysisListView } from './types';
+import type { DashboardAnalysisView } from './types';
 
 const props = defineProps<{
     /** Undefined until they are known. */
     data?: Analysis[],
-    view: AnalysisListView,
+    view: DashboardAnalysisView,
     /** Whether they could not be read. */
     failed?: boolean,
 }>();

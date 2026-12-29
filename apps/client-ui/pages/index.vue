@@ -11,10 +11,10 @@ import { VCFormRadio, VCFormRadioGroup } from '@vuecs/forms';
 import { VCLink } from '@vuecs/link';
 import { computed, ref } from 'vue';
 import { definePageMeta } from '#imports';
-import AnalysisList from '../components/dashboard/AnalysisList.vue';
-import EntityStatsCard from '../components/dashboard/EntityStatsCard.vue';
+import DashboardAnalysisTable from '../components/dashboard/DashboardAnalysisTable.vue';
+import DashboardStatsCard from '../components/dashboard/DashboardStatsCard.vue';
 import { DASHBOARD_WINDOWS } from '../components/dashboard/helpers';
-import type { AnalysisListView, DashboardWindow, StatsSegment } from '../components/dashboard/types';
+import type { DashboardAnalysisView, DashboardWindow, StatsSegment } from '../components/dashboard/types';
 import { createFailureReporter, useVisibleRefresh } from '../composables/dashboard-read';
 import { useDashboardStats } from '../composables/dashboard-stats';
 import { useToast } from '../composables/toast';
@@ -38,7 +38,7 @@ const reporter = createFailureReporter(() => {
 const range = ref<DashboardWindow>('30d');
 const windowLabel = computed(() => DASHBOARD_WINDOWS[range.value].label);
 
-const listView = ref<AnalysisListView>('progress');
+const listView = ref<DashboardAnalysisView>('progress');
 
 const stats = useDashboardStats({
     client,
@@ -198,7 +198,7 @@ const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
 
         <template v-else>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
-                <EntityStatsCard
+                <DashboardStatsCard
                     v-for="entry in visibleCards"
                     :key="entry.key"
                     :label="entry.label"
@@ -234,7 +234,7 @@ const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
                     </VCFormRadioGroup>
                 </div>
                 <div class="overflow-x-auto border-t border-border">
-                    <AnalysisList
+                    <DashboardAnalysisTable
                         :data="analyses"
                         :view="listView"
                         :failed="analysesFailed"

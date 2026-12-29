@@ -17,7 +17,7 @@ import { VCTimeago } from '@vuecs/timeago';
 import type { VNode } from 'vue';
 import { computed, useSlots } from 'vue';
 import { TONE_CLASS, describeAnalysisProgress } from './helpers';
-import ProjectRowDelete from './ProjectRowDelete.vue';
+import ProjectRecordDelete from './ProjectRecordDelete.vue';
 
 /**
  * The analyses of a project. The caller picks the columns: `displayName`,
@@ -137,7 +137,7 @@ const progress = computed(() => new Map(props.data.map((entity) => {
                 >
                     <VCIcon name="fa6-solid:bars" />
                 </VCButton>
-                <ProjectRowDelete
+                <ProjectRecordDelete
                     :key="row.id"
                     :entity-id="row.id"
                     entity-type="analysis"

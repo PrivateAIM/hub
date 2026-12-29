@@ -25,12 +25,12 @@ import {
     nextTick,
     ref,
 } from 'vue';
-import AnalysisList from '../../components/dashboard/AnalysisList.vue';
+import DashboardAnalysisTable from '../../components/dashboard/DashboardAnalysisTable.vue';
 import {
     buildWindowStart,
     resolveNodeHealth,
 } from '../../components/dashboard/helpers';
-import type { AnalysisListView, DashboardWindow } from '../../components/dashboard/types';
+import type { DashboardAnalysisView, DashboardWindow } from '../../components/dashboard/types';
 import { createFailureReporter, useVisibleRefresh } from '../../composables/dashboard-read';
 import { useDashboardStats } from '../../composables/dashboard-stats';
 
@@ -96,7 +96,7 @@ function createSuite(handlers: Partial<Record<keyof typeof PATHS, FakeHandler>> 
     const errors : unknown[] = [];
     const realmId = ref<string | undefined>('r1');
     const window = ref<DashboardWindow>('30d');
-    const listView = ref<AnalysisListView>('progress');
+    const listView = ref<DashboardAnalysisView>('progress');
     const scope = effectScope();
 
     const stats = scope.run(() => useDashboardStats({
@@ -445,7 +445,7 @@ describe('useDashboardStats', () => {
         });
 
         const getText = () => {
-            const wrapper = mount(AnalysisList, {
+            const wrapper = mount(DashboardAnalysisTable, {
                 props: {
                     data: stats.analyses.value as Analysis[] | undefined, 
                     failed: stats.analysesFailed.value, 
