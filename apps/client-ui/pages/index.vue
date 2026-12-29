@@ -80,19 +80,6 @@ const ANALYSIS_SEGMENTS = [
     },
 ];
 
-const NODE_SEGMENTS = [
-    {
-        key: 'online', 
-        label: 'Online', 
-        color: 'var(--privateaim-status-success)', 
-    },
-    {
-        key: 'offline', 
-        label: 'Offline', 
-        color: 'var(--privateaim-status-idle)', 
-    },
-];
-
 const APPROVAL_SEGMENTS = [
     {
         key: 'approved', 
@@ -140,12 +127,6 @@ const visibleCards = computed(() => [
         label: 'Analysis approvals',
         card: cards.analysisNodes.value,
         segments: buildSegments(APPROVAL_SEGMENTS, cards.analysisNodes.value.values),
-    },
-    {
-        key: 'nodes',
-        label: 'Nodes',
-        card: cards.nodes.value,
-        segments: buildSegments(NODE_SEGMENTS, cards.nodes.value.values),
     },
 ].filter((entry) => !entry.card.forbidden));
 

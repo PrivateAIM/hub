@@ -229,7 +229,7 @@ export type DashboardRead<T> = {
 };
 
 export type DashboardStatsOptions = {
-    client: Pick<ICoreClient, 'analysis' | 'analysisNode' | 'node' | 'project' | 'projectNode'>,
+    client: Pick<ICoreClient, 'analysis' | 'analysisNode' | 'project' | 'projectNode'>,
     realmId: DashboardReadOptions<unknown>['realmId'],
     window: Readonly<Ref<DashboardWindow>>,
     listView: Readonly<Ref<DashboardAnalysisView>>,

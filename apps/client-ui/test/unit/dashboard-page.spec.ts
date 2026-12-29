@@ -44,7 +44,7 @@ const HANDLERS : Record<string, FakeHandler> = {
 
         return { data, meta: { total: data.length } };
     },
-    ...Object.fromEntries(['analyses', 'analysis-nodes', 'nodes', 'project-nodes'].map((name) => [
+    ...Object.fromEntries(['analyses', 'analysis-nodes', 'project-nodes'].map((name) => [
         `GET /${name}/@stats`,
         () => ({ data: [], meta: { total: 0 } }),
     ])),
@@ -69,12 +69,11 @@ describe('the dashboard', () => {
             'Project approvals',
             'Analyses',
             'Analysis approvals',
-            'Nodes',
             'Analyses',
         ]);
 
-        // the nodes are counted only
-        expect(client.requests.filter(({ url }) => /\/(nodes|node-components)\?/.test(url))).toEqual([]);
+        // the nodes belong to the admin area
+        expect(client.requests.filter(({ url }) => /\/(nodes|node-components)(\/|\?)/.test(url))).toEqual([]);
     });
 
     it('should show only the total and the growth of the projects', async () => {
@@ -134,7 +133,7 @@ describe('the dashboard', () => {
         const titles = wrapper.findAll('h2').map((el) => el.text());
 
         expect(titles).not.toContain('Project approvals');
-        expect(titles.slice(0, 4)).toEqual(['Projects', 'Analyses', 'Analysis approvals', 'Nodes']);
+        expect(titles).toEqual(['Projects', 'Analyses', 'Analysis approvals', 'Analyses']);
     });
 
     it('should welcome a user who may read nothing', async () => {

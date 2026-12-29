@@ -1,6 +1,6 @@
 # Dashboard
 
-The first page after the login shows what runs in your realm. The numbers count the projects and analyses of your own realm; the nodes card counts every node you can see.
+The first page after the login shows what runs in your realm. The numbers count the projects and analyses of your own realm and their approvals.
 
 ## Entity Cards
 
@@ -12,7 +12,6 @@ Each card shows the current total and how many were created in the selected time
 | Project approvals | Nodes assigned to projects, where the project or the node belongs to your realm | Approved, pending, rejected |
 | Analyses | Analyses of your realm | [State of an analysis](/guide/user/analyses#states-in-the-interface) |
 | Analysis approvals | Nodes assigned to analyses, where the analysis or the node belongs to your realm | Approved, pending, rejected |
-| Nodes | All visible nodes | Online, offline |
 
 A card you may not read is hidden.
 

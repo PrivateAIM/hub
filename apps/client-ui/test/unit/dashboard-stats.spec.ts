@@ -53,7 +53,6 @@ const PATHS = {
     analysisNodes: 'GET /analysis-nodes/@stats',
     analysisNodeList: 'GET /analysis-nodes',
     list: 'GET /analyses',
-    nodes: 'GET /nodes/@stats',
     projectNodes: 'GET /project-nodes/@stats',
     projectList: 'GET /projects',
 };
@@ -77,7 +76,6 @@ function createSuite(handlers: Partial<Record<keyof typeof PATHS, FakeHandler>> 
 
             return { data: [{ id: 'a1' }], meta: { total: isCount(url) ? count : 1 } };
         },
-        nodes: respond([{ online: true, count: 11 }, { online: false, count: 1 }], 0),
         projectNodes: respond([
             { approvalStatus: 'approved', count: 6 },
             { approvalStatus: null, count: 2 },
@@ -181,7 +179,6 @@ describe('useDashboardStats', () => {
                 waiting: 3, 
             },
         });
-        expect(stats.cards.nodes.value).toMatchObject({ total: 12, values: { online: 11, offline: 1 } });
         expect(stats.cards.projectNodes.value).toMatchObject({
             created: 1,
             total: 9,
@@ -281,11 +278,6 @@ describe('useDashboardStats', () => {
         for (const url of find('analysis-nodes/@stats')) {
             expect(url).toContain('or(eq(analysisRealmId,\'r1\'),eq(nodeRealmId,\'r1\'))');
         }
-
-        for (const url of find('nodes/@stats')) {
-            expect(url).toContain('eq(hidden,\'false\')');
-            expect(url).not.toContain('r1');
-        }
     });
 
     it('should read only the windowed numbers again for another window', async () => {
@@ -309,7 +301,7 @@ describe('useDashboardStats', () => {
 
         const next = urls().slice(length);
 
-        expect(next).toHaveLength(5);
+        expect(next).toHaveLength(4);
         expect(next.every((url) => url.includes('2026-12-28T15:00:00.000Z'))).toBe(true);
         expect(urls().filter((url) => url.includes('bucket'))).toEqual([]);
     });
@@ -403,7 +395,6 @@ describe('useDashboardStats', () => {
             analysisNodes: forbid,
             analysisNodeList: forbid,
             list: forbid,
-            nodes: forbid,
             projectList: forbid,
             projectNodes: forbid,
         });
@@ -417,15 +408,15 @@ describe('useDashboardStats', () => {
         let failing = false;
         const answer = (total: number) : FakeHandler => () => (failing ?
             fakeResponse(500) :
-            { data: [{ online: true, count: total }], meta: { total } });
-        const { errors, stats } = createSuite({ nodes: answer(3), projectList: answer(1) });
+            { data: [{ approvalStatus: 'approved', count: total }], meta: { total } });
+        const { errors, stats } = createSuite({ projectNodes: answer(3), projectList: answer(1) });
 
         await stats.load();
         failing = true;
         await stats.load();
         await stats.load();
 
-        expect(stats.cards.nodes.value.total).toBe(3);
+        expect(stats.cards.projectNodes.value.total).toBe(3);
         expect(stats.cards.projects.value.total).toBe(1);
         expect(errors).toHaveLength(1);
 
