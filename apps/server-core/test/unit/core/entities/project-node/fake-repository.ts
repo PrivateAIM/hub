@@ -13,4 +13,8 @@ export class FakeProjectNodeRepository extends FakeEntityRepository<ProjectNode>
     async findManyWithNodeByProject(projectId: string): Promise<ProjectNode[]> {
         return this.findManyBy({ projectId });
     }
+
+    async countByProject(projectId: string): Promise<number> {
+        return this.getAll().filter((entity) => entity.projectId === projectId).length;
+    }
 }

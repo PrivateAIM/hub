@@ -29,7 +29,7 @@ import { FakeProjectNodeRepository } from './fake-repository.ts';
 
 const CREATOR_ID = randomUUID();
 
-function createFakeProjectNodeRepository(projectRealmId: string, nodeRealmId: string) {
+function createFakeProjectNodeRepository(projectRealmId: string, nodeRealmId: string, storedNodes = 0) {
     const repo = new FakeProjectNodeRepository();
 
     const originalValidateJoinColumns = repo.validateRelations.bind(repo);
@@ -41,7 +41,7 @@ function createFakeProjectNodeRepository(projectRealmId: string, nodeRealmId: st
             data.project = {
                 id: data.projectId,
                 realmId: projectRealmId,
-                nodes: 0,
+                nodes: storedNodes,
                 userId: CREATOR_ID,
             } as Project;
         }
@@ -310,6 +310,26 @@ describe('ProjectNodeService', () => {
 
             expect(project!.nodes).toBe(1);
         });
+
+        it('should derive the node count from the rows on create', async () => {
+            const driftedRepository = createFakeProjectNodeRepository('realm-1', 'realm-1', 7);
+
+            driftedRepository.seed([
+                createTestProjectNode({ projectId }),
+                createTestProjectNode(),
+            ]);
+
+            const driftedService = new ProjectNodeService({
+                repository: driftedRepository,
+                projectRepository,
+            });
+
+            await driftedService.create({ projectId, nodeId }, createAllowAllActor('realm-1'));
+
+            const project = await projectRepository.findOneBy({ id: projectId });
+
+            expect(project!.nodes).toBe(2);
+        });
     });
 
     describe('update', () => {
@@ -484,24 +504,27 @@ describe('ProjectNodeService', () => {
             expect(result.id).toBe(pn.id);
         });
 
-        it('should decrement project nodes count', async () => {
+        it('should derive the node count from the rows on delete', async () => {
             const project = await projectRepository.findOneBy({ id: projectId });
 
-            project!.nodes = 3;
+            project!.nodes = 7;
             await projectRepository.save(project!);
 
-            const pn = createTestProjectNode({
-                projectId,
-                nodeRealmId: 'realm-1',
-            });
+            const pn = createTestProjectNode({ projectId });
 
-            repository.seed(pn);
+            repository.seed([
+                pn,
+                createTestProjectNode({ projectId }),
+                createTestProjectNode({ projectId }),
+                createTestProjectNode(),
+            ]);
 
-            await service.delete(pn.id, createAllowAllActor());
+            const result = await service.delete(pn.id, createAllowAllActor());
 
             const updated = await projectRepository.findOneBy({ id: projectId });
 
             expect(updated!.nodes).toBe(2);
+            expect(result.project.nodes).toBe(2);
         });
     });
 });

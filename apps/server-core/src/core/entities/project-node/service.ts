@@ -113,7 +113,8 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
 
         await this.repository.save(entity);
 
-        validated.project.nodes += 1;
+        // Counted from the rows: a stored counter drifts on concurrent requests.
+        validated.project.nodes = await this.repository.countByProject(entity.projectId);
         await this.projectRepository.save(validated.project);
 
         return entity;
@@ -181,7 +182,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
         const project = await this.projectRepository.findOneBy({ id: entity.projectId });
 
         if (project) {
-            project.nodes -= 1;
+            project.nodes = await this.repository.countByProject(project.id);
             await this.projectRepository.save(project);
             entity.project = project;
         }
