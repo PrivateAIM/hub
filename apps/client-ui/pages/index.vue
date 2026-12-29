@@ -112,8 +112,8 @@ const APPROVAL_SEGMENTS = [
 
 const buildSegments = (
     segments: Omit<StatsSegment, 'value'>[],
-    values: Record<string, number> = {},
-) : StatsSegment[] => segments.map((segment) => ({ ...segment, value: values[segment.key] ?? 0 }));
+    values?: Record<string, number>,
+) : StatsSegment[] => segments.map((segment) => ({ ...segment, value: values?.[segment.key] }));
 
 // each entity next to its approvals
 const visibleCards = computed(() => [

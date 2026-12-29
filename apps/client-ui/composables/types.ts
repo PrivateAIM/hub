@@ -211,6 +211,7 @@ export type DashboardCard<K extends string> = {
     total?: number,
     /** How many of them the selected time range added. */
     created?: number,
+    /** Undefined while they are not known, also next to a known total. */
     values?: Record<K, number>,
 };
 

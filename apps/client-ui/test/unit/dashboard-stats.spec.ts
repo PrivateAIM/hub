@@ -45,10 +45,13 @@ const flush = async () => {
 };
 
 const isWindowed = (url: string) => url.includes('createdAt');
+// a list asked for its total only
+const isCount = (url: string) => /page\[limit\]=1(&|$)/.test(decodeURIComponent(url));
 
 const PATHS = {
     analyses: 'GET /analyses/@stats',
     analysisNodes: 'GET /analysis-nodes/@stats',
+    analysisNodeList: 'GET /analysis-nodes',
     list: 'GET /analyses',
     nodes: 'GET /nodes/@stats',
     projectNodes: 'GET /project-nodes/@stats',
@@ -66,9 +69,14 @@ function createSuite(handlers: Partial<Record<keyof typeof PATHS, FakeHandler>> 
             { executionStatus: 'failed', count: 1 },
             { buildStatus: 'starting', count: 2 },
             { buildStatus: null, count: 3 },
-        ], 4),
-        analysisNodes: respond([{ approvalStatus: 'approved', count: 7 }], 6),
-        list: () => ({ data: [{ id: 'a1' }], meta: { total: 1 } }),
+        ], 0),
+        analysisNodes: respond([{ approvalStatus: 'approved', count: 7 }], 0),
+        analysisNodeList: ({ url }) => ({ data: [{ id: 'an1' }], meta: { total: isWindowed(url) ? 6 : 7 } }),
+        list: ({ url }) => {
+            const count = isWindowed(url) ? 4 : 11;
+
+            return { data: [{ id: 'a1' }], meta: { total: isCount(url) ? count : 1 } };
+        },
         nodes: respond([{ online: true, count: 11 }, { online: false, count: 1 }], 0),
         projectNodes: respond([
             { approvalStatus: 'approved', count: 6 },
@@ -192,6 +200,42 @@ describe('useDashboardStats', () => {
         expect(stats.analyses.value).toEqual([{ id: 'a1' }]);
     });
 
+    it('should count what the lists show where a grant is decided per row', async () => {
+        // the statistic counts nothing then
+        const nothing = () => ({ data: [], meta: { total: 0 } });
+        const { stats } = createSuite({ analyses: nothing, analysisNodes: nothing });
+
+        await stats.load();
+
+        expect(stats.cards.analyses.value).toEqual({
+            created: 4,
+            forbidden: false,
+            total: 11,
+            values: undefined,
+        });
+        expect(stats.cards.analysisNodes.value).toEqual({
+            created: 6,
+            forbidden: false,
+            total: 7,
+            values: undefined,
+        });
+    });
+
+    it('should know the states of an empty realm', async () => {
+        const nothing = () => ({ data: [], meta: { total: 0 } });
+        const { stats } = createSuite({
+            analyses: nothing,
+            analysisNodes: nothing,
+            analysisNodeList: nothing,
+            list: nothing,
+        });
+
+        await stats.load();
+
+        expect(stats.cards.analyses.value).toMatchObject({ total: 0, values: { finished: 0 } });
+        expect(stats.cards.analysisNodes.value).toMatchObject({ total: 0, values: { pending: 0 } });
+    });
+
     it('should count the realm of the user, and its nodes where it is on either side', async () => {
         const { stats, urls } = createSuite();
 
@@ -252,8 +296,8 @@ describe('useDashboardStats', () => {
     it('should drop a late answer of another window', async () => {
         const pending : (() => void)[] = [];
         const { stats, window } = createSuite({
-            analyses: ({ url }) => {
-                const answer = (count: number) => ({ data: [{ count }], meta: { total: count } });
+            list: ({ url }) => {
+                const answer = (total: number) => ({ data: [], meta: { total } });
 
                 if (decodeURIComponent(url).includes('2026-11-30')) {
                     return new Promise((resolve) => {
@@ -286,11 +330,11 @@ describe('useDashboardStats', () => {
         } = createSuite({
             analyses: ({ url }) => (decodeURIComponent(url).includes('\'r2\'') ?
                 fakeResponse(500) :
-                { data: [{ executionStatus: 'executed', count: 5 }], meta: { total: 5 } }),
+                { data: [{ executionStatus: 'executed', count: 11 }], meta: { total: 11 } }),
         });
 
         await stats.load();
-        expect(stats.cards.analyses.value.total).toBe(5);
+        expect(stats.cards.analyses.value.total).toBe(11);
 
         realmId.value = 'r2';
 
@@ -318,7 +362,10 @@ describe('useDashboardStats', () => {
     });
 
     it('should hide only the card that may not be read, without a report', async () => {
-        const { errors, stats } = createSuite({ analysisNodes: () => fakeResponse(403) });
+        const { errors, stats } = createSuite({
+            analysisNodes: () => fakeResponse(403),
+            analysisNodeList: () => fakeResponse(403),
+        });
 
         await stats.load();
 
@@ -333,6 +380,7 @@ describe('useDashboardStats', () => {
         const { stats } = createSuite({
             analyses: forbid,
             analysisNodes: forbid,
+            analysisNodeList: forbid,
             list: forbid,
             nodes: forbid,
             projectList: forbid,
@@ -376,7 +424,7 @@ describe('useDashboardStats', () => {
 
         await stats.load();
 
-        const lists = () => urls().filter((url) => /analyses\?/.test(url));
+        const lists = () => urls().filter((url) => /analyses\?/.test(url) && !isCount(url));
 
         expect(lists()[0]).toContain('page[limit]=10');
         expect(lists()[0]).toContain('executionStatus');

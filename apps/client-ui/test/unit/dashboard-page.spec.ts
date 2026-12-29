@@ -31,6 +31,7 @@ const NODES = ['alpha', 'bravo'].map((name) => ({
 const HANDLERS : Record<string, FakeHandler> = {
     'GET /projects': () => ({ data: [], meta: { total: 0 } }),
     'GET /analyses': () => ({ data: [], meta: { total: 0 } }),
+    'GET /analysis-nodes': () => ({ data: [], meta: { total: 0 } }),
     'GET /nodes': () => ({ data: NODES, meta: { total: 2 } }),
     'GET /node-components': ({ url }) => {
         const data = decodeURIComponent(url).includes('eq(status') ? [] : NODES.map((node) => ({
@@ -84,6 +85,18 @@ describe('the dashboard', () => {
         expect(projects!.find('dl').exists()).toBe(false);
         expect(projects!.find('[aria-hidden]').exists()).toBe(false);
         expect(approvals!.find('dl').exists()).toBe(true);
+    });
+
+    it('should show no states where only the total is known', async () => {
+        const { wrapper } = await mountPage({ 'GET /analysis-nodes': () => ({ data: [{ id: 'an1' }], meta: { total: 3 } }) });
+        const getNumbers = (title: string) => wrapper.findAll('section')
+            .find((el) => el.find('h2').text() === title)!
+            .findAll('p span:first-child, dd')
+            .map((el) => el.text());
+
+        expect(getNumbers('Analysis approvals')).toEqual(['3', '–', '–', '–']);
+        // nothing there is known to have no states
+        expect(getNumbers('Project approvals')).toEqual(['0', '0', '0', '0']);
     });
 
     it('should name the steps of an analysis and tell the status of the current one', async () => {

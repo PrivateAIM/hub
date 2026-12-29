@@ -48,6 +48,9 @@ function countApprovals(
     };
 }
 
+/** Rows the statistic does not count have states nobody knows, not none. */
+const isSplitKnown = (total: number, rows: unknown[]) => total === 0 || rows.length > 0;
+
 const perState = (condition: ICondition, groups: string[]) => ({
     aggregates: ['count' as const],
     filters: condition,
@@ -110,12 +113,16 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
         scope: () => window.value,
     });
 
-    // for the total only
-    const countProjects = (condition: ICondition) => client.project.getMany({
-        fields: ['id'],
+    // For the total only. A statistic counts nothing for a grant decided per
+    // row, the list does: it says how many there are.
+    const countOnly = (condition: ICondition) => ({
+        fields: ['id' as const],
         filters: condition,
         pagination: { limit: 1 },
     });
+    const countProjects = (condition: ICondition) => client.project.getMany(countOnly(condition));
+    const countAnalyses = (condition: ICondition) => client.analysis.getMany(countOnly(condition));
+    const countAnalysisNodes = (condition: ICondition) => client.analysisNode.getMany(countOnly(condition));
 
     const current = {
         projects: useCurrent(async (realm) => {
@@ -124,9 +131,15 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
             return { total: meta.total };
         }),
         analyses: useCurrent(async (realm) => {
-            const { data, meta } = await client.analysis.getStats(perState(byRealm(realm), ANALYSIS_GROUPS));
+            const [{ meta }, states] = await Promise.all([
+                countAnalyses(byRealm(realm)),
+                client.analysis.getStats(perState(byRealm(realm), ANALYSIS_GROUPS)),
+            ]);
 
-            return { total: meta.total, values: countAnalysisStates(data) };
+            return {
+                total: meta.total,
+                values: isSplitKnown(meta.total, states.data) ? countAnalysisStates(states.data) : undefined,
+            };
         }),
         nodes: useCurrent(async () => {
             const { data, meta } = await client.node.getStats(perState(byVisibility(), ['online']));
@@ -140,27 +153,29 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
             return { total: meta.total, values: countApprovals(data) };
         }),
         analysisNodes: useCurrent(async (realm) => {
-            const { data, meta } = await client.analysisNode.getStats(perState(byAnalysisNodeRealm(realm), ['approvalStatus']));
+            const [{ meta }, states] = await Promise.all([
+                countAnalysisNodes(byAnalysisNodeRealm(realm)),
+                client.analysisNode.getStats(perState(byAnalysisNodeRealm(realm), ['approvalStatus'])),
+            ]);
 
-            return { total: meta.total, values: countApprovals(data) };
+            return {
+                total: meta.total,
+                values: isSplitKnown(meta.total, states.data) ? countApprovals(states.data) : undefined,
+            };
         }),
     };
 
     // a statistic has to group by something
     const windowed = {
         projects: useWindowed((realm, condition) => countProjects(and(byRealm(realm), condition))),
-        analyses: useWindowed((realm, condition) => client.analysis.getStats(
-            perState(and(byRealm(realm), condition), ['executionStatus']),
-        )),
+        analyses: useWindowed((realm, condition) => countAnalyses(and(byRealm(realm), condition))),
         nodes: useWindowed((_realm, condition) => client.node.getStats(
             perState(and(byVisibility(), condition), ['online']),
         )),
         projectNodes: useWindowed((realm, condition) => client.projectNode.getStats(
             perState(and(byProjectNodeRealm(realm), condition), ['approvalStatus']),
         )),
-        analysisNodes: useWindowed((realm, condition) => client.analysisNode.getStats(
-            perState(and(byAnalysisNodeRealm(realm), condition), ['approvalStatus']),
-        )),
+        analysisNodes: useWindowed((realm, condition) => countAnalysisNodes(and(byAnalysisNodeRealm(realm), condition))),
     };
 
     const list = useDashboardRead({
