@@ -43,6 +43,8 @@ const isCount = (request: FakeRequest) => /page\[limit\]=1(&|$)/.test(decodeURIC
 const buildName = (index: number) => `node-${String(index).padStart(3, '0')}`;
 
 type SuiteOptions = {
+    /** How many nodes the project has, 60 by default. */
+    assigned?: number,
     path?: string,
     permissions?: string[],
     realmId?: string,
@@ -73,7 +75,7 @@ async function mountPage(options: SuiteOptions = {}) {
         comment: null,
     });
 
-    let assigned = nodes.slice(0, 60).map((node) => attach(node.id));
+    let assigned = nodes.slice(0, options.assigned ?? 60).map((node) => attach(node.id));
 
     const refused = new Set<string>();
     const failure : { status?: number } = {};
@@ -324,6 +326,29 @@ describe('the nodes page of a project', () => {
         await page.settle();
 
         expect(page.wrapper.text()).toContain(`${buildName(62)}: Refused by the server`);
+    });
+
+    it('should show a node on the overview that was added after the tab was left', async () => {
+        const page = await mountPage({ assigned: 0 });
+
+        await page.click('div', 'Add nodes');
+        await page.select(buildName(1));
+
+        const release = page.hold();
+
+        await page.click('[role="dialog"]', 'Invite 1 node');
+        await page.click('[role="dialog"]', 'Close');
+        await page.router.replace('/projects/p1');
+        await page.settle();
+        expect(page.wrapper.text()).not.toContain(buildName(1));
+
+        release();
+
+        // no event tells: without realtime there is none
+        await vi.waitFor(() => {
+            expect(page.wrapper.text()).toContain(buildName(1));
+        }, { timeout: 3_000 });
+        expect(page.getLinks('Project')).toContain('Nodes 1');
     });
 
     it('should report a refusal as a toast once the project was left', async () => {

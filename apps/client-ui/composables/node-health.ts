@@ -202,11 +202,18 @@ export function useNodeHealth(options: NodeHealthOptions) : {
     const entries = computed(() => new Map([...known.value].map(([id, entry]) : [string, DashboardNode] => {
         const rows = components.value.value?.get(id);
 
-        return [id, rows ? {
+        if (!rows) {
+            return [id, entry];
+        }
+
+        // rows kept from before must not hide an error reported since
+        const isOutdated = components.failed.value && !faulty.failed.value;
+
+        return [id, {
             ...entry,
             components: rows,
-            health: resolveNodeHealth(entry.node, rows),
-        } : entry];
+            health: (isOutdated && entry.health) || resolveNodeHealth(entry.node, rows),
+        }];
     })));
 
     watch(realmId, () => {

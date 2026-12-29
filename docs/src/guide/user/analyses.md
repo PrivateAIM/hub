@@ -54,7 +54,7 @@ The execution status of an analysis (`executionStatus`) is derived from its node
 
 ### States in the Interface
 
-Lists, tiles and the dashboard sum up build, distribution and execution in one state. The first row that applies decides:
+Lists, statistic cards and the dashboard sum up build, distribution and execution in one state. The first row that applies decides:
 
 | State | Meaning |
 |-------|---------|

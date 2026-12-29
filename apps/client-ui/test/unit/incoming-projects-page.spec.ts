@@ -119,7 +119,7 @@ async function mountSuite(options: { count?: FakeHandler } = {}) {
             store!.realm = { id, name: id };
             await page.settle();
         },
-        getTiles: () => page.wrapper.findAll('.vc-stat-card').map((tile) => tile.text().replace(/\s+/g, ' ')),
+        getStatsCards: () => page.wrapper.findAll('.vc-stat-card').map((card) => card.text().replace(/\s+/g, ' ')),
         getURLs: () => client.requests.map(({ url }) => decodeURIComponent(url)).filter((url) => url.includes('project-nodes')),
     };
 }
@@ -132,9 +132,9 @@ describe('the incoming projects', () => {
     });
 
     it('should count the requests to the nodes of the realm by decision', async () => {
-        const { getTiles, getURLs } = await mountSuite();
+        const { getStatsCards, getURLs } = await mountSuite();
 
-        expect(getTiles()).toEqual(['Total6', 'Approved3', 'Rejected1', 'Pending2']);
+        expect(getStatsCards()).toEqual(['Total6', 'Approved3', 'Rejected1', 'Pending2']);
         // the same rows as the list
         expect(getURLs()).toHaveLength(5);
         expect(getURLs().every((url) => url.includes("eq(nodeRealmId,'r1')"))).toBe(true);
@@ -142,7 +142,7 @@ describe('the incoming projects', () => {
 
     it('should not follow the status filter', async () => {
         const {
-            getTiles, 
+            getStatsCards, 
             settle, 
             wrapper, 
         } = await mountSuite();
@@ -151,12 +151,12 @@ describe('the incoming projects', () => {
         await settle();
 
         expect(wrapper.findAll('tbody tr')).toHaveLength(1);
-        expect(getTiles()).toEqual(['Total6', 'Approved3', 'Rejected1', 'Pending2']);
+        expect(getStatsCards()).toEqual(['Total6', 'Approved3', 'Rejected1', 'Pending2']);
     });
 
     it('should count again after a decision', async () => {
         const {
-            getTiles, 
+            getStatsCards, 
             settle, 
             wrapper, 
         } = await mountSuite();
@@ -165,14 +165,14 @@ describe('the incoming projects', () => {
         await approve.trigger('click');
         await settle();
 
-        expect(getTiles()).toEqual(['Total6', 'Approved4', 'Rejected1', 'Pending1']);
+        expect(getStatsCards()).toEqual(['Total6', 'Approved4', 'Rejected1', 'Pending1']);
         expect(wrapper.findAll('tbody tr')).toHaveLength(1);
     });
 
     it('should count the requests of the new realm after a switch, and drop a late answer', async () => {
         const late : (() => void)[] = [];
         const {
-            getTiles, 
+            getStatsCards, 
             settle, 
             switchRealm, 
         } = await mountSuite({
@@ -186,20 +186,20 @@ describe('the incoming projects', () => {
             },
         });
 
-        expect(getTiles()).toEqual(['Total–', 'Approved–', 'Rejected–', 'Pending–']);
+        expect(getStatsCards()).toEqual(['Total–', 'Approved–', 'Rejected–', 'Pending–']);
 
         await switchRealm('r2');
         late.forEach((resolve) => resolve());
         await settle();
 
         expect(late).toHaveLength(4);
-        expect(getTiles()).toEqual(['Total2', 'Approved2', 'Rejected2', 'Pending2']);
+        expect(getStatsCards()).toEqual(['Total2', 'Approved2', 'Rejected2', 'Pending2']);
     });
 
     it('should count again when somebody else decides', async () => {
         const {
             emit, 
-            getTiles, 
+            getStatsCards, 
             rows, 
             settle, 
         } = await mountSuite();
@@ -211,20 +211,20 @@ describe('the incoming projects', () => {
         vi.useRealTimers();
         await settle();
 
-        expect(getTiles()).toEqual(['Total6', 'Approved3', 'Rejected2', 'Pending1']);
+        expect(getStatsCards()).toEqual(['Total6', 'Approved3', 'Rejected2', 'Pending1']);
     });
 
     it('should show a dash and tell a lasting failure once', async () => {
         const {
             emit, 
-            getTiles, 
+            getStatsCards, 
             rows, 
             settle, 
             toasts, 
             wrapper, 
         } = await mountSuite({ count: () => fakeResponse(500) });
 
-        expect(getTiles()).toEqual(['Total–', 'Approved–', 'Rejected–', 'Pending–']);
+        expect(getStatsCards()).toEqual(['Total–', 'Approved–', 'Rejected–', 'Pending–']);
         expect(wrapper.findAll('tbody tr')).toHaveLength(2);
         expect(toasts.entries.value).toHaveLength(1);
 

@@ -21,7 +21,7 @@ import type {
     AnalysisProcess,
     AnalysisProgress,
     AnalysisProgressSource,
-    ProjectTile,
+    ProjectStatsCard,
     ProjectTone,
     RequestExecutionSource,
 } from './types';
@@ -36,7 +36,7 @@ export const TONE_CLASS: Record<ProjectTone, string> = {
 };
 
 /** The numbers of the analyses of a project, above its lists. */
-export const buildAnalysisTiles = (counts: Partial<Record<ProjectAnalysesCountKey, number>>) : ProjectTile[] => [
+export const buildAnalysisStatsCards = (counts: Partial<Record<ProjectAnalysesCountKey, number>>) : ProjectStatsCard[] => [
     {
         key: 'analyses',
         label: 'Total',

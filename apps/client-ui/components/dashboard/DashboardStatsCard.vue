@@ -45,13 +45,13 @@ const numberFormat = new Intl.NumberFormat('en');
                 :key="segment.key"
             >
                 <span
-                    v-if="card.total && segment.value > 0"
+                    v-if="segment.value"
                     class="min-w-[3px] rounded-sm"
                     :style="{ backgroundColor: segment.color, flex: `${segment.value} 0 0` }"
                 />
             </template>
             <span
-                v-if="!card.total"
+                v-if="segments.every((segment) => !segment.value)"
                 class="flex-1 rounded-sm bg-(--dashboard-line)"
             />
         </div>
@@ -73,7 +73,7 @@ const numberFormat = new Intl.NumberFormat('en');
                     {{ segment.label }}
                 </dt>
                 <dd class="font-bold tabular-nums">
-                    {{ card.total === undefined ? '–' : numberFormat.format(segment.value) }}
+                    {{ segment.value === undefined ? '–' : numberFormat.format(segment.value) }}
                 </dd>
             </div>
         </dl>

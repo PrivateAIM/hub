@@ -7,6 +7,7 @@
 
 // @vitest-environment happy-dom
 
+import { injectStore } from '@authup/client-web-kit';
 import { EntityDefaultEventName } from '@authup/core-kit';
 import { createFakeClient } from '@privateaim/core-http-kit/testing';
 import { DomainType } from '@privateaim/core-kit';
@@ -22,7 +23,7 @@ import { ref } from 'vue';
 import { useProjectRequests } from '../../composables/project-requests';
 import { mountComposable } from '../utils';
 
-function mountSuite(realmId?: string, enabled = ref(true)) {
+function mountSuite(realmId?: string, enabled = ref(true), managedRealmId = 'r1') {
     let total = 2;
 
     const client = createFakeClient({ handlers: { 'GET /analysis-nodes': () => ({ data: [], meta: { total } }) } });
@@ -31,11 +32,15 @@ function mountSuite(realmId?: string, enabled = ref(true)) {
         app,
         emit,
         output: requests,
-    } = mountComposable(client, () => useProjectRequests({
-        projectId: 'p1',
-        realmId: () => realmId,
-        enabled,
-    }));
+    } = mountComposable(client, () => {
+        injectStore().setRealmManagement({ id: managedRealmId, name: managedRealmId });
+
+        return useProjectRequests({
+            projectId: 'p1',
+            realmId: () => realmId,
+            enabled,
+        });
+    });
 
     return {
         app,
@@ -133,6 +138,16 @@ describe('useProjectRequests', () => {
         emit(EntityDefaultEventName.DELETED, {});
         await vi.advanceTimersByTimeAsync(6_000);
         expect(requests.revision.value).toBe(2);
+    });
+
+    it('should listen in the realm it counts, not in the managed one', async () => {
+        const { emit, requests } = mountSuite('r1', ref(true), 'r2');
+
+        await vi.advanceTimersByTimeAsync(10);
+        emit(EntityDefaultEventName.CREATED, {});
+        await vi.advanceTimersByTimeAsync(6_000);
+
+        expect(requests.revision.value).toBe(1);
     });
 
     it('should not refresh for the progress of a running execution', async () => {

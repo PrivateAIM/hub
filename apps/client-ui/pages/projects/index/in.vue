@@ -39,8 +39,8 @@ import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta, useToast } from '#imports';
-import ProjectTiles from '../../../components/project/ProjectTiles.vue';
-import type { ProjectTile } from '../../../components/project/types';
+import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
+import type { ProjectStatsCard } from '../../../components/project/types';
 import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
 import { useIncomingProjects } from '../../../composables/incoming-projects';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
@@ -58,7 +58,7 @@ export default defineNuxtComponent({
         FNodeAvatar,
         FProjectNodeInActions,
         FProjectNodes,
-        ProjectTiles,
+        ProjectStatsCards,
         VCFilterField,
         VCFilterLayout,
         VCFilterPanel,
@@ -110,7 +110,7 @@ export default defineNuxtComponent({
             },
         });
 
-        const tiles = computed<ProjectTile[]>(() => [
+        const statsCards = computed<ProjectStatsCard[]>(() => [
             {
                 key: 'total',
                 label: 'Total',
@@ -195,7 +195,7 @@ export default defineNuxtComponent({
             handleFailed,
             handleUpdated,
             listNode,
-            tiles,
+            statsCards,
         };
     },
 });
@@ -204,7 +204,7 @@ export default defineNuxtComponent({
     <VCFilterLayout placement="right">
         <!-- the gap below the boxes of a list page, as on /projects -->
         <div class="flex flex-col gap-[1.7rem]">
-            <ProjectTiles :tiles="tiles" />
+            <ProjectStatsCards :cards="statsCards" />
 
             <FProjectNodes
                 ref="listNode"

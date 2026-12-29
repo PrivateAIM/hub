@@ -10,7 +10,8 @@ import type { AnalysisNodeApprovalStatus, ProjectNodeApprovalStatus } from '@pri
 import { DomainEventSubscriptionName } from '@privateaim/core-kit';
 import { buildDomainEventFullName } from '@privateaim/kit';
 import { useDebounceFn } from '@vueuse/core';
-import { 
+import {
+    computed,
     onMounted, 
     onScopeDispose, 
     ref, 
@@ -70,6 +71,8 @@ export function useApprovalRequests<K extends string>(options: ApprovalRequestsO
     createEntitySocket({
         type,
         enabled,
+        // the realm that is counted, not the managed one
+        realmId: computed(() => options.realmId()),
         // the global namespace carries the events of every realm
         processEvent: (event) => event.data.nodeRealmId === options.realmId(),
         buildSubscribeEventName: (realmId) => buildEventName(realmId, DomainEventSubscriptionName.SUBSCRIBE),

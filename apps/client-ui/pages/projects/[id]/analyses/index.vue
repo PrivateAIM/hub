@@ -22,11 +22,11 @@ import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { computed, useTemplateRef, watch } from 'vue';
 import { definePageMeta } from '#imports';
-import AnalysisCreatorFilter from '../../../../components/project/AnalysisCreatorFilter.vue';
-import AnalysisNodeFilter from '../../../../components/project/AnalysisNodeFilter.vue';
+import ProjectAnalysisCreatorFilter from '../../../../components/project/ProjectAnalysisCreatorFilter.vue';
+import ProjectAnalysisNodeFilter from '../../../../components/project/ProjectAnalysisNodeFilter.vue';
 import ProjectAnalysisTable from '../../../../components/project/ProjectAnalysisTable.vue';
-import ProjectTiles from '../../../../components/project/ProjectTiles.vue';
-import { buildAnalysisTiles } from '../../../../components/project/helpers';
+import ProjectStatsCards from '../../../../components/project/ProjectStatsCards.vue';
+import { buildAnalysisStatsCards } from '../../../../components/project/helpers';
 import { ANALYSIS_STAGE_OPTIONS, ANALYSIS_STATUS_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis-filters';
 import { useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
 import { useListState } from '../../../../composables/list-state';
@@ -56,7 +56,7 @@ const {
 
 demandStates();
 
-const tiles = computed(() => buildAnalysisTiles(counts.value));
+const statsCards = computed(() => buildAnalysisStatsCards(counts.value));
 
 const view = useCollectionView({
     filters: ['q', 'in', 'status', 'stage', 'node', 'creator'],
@@ -125,9 +125,9 @@ const searchFields = [
 </script>
 <template>
     <VCFilterLayout placement="right">
-        <!-- the gap below the boxes of a list page, as on /projects -->
+        <!-- the gap between the parts of a list page -->
         <div class="flex flex-col gap-[1.7rem]">
-            <ProjectTiles :tiles="tiles" />
+            <ProjectStatsCards :cards="statsCards" />
 
             <FAnalyses
                 ref="list"
@@ -193,11 +193,11 @@ const searchFields = [
                         label="Stage"
                     />
                 </VCFilterField>
-                <AnalysisNodeFilter
+                <ProjectAnalysisNodeFilter
                     v-bind="filter.bind('node')"
                     :project-id="entity.id"
                 />
-                <AnalysisCreatorFilter v-bind="filter.bind('creator')" />
+                <ProjectAnalysisCreatorFilter v-bind="filter.bind('creator')" />
             </VCFilterPanel>
         </template>
     </VCFilterLayout>

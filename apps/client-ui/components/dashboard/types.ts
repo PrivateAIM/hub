@@ -9,12 +9,13 @@ import type { Node, NodeComponent } from '@privateaim/core-kit';
 
 export type DashboardWindow = '24h' | '7d' | '30d' | '90d';
 
-export type AnalysisListView = 'progress' | 'latest';
+export type DashboardAnalysisView = 'progress' | 'latest';
 
 export type StatsSegment = {
     key: string,
     label: string,
-    value: number,
+    /** Undefined while it is not known. */
+    value?: number,
     /** A css colour. */
     color: string,
 };

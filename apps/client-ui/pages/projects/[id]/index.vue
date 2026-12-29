@@ -23,8 +23,8 @@ import { definePageMeta } from '#imports';
 import ProjectAnalysisTable from '../../../components/project/ProjectAnalysisTable.vue';
 import ProjectDetails from '../../../components/project/ProjectDetails.vue';
 import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
-import ProjectTiles from '../../../components/project/ProjectTiles.vue';
-import { buildAnalysisTiles } from '../../../components/project/helpers';
+import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
+import { buildAnalysisStatsCards } from '../../../components/project/helpers';
 import { useListState } from '../../../composables/list-state';
 import { injectProjectAnalyses } from '../../../composables/project-analyses';
 import { injectProjectNodes } from '../../../composables/project-nodes';
@@ -62,7 +62,7 @@ watch(nodes.revision, () => nodeList.value?.reload().catch(() => undefined));
 
 const { isBusy, isLoaded } = useListState();
 
-const tiles = computed(() => buildAnalysisTiles(counts.value));
+const statsCards = computed(() => buildAnalysisStatsCards(counts.value));
 
 const analysisQuery = computed<QueryBuildInput<Analysis, 3>>(() => ({
     filters: { projectId: props.entity.id },
@@ -130,7 +130,7 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
 <template>
     <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
         <div class="flex min-w-0 flex-1 flex-col gap-5">
-            <ProjectTiles :tiles="tiles" />
+            <ProjectStatsCards :cards="statsCards" />
 
             <section>
                 <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">

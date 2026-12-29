@@ -35,12 +35,12 @@ import { VCTable, VCTableEmpty, VCTableLoading } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
 import { computed, useTemplateRef, watch } from 'vue';
 import { definePageMeta, useToast } from '#imports';
-import AnalysisNodeFilter from '../../../../components/project/AnalysisNodeFilter.vue';
-import AnalysisRealmFilter from '../../../../components/project/AnalysisRealmFilter.vue';
-import AnalysisRequestDecision from '../../../../components/project/AnalysisRequestDecision.vue';
-import ProjectTiles from '../../../../components/project/ProjectTiles.vue';
+import ProjectAnalysisNodeFilter from '../../../../components/project/ProjectAnalysisNodeFilter.vue';
+import ProjectAnalysisRealmFilter from '../../../../components/project/ProjectAnalysisRealmFilter.vue';
+import ProjectAnalysisRequestDecision from '../../../../components/project/ProjectAnalysisRequestDecision.vue';
+import ProjectStatsCards from '../../../../components/project/ProjectStatsCards.vue';
 import { TONE_CLASS, describeRequestExecution } from '../../../../components/project/helpers';
-import type { ProjectTile } from '../../../../components/project/types';
+import type { ProjectStatsCard } from '../../../../components/project/types';
 import { ANALYSIS_STAGE_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis-filters';
 import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
 import { useListState } from '../../../../composables/list-state';
@@ -63,7 +63,7 @@ const toast = useToast();
 const analyses = injectProjectAnalyses();
 const requests = injectProjectRequests();
 
-const tiles = computed<ProjectTile[]>(() => [
+const statsCards = computed<ProjectStatsCard[]>(() => [
     {
         key: 'pending',
         label: 'Pending',
@@ -195,9 +195,9 @@ const searchFields = [
 </script>
 <template>
     <VCFilterLayout placement="right">
-        <!-- the gap below the boxes of a list page, as on /projects -->
+        <!-- the gap between the parts of a list page -->
         <div class="flex flex-col gap-[1.7rem]">
-            <ProjectTiles :tiles="tiles" />
+            <ProjectStatsCards :cards="statsCards" />
 
             <FAnalysisNodes
                 ref="list"
@@ -288,7 +288,7 @@ const searchFields = [
                             </span>
                         </template>
                         <template #cell-decision="{ row }">
-                            <AnalysisRequestDecision
+                            <ProjectAnalysisRequestDecision
                                 :key="row.id"
                                 :entity="row"
                                 @updated="handleDecided"
@@ -338,12 +338,12 @@ const searchFields = [
                         label="Stage"
                     />
                 </VCFilterField>
-                <AnalysisNodeFilter
+                <ProjectAnalysisNodeFilter
                     v-bind="filter.bind('node')"
                     :project-id="entity.id"
                     :realm-id="realmId"
                 />
-                <AnalysisRealmFilter v-bind="filter.bind('realm')" />
+                <ProjectAnalysisRealmFilter v-bind="filter.bind('realm')" />
             </VCFilterPanel>
         </template>
     </VCFilterLayout>

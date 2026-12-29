@@ -23,8 +23,8 @@ import { useNodeHealth } from '../../composables/node-health';
 import { useToast } from '../../composables/toast';
 import { TONE_CLASS } from '../project/helpers';
 import type { ProjectTone } from '../project/types';
-import { describeNodeHealth } from './helpers';
-import type { DashboardNode } from './types';
+import { describeNodeHealth } from '../dashboard/helpers';
+import type { DashboardNode } from '../dashboard/types';
 
 /**
  * The nodes as tiles, with the components of the selected one beside them.

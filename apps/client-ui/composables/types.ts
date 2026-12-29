@@ -8,7 +8,7 @@
 import type { ICoreClient } from '@privateaim/core-http-kit';
 import type { DomainSubType, DomainType, Node } from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
-import type { AnalysisListView, DashboardWindow } from '../components/dashboard/types';
+import type { DashboardAnalysisView, DashboardWindow } from '../components/dashboard/types';
 
 /**
  * A list request, made with the page it is handed: only the total of the
@@ -211,7 +211,7 @@ export type DashboardStatsOptions = {
     client: Pick<ICoreClient, 'analysis' | 'analysisNode' | 'node' | 'project' | 'projectNode'>,
     realmId: DashboardReadOptions<unknown>['realmId'],
     window: Readonly<Ref<DashboardWindow>>,
-    listView: Readonly<Ref<AnalysisListView>>,
+    listView: Readonly<Ref<DashboardAnalysisView>>,
     reporter: FailureReporter,
     now?: () => Date,
 };
@@ -221,6 +221,7 @@ export type DashboardCard<K extends string> = {
     total?: number,
     /** How many of them the selected time range added. */
     created?: number,
+    /** Undefined while they are not known, also next to a known total. */
     values?: Record<K, number>,
 };
 

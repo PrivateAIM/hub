@@ -13,6 +13,7 @@ import { createFakeClient } from '@privateaim/core-http-kit/testing';
 import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { enableAutoUnmount } from '@vue/test-utils';
+import { VCFilterChoice } from '@vuecs/filters';
 import {
     afterEach,
     describe,
@@ -73,10 +74,9 @@ async function mountPage(path: string, permissions: string[]) {
             'GET /analysis-buckets': () => answer([]),
             'GET /analyses': () => answer(analyses),
             'GET /analysis-nodes': (request) => {
-                const url = decodeURIComponent(request.url);
+                const status = /eq\(approvalStatus,(?:'(\w+)'|null)\)/.exec(decodeURIComponent(request.url));
 
-                // the other decisions count nothing
-                return answer(isCount(request) && /approved|rejected/.test(url) ? [] : requests);
+                return answer(status ? requests.filter((el) => el.approvalStatus === (status[1] ?? null)) : requests);
             },
             'POST /analysis-nodes/:id': (request) => {
                 requests = [{ ...REQUEST, ...(request.body as { approvalStatus: string }) }];
@@ -108,15 +108,15 @@ async function mountPage(path: string, permissions: string[]) {
 
     return {
         ...page,
-        /** The number of the first tile. */
-        getFirstTile: () => page.wrapper.find('.vc-stat-card-value').text(),
+        /** The number of the first stats card. */
+        getFirstCard: () => page.wrapper.find('.vc-stat-card-value').text(),
     };
 }
 
 describe('the analyses pages of a project', () => {
     enableAutoUnmount(afterEach);
 
-    it('should show table, tiles and badge without a deleted analysis', async () => {
+    it('should show table, stats cards and badge without a deleted analysis', async () => {
         const page = await mountPage('/projects/p1/analyses', [
             PermissionName.ANALYSIS_DELETE,
             PermissionName.ANALYSIS_APPROVE,
@@ -152,10 +152,10 @@ describe('the analyses pages of a project', () => {
             /analyses\?/.test(request.url) && !isCount(request))).toBe(true);
         expect(page.wrapper.text()).not.toContain(ANALYSIS.name);
         expect(page.wrapper.text()).toContain('No analyses yet');
-        expect(page.getFirstTile()).toBe('0');
+        expect(page.getFirstCard()).toBe('0');
     });
 
-    it.each(['approve', 'reject'])('should show table, tiles and badge after the command "%s"', async (command) => {
+    it.each(['approve', 'reject'])('should show table, stats cards and badge after the command "%s"', async (command) => {
         const page = await mountPage('/projects/p1/analyses/in', [PermissionName.ANALYSIS_APPROVE]);
 
         expect(page.getLinks('Direction')).toEqual(['Incoming 1']);
@@ -173,6 +173,19 @@ describe('the analyses pages of a project', () => {
 
         expect(reads.filter((request) => !isCount(request))).toHaveLength(1);
         expect(reads.filter((request) => isCount(request))).toHaveLength(3);
+
+        // decided, it waits no more
+        expect(page.wrapper.find('tbody a[href="/analyses/a1"]').exists()).toBe(false);
+        expect(page.wrapper.text()).toContain('No analysis waits for a decision');
+        expect(page.getFirstCard()).toBe('0');
+        expect(page.getLinks('Direction')).toEqual(['Incoming']);
+
+        const status = command === 'approve' ? 'approved' : 'rejected';
+
+        page.wrapper.findComponent(VCFilterChoice).vm.$emit('update:modelValue', status);
+        await page.settle();
+
+        expect(page.wrapper.find('tbody a[href="/analyses/a1"]').exists()).toBe(true);
         expect(page.wrapper.find('tbody').text()).toContain(command === 'approve' ? 'Approved' : 'Rejected');
     });
 
