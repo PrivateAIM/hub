@@ -1,0 +1,301 @@
+/*
+ * Copyright (c) 2026.
+ * Author Peter Placzek (tada5hi)
+ * For the full copyright and license information,
+ * view the LICENSE file that was distributed with this source code.
+ */
+
+import type { FakeHandler, FakeRequest } from '@privateaim/core-http-kit/testing';
+import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
+import { describe, expect, it } from 'vitest';
+import { effectScope, ref } from 'vue';
+import { createFailureReporter } from '../../composables/dashboard-read';
+import { useNodeHealth } from '../../composables/node-health';
+
+type Component = {
+    nodeId: string, 
+    name: string, 
+    status: string 
+};
+
+const buildName = (index: number) => `n${String(index).padStart(3, '0')}`;
+
+function createSuite(options: {
+    count?: number,
+    errors?: string[],
+    offline?: string[],
+    silent?: string[],
+    running?: string[],
+    handlers?: Record<string, FakeHandler>,
+} = {}) {
+    const nodes = Array.from({ length: options.count ?? 3 }, (_el, index) => ({
+        id: buildName(index),
+        name: buildName(index),
+        hidden: false,
+        online: !options.offline?.includes(buildName(index)),
+        type: 'default',
+    }));
+    const state = { errors: options.errors ?? [], running: options.running ?? [] };
+
+    const readComponents = () : Component[] => nodes
+        .filter((node) => !options.silent?.includes(node.id))
+        .flatMap((node) => ['api', 'storage'].map((name) => ({
+            id: `${node.id}-${name}`,
+            nodeId: node.id,
+            name,
+            status: name === 'storage' && state.errors.includes(node.id) ? 'error' : 'ok',
+        })));
+
+    const paginate = <T>(rows: T[], request: FakeRequest) => {
+        const url = decodeURIComponent(request.url);
+        const limit = Number(/page\[limit\]=(\d+)/.exec(url)?.[1] ?? 0);
+        const offset = Number(/page\[offset\]=(\d+)/.exec(url)?.[1] ?? 0);
+
+        return { data: rows.slice(offset, offset + limit), meta: { total: rows.length } };
+    };
+
+    const client = createFakeClient({
+        handlers: {
+            'GET /nodes': (request) => paginate(nodes, request),
+            'GET /node-components': (request) => {
+                const url = decodeURIComponent(request.url);
+
+                if (url.includes('eq(status,\'error\')')) {
+                    return paginate(readComponents()
+                        .filter((row) => row.status === 'error')
+                        .map((row) => ({ ...row, node: nodes.find((node) => node.id === row.nodeId) })), request);
+                }
+
+                return paginate(readComponents().filter((row) => url.includes(`'${row.nodeId}'`)), request);
+            },
+            'GET /analysis-nodes': (request) => paginate(state.running.map((nodeId, index) => ({
+                id: `an${index}`,
+                nodeId,
+                node: nodes.find((node) => node.id === nodeId),
+            })), request),
+            ...options.handlers,
+        },
+    });
+
+    const errors : unknown[] = [];
+    const realmId = ref<string | undefined>('r1');
+    const scope = effectScope();
+    const health = scope.run(() => useNodeHealth({
+        client,
+        realmId,
+        reporter: createFailureReporter((error) => {
+            errors.push(error);
+        }),
+    }))!;
+
+    return {
+        client,
+        errors,
+        health,
+        realmId,
+        state,
+        urls: (path: string) => client.requests
+            .map((request) => decodeURIComponent(request.url))
+            .filter((url) => url.includes(`test/${path}?`)),
+    };
+}
+
+const flush = async () => {
+    for (let i = 0; i < 20; i++) {
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+    }
+};
+
+describe('useNodeHealth', () => {
+    it('should tell the state of every node', async () => {
+        const { health } = createSuite({
+            count: 4, 
+            errors: ['n001', 'n002'], 
+            offline: ['n002'], 
+            silent: ['n003'], 
+        });
+
+        await health.load();
+
+        expect(health.nodes.value.map((el) => el.health?.state)).toEqual(['healthy', 'error', 'offline', 'none']);
+        expect(health.total.value).toBe(4);
+    });
+
+    it('should open on the first faulty node that is online, else on the first', async () => {
+        const faulty = createSuite({
+            count: 5, 
+            errors: ['n001', 'n003', 'n004'], 
+            offline: ['n001'], 
+        });
+
+        await faulty.health.load();
+        expect(faulty.health.selected.value?.node.id).toBe('n003');
+
+        const healthy = createSuite();
+
+        await healthy.health.load();
+        expect(healthy.health.selected.value?.node.id).toBe('n000');
+    });
+
+    it('should ask for visible nodes, the faulty components first and at most 50 rows', async () => {
+        const {
+            client, 
+            health, 
+            urls, 
+        } = createSuite({ count: 60, errors: ['n055'] });
+
+        await health.load();
+
+        const components = urls('node-components');
+
+        expect(components[0]).toContain('eq(status,\'error\')');
+        expect(components[0]).toContain('eq(node.hidden,\'false\')');
+        expect(urls('nodes')[0]).toContain('eq(hidden,\'false\')');
+        expect(urls('analysis-nodes')[0]).toContain('eq(node.hidden,\'false\')');
+
+        for (const { url } of client.requests) {
+            expect(decodeURIComponent(url)).toContain('page[limit]=50');
+        }
+
+        // the components of the nodes shown: 50 tiles and the faulty one, not of all 60
+        const asked = new Set(components.slice(1).flatMap((url) => url.match(/n\d{3}/g) ?? []));
+
+        expect(asked.size).toBe(51);
+        expect(asked.has('n055')).toBe(true);
+    });
+
+    it('should show a selected node of a later page next to the others', async () => {
+        const { health } = createSuite({ count: 60, errors: ['n055'] });
+
+        await health.load();
+
+        expect(health.selected.value?.node.id).toBe('n055');
+        expect(health.nodes.value).toHaveLength(51);
+        expect(health.selected.value?.components).toHaveLength(2);
+        expect(health.remaining.value).toBe(10);
+
+        await health.loadMore();
+
+        expect(health.nodes.value).toHaveLength(60);
+        expect(new Set(health.nodes.value.map((el) => el.node.id)).size).toBe(60);
+        expect(health.remaining.value).toBe(0);
+        expect(health.nodes.value.every((el) => el.health?.state)).toBe(true);
+    });
+
+    it('should lead the network with running and faulty nodes of any page', async () => {
+        const { health } = createSuite({
+            count: 60, 
+            errors: ['n055'], 
+            running: ['n058', 'n058', 'n001'], 
+        });
+
+        await health.load();
+
+        expect(health.network.value.nodes).toHaveLength(20);
+        expect(health.network.value.nodes.slice(0, 4).map((el) => el.node.id)).toEqual(['n001', 'n058', 'n055', 'n000']);
+        expect(health.network.value.nodes[1]!.running).toBe(2);
+        expect(health.network.value.hidden).toBe(40);
+
+        health.select('n058');
+        expect(health.selected.value?.components).toHaveLength(2);
+    });
+
+    it('should keep the choice of the user on a refresh', async () => {
+        const { health, state } = createSuite();
+
+        await health.load();
+        health.select('n002');
+        state.errors = ['n001'];
+        await health.load();
+
+        expect(health.selected.value?.node.id).toBe('n002');
+        expect(health.nodes.value[1]!.health).toEqual({ state: 'error', errors: 1 });
+
+        state.errors = [];
+        await health.load();
+        expect(health.nodes.value[1]!.health?.state).toBe('healthy');
+    });
+
+    it('should show the network without executions the user may not read', async () => {
+        const { errors, health } = createSuite({ handlers: { 'GET /analysis-nodes': () => fakeResponse(403) } });
+
+        await health.load();
+
+        expect(health.forbidden.value).toBe(false);
+        expect(health.network.value.nodes.map((el) => el.running)).toEqual([0, 0, 0]);
+        expect(errors).toEqual([]);
+    });
+
+    it('should tell when nodes may not be read', async () => {
+        const { errors, health } = createSuite({
+            handlers: {
+                'GET /nodes': () => fakeResponse(403),
+                'GET /node-components': () => fakeResponse(403),
+            },
+        });
+
+        await health.load();
+
+        expect(health.forbidden.value).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    it('should not call a node healthy while its components are not known', async () => {
+        const { errors, health } = createSuite({
+            count: 2,
+            offline: ['n001'],
+            handlers: { 'GET /node-components': () => fakeResponse(500) },
+        });
+
+        await health.load();
+
+        expect(health.nodes.value.map((el) => el.health?.state)).toEqual([undefined, 'offline']);
+        expect(errors).toHaveLength(1);
+    });
+
+    it('should clear the nodes of another realm at once and drop its late answers', async () => {
+        const pending : (() => void)[] = [];
+        let delayed = true;
+        const { health, realmId } = createSuite({
+            handlers: {
+                'GET /nodes': () => {
+                    const answer = (id: string) => ({
+                        data: [{
+                            id, 
+                            name: id, 
+                            online: true, 
+                            type: 'default', 
+                        }],
+                        meta: { total: 1 },
+                    });
+
+                    return delayed ?
+                        new Promise((resolve) => {
+                            pending.push(() => resolve(answer('old')));
+                        }) :
+                        answer('new');
+                },
+            },
+        });
+
+        const first = health.load();
+
+        await flush();
+        delayed = false;
+        realmId.value = 'r2';
+        await flush();
+        expect(health.nodes.value.map((el) => el.node.id)).toEqual(['new']);
+
+        pending.forEach((resolve) => resolve());
+        await first;
+        expect(health.nodes.value.map((el) => el.node.id)).toEqual(['new']);
+        expect(health.selected.value?.node.id).toBe('new');
+
+        realmId.value = 'r3';
+        expect(health.nodes.value).toEqual([]);
+        expect(health.selected.value).toBeUndefined();
+        expect(health.network.value.nodes).toEqual([]);
+    });
+});

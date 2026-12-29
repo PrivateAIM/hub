@@ -8,6 +8,7 @@
 import type { ICoreClient } from '@privateaim/core-http-kit';
 import type { Node } from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
+import type { AnalysisListView, DashboardWindow } from '../components/dashboard/types';
 
 /**
  * A list request, made with the page it is handed: only the total of the
@@ -162,4 +163,51 @@ export type ProjectNodeCandidatesOptions = {
         name: string, 
         displayName?: string | null 
     }[]>,
+};
+
+export type FailureReporter = {
+    /** `key` stands for the read that failed. */
+    failed: (key: unknown, error: unknown) => void,
+    settled: (key: unknown) => void,
+};
+
+export type DashboardReadOptions<T> = {
+    read: (realmId: string) => Promise<T>,
+    /** The realm of the user. Nothing is read without one. */
+    realmId: Readonly<Ref<string | null | undefined>>,
+    /** What else the value depends on, e.g. a time range. */
+    scope?: () => string,
+    reporter: FailureReporter,
+};
+
+export type DashboardRead<T> = {
+    /** Undefined until it is known. */
+    value: Ref<T | undefined>,
+    busy: Ref<boolean>,
+    /** Whether the last answer was a 403. */
+    forbidden: Ref<boolean>,
+    load: () => Promise<void>,
+};
+
+export type DashboardStatsOptions = {
+    client: Pick<ICoreClient, 'analysis' | 'analysisNode' | 'node' | 'project' | 'projectNode'>,
+    realmId: DashboardReadOptions<unknown>['realmId'],
+    window: Readonly<Ref<DashboardWindow>>,
+    listView: Readonly<Ref<AnalysisListView>>,
+    reporter: FailureReporter,
+    now?: () => Date,
+};
+
+export type DashboardCard<K extends string> = {
+    forbidden: boolean,
+    total?: number,
+    /** How many of them the selected time range added. */
+    created?: number,
+    values?: Record<K, number>,
+};
+
+export type NodeHealthOptions = {
+    client: Pick<ICoreClient, 'analysisNode' | 'node' | 'nodeComponent'>,
+    realmId: DashboardReadOptions<unknown>['realmId'],
+    reporter: FailureReporter,
 };
