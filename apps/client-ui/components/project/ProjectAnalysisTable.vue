@@ -33,11 +33,14 @@ const props = withDefaults(defineProps<{
     columns: TableColumn<Analysis>[],
     sort?: TableSortState,
     busy?: boolean,
+    /** Whether the steps fill their column; its width is up to the caller. */
+    wide?: boolean,
     /** Shown when there is no row. */
     empty?: string,
 }>(), {
     sort: () => [],
     busy: false,
+    wide: false,
     empty: 'No analyses yet',
 });
 
@@ -114,7 +117,8 @@ const progress = computed(() => new Map(props.data.map((entity) => {
                 :entity="row"
                 :current="progress.get(row.id)"
                 compact
-                class="min-w-[18.5rem] max-w-[20.3125rem]"
+                class="min-w-[18.5rem]"
+                :class="wide ? '' : 'max-w-[20.3125rem]'"
             />
         </template>
         <template #cell-updatedAt="{ row }">

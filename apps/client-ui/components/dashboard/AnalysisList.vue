@@ -25,20 +25,20 @@ const columns: TableColumn<Analysis>[] = [
     {
         key: 'displayName',
         label: 'Analysis',
-        headerClass: 'text-left',
+        headerClass: 'text-left w-[24%]',
         cellClass: 'text-left',
     },
     {
         key: 'progress',
         label: 'Progress',
-        headerClass: 'text-left',
+        headerClass: 'text-left w-[62%]',
         cellClass: 'text-left',
     },
     {
         key: 'updatedAt',
         label: 'Updated',
         headerClass: 'text-right',
-        cellClass: 'text-right',
+        cellClass: 'text-right sm:whitespace-nowrap',
     },
 ];
 
@@ -58,6 +58,7 @@ const empty = computed(() => {
         :columns="columns"
         :busy="!data && !failed"
         :empty="empty"
+        wide
     >
         <template #cell-displayName="{ row }">
             <VCLink

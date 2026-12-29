@@ -93,6 +93,8 @@ describe('the dashboard', () => {
         const row = wrapper.find('tbody tr');
 
         expect(row.text()).toContain('Distribution');
+        // the steps take the free width here
+        expect(row.find('td:nth-child(2) > *').classes().filter((name) => name.startsWith('max-w-'))).toEqual([]);
 
         // the names say it to the eye, the header to screen readers
         const header = wrapper.findAll('thead th')[1]!;
