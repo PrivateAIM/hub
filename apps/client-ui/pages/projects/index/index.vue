@@ -24,6 +24,7 @@ import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
+import CollectionReload from '../../../components/collection/CollectionReload.vue';
 import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
 import type { ProjectStatsCard } from '../../../components/project/types';
 import { useCollectionView } from '../../../composables/collection-view';
@@ -162,7 +163,13 @@ const searchFields = [
         :query="query"
         @deleted="approvals.load()"
     >
-        <template #header>
+        <template #header="list">
+            <CollectionReload
+                :view="view"
+                :list="list"
+                :revision="approvals.revision.value"
+                :disabled="!state"
+            />
             <ProjectStatsCards
                 class="mb-3"
                 :cards="statsCards"

@@ -105,6 +105,8 @@ export type ProjectApprovals = {
     counts: Ref<Partial<Record<ProjectApprovalsCountKey, number>>>,
     /** Count again at once, e.g. after a change made on the page. */
     load: () => Promise<void>,
+    /** Counts the changes of the nodes: a list filtered by the approval is outdated. */
+    revision: Ref<number>,
 };
 
 export type ProjectRequestsOptions = IncomingProjectsOptions & { projectId: string };

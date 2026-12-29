@@ -16,6 +16,7 @@ import {
     computed,
     onMounted,
     onScopeDispose,
+    ref,
     watch,
 } from 'vue';
 import type { ProjectStatsCard } from '../components/project/types';
@@ -84,7 +85,21 @@ export function useProjectApprovals(options: ProjectApprovalsOptions) : ProjectA
 
     const refresh = useDebounceFn(load, 1_000, { maxWait: 5_000 });
 
-    onScopeDispose(() => refresh.cancel());
+    const revision = ref(0);
+
+    const refreshRevision = useDebounceFn(() => {
+        revision.value++;
+    }, 1_000, { maxWait: 5_000 });
+
+    onScopeDispose(() => {
+        refresh.cancel();
+        refreshRevision.cancel();
+    });
+
+    const handleNode = () => {
+        void refresh();
+        void refreshRevision();
+    };
 
     onMounted(() => watch(getRealmId, load, { immediate: true }));
 
@@ -95,6 +110,7 @@ export function useProjectApprovals(options: ProjectApprovalsOptions) : ProjectA
         realmId,
         // the global namespace carries the events of every realm
         processEvent: (event) => event.data.realmId === options.realmId(),
+        // the list drops a deleted project itself, a new one has no nodes yet
         onCreated: refresh,
         onDeleted: refresh,
     });
@@ -110,10 +126,14 @@ export function useProjectApprovals(options: ProjectApprovalsOptions) : ProjectA
         processEvent: (event) => event.data.projectRealmId === options.realmId(),
         buildSubscribeEventName: buildEventName(DomainEventSubscriptionName.SUBSCRIBE),
         buildUnsubscribeEventName: buildEventName(DomainEventSubscriptionName.UNSUBSCRIBE),
-        onCreated: refresh,
-        onUpdated: refresh,
-        onDeleted: refresh,
+        onCreated: handleNode,
+        onUpdated: handleNode,
+        onDeleted: handleNode,
     });
 
-    return { counts, load };
+    return {
+        counts, 
+        load, 
+        revision, 
+    };
 }

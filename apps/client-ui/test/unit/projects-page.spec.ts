@@ -66,8 +66,12 @@ function select(rows: Row[], url: string) {
         conditions.every(([, negation, status]) => row.decisions.some((el) => String(el) === status) !== !!negation));
 }
 
-async function mountSuite(options: { path?: string, count?: FakeHandler } = {}) {
-    const rows = [
+async function mountSuite(options: {
+    path?: string, 
+    count?: FakeHandler, 
+    rows?: Row[] 
+} = {}) {
+    const rows = options.rows ?? [
         createRow('empty', []),
         createRow('approved', ['approved', 'approved']),
         createRow('rejected', ['rejected', null]),
@@ -131,6 +135,8 @@ async function mountSuite(options: { path?: string, count?: FakeHandler } = {}) 
         getPressed: () => getCards().filter((card) => card.attributes('aria-pressed') === 'true').map((card) => card.text()),
         getStatsCards: () => getCards().map((card) => card.text()),
         getNames: () => page.wrapper.findAll('tbody a.min-w-0').map((link) => link.attributes('href')!.replace('/projects/', '')),
+        getLists: () => client.requests.map(({ method, url }) => `${method} ${decodeURIComponent(url)}`)
+            .filter((el) => /^GET \S*projects(\?|$)/i.test(el) && !isCount(el)),
         getCounts: () => client.requests.map(({ url }) => decodeURIComponent(url)).filter((url) => isCount(url)),
         switchRealm: async (id: string) => {
             store!.realm = { id, name: id };
@@ -259,6 +265,84 @@ describe('the projects of a realm', () => {
         await settle();
 
         expect(getStatsCards()).toEqual(['Total6', 'Approved2', 'Rejected1', 'Pending1']);
+    });
+
+    it('should read a filtered list again when a node decides, on its page', async () => {
+        const {
+            emit,
+            getLists,
+            getNames,
+            getStatsCards,
+            rows,
+            settle,
+        } = await mountSuite({ path: '/projects?status=pending&page=1' });
+
+        expect(getNames()).toEqual(['pending', 'open']);
+
+        const before = getLists().length;
+
+        vi.useFakeTimers();
+        rows[3]!.decisions = ['approved', 'approved'];
+        rows[1]!.decisions = ['approved', null];
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, { id: 'n1', projectRealmId: 'r1' });
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, { id: 'n2', projectRealmId: 'r1' });
+        await vi.advanceTimersByTimeAsync(20_000);
+        vi.useRealTimers();
+        await settle();
+
+        expect(getNames()).toEqual(['approved', 'open']);
+        expect(getStatsCards()).toEqual(['Total5', 'Approved1', 'Rejected1', 'Pending2']);
+        expect(getLists()).toHaveLength(before + 1);
+        expect(getLists().at(-1)!.replace(/^GET /, '')).toBe(getLists()[before - 1]!.replace(/^GET /, ''));
+    });
+
+    it('should read the second page of a filtered list again, not the first', async () => {
+        const {
+            emit,
+            getLists,
+            settle,
+        } = await mountSuite({
+            path: '/projects?status=pending&page=2',
+            rows: Array.from({ length: 30 }, (_el, index) => createRow(`p${index}`, [null])),
+        });
+
+        vi.useFakeTimers();
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, { id: 'n1', projectRealmId: 'r1' });
+        await vi.advanceTimersByTimeAsync(6_000);
+        vi.useRealTimers();
+        await settle();
+
+        expect(getLists()).toHaveLength(2);
+        expect(getLists()[1]).toMatch(/page\[offset\]=[1-9]/);
+        expect(getLists()[1]).toBe(getLists()[0]);
+    });
+
+    it('should leave an unfiltered list, and one after a delete, as it is', async () => {
+        const {
+            clickCard,
+            emit,
+            getLists,
+            settle,
+        } = await mountSuite();
+        const receive = async (type: 'project' | 'projectNode', event: EntityDefaultEventName, data: { id: string, [key: string]: unknown }) => {
+            vi.useFakeTimers();
+            emit(type, event, data);
+            await vi.advanceTimersByTimeAsync(6_000);
+            vi.useRealTimers();
+            await settle();
+        };
+
+        await receive(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, { id: 'n1', projectRealmId: 'r1' });
+
+        expect(getLists()).toHaveLength(1);
+
+        await clickCard('Pending');
+
+        expect(getLists()).toHaveLength(2);
+
+        await receive(DomainType.PROJECT, EntityDefaultEventName.DELETED, { id: 'pending', realmId: 'r1' });
+
+        expect(getLists()).toHaveLength(2);
     });
 
     it('should not add a new project to a list filtered by a state', async () => {
