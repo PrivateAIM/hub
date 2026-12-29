@@ -119,7 +119,7 @@ async function mountSuite(options: { count?: FakeHandler } = {}) {
             store!.realm = { id, name: id };
             await page.settle();
         },
-        getTiles: () => page.wrapper.findAll('dl > div').map((tile) => tile.text().replace(/\s+/g, ' ')),
+        getTiles: () => page.wrapper.findAll('.vc-stat-card').map((tile) => tile.text().replace(/\s+/g, ' ')),
         getURLs: () => client.requests.map(({ url }) => decodeURIComponent(url)).filter((url) => url.includes('project-nodes')),
     };
 }

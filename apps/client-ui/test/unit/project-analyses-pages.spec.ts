@@ -109,7 +109,7 @@ async function mountPage(path: string, permissions: string[]) {
     return {
         ...page,
         /** The number of the first tile. */
-        getFirstTile: () => page.wrapper.find('dl dd').text(),
+        getFirstTile: () => page.wrapper.find('.vc-stat-card-value').text(),
     };
 }
 
