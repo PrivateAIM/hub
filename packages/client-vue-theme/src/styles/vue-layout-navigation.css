@@ -169,8 +169,8 @@
  *   belongs to the list, so wrapped rows share the one at the bottom.
  * - Vertical (orientation="vertical"): a JOINED SEGMENTED STRIP.
  *
- * `.vc-nav-trigger` is the clickable element of an item WITH children; it
- * looks like a leaf's `.vc-nav-link--pills`.
+ * `.vc-nav-trigger` is the clickable element of an item WITH children, styled
+ * in the vertical strip only: no record page has a tab with a submenu.
  *
  * Kept UNLAYERED (this file is imported outside any `@layer`) so it outranks
  * the theme-tailwind utilities. The structural rules are unlayered too: the
@@ -185,14 +185,7 @@
     border-bottom: 1px solid var(--vc-color-border);
 }
 
-/* a submenu hangs below its tab and needs no line or space of its own */
-.vc-nav-content .vc-nav-items--pills:not(.vc-nav-items--vertical) {
-    margin-bottom: 0;
-    border-bottom: 0;
-}
-
-.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-link--pills,
-.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-trigger {
+.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-link--pills {
     height: 2.5rem;
     padding: 0;
     border: 0;
@@ -208,19 +201,12 @@
     display: none;
 }
 
-/*
- * A leaf carries `.active` on the link (VCLink), an item with children
- * `data-active` on its trigger; `.active` on its `<li>` also means "open".
- */
 .vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-link--pills:hover,
-.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-trigger:hover,
-.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-link--pills.active,
-.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-trigger[data-active] {
+.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-link--pills.active {
     color: var(--vc-color-fg);
 }
 
-.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-link--pills.active,
-.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-trigger[data-active] {
+.vc-nav-items--pills:not(.vc-nav-items--vertical) .vc-nav-link--pills.active {
     border-bottom-color: var(--color-primary-600);
 }
 
