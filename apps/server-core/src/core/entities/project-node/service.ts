@@ -113,7 +113,7 @@ export class ProjectNodeService extends AbstractEntityService implements IProjec
 
         await this.repository.save(entity);
 
-        // Counted from the rows: a stored counter drifts on concurrent requests.
+        // Counted from the rows, so a drifted value corrects itself on the next write.
         validated.project.nodes = await this.repository.countByProject(entity.projectId);
         await this.projectRepository.save(validated.project);
 
