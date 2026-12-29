@@ -9,7 +9,6 @@ import { AEntityCollectionSort, APagination, composeFilters } from '@authup/clie
 import { injectStore, storeToRefs } from '@authup/client-web-kit';
 import { FAnalyses, resolveAnalysisState } from '@privateaim/client-vue';
 import type { Analysis, Project } from '@privateaim/core-kit';
-import { PermissionName } from '@privateaim/kit';
 import type { QueryBuildInput } from '@rapiq/core';
 import {
     VCFilterChoice,
@@ -34,21 +33,12 @@ import { useFinishedNodes } from '../../../../composables/finished-nodes';
 import { useListState } from '../../../../composables/list-state';
 import { injectProjectAnalyses } from '../../../../composables/project-analyses';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { PROJECT_ANALYSES_PERMISSIONS } from '../../../../config/project';
 
 definePageMeta({
     [LayoutKey.REQUIRED_LOGGED_IN]: true,
     [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
-    [LayoutKey.REQUIRED_PERMISSIONS]: [
-        PermissionName.ANALYSIS_READ,
-        PermissionName.ANALYSIS_CREATE,
-        PermissionName.ANALYSIS_UPDATE,
-        PermissionName.ANALYSIS_DELETE,
-
-        PermissionName.ANALYSIS_RESULT_READ,
-
-        PermissionName.ANALYSIS_EXECUTION_START,
-        PermissionName.ANALYSIS_EXECUTION_STOP,
-    ],
+    [LayoutKey.REQUIRED_PERMISSIONS]: PROJECT_ANALYSES_PERMISSIONS,
 });
 
 const props = defineProps<{ entity: Project }>();

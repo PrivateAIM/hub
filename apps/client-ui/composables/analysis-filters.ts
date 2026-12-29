@@ -69,12 +69,6 @@ export function buildAnalysisFilters(
         ),
     ];
 
-    const status = ANALYSIS_STATUS_OPTIONS.find((option) => option.value === values.status);
-
-    if (status) {
-        conditions.push(buildAnalysisStateCondition(status.state, prefix));
-    }
-
     const stage = ANALYSIS_STAGE_OPTIONS.find((option) => option.value === values.stage);
 
     if (stage) {
@@ -90,6 +84,12 @@ export function buildAnalysisFilters(
             conditions.push(eq('analysisRealmId', values.realm));
         }
     } else {
+        const status = ANALYSIS_STATUS_OPTIONS.find((option) => option.value === values.status);
+
+        if (status) {
+            conditions.push(buildAnalysisStateCondition(status.state));
+        }
+
         const userId = values.creator === ANALYSIS_CREATOR_ME ? context.userId : values.creator;
 
         if (userId && isUUID(userId)) {

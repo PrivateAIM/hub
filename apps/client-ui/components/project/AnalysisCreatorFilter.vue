@@ -35,11 +35,13 @@ onMounted(() => {
     mounted.value = true;
 });
 
+const enabled = computed(() => mounted.value && canSearch.value);
+
 const { options: users, busy } = usePerformerSearchOptions({
     type: 'user',
     term,
-    selected: () => (props.modelValue && props.modelValue !== ANALYSIS_CREATOR_ME ? props.modelValue : undefined),
-    enabled: () => mounted.value && canSearch.value,
+    selected: () => (enabled.value && props.modelValue !== ANALYSIS_CREATOR_ME ? props.modelValue : undefined),
+    enabled,
 });
 
 const options = computed(() => [{ value: ANALYSIS_CREATOR_ME, label: 'Me' }, ...users.value]);

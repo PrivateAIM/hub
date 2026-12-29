@@ -19,7 +19,6 @@ import {
     resolveAnalysisNodeApprovalState,
 } from '@privateaim/client-vue';
 import type { AnalysisNode, Project } from '@privateaim/core-kit';
-import { PermissionName } from '@privateaim/kit';
 import type { QueryBuildInput } from '@rapiq/core';
 import {
     VCFilterChoice,
@@ -47,13 +46,12 @@ import { useListState } from '../../../../composables/list-state';
 import { injectProjectAnalyses } from '../../../../composables/project-analyses';
 import { injectProjectRequests } from '../../../../composables/project-requests';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
+import { PROJECT_REQUESTS_PERMISSIONS } from '../../../../config/project';
 
 definePageMeta({
     [LayoutKey.REQUIRED_LOGGED_IN]: true,
     [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
-    [LayoutKey.REQUIRED_PERMISSIONS]: [
-        PermissionName.ANALYSIS_APPROVE,
-    ],
+    [LayoutKey.REQUIRED_PERMISSIONS]: PROJECT_REQUESTS_PERMISSIONS,
 });
 
 const props = defineProps<{ entity: Project }>();

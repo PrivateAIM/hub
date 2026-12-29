@@ -48,8 +48,8 @@ export type ProjectAnalyses = {
 };
 
 export type ProjectAnalysesContext = ProjectAnalyses & {
-    /** Whether the user gets the analyses pages of the project. */
-    visible: ComputedRef<boolean>,
+    /** Whether the user may open the list of the analyses. */
+    canOpenList: ComputedRef<boolean>,
 };
 
 /** What a list tells its slots about its last load. */

@@ -105,6 +105,24 @@ describe('core/analysis-state', () => {
         })).toBe('execution');
     });
 
+    it.each<[AnalysisStageKey, Partial<AnalysisStateSource>]>([
+        ['execution', { executionStatus: 'failed' }],
+        ['distribution', { distributionStatus: 'failed' }],
+        ['distribution', { distributionStatus: 'stopped' }],
+        ['build', { buildStatus: 'started' }],
+        ['distribution', { buildStatus: 'started', distributionStatus: 'started' }],
+        ['execution', { distributionStatus: 'started', executionStatus: 'started' }],
+    ])('should resolve the stage "%s" of a locked analysis with %o', (stage, input) => {
+        expect(resolveAnalysisStage({ configurationLocked: true, ...input })).toBe(stage);
+    });
+
+    it.each<[AnalysisState, Partial<AnalysisStateSource>]>([
+        ['waiting', { buildStatus: 'stopped' }],
+        ['waiting', { distributionStatus: 'stopped' }],
+    ])('should resolve the state "%s" of a locked analysis with %o', (state, input) => {
+        expect(resolveAnalysisState({ configurationLocked: true, ...input })).toBe(state);
+    });
+
     it('should sum statistics rows by state', () => {
         expect(countAnalysisStates([])).toEqual({
             failed: 0, 

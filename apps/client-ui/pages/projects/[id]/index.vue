@@ -40,10 +40,10 @@ const LATEST_LIMIT = 3;
 const NODES_PAGE_SIZE = 10;
 
 const {
+    canOpenList,
     counts,
     refresh,
     revision,
-    visible,
 } = injectProjectAnalyses();
 
 const analysisList = ref<{ reload: () => Promise<void> } | null>(null);
@@ -152,7 +152,7 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
                         Latest analyses
                     </h2>
                     <VCLink
-                        v-if="visible && counts.analyses"
+                        v-if="canOpenList && counts.analyses"
                         :to="`/projects/${entity.id}/analyses`"
                         class="text-sm font-bold text-primary-600 hover:underline"
                     >

@@ -5,13 +5,15 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script setup lang="ts">
-import { injectStore, storeToRefs } from '@authup/client-web-kit';
+import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
 import type { Project } from '@privateaim/core-kit';
 import { VCLink } from '@vuecs/link';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useToast } from '#imports';
+import { injectProjectAnalyses } from '../../../composables/project-analyses';
 import { provideProjectRequests, useProjectRequests } from '../../../composables/project-requests';
+import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../../config/project';
 
 const props = defineProps<{ entity: Project }>();
 
@@ -29,6 +31,15 @@ const requests = useProjectRequests({
 
 provideProjectRequests(requests);
 
+const { revision } = injectProjectAnalyses();
+
+// A deleted analysis takes its requests along, and whoever may not decide on
+// requests gets no event of them.
+watch(revision, () => requests.load());
+
+const canOpenList = usePermissionCheck({ name: PROJECT_ANALYSES_PERMISSIONS });
+const canOpenRequests = usePermissionCheck({ name: PROJECT_REQUESTS_PERMISSIONS });
+
 const segments = computed(() => {
     const base = `/projects/${props.entity.id}/analyses`;
     const path = route.path.replace(/\/$/, '');
@@ -39,13 +50,15 @@ const segments = computed(() => {
             // first page is not "outgoing" for it.
             label: props.entity.realmId === realmId.value ? 'Outgoing' : 'All',
             url: base,
+            visible: canOpenList.value,
         },
         {
             label: 'Incoming',
             url: `${base}/in`,
             pending: requests.counts.value.pending,
+            visible: canOpenRequests.value,
         },
-    ].map((segment) => ({ ...segment, active: path === segment.url }));
+    ].filter((segment) => segment.visible).map((segment) => ({ ...segment, active: path === segment.url }));
 });
 </script>
 <template>

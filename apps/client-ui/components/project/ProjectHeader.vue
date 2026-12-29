@@ -24,8 +24,8 @@ const props = defineProps<{
     entity: Project,
     /** Whether the project belongs to the realm of the user. */
     owner: boolean,
-    /** Whether a node of the realm of the user takes part. */
-    participant: boolean,
+    /** The analyses page the user may open, below the project. */
+    analysesPath?: string,
     /** Number of analyses, once it is known. */
     analyses?: number,
     backLink: string,
@@ -48,10 +48,10 @@ const settingsUrl = computed(() => (props.owner && canUpdate.value ? `${base.val
 const tabs = computed<ProjectTab[]>(() => {
     const items: ProjectTab[] = [{ label: 'Overview', url: base.value }];
 
-    if (props.owner || props.participant) {
+    if (props.analysesPath) {
         items.push({
             label: 'Analyses', 
-            url: `${base.value}/analyses`, 
+            url: `${base.value}/${props.analysesPath}`, 
             count: props.analyses, 
         });
     }

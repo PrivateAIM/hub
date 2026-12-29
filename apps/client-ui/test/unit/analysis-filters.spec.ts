@@ -38,7 +38,6 @@ describe('buildAnalysisFilters', () => {
     it.each([
         [{ q: 'heron' }, or(contains('analysis.name', 'heron'), contains('analysis.displayName', 'heron'))],
         [{ q: 'heron', in: 'name' }, contains('analysis.name', 'heron')],
-        [{ status: 'running' }, buildAnalysisStateCondition('progress', 'analysis')],
         [{ stage: 'build' }, buildAnalysisStageCondition('build', 'analysis')],
         [{ node: ID }, eq('nodeId', ID)],
         [{ realm: ID }, eq('analysisRealmId', ID)],
@@ -64,6 +63,7 @@ describe('buildAnalysisFilters', () => {
 
     it('should ignore a filter the list does not have', () => {
         expect(buildAnalysisFilters({ realm: ID }, {})).toEqual([]);
+        expect(buildAnalysisFilters({ status: 'running' }, { target: 'request' })).toEqual([]);
         expect(buildAnalysisFilters({ creator: 'me' }, { userId: USER_ID, target: 'request' })).toEqual([]);
     });
 
@@ -77,9 +77,9 @@ describe('buildAnalysisFilters', () => {
             stage: 'build', 
             node: ID, 
         }, {})).toEqual([
-            buildAnalysisStateCondition('failed'),
             buildAnalysisStageCondition('build'),
             eq('analysisNodes.nodeId', ID),
+            buildAnalysisStateCondition('failed'),
         ]);
     });
 });

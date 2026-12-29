@@ -118,6 +118,33 @@ describe('useFinishedNodes', () => {
         expect(getFinishedNodes('b')).toBe(1);
     });
 
+    it('should read every page of the answer', async () => {
+        const nodes = [
+            ...Array.from({ length: 60 }, () => ({ analysisId: 'a' })),
+            { analysisId: 'b' },
+        ];
+        const { client, getFinishedNodes } = mountSuite((request) => {
+            const offset = Number(/page\[offset\]=(\d+)/.exec(decodeURIComponent(request.url))?.[1] ?? 0);
+
+            return { data: nodes.slice(offset, offset + 50), meta: { total: nodes.length } };
+        }, [{ id: 'a' }, { id: 'b' }]);
+
+        await flush();
+
+        expect(client.requests).toHaveLength(2);
+        expect(getFinishedNodes('a')).toBe(60);
+        expect(getFinishedNodes('b')).toBe(1);
+    });
+
+    it('should leave the numbers unknown when they may not be read', async () => {
+        const { client, getFinishedNodes } = mountSuite(() => fakeResponse(403), [{ id: 'a' }]);
+
+        await flush();
+
+        expect(client.requests).toHaveLength(1);
+        expect(getFinishedNodes('a')).toBeUndefined();
+    });
+
     it('should keep the numbers when a reload fails', async () => {
         let status = 200;
         const {

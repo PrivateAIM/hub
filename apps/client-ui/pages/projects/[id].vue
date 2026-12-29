@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script lang="ts">
-import { injectStore } from '@authup/client-web-kit';
+import { injectStore, usePermissionCheck } from '@authup/client-web-kit';
 import type {
     Project,
     ProjectNode,
@@ -34,6 +34,7 @@ import {
 import ProjectHeader from '../../components/project/ProjectHeader.vue';
 import { provideProjectAnalyses, useProjectAnalyses } from '../../composables/project-analyses';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
+import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../config/project';
 
 export default defineComponent({
     components: {
@@ -91,11 +92,26 @@ export default defineComponent({
             },
         });
 
+        const isMember = computed(() => isProjectOwner.value || isNodeAuthority.value);
+        const mayOpenList = usePermissionCheck({ name: PROJECT_ANALYSES_PERMISSIONS });
+        const mayOpenRequests = usePermissionCheck({ name: PROJECT_REQUESTS_PERMISSIONS });
+        const canOpenList = computed(() => isMember.value && mayOpenList.value);
+        const canOpenRequests = computed(() => isMember.value && mayOpenRequests.value);
+
+        // somebody who only decides on requests starts with these
+        const analysesPath = computed(() => {
+            if (canOpenList.value) {
+                return 'analyses';
+            }
+
+            return canOpenRequests.value ? 'analyses/in' : undefined;
+        });
+
         provideProjectAnalyses({
             counts,
             refresh,
             revision,
-            visible: computed(() => isProjectOwner.value || isNodeAuthority.value),
+            canOpenList,
         });
 
         await manager.resolve();
@@ -207,11 +223,11 @@ export default defineComponent({
         };
 
         return {
+            analysesPath,
             breadcrumbItems,
             entity: manager.data.value,
             backLink,
             counts,
-            isNodeAuthority,
             isProjectOwner,
             handleDeleted,
             handleUpdated,
@@ -228,7 +244,7 @@ export default defineComponent({
         <ProjectHeader
             :entity="entity"
             :owner="isProjectOwner"
-            :participant="isNodeAuthority"
+            :analyses-path="analysesPath"
             :analyses="counts.analyses"
             :back-link="backLink"
         />
