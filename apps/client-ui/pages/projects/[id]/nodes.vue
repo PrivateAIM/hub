@@ -51,6 +51,7 @@ const SORT_KEYS = ['node', 'approvalStatus', 'updatedAt'];
 const { realmId } = storeToRefs(injectStore());
 
 const {
+    add,
     counts,
     demandApproved,
     load: loadCounts,
@@ -82,7 +83,17 @@ const conditions = computed(() => buildProjectNodeFilters(values.value));
 const query = computed<QueryBuildInput<ProjectNode, 3>>(() => ({
     filters: composeFilters({ projectId: props.entity.id }, conditions.value),
     sorts: Object.fromEntries(
-        Object.entries(view.sorts.value).map(([key, direction]) => [key === 'node' ? 'node.name' : key, direction]),
+        Object.entries(view.sorts.value).flatMap(([key, direction]) => {
+            switch (key) {
+                case 'node':
+                    return [['node.name', direction]];
+                case 'approvalStatus':
+                    // many nodes share a status: without a second key a page may repeat rows
+                    return [[key, direction], ['createdAt', 'ASC']];
+                default:
+                    return [[key, direction]];
+            }
+        }),
     ),
 }));
 
@@ -135,23 +146,51 @@ const columns = computed<TableColumn<ProjectNode>[]>(() => withSortableColumns([
     }] : []),
 ], SORT_KEYS));
 
-/** What the server refused, next to the table it is about. */
-const problem = ref<{ title: string, messages: string[] }>();
+const adding = ref(false);
 
-const handleChanged = () => Promise.all([reload(), loadCounts()]);
+const removeProblem = ref<{ title: string, messages: string[] }>();
 
-const handleAddFailed = (messages: string[]) => {
-    problem.value = { title: 'Not every node was added', messages };
+/** What the server refused, next to the table it is about. The open dialog tells its part itself. */
+const problem = computed(() => {
+    if (removeProblem.value) {
+        return removeProblem.value;
+    }
+
+    if (!adding.value && !add.busy.value && add.messages.value.length > 0) {
+        return { title: 'Not every node was added', messages: add.messages.value };
+    }
+
+    return undefined;
+});
+
+const dismissProblem = () => {
+    if (removeProblem.value) {
+        removeProblem.value = undefined;
+    } else {
+        add.reset();
+    }
 };
 
+watch(adding, (value) => {
+    if (value) {
+        removeProblem.value = undefined;
+    }
+});
+
+watch(add.busy, (value) => {
+    if (!value) {
+        void reload();
+    }
+});
+
 const handleRemoveFailed = (error: Error, entity: ProjectNode) => {
-    problem.value = {
+    removeProblem.value = {
         title: `${entity.node?.name ?? 'The node'} was not removed`,
         messages: [error.message],
     };
 
     // the row may be outdated
-    return handleChanged();
+    return Promise.all([reload(), loadCounts()]);
 };
 
 // By the user or by somebody else: a row can leave with the live event before
@@ -173,11 +212,8 @@ const handleRemoved = () => {
                     Analyses run on approved nodes only.
                 </p>
                 <ProjectNodeAddDialog
+                    v-model:open="adding"
                     :entity="entity"
-                    :revision="revision"
-                    @opened="problem = undefined"
-                    @changed="handleChanged"
-                    @failed="handleAddFailed"
                 />
             </div>
 
@@ -198,7 +234,7 @@ const handleRemoved = () => {
                     </li>
                 </ul>
                 <template #actions>
-                    <VCAlertClose @click="problem = undefined" />
+                    <VCAlertClose @click="dismissProblem" />
                 </template>
             </VCAlert>
 

@@ -46,8 +46,12 @@ export type ProjectAnalyses = {
     counts: Ref<Partial<Record<ProjectAnalysesCountKey, number>>>,
     /** Grows with every refresh after the first load: a list reloads on it. */
     revision: Ref<number>,
+    /** Grows with a refresh after which other analyses may belong to the project. */
+    membership: Ref<number>,
     /** Count again and tell the lists, debounced. */
     refresh: () => void,
+    /** The same after an analysis was added or removed. */
+    refreshMembership: () => void,
     /** Call it in the setup of a page that shows the numbers by state. */
     demandStates: () => void,
 };
@@ -112,11 +116,18 @@ export type ProjectNodes = {
     demandApproved: () => void,
 };
 
+export type ProjectNodesContext = ProjectNodes & {
+    /** The nodes to add: it goes on while the user opens other pages of the project. */
+    add: ProjectNodeAdd,
+};
+
 export type ProjectNodeFilterValues = Partial<Record<'q' | 'status' | 'type', string>>;
 
 export type ProjectNodeAddOptions = {
     client: Pick<ICoreClient, 'projectNode'>,
     projectId: string,
+    /** Called after every submit, once `busy` is false again. */
+    onFinished?: () => void,
 };
 
 export type ProjectNodeAddFailure = { nodeId: string, message: string };
@@ -126,8 +137,14 @@ export type ProjectNodeAdd = {
     selected: Ref<string[]>,
     /** The nodes the last submit could not add. */
     failed: Ref<ProjectNodeAddFailure[]>,
+    /** What to tell the user about them. */
+    messages: Ref<string[]>,
+    /** How many nodes the running submit still has to try. */
+    waiting: Ref<number>,
     busy: Ref<boolean>,
-    toggle: (id: string) => void,
+    toggle: (node: Pick<Node, 'id' | 'name'>) => void,
+    /** Drop the selection and the failures, unless it is busy. */
+    reset: () => void,
     /** Resolves true once every selected node is added. */
     submit: () => Promise<boolean>,
 };

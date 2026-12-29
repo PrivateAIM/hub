@@ -66,35 +66,51 @@ export function useProjectAnalyses(options: ProjectAnalysesOptions) : ProjectAna
     });
 
     const revision = ref(0);
+    const membership = ref(0);
+
+    let membershipChanged = false;
 
     // a running analysis reports its progress in quick succession
     const refresh = useDebounceFn(() => {
         revision.value++;
+
+        if (membershipChanged) {
+            membershipChanged = false;
+            membership.value++;
+        }
 
         return load();
     }, 1_000, { maxWait: 5_000 });
 
     onScopeDispose(() => refresh.cancel());
 
+    const refreshMembership = () => {
+        membershipChanged = true;
+
+        return refresh();
+    };
+
     createEntitySocket({
         type: DomainType.ANALYSIS,
         processEvent: (event) => event.data.projectId === projectId,
-        onCreated: refresh,
+        onCreated: refreshMembership,
         onUpdated: refresh,
-        onDeleted: refresh,
+        onDeleted: refreshMembership,
     });
 
     watch(() => options.stored?.(), (_value, previous) => {
         // the first value is the project being read
         if (typeof previous === 'number') {
-            refresh();
+            refreshMembership();
         }
     });
 
     return {
         counts,
         demandStates: demand,
+        membership,
         refresh,
+        refreshMembership,
         revision,
     };
 }

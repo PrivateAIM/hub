@@ -32,7 +32,6 @@ import type {
 import type { MasterImage, Node, Project } from '@privateaim/core-kit';
 import { DomainType, ProjectValidator } from '@privateaim/core-kit';
 import { PermissionName, ValidatorGroup, generateName } from '@privateaim/kit';
-import { useUpdatedAt } from '../../composables';
 import type {
     ListFooterSlotProps,
     ListHeaderSlotProps,
@@ -85,6 +84,7 @@ const FProjectForm = defineComponent({
             // emit `updated` for the changes of others, which reads as a save.
             socket: false,
             onFailed: (error) => showServerIssues(error),
+            onUpdated: (entity) => takeOver(entity, submitted),
         });
 
         const $v = useValidup(
@@ -101,15 +101,23 @@ const FProjectForm = defineComponent({
 
         const toSeverity = (input: Severity) => (input === 'error' || input === 'warning' ? input : undefined);
 
-        const initFromProperties = () => {
-            if (!manager.data.value) {
-                return;
-            }
+        // The values the project gave the form last, and those of the last submit.
+        const origin : Record<string, string> = { ...form };
+        let submitted : Record<string, string> = {};
 
-            initFormAttributesFromSource(form, manager.data.value);
+        /** Follow the project, except in the fields that differ from `base`: the user changed these. */
+        const takeOver = (source: Partial<Project>, base = origin) => {
+            const edited = Object.fromEntries(
+                Object.entries(form).filter(([key, value]) => value !== base[key]),
+            );
+
+            initFormAttributesFromSource(origin, source);
+            Object.assign(form, origin, edited);
         };
 
-        initFromProperties();
+        if (manager.data.value) {
+            takeOver(manager.data.value);
+        }
 
         // Pre-fill an editable, generated name suggestion when creating a new
         // project. Runs client-side only to avoid SSR hydration mismatches.
@@ -119,16 +127,14 @@ const FProjectForm = defineComponent({
             }
         });
 
-        const updatedAt = useUpdatedAt(props.entity);
-
-        watch(updatedAt, (val, oldVal) => {
-            if (!val || val === oldVal) {
+        watch(() => [props.entity?.id, props.entity?.updatedAt], ([id], [previousId]) => {
+            if (!props.entity) {
                 return;
             }
 
-            manager.data.value = props.entity ?? null;
+            manager.data.value = props.entity;
 
-            initFromProperties();
+            takeOver(props.entity, id === previousId ? origin : { ...form });
         });
 
         const handleMasterImagePicker = (item: MasterImage | null) => {
@@ -151,6 +157,8 @@ const FProjectForm = defineComponent({
             }
 
             const existed = !!manager.data.value;
+
+            submitted = { ...form };
 
             await manager.createOrUpdate(form);
 

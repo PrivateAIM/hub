@@ -24,9 +24,14 @@ import {
     watch,
 } from 'vue';
 import { useEntityCountDemand, useEntityCounts } from './entity-counts';
-import type { ProjectNodes, ProjectNodesCountKey, ProjectNodesOptions } from './types';
+import type {
+    ProjectNodes,
+    ProjectNodesContext,
+    ProjectNodesCountKey,
+    ProjectNodesOptions,
+} from './types';
 
-const ProjectNodesKey: InjectionKey<ProjectNodes> = Symbol('ProjectNodes');
+const ProjectNodesKey: InjectionKey<ProjectNodesContext> = Symbol('ProjectNodes');
 
 /** How many nodes a project has and how many approved it, kept live. */
 export function useProjectNodes(options: ProjectNodesOptions) : ProjectNodes {
@@ -106,11 +111,11 @@ export function useProjectNodes(options: ProjectNodesOptions) : ProjectNodes {
 }
 
 /** Share the nodes of the project frame with the pages below it. */
-export function provideProjectNodes(context: ProjectNodes) {
+export function provideProjectNodes(context: ProjectNodesContext) {
     provide(ProjectNodesKey, context);
 }
 
-export function injectProjectNodes() : ProjectNodes {
+export function injectProjectNodes() : ProjectNodesContext {
     const context = inject(ProjectNodesKey);
 
     if (!context) {

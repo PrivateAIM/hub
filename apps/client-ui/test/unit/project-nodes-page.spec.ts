@@ -76,6 +76,7 @@ async function mountPage(options: SuiteOptions = {}) {
     let assigned = nodes.slice(0, 60).map((node) => attach(node.id));
 
     const refused = new Set<string>();
+    const failure : { status?: number } = {};
     let gate: Promise<void> | undefined;
 
     const paginate = <T>(rows: T[], request: FakeRequest) => {
@@ -104,7 +105,9 @@ async function mountPage(options: SuiteOptions = {}) {
                 },
                 meta: {},
             }),
-            'GET /nodes': (request) => paginate(nodes, request),
+            'GET /nodes': (request) => (failure.status ?
+                fakeResponse(failure.status, { message: 'No answer' }) :
+                paginate(nodes, request)),
             'GET /project-nodes': (request) => paginate(
                 /approvalStatus/.test(decodeURIComponent(request.url)) && isCount(request) ? [] : assigned,
                 request,
@@ -156,6 +159,7 @@ async function mountPage(options: SuiteOptions = {}) {
     return {
         ...page,
         assignedIds: () => assigned.map((entity) => entity.nodeId),
+        failure,
         findButton,
         click: async (scope: string, text: string) => {
             findButton(scope, text)!.click();
@@ -202,6 +206,12 @@ describe('the nodes page of a project', () => {
         await page.click('main, div', 'Add nodes');
 
         expect(page.getCandidates()).toEqual(Array.from({ length: 10 }, (_el, index) => buildName(60 + index)));
+
+        // pages by offset need an order
+        const reads = page.client.requests.filter((request) => /page\[limit\]=50/.test(decodeURIComponent(request.url)));
+
+        expect(reads.length).toBeGreaterThanOrEqual(4);
+        expect(reads.filter((request) => !request.url.includes('sort='))).toEqual([]);
 
         await page.type('node-05');
         expect(page.getCandidates()).toEqual([]);
@@ -271,6 +281,131 @@ describe('the nodes page of a project', () => {
         expect(page.wrapper.text()).not.toContain('Not every node was added');
         expect(page.getDialog()!.textContent).toContain(`${buildName(61)}: Refused by the server`);
         expect(page.getDialog()!.textContent).toContain('1 selected');
+    });
+
+    it('should go on adding on another tab, without offering a waiting node again', async () => {
+        const page = await mountPage();
+
+        page.refused.add('n62');
+
+        await page.click('div', 'Add nodes');
+        await page.select(buildName(61));
+        await page.select(buildName(62));
+
+        const release = page.hold();
+
+        await page.click('[role="dialog"]', 'Invite 2 nodes');
+        await page.click('[role="dialog"]', 'Close');
+        await page.router.replace('/projects/p1');
+        await page.settle();
+        await page.router.replace('/projects/p1/nodes');
+        await page.settle();
+        await page.click('div', 'Add nodes');
+
+        const text = () => page.getDialog()!.textContent;
+
+        expect(text()).toContain('2 selected');
+        expect(text()).toContain('Adding 2 nodes …');
+
+        await page.select(buildName(63));
+        expect(text()).toContain('2 selected');
+
+        await page.click('[role="dialog"]', 'Close');
+        await page.router.replace('/projects/p1');
+        await page.settle();
+        release();
+        await page.settle();
+
+        expect(page.assignedIds().slice(60)).toEqual(['n61']);
+        expect(page.getLinks('Project')).toContain('Nodes 61');
+        expect(page.toasts.entries.value).toHaveLength(0);
+
+        await page.router.replace('/projects/p1/nodes');
+        await page.settle();
+
+        expect(page.wrapper.text()).toContain(`${buildName(62)}: Refused by the server`);
+    });
+
+    it('should report a refusal as a toast once the project was left', async () => {
+        const page = await mountPage();
+
+        page.refused.add('n61');
+
+        await page.click('div', 'Add nodes');
+        await page.select(buildName(61));
+
+        const release = page.hold();
+
+        await page.click('[role="dialog"]', 'Invite 1 node');
+        await page.router.replace('/projects');
+        await page.settle();
+        release();
+        await page.settle();
+
+        expect(page.toasts.entries.value).toHaveLength(1);
+        expect(JSON.stringify(page.toasts.entries.value[0])).toContain(`${buildName(61)}: Refused by the server`);
+    });
+
+    it('should discard a selection left behind with the dialog', async () => {
+        const page = await mountPage();
+
+        await page.click('div', 'Add nodes');
+        await page.select(buildName(61));
+        await page.router.replace('/projects/p1');
+        await page.settle();
+        await page.router.replace('/projects/p1/nodes');
+        await page.settle();
+        await page.click('div', 'Add nodes');
+
+        expect(page.getDialog()!.textContent).toContain('0 selected');
+    });
+
+    it('should offer a retry after a failed first load', async () => {
+        const page = await mountPage();
+
+        page.failure.status = 500;
+        await page.click('div', 'Add nodes');
+
+        expect(page.getDialog()!.textContent).toContain('The nodes could not be loaded.');
+
+        page.failure.status = undefined;
+        await page.click('[role="dialog"]', 'Try again');
+
+        expect(page.getCandidates()).toHaveLength(10);
+        expect(page.getDialog()!.textContent).not.toContain('could not be loaded');
+    });
+
+    it('should say that the list may be outdated after a failed refresh', async () => {
+        const page = await mountPage();
+
+        page.refused.add('n61');
+        await page.click('div', 'Add nodes');
+        await page.select(buildName(61));
+        page.failure.status = 500;
+        await page.click('[role="dialog"]', 'Invite 1 node');
+
+        expect(page.getDialog()!.textContent).toContain('the list may be outdated');
+        expect(page.getCandidates()).toHaveLength(10);
+    });
+
+    it('should not offer a retry without the permission to read nodes', async () => {
+        const page = await mountPage();
+
+        page.failure.status = 403;
+        await page.click('div', 'Add nodes');
+
+        expect(page.getDialog()!.textContent).toContain('The nodes are not available.');
+        expect(page.findButton('[role="dialog"]', 'Try again')).toBeUndefined();
+    });
+
+    it('should order nodes of the same status', async () => {
+        const page = await mountPage();
+
+        await page.wrapper.findAll('thead th').find((el) => el.text().includes('Status'))!.trigger('click');
+        await page.settle();
+
+        expect(page.client.requests.map((request) => decodeURIComponent(request.url)))
+            .toContainEqual(expect.stringContaining('sort=approvalStatus,createdAt'));
     });
 
     it('should remove a node after a confirmation', async () => {

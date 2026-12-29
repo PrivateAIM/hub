@@ -51,7 +51,7 @@ const { userId } = storeToRefs(injectStore());
 const {
     counts, 
     demandStates, 
-    refresh, 
+    refreshMembership, 
     revision, 
 } = injectProjectAnalyses();
 
@@ -171,7 +171,7 @@ const searchFields = [
                 :query="query"
                 :load-on-setup="loadOnSetup"
                 :no-more="false"
-                @deleted="refresh"
+                @deleted="refreshMembership"
             >
                 <template #header>
                     <AEntityCollectionSort

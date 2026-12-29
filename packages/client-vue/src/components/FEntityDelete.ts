@@ -236,12 +236,12 @@ export default defineComponent({
 
                 try {
                     confirmed = await confirmDialog({
-                        title: promptTitle.value,
-                        description: labels[TranslatorTranslationAppKey.DELETE_CONFIRM_DESCRIPTION],
-                        confirmLabel: labels[TranslatorTranslationActionKey.DELETE],
+                        title: props.prompt?.title ?? promptTitle.value,
+                        description: props.prompt?.description ??
+                            labels[TranslatorTranslationAppKey.DELETE_CONFIRM_DESCRIPTION],
+                        confirmLabel: props.prompt?.confirmLabel ?? labels[TranslatorTranslationActionKey.DELETE],
                         cancelLabel: labels[TranslatorTranslationActionKey.ABORT],
                         tone: 'error',
-                        ...props.prompt,
                     });
                 } finally {
                     busy.value = false;

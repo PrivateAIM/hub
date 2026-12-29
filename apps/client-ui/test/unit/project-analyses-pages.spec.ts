@@ -7,8 +7,10 @@
 
 // @vitest-environment happy-dom
 
+import { EntityDefaultEventName } from '@authup/core-kit';
 import type { FakeRequest } from '@privateaim/core-http-kit/testing';
 import { createFakeClient } from '@privateaim/core-http-kit/testing';
+import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { enableAutoUnmount } from '@vue/test-utils';
 import {
@@ -182,5 +184,39 @@ describe('the analyses pages of a project', () => {
         const other = await mountPage('/projects/p1', [PermissionName.PROJECT_UPDATE]);
 
         expect(other.getLinks('Project').join()).not.toContain('Analyses');
+    });
+
+    it('should link the trail to the page the user may open', async () => {
+        const findCrumb = (page: Awaited<ReturnType<typeof mountPage>>) => page.wrapper
+            .findAll('nav[aria-label="Breadcrumb" i] a')
+            .find((el) => el.text() === 'Analyses')
+            ?.attributes('href');
+
+        const reader = await mountPage('/projects/p1/analyses', [PermissionName.ANALYSIS_READ]);
+
+        expect(findCrumb(reader)).toBe('/projects/p1/analyses');
+
+        const approver = await mountPage('/projects/p1/analyses/in', [PermissionName.ANALYSIS_APPROVE]);
+
+        expect(findCrumb(approver)).toBe('/projects/p1/analyses/in');
+    });
+
+    it.each([
+        ['progress of an analysis', EntityDefaultEventName.UPDATED, [PermissionName.ANALYSIS_READ, PermissionName.ANALYSIS_APPROVE], 0],
+        ['deleted analysis', EntityDefaultEventName.DELETED, [PermissionName.ANALYSIS_READ, PermissionName.ANALYSIS_APPROVE], 3],
+        ['deleted analysis, for a user without requests', EntityDefaultEventName.DELETED, [PermissionName.ANALYSIS_READ], 0],
+    ])('should count the requests again only when needed: %s', async (_name, event, permissions, expected) => {
+        const page = await mountPage('/projects/p1/analyses', permissions);
+
+        page.reset();
+        page.emit(DomainType.ANALYSIS, event, ANALYSIS);
+
+        await vi.waitFor(() => {
+            expect(page.client.requests.some((request) => /\/analyses\?/.test(request.url) && isCount(request))).toBe(true);
+        }, { timeout: 3_000 });
+        await page.settle();
+
+        expect(page.client.requests.filter((request) => /\/analysis-nodes\?/.test(request.url) &&
+            /approvalStatus/.test(decodeURIComponent(request.url)))).toHaveLength(expected);
     });
 });

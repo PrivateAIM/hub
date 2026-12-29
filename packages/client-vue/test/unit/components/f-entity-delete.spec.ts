@@ -5,7 +5,9 @@
  *  view the LICENSE file that was distributed with this source code.
  */
 
+import installOverlays, { VCAlertDialogProvider } from '@vuecs/overlays';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, getCurrentInstance, h } from 'vue';
 import FEntityDelete from '../../../src/components/FEntityDelete';
 import { mountClientVueComponent } from '../../utils';
 
@@ -192,5 +194,37 @@ describe('FEntityDelete', () => {
         );
 
         expect(wrapper.text()).toBe('Löschen');
+    });
+
+    it('should keep the default text for an undefined text of the prompt', async () => {
+        const { wrapper } = mountClientVueComponent(
+            defineComponent({
+                setup() {
+                    getCurrentInstance()?.appContext.app.use(installOverlays);
+
+                    return () => h('div', [
+                        h(FEntityDelete, {
+                            entityId: 'abc',
+                            entityType: 'project',
+                            prompt: { title: 'Remove it?', confirmLabel: undefined },
+                        }),
+                        h(VCAlertDialogProvider),
+                    ]);
+                },
+            }),
+            {},
+        );
+
+        await wrapper.find('button').trigger('click');
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+
+        const dialog = document.body.querySelector('[role="alertdialog"]')!;
+
+        expect(dialog.textContent).toContain('Remove it?');
+        expect([...dialog.querySelectorAll('button')].map((el) => el.textContent?.trim())).toContain('Delete');
+
+        wrapper.unmount();
     });
 });

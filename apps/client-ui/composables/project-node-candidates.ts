@@ -6,6 +6,7 @@
  */
 
 import { getManyAll } from '@privateaim/core-http-kit';
+import { isClientErrorWithStatusCode } from 'hapic';
 import type { Ref } from 'vue';
 import { computed, ref } from 'vue';
 import type { ProjectNodeCandidate, ProjectNodeCandidatesOptions } from './types';
@@ -22,6 +23,9 @@ export function useProjectNodeCandidates(options: ProjectNodeCandidatesOptions) 
     matches: Ref<ProjectNodeCandidate[]>,
     search: Ref<string>,
     busy: Ref<boolean>,
+    /** Whether the last load failed, other than for a missing permission. */
+    failed: Ref<boolean>,
+    /** A failed load keeps the candidates of the one before. */
     load: () => Promise<void>,
 } {
     const {
@@ -33,6 +37,7 @@ export function useProjectNodeCandidates(options: ProjectNodeCandidatesOptions) 
     const items = ref<ProjectNodeCandidate[]>();
     const search = ref('');
     const busy = ref(false);
+    const failed = ref(false);
 
     // only the latest load may write
     let sequence = 0;
@@ -48,6 +53,7 @@ export function useProjectNodeCandidates(options: ProjectNodeCandidatesOptions) 
             getManyAll((pagination) => client.projectNode.getMany({
                 fields: ['id', 'nodeId'],
                 filters: { projectId },
+                sorts: { createdAt: 'ASC' },
                 pagination,
             })),
             // a node can be chosen without the name of its realm
@@ -79,9 +85,12 @@ export function useProjectNodeCandidates(options: ProjectNodeCandidatesOptions) 
 
             if (current === sequence) {
                 items.value = next;
+                failed.value = false;
             }
-        } catch {
-            // the candidates of the last load stay
+        } catch (e) {
+            if (current === sequence) {
+                failed.value = !isClientErrorWithStatusCode(e, 403);
+            }
         }
 
         if (current === sequence) {
@@ -98,6 +107,7 @@ export function useProjectNodeCandidates(options: ProjectNodeCandidatesOptions) 
 
     return {
         busy,
+        failed,
         items,
         load,
         matches,

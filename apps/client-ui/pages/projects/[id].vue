@@ -20,6 +20,7 @@ import type { Ref } from 'vue';
 import {
     computed,
     defineComponent,
+    onBeforeUnmount,
     ref,
 } from 'vue';
 import {
@@ -33,6 +34,7 @@ import {
 } from '#app';
 import ProjectHeader from '../../components/project/ProjectHeader.vue';
 import { provideProjectAnalyses, useProjectAnalyses } from '../../composables/project-analyses';
+import { useProjectNodeAdd } from '../../composables/project-node-add';
 import { provideProjectNodes, useProjectNodes } from '../../composables/project-nodes';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
 import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../config/project';
@@ -93,6 +95,29 @@ export default defineComponent({
             },
         });
 
+        let left = false;
+
+        onBeforeUnmount(() => {
+            left = true;
+        });
+
+        // here, not in the dialog: it goes on while the user opens another tab
+        const nodeAdd = useProjectNodeAdd({
+            client: api,
+            projectId,
+            onFinished: () => {
+                if (!left) {
+                    nodes.load();
+                } else if (nodeAdd.messages.value.length > 0) {
+                    toast.show({
+                        variant: 'warning',
+                        title: 'Not every node was added',
+                        body: nodeAdd.messages.value.join(' '),
+                    });
+                }
+            },
+        });
+
         const isMember = computed(() => isProjectOwner.value || isNodeAuthority.value);
         const mayOpenList = usePermissionCheck({ name: PROJECT_ANALYSES_PERMISSIONS });
         const mayOpenRequests = usePermissionCheck({ name: PROJECT_REQUESTS_PERMISSIONS });
@@ -109,7 +134,7 @@ export default defineComponent({
         });
 
         provideProjectAnalyses({ ...analyses, canOpenList });
-        provideProjectNodes(nodes);
+        provideProjectNodes({ ...nodes, add: nodeAdd });
 
         await manager.resolve();
 
@@ -174,6 +199,7 @@ export default defineComponent({
             const sections = [
                 {
                     url: `${base}/analyses`,
+                    to: analysesPath.value && `${base}/${analysesPath.value}`,
                     label: 'Analyses',
                     icon: 'fa6-solid:microscope',
                 },
@@ -208,7 +234,7 @@ export default defineComponent({
             for (const section of matched) {
                 items.push({
                     label: section.label,
-                    to: section.url,
+                    to: 'to' in section ? section.to : section.url,
                     icon: section.icon,
                 });
             }

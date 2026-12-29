@@ -31,14 +31,17 @@ const requests = useProjectRequests({
 
 provideProjectRequests(requests);
 
-const { revision } = injectProjectAnalyses();
-
-// A deleted analysis takes its requests along, and whoever may not decide on
-// requests gets no event of them.
-watch(revision, () => requests.load());
-
 const canOpenList = usePermissionCheck({ name: PROJECT_ANALYSES_PERMISSIONS });
 const canOpenRequests = usePermissionCheck({ name: PROJECT_REQUESTS_PERMISSIONS });
+
+const { membership } = injectProjectAnalyses();
+
+// a deleted analysis takes its requests along, without an event of their own
+watch(membership, () => {
+    if (canOpenRequests.value) {
+        requests.load();
+    }
+});
 
 const segments = computed(() => {
     const base = `/projects/${props.entity.id}/analyses`;

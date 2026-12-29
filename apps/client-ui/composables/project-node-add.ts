@@ -5,7 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { ProjectNodeAdd, ProjectNodeAddFailure, ProjectNodeAddOptions } from './types';
 
 /**
@@ -15,11 +15,30 @@ import type { ProjectNodeAdd, ProjectNodeAddFailure, ProjectNodeAddOptions } fro
 export function useProjectNodeAdd(options: ProjectNodeAddOptions) : ProjectNodeAdd {
     const { client, projectId } = options;
 
+    const names = new Map<string, string>();
+
     const selected = ref<string[]>([]);
     const failed = ref<ProjectNodeAddFailure[]>([]);
     const busy = ref(false);
 
-    const toggle = (id: string) => {
+    const waiting = computed(() => {
+        const ids = new Set(failed.value.map((el) => el.nodeId));
+
+        return selected.value.filter((id) => !ids.has(id)).length;
+    });
+
+    const messages = computed(() => failed.value.map((el) => `${names.get(el.nodeId) ?? el.nodeId}: ${el.message}`));
+
+    const reset = () => {
+        if (busy.value) {
+            return;
+        }
+
+        selected.value = [];
+        failed.value = [];
+    };
+
+    const toggle : ProjectNodeAdd['toggle'] = ({ id, name }) => {
         if (busy.value) {
             return;
         }
@@ -31,6 +50,7 @@ export function useProjectNodeAdd(options: ProjectNodeAddOptions) : ProjectNodeA
             return;
         }
 
+        names.set(id, name);
         selected.value = [...selected.value, id];
     };
 
@@ -56,6 +76,7 @@ export function useProjectNodeAdd(options: ProjectNodeAddOptions) : ProjectNodeA
         }
 
         busy.value = false;
+        options.onFinished?.();
 
         return failed.value.length === 0;
     };
@@ -63,8 +84,11 @@ export function useProjectNodeAdd(options: ProjectNodeAddOptions) : ProjectNodeA
     return {
         busy,
         failed,
+        messages,
+        reset,
         selected,
         submit,
         toggle,
+        waiting,
     };
 }

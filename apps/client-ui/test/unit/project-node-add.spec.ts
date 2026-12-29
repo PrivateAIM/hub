@@ -6,7 +6,12 @@
  */
 
 import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
-import { describe, expect, it } from 'vitest';
+import {
+    describe,
+    expect,
+    it,
+} from 'vitest';
+import { watch } from 'vue';
 import { useProjectNodeAdd } from '../../composables/project-node-add';
 
 type Payload = { projectId: string, nodeId: string };
@@ -60,10 +65,10 @@ describe('useProjectNodeAdd', () => {
             log, 
         } = createSuite();
 
-        add.toggle('n1');
-        add.toggle('n2');
-        add.toggle('n3');
-        add.toggle('n2');
+        add.toggle({ id: 'n1', name: 'node n1' });
+        add.toggle({ id: 'n2', name: 'node n2' });
+        add.toggle({ id: 'n3', name: 'node n3' });
+        add.toggle({ id: 'n2', name: 'node n2' });
 
         await expect(add.submit()).resolves.toBe(true);
 
@@ -79,9 +84,9 @@ describe('useProjectNodeAdd', () => {
     it('should keep a failed node selected, name the reason and add the others', async () => {
         const { add, client } = createSuite(['n2']);
 
-        add.toggle('n1');
-        add.toggle('n2');
-        add.toggle('n3');
+        add.toggle({ id: 'n1', name: 'node n1' });
+        add.toggle({ id: 'n2', name: 'node n2' });
+        add.toggle({ id: 'n3', name: 'node n3' });
 
         await expect(add.submit()).resolves.toBe(false);
 
@@ -98,8 +103,8 @@ describe('useProjectNodeAdd', () => {
             refused, 
         } = createSuite(['n2']);
 
-        add.toggle('n1');
-        add.toggle('n2');
+        add.toggle({ id: 'n1', name: 'node n1' });
+        add.toggle({ id: 'n2', name: 'node n2' });
         await add.submit();
 
         refused.length = 0;
@@ -114,10 +119,10 @@ describe('useProjectNodeAdd', () => {
     it('should forget the failure of a node that is no longer selected', async () => {
         const { add } = createSuite(['n1', 'n2']);
 
-        add.toggle('n1');
-        add.toggle('n2');
+        add.toggle({ id: 'n1', name: 'node n1' });
+        add.toggle({ id: 'n2', name: 'node n2' });
         await add.submit();
-        add.toggle('n1');
+        add.toggle({ id: 'n1', name: 'node n1' });
 
         expect(add.selected.value).toEqual(['n2']);
         expect(add.failed.value.map((el) => el.nodeId)).toEqual(['n2']);
@@ -126,17 +131,52 @@ describe('useProjectNodeAdd', () => {
     it('should ignore a second submit and a changed selection while it is busy', async () => {
         const { add, client } = createSuite();
 
-        add.toggle('n1');
+        add.toggle({ id: 'n1', name: 'node n1' });
 
         const first = add.submit();
 
         expect(add.busy.value).toBe(true);
 
-        add.toggle('n2');
+        add.toggle({ id: 'n2', name: 'node n2' });
         await expect(add.submit()).resolves.toBe(false);
         await expect(first).resolves.toBe(true);
 
         expect(client.requests).toHaveLength(1);
         expect(add.selected.value).toEqual([]);
+    });
+
+    it('should name the failed nodes and not count them as waiting', async () => {
+        const finished : string[][] = [];
+        const { client } = createSuite(['n1']);
+        const add = useProjectNodeAdd({
+            client,
+            projectId: 'p1',
+            onFinished: () => {
+                finished.push(add.messages.value);
+            },
+        });
+
+        add.toggle({ id: 'n1', name: 'one' });
+        add.toggle({ id: 'n2', name: 'two' });
+
+        const progress : unknown[] = [];
+
+        watch(add.failed, (failed) => {
+            progress.push([failed.length, add.selected.value.length, add.waiting.value]);
+        }, { flush: 'sync' });
+
+        const submit = add.submit();
+
+        expect(add.waiting.value).toBe(2);
+        add.reset();
+        await submit;
+
+        // cleared first, then one failed and one still to try
+        expect(progress).toEqual([[0, 2, 2], [1, 2, 1]]);
+        expect(finished).toEqual([['one: n1 is refused']]);
+
+        add.reset();
+        expect(add.selected.value).toEqual([]);
+        expect(add.messages.value).toEqual([]);
     });
 });
