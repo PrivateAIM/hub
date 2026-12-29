@@ -98,7 +98,8 @@ registry-project, master-image-group and login components carry no `F` prefix (`
 
 `FEntityDelete` takes an optional `prompt` for other wording in its confirmation, for example "Remove" instead of
 "Delete". `FProjectForm` does not listen for live updates itself: pass the current project as `entity`. When it
-changes, the form takes over the fields the user has not edited.
+changes, the form takes over the fields the user has not edited. Its Nodes section shows only while there is no `entity`:
+the nodes of an existing project are managed on their own.
 
 ### Analysis State
 
@@ -106,6 +107,14 @@ changes, the form takes over the fields the user has not edited.
 and the stage of an analysis from its record. `buildAnalysisStateCondition()` and `buildAnalysisStageCondition()` return
 the matching list filter, with an optional relation prefix such as `analysis`; `countAnalysisStates()` sums up the rows
 of `GET /analyses/@stats`, which must be grouped by all three statuses.
+
+`FAnalysisStageRail` shows the steps in the order configuration, build, approval, distribution, execution. With
+`compact` it shows dots only; `current` (`{ step, status, statusClass? }`) adds the names of the steps above the dots and
+the status of that step below its dot. The words come from `ANALYSIS_STEP_LABEL`, `describeAnalysisConfiguration()`
+(what the configuration lacks) and `describeActiveProcess()` (how a running step goes on, e.g. `45%`).
+
+`isAnalysisNodeApprovalCommandDisabled()` tells whether a node can approve or reject: a pending request can always be
+rejected, but approved only once the image is built. A command that would change nothing is disabled.
 
 ### Content Action
 
@@ -160,6 +169,8 @@ const canEdit = usePermissionCheck(() => ({
 A record of the viewer's own realm (or of no realm) is decided by the session's permissions. A record of another realm is asked about with `POST /authorization/check` naming that realm, once per realm until the session's permissions change, so a grant of `realm_scope: any` still reaches it.
 
 Registries, master images and their groups belong to no realm, and managing them needs a grant reaching every realm. Their controls use `useGlobalManageCheck` with the permission the action needs: `REGISTRY_MANAGE` for registries, `REGISTRY_PROJECT_MANAGE` for registry projects without a realm (connecting one also accepts `REGISTRY_MANAGE`), `MASTER_IMAGE_MANAGE` for master images and `MASTER_IMAGE_GROUP_MANAGE` for their groups.
+
+`createEntitySocket()` subscribes the calling component to the live events of an entity type until it is unmounted, with `onCreated`, `onUpdated` and `onDeleted`; `processEvent` skips events and `enabled` holds the subscription back. It does nothing without `realtime: true`.
 
 Translations come from the ilingo instance the plugin installs through `@ilingo/vue`; the `FTranslation` component (props `group`, `name`) renders one entry.
 

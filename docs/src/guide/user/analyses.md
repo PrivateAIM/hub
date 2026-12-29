@@ -65,7 +65,7 @@ Lists, tiles and the dashboard sum up build, distribution and execution in one s
 
 ### Progress
 
-Lists show five steps for every analysis: configuration, build, approval, distribution and execution. The current step is bold, with its progress or status below:
+Lists of analyses show five steps: configuration, build, approval, distribution and execution. The current step is bold, with its progress or status below:
 
 | Step | Examples |
 |------|----------|
@@ -75,12 +75,16 @@ Lists show five steps for every analysis: configuration, build, approval, distri
 
 A finished analysis has no text below its last step. A node can withdraw its approval after the distribution has finished; that does not stop the analysis, and its approval dot shows as open again.
 
+The **Incoming** list shows one line instead of the steps, about the one node: `Build: not finished`, `Approval: pending` or `rejected`, or its execution, such as `Execution: not started` or `45%`.
+
 ## Finding an Analysis
 
 The **Analyses** tab of a project has two lists:
 
 - **Outgoing**: the analyses of the project, with filters for state, stage, node and creator.
 - **Incoming**: analyses that ask a node of your realm for approval, with filters for approval, stage, node and requesting realm. It opens with the pending requests. A request can be rejected at any time, but approved only once the image is built.
+
+The stage filter selects the step that is running, has failed or was stopped; analyses between two steps, such as `Build: ready`, are under **Not running**.
 
 ## Events
 
