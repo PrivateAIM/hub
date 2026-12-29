@@ -185,7 +185,8 @@ GET /analyses?filter=and(eq(distributionStatus,'executed'),eq(analysisNodes.node
 ```
 
 The `@stats` endpoints of these lists take the same filters. `analysisNodes` can only be filtered by, and only
-by `nodeId`: `include=analysisNodes` is ignored. List the nodes of an analysis with
+by `nodeId`: `include=analysisNodes` is ignored. A negation such as `not(eq(analysisNodes.nodeId,'<node id>'))`
+matches analyses with some other node, also when this node is assigned too. List the nodes of an analysis with
 `GET /analysis-nodes?filter=eq(analysisId,'<analysis id>')`.
 
 ## Analysis Events

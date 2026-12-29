@@ -10,9 +10,6 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * a node, which a finished analysis never sees. Only rows whose value differs
  * are written, and `updated_at` (the default sort) keeps its value.
  *
- * The recalculation comes first: it can run again if a later statement fails,
- * while an index cannot be created twice.
- *
  * `down()` drops the indexes and keeps the statuses: the replaced ones are not
  * recorded, and each is a valid status.
  */

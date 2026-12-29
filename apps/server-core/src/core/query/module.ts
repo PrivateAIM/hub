@@ -78,7 +78,8 @@ for (const schema of entitySchemas) {
     schemaRegistry.add(schema);
 }
 
-// Reached through `analysis` only: no endpoint serves it, so it is no entity schema.
+// Reached through `analysis` only: no endpoint serves it, so it is no entity schema
+// and has no cache tag. A cached read must not filter through it.
 schemaRegistry.add(analysisNodeRelationSchema);
 
 /**

@@ -40,7 +40,7 @@ export type Analysis = {
     nodesApproved: number;
 
     /**
-     * Assignments of the analysis to nodes, to filter by only: no response contains them.
+     * Assignments of the analysis to nodes, to filter by `nodeId` only: no response contains them.
      */
     analysisNodes?: AnalysisNode[];
 

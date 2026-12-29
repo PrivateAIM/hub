@@ -11,8 +11,9 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * are written, and `updated_at` (the default sort) keeps its value:
  * without the assignment, its ON UPDATE clause would restamp every such row.
  *
- * The recalculation comes first: it can run again if a later statement fails,
- * while an index cannot be created twice.
+ * The recalculation comes first: it can run again if creating the first index
+ * fails. MySQL commits each index at once, so after a failure of the second
+ * one the first has to be dropped before a new attempt.
  *
  * `down()` drops the indexes and keeps the statuses: the replaced ones are not
  * recorded, and each is a valid status.
