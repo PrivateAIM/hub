@@ -157,6 +157,8 @@ export function createEntitySocket<
     const emitEvent = async (
         socket: Awaited<ReturnType<typeof socketManager.connect>>,
         event: DomainEventFullName<string, DomainEventSubscriptionName> | undefined,
+        /** Asked before a retry: the subscription may have ended meanwhile. */
+        isWanted: () => boolean,
     ) => {
         try {
             await socket.emitWithAck<any>(
@@ -178,7 +180,9 @@ export function createEntitySocket<
                 setTimeout(resolve, 0);
             });
 
-            await emitEvent(socket, event);
+            if (isWanted()) {
+                await emitEvent(socket, event, isWanted);
+            }
         }
     };
 
@@ -189,6 +193,8 @@ export function createEntitySocket<
     // (management realm switch) while subscribed, and unsubscribe must leave
     // the namespace it joined, not the recomputed one.
     let activeRealmId : string | undefined;
+    // counts the subscriptions that ended, so that a wait of one can tell
+    let ended = 0;
     const join = async () => {
         if (!isEnabled.value || (ctx.target && !targetId.value) || isActive) {
             return;
@@ -198,6 +204,8 @@ export function createEntitySocket<
         activeRealmId = realmId.value;
 
         const requestedRealmId = activeRealmId;
+        const current = ended;
+        const isWanted = () => current === ended;
 
         let socket : Awaited<ReturnType<typeof socketManager.connect>>;
 
@@ -206,11 +214,15 @@ export function createEntitySocket<
         } catch (e) {
             // Nothing was joined, so there is nothing to leave. A switch to
             // another realm may have started its own subscription meanwhile.
-            if (activeRealmId === requestedRealmId) {
+            if (isWanted()) {
                 isActive = false;
             }
 
             throw e;
+        }
+
+        if (!isWanted()) {
+            return;
         }
 
         let event : DomainEventFullName<string, DomainEventSubscriptionName> | undefined;
@@ -245,7 +257,7 @@ export function createEntitySocket<
             ), handleDeleted);
         }
 
-        await emitEvent(socket, event);
+        await emitEvent(socket, event, isWanted);
     };
 
     const leave = async () => {
@@ -254,13 +266,15 @@ export function createEntitySocket<
         }
 
         isActive = false;
+        ended++;
 
-        const socket = await socketManager.connect(buildDomainNamespaceName(activeRealmId));
+        const leftRealmId = activeRealmId;
+        const socket = await socketManager.connect(buildDomainNamespaceName(leftRealmId));
 
         let event : DomainEventFullName<string, DomainEventSubscriptionName>;
 
         if (ctx.buildUnsubscribeEventName) {
-            event = ctx.buildUnsubscribeEventName(activeRealmId);
+            event = ctx.buildUnsubscribeEventName(leftRealmId);
         } else {
             event = buildDomainEventFullName(
                 ctx.type,
@@ -289,7 +303,8 @@ export function createEntitySocket<
             ), handleDeleted);
         }
 
-        await emitEvent(socket, event);
+        // a new subscription to the same realm must not be ended
+        await emitEvent(socket, event, () => !isActive || activeRealmId !== leftRealmId);
     };
 
     // Realtime is optional: a refused or lost connection must not reject, as

@@ -48,10 +48,26 @@ describe('entity socket namespace', () => {
 // subscribe/unsubscribe chain runs offline. Listener counts per namespace
 // show which namespace a subscription is (still) attached to.
 class OfflineClientManager extends ClientManager<STCEvents, CTSEvents> {
+    /** What was sent, in order. */
+    readonly events : string[] = [];
+
+    /** How many of the next events get no answer. */
+    refusals = 0;
+
     override async connect(namespace?: string) {
         const socket = this.inject(namespace);
 
-        socket.emitWithAck = async () => undefined;
+        socket.emitWithAck = async (event) => {
+            this.events.push(String(event));
+
+            if (!(this.refusals > 0)) {
+                return;
+            }
+
+            this.refusals--;
+
+            throw new Error('No answer.');
+        };
 
         return socket;
     }
@@ -87,6 +103,83 @@ describe('entity socket subscription', () => {
         wrapper.unmount();
         await flushPromises();
         expect([listeners('r1'), listeners('r2')]).toEqual([0, 0]);
+    });
+});
+
+// A refused subscribe is tried again after a moment, in which it may no longer
+// be wanted: the server would keep a room nobody listens to.
+describe('entity socket retry', () => {
+    async function mountRefused() {
+        const enabled = ref(true);
+        const manager = new OfflineClientManager({ url: 'http://fake.test', options: { autoConnect: false } });
+        const { events } = manager;
+
+        manager.refusals = 1;
+
+        const { wrapper } = mountClientVueComponent(defineComponent({
+            setup() {
+                provideSocketManager(manager, getCurrentInstance()?.appContext.app);
+                injectStore().setRealmManagement({ id: 'r1', name: 'one' });
+                createEntitySocket({
+                    type: DomainType.ANALYSIS,
+                    enabled,
+                    onCreated: () => {},
+                });
+
+                return () => h('div');
+            },
+        }), {}, {});
+
+        // microtasks only: the retry waits for a timer
+        for (let i = 0; i < 20 && events.length === 0; i++) {
+            await Promise.resolve();
+        }
+
+        expect(events).toEqual(['analysisSubscribe']);
+
+        return {
+            enabled,
+            events,
+            settle: () => new Promise((resolve) => {
+                setTimeout(resolve, 20);
+            }),
+            wrapper,
+        };
+    }
+
+    it('should try a refused subscribe again', async () => {
+        const { events, settle } = await mountRefused();
+
+        await settle();
+        expect(events).toEqual(['analysisSubscribe', 'analysisSubscribe']);
+    });
+
+    it('should not subscribe again once disabled, but when enabled again', async () => {
+        const {
+            enabled, 
+            events, 
+            settle, 
+        } = await mountRefused();
+
+        enabled.value = false;
+        await settle();
+        expect(events).toEqual(['analysisSubscribe', 'analysisUnsubscribe']);
+
+        enabled.value = true;
+        await settle();
+        expect(events).toEqual(['analysisSubscribe', 'analysisUnsubscribe', 'analysisSubscribe']);
+    });
+
+    it('should not subscribe again once unmounted', async () => {
+        const {
+            events, 
+            settle, 
+            wrapper, 
+        } = await mountRefused();
+
+        wrapper.unmount();
+        await settle();
+        expect(events).toEqual(['analysisSubscribe', 'analysisUnsubscribe']);
     });
 });
 
