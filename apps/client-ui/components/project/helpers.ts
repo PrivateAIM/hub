@@ -5,7 +5,10 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { AnalysisStep } from '@privateaim/client-vue';
 import {
+    ANALYSIS_STEP_LABEL,
+    describeAnalysisConfiguration,
     resolveAnalysisNodeApprovalState,
     resolveAnalysisNodeExecutionState,
     resolveAnalysisStage,
@@ -13,6 +16,7 @@ import {
 } from '@privateaim/client-vue';
 import { ProcessStatus } from '@privateaim/kit';
 import type {
+    AnalysisProcess,
     AnalysisProgress,
     AnalysisProgressSource,
     ProjectTone,
@@ -34,55 +38,89 @@ const ACTIVE_STATUSES: (`${ProcessStatus}` | null)[] = [
     ProcessStatus.STOPPING,
 ];
 
-function describeActiveStep(input: AnalysisProgressSource) : string {
-    const nodes = `${input.nodes} ${input.nodes === 1 ? 'node' : 'nodes'}`;
+const buildProgress = (step: AnalysisStep, status: string, tone: ProjectTone) : AnalysisProgress => ({
+    step: ANALYSIS_STEP_LABEL[step],
+    status,
+    tone,
+});
 
-    if (ACTIVE_STATUSES.includes(input.executionStatus)) {
-        return input.executionStatus === ProcessStatus.STOPPING ? 'Stopping' : `Running on ${nodes}`;
+/** The steps with a process of their own, the latest first. */
+const listProcesses = (input: AnalysisProgressSource) : AnalysisProcess[] => [
+    {
+        step: 'execution', 
+        status: input.executionStatus, 
+        progress: input.executionProgress, 
+    },
+    {
+        step: 'distribution', 
+        status: input.distributionStatus, 
+        progress: input.distributionProgress, 
+    },
+    {
+        step: 'build', 
+        status: input.buildStatus, 
+        progress: input.buildProgress, 
+    },
+];
+
+function describeActive({ progress, status }: Omit<AnalysisProcess, 'step'>) : string {
+    if (status === ProcessStatus.STOPPING) {
+        return 'stopping';
     }
 
-    return ACTIVE_STATUSES.includes(input.distributionStatus) ? `Distributing to ${nodes}` : 'Building';
-}
-
-function describeFailedStep(input: AnalysisProgressSource) : string {
-    if (input.executionStatus === ProcessStatus.FAILED) {
-        return 'Execution failed';
+    if (!progress && (status === ProcessStatus.STARTING || status === ProcessStatus.STARTED)) {
+        return 'starting';
     }
 
-    return input.distributionStatus === ProcessStatus.FAILED ? 'Distribution failed' : 'Build failed';
+    return typeof progress === 'number' ? `${progress}%` : 'running';
 }
 
-function describeWaiting(input: AnalysisProgressSource) : string {
+/** Amber where the rail waits for somebody, else neutral. */
+function describeWaiting(input: AnalysisProgressSource) : AnalysisProgress {
     if (resolveAnalysisStage(input) === 'configuration') {
-        return 'In configuration';
+        return buildProgress('configuration', describeAnalysisConfiguration(input), 'warning');
     }
 
-    if ([input.buildStatus, input.distributionStatus, input.executionStatus].includes(ProcessStatus.STOPPED)) {
-        return 'Stopped';
+    const stopped = listProcesses(input).find((el) => el.status === ProcessStatus.STOPPED);
+
+    if (stopped) {
+        return buildProgress(stopped.step, 'stopped', 'neutral');
+    }
+
+    // before the approval, as nodes approve the built image
+    if (!input.buildStatus) {
+        return buildProgress('build', 'ready', 'neutral');
     }
 
     if (input.nodesApproved < input.nodes) {
-        return `Waiting for approval, ${input.nodesApproved} of ${input.nodes}`;
+        return buildProgress('approval', `${input.nodesApproved} of ${input.nodes}`, 'warning');
     }
 
-    if (input.distributionStatus) {
-        return 'Ready to run';
-    }
-
-    return input.buildStatus ? 'Ready to distribute' : 'Ready to build';
+    return buildProgress(input.distributionStatus ? 'execution' : 'distribution', 'ready', 'neutral');
 }
 
-/** The line below the stage rail: what the analysis does or waits for. */
+/**
+ * The line below the stage rail: a step the rail highlights, the latest one if
+ * there are several, and its progress or status.
+ */
 export function describeAnalysisProgress(input: AnalysisProgressSource) : AnalysisProgress {
+    const processes = listProcesses(input);
+
     switch (resolveAnalysisState(input)) {
-        case 'failed':
-            return { label: describeFailedStep(input), tone: 'error' };
+        case 'failed': {
+            const { step } = processes.find((el) => el.status === ProcessStatus.FAILED)!;
+
+            return buildProgress(step, 'failed', 'error');
+        }
         case 'finished':
-            return { label: 'Execution completed', tone: 'success' };
-        case 'progress':
-            return { label: describeActiveStep(input), tone: 'info' };
+            return buildProgress('execution', 'completed', 'success');
+        case 'progress': {
+            const process = processes.find((el) => ACTIVE_STATUSES.includes(el.status))!;
+
+            return buildProgress(process.step, describeActive(process), 'info');
+        }
         default:
-            return { label: describeWaiting(input), tone: 'neutral' };
+            return describeWaiting(input);
     }
 }
 
@@ -91,33 +129,35 @@ export function describeRequestExecution(input: RequestExecutionSource) : Analys
     const approval = resolveAnalysisNodeApprovalState(input);
 
     if (approval === 'rejected') {
-        return { label: '–', tone: 'neutral' };
+        return buildProgress('approval', 'rejected', 'neutral');
     }
 
     if (approval === 'pending') {
         // the server refuses an approval before the image is built
         const isBuilt = !input.analysis || input.analysis.buildStatus === ProcessStatus.EXECUTED;
 
-        return { label: isBuilt ? 'Waiting for approval' : 'Waiting for the image', tone: 'neutral' };
+        return isBuilt ?
+            buildProgress('approval', 'pending', 'warning') :
+            buildProgress('build', 'not finished', 'neutral');
     }
 
     switch (resolveAnalysisNodeExecutionState(input)) {
         case 'done':
-            return { label: 'Completed', tone: 'success' };
+            return buildProgress('execution', 'completed', 'success');
         case 'failed':
-            return { label: 'Failed', tone: 'error' };
+            return buildProgress('execution', 'failed', 'error');
         case 'stopped':
-            return { label: 'Stopped', tone: 'neutral' };
+            return buildProgress('execution', 'stopped', 'neutral');
         case 'running': {
             if (input.executionStatus === ProcessStatus.STOPPING) {
-                return { label: 'Stopping', tone: 'info' };
+                return buildProgress('execution', 'stopping', 'info');
             }
 
-            const progress = typeof input.executionProgress === 'number' ? ` · ${input.executionProgress}%` : '';
+            const progress = typeof input.executionProgress === 'number' ? `${input.executionProgress}%` : 'running';
 
-            return { label: `Running${progress}`, tone: 'info' };
+            return buildProgress('execution', progress, 'info');
         }
         default:
-            return { label: 'Not started', tone: 'neutral' };
+            return buildProgress('execution', 'not started', 'neutral');
     }
 }

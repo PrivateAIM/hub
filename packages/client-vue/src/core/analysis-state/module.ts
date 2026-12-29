@@ -16,7 +16,21 @@ import {
     nin,
     or,
 } from '@rapiq/core';
-import type { AnalysisStageKey, AnalysisState, AnalysisStateSource } from './types';
+import type {
+    AnalysisConfigurationSource,
+    AnalysisStageKey,
+    AnalysisState,
+    AnalysisStateSource,
+    AnalysisStep,
+} from './types';
+
+export const ANALYSIS_STEP_LABEL : Record<AnalysisStep, string> = {
+    configuration: 'Configuration',
+    build: 'Build',
+    approval: 'Approval',
+    distribution: 'Distribution',
+    execution: 'Execution',
+};
 
 const ACTIVE_STATUSES : `${ProcessStatus}`[] = [
     ProcessStatus.STARTING,
@@ -75,6 +89,23 @@ export function resolveAnalysisStage(input: Partial<AnalysisStateSource>) : Anal
     }
 
     return 'waiting';
+}
+
+/** The first thing the configuration lacks, else whether it is locked. */
+export function describeAnalysisConfiguration(input: AnalysisConfigurationSource) : string {
+    if (input.configurationLocked) {
+        return 'locked';
+    }
+
+    if (!input.configurationImageValid) {
+        return 'image missing';
+    }
+
+    if (!input.configurationEntrypointValid) {
+        return 'entrypoint missing';
+    }
+
+    return input.configurationNodesValid ? 'unlocked' : 'nodes missing';
 }
 
 /**

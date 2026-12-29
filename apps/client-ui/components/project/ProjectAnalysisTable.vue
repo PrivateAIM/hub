@@ -100,9 +100,11 @@ const progress = computed(() => new Map(props.data.map((entity) => [entity.id, d
                 />
                 <span
                     v-if="progress.get(row.id)"
-                    class="truncate text-xs"
-                    :class="TONE_CLASS[progress.get(row.id)!.tone]"
-                >{{ progress.get(row.id)!.label }}</span>
+                    class="truncate text-xs font-semibold"
+                >
+                    {{ progress.get(row.id)!.step }}:
+                    <span :class="TONE_CLASS[progress.get(row.id)!.tone]">{{ progress.get(row.id)!.status }}</span>
+                </span>
             </div>
         </template>
         <template #cell-updatedAt="{ row }">

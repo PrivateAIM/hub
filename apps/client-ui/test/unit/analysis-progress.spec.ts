@@ -13,42 +13,139 @@ import { describe, expect, it } from 'vitest';
 import { describeAnalysisProgress, describeRequestExecution } from '../../components/project/helpers';
 import type { AnalysisProgressSource, RequestExecutionSource } from '../../components/project/types';
 
-const base: AnalysisProgressSource = {
+const locked: AnalysisProgressSource = {
     configurationLocked: true,
-    buildStatus: ProcessStatus.EXECUTED,
-    distributionStatus: ProcessStatus.EXECUTED,
+    configurationImageValid: true,
+    configurationEntrypointValid: true,
+    configurationNodesValid: true,
+    buildStatus: null,
+    buildProgress: null,
+    distributionStatus: null,
+    distributionProgress: null,
     executionStatus: null,
-    nodes: 4,
-    nodesApproved: 4,
+    executionProgress: null,
+    nodes: 5,
+    nodesApproved: 0,
 };
 
+const built: AnalysisProgressSource = {
+    ...locked, 
+    buildStatus: ProcessStatus.EXECUTED, 
+    buildProgress: 100, 
+};
+
+const approved: AnalysisProgressSource = { ...built, nodesApproved: 5 };
+
+const distributed: AnalysisProgressSource = {
+    ...approved,
+    distributionStatus: ProcessStatus.EXECUTED,
+    distributionProgress: 100,
+};
+
+const unlocked: AnalysisProgressSource = { ...locked, configurationLocked: false };
+
+const {
+    EXECUTED,
+    EXECUTING,
+    FAILED,
+    STARTED,
+    STARTING,
+    STOPPED,
+    STOPPING,
+} = ProcessStatus;
+
 describe('describeAnalysisProgress', () => {
-    it.each<[string, string, Partial<AnalysisProgressSource>]>([
-        ['Execution failed', 'error', { executionStatus: ProcessStatus.FAILED }],
-        ['Distribution failed', 'error', { distributionStatus: ProcessStatus.FAILED }],
-        ['Build failed', 'error', { buildStatus: ProcessStatus.FAILED, distributionStatus: null }],
-        ['Execution completed', 'success', { executionStatus: ProcessStatus.EXECUTED }],
-        ['Running on 4 nodes', 'info', { executionStatus: ProcessStatus.EXECUTING }],
-        ['Running on 1 node', 'info', { executionStatus: ProcessStatus.STARTED, nodes: 1 }],
-        ['Stopping', 'info', { executionStatus: ProcessStatus.STOPPING }],
-        ['Distributing to 4 nodes', 'info', { distributionStatus: ProcessStatus.STARTED }],
-        ['Building', 'info', { buildStatus: ProcessStatus.STARTING, distributionStatus: null }],
-        ['Stopped', 'neutral', { executionStatus: ProcessStatus.STOPPED }],
-        ['In configuration', 'neutral', {
-            configurationLocked: false, 
-            buildStatus: null, 
-            distributionStatus: null, 
+    it.each<[string, string, AnalysisProgressSource]>([
+        ['Build: failed', 'error', { ...locked, buildStatus: FAILED }],
+        ['Distribution: failed', 'error', { ...approved, distributionStatus: FAILED }],
+        ['Execution: failed', 'error', { ...distributed, executionStatus: FAILED }],
+        // the latest of them
+        ['Execution: failed', 'error', {
+            ...distributed, 
+            distributionStatus: FAILED, 
+            executionStatus: FAILED, 
         }],
-        ['Waiting for approval, 1 of 4', 'neutral', {
-            buildStatus: null, 
-            distributionStatus: null, 
-            nodesApproved: 1, 
+
+        ['Execution: completed', 'success', { ...distributed, executionStatus: EXECUTED }],
+
+        ['Build: 20%', 'info', {
+            ...locked, 
+            buildStatus: STARTED, 
+            buildProgress: 20, 
         }],
-        ['Ready to build', 'neutral', { buildStatus: null, distributionStatus: null }],
-        ['Ready to distribute', 'neutral', { distributionStatus: null }],
-        ['Ready to run', 'neutral', {}],
+        ['Build: 0%', 'info', {
+            ...locked, 
+            buildStatus: EXECUTING, 
+            buildProgress: 0, 
+        }],
+        ['Build: running', 'info', { ...locked, buildStatus: EXECUTING }],
+        ['Build: starting', 'info', { ...locked, buildStatus: STARTING }],
+        ['Build: starting', 'info', {
+            ...locked, 
+            buildStatus: STARTED, 
+            buildProgress: 0, 
+        }],
+        ['Build: stopping', 'info', {
+            ...locked, 
+            buildStatus: STOPPING, 
+            buildProgress: 20, 
+        }],
+        ['Distribution: 60%', 'info', {
+            ...approved, 
+            distributionStatus: EXECUTING, 
+            distributionProgress: 60, 
+        }],
+        ['Distribution: running', 'info', { ...approved, distributionStatus: EXECUTING }],
+        ['Distribution: starting', 'info', { ...approved, distributionStatus: STARTING }],
+        ['Distribution: stopping', 'info', { ...approved, distributionStatus: STOPPING }],
+        ['Execution: 45%', 'info', {
+            ...distributed, 
+            executionStatus: EXECUTING, 
+            executionProgress: 45, 
+        }],
+        ['Execution: running', 'info', { ...distributed, executionStatus: EXECUTING }],
+        ['Execution: starting', 'info', { ...distributed, executionStatus: STARTED }],
+        ['Execution: stopping', 'info', {
+            ...distributed, 
+            executionStatus: STOPPING, 
+            executionProgress: 45, 
+        }],
+        // the step that runs, not one that was stopped
+        ['Distribution: 60%', 'info', {
+            ...approved,
+            distributionStatus: EXECUTING,
+            distributionProgress: 60,
+            executionStatus: STOPPED,
+        }],
+
+        ['Configuration: image missing', 'warning', {
+            ...unlocked,
+            configurationImageValid: false,
+            configurationEntrypointValid: false,
+            configurationNodesValid: false,
+        }],
+        ['Configuration: entrypoint missing', 'warning', {
+            ...unlocked,
+            configurationEntrypointValid: false,
+            configurationNodesValid: false,
+        }],
+        ['Configuration: nodes missing', 'warning', { ...unlocked, configurationNodesValid: false }],
+        ['Configuration: unlocked', 'warning', unlocked],
+        // nodes approve the built image
+        ['Build: ready', 'neutral', locked],
+        ['Build: stopped', 'neutral', { ...locked, buildStatus: STOPPED }],
+        ['Approval: 2 of 5', 'warning', { ...built, nodesApproved: 2 }],
+        // a node withdrew its approval
+        ['Approval: 4 of 5', 'warning', { ...distributed, nodesApproved: 4 }],
+        ['Distribution: ready', 'neutral', approved],
+        ['Distribution: stopped', 'neutral', { ...approved, distributionStatus: STOPPED }],
+        ['Execution: ready', 'neutral', distributed],
+        ['Execution: stopped', 'neutral', { ...distributed, executionStatus: STOPPED }],
     ])('should read "%s"', (label, tone, input) => {
-        expect(describeAnalysisProgress({ ...base, ...input })).toEqual({ label, tone });
+        const output = describeAnalysisProgress(input);
+
+        expect(`${output.step}: ${output.status}`).toBe(label);
+        expect(output.tone).toBe(tone);
     });
 });
 
@@ -56,23 +153,26 @@ describe('describeRequestExecution', () => {
     const { APPROVED, REJECTED } = AnalysisNodeApprovalStatus;
 
     it.each<[string, string, Partial<RequestExecutionSource>]>([
-        ['Waiting for approval', 'neutral', { approvalStatus: null }],
-        ['Waiting for the image', 'neutral', { approvalStatus: null, analysis: { buildStatus: null } }],
-        ['Waiting for approval', 'neutral', { approvalStatus: null, analysis: { buildStatus: ProcessStatus.EXECUTED } }],
-        ['–', 'neutral', { approvalStatus: REJECTED }],
-        ['Not started', 'neutral', {}],
-        ['Running · 40%', 'info', { executionStatus: ProcessStatus.EXECUTING, executionProgress: 40 }],
-        ['Running', 'info', { executionStatus: ProcessStatus.STARTED }],
-        ['Stopping', 'info', { executionStatus: ProcessStatus.STOPPING }],
-        ['Stopped', 'neutral', { executionStatus: ProcessStatus.STOPPED }],
-        ['Failed', 'error', { executionStatus: ProcessStatus.FAILED }],
-        ['Completed', 'success', { executionStatus: ProcessStatus.EXECUTED }],
+        ['Approval: rejected', 'neutral', { approvalStatus: REJECTED }],
+        ['Approval: pending', 'warning', { approvalStatus: null }],
+        ['Approval: pending', 'warning', { approvalStatus: null, analysis: { buildStatus: EXECUTED } }],
+        ['Build: not finished', 'neutral', { approvalStatus: null, analysis: { buildStatus: null } }],
+        ['Execution: not started', 'neutral', {}],
+        ['Execution: 45%', 'info', { executionStatus: EXECUTING, executionProgress: 45 }],
+        ['Execution: running', 'info', { executionStatus: STARTED }],
+        ['Execution: stopping', 'info', { executionStatus: STOPPING }],
+        ['Execution: stopped', 'neutral', { executionStatus: STOPPED }],
+        ['Execution: failed', 'error', { executionStatus: FAILED }],
+        ['Execution: completed', 'success', { executionStatus: EXECUTED }],
     ])('should read "%s"', (label, tone, input) => {
-        expect(describeRequestExecution({
+        const output = describeRequestExecution({
             approvalStatus: APPROVED,
             executionStatus: null,
             executionProgress: null,
             ...input,
-        })).toEqual({ label, tone });
+        });
+
+        expect(`${output.step}: ${output.status}`).toBe(label);
+        expect(output.tone).toBe(tone);
     });
 });

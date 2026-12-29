@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { AnalysisConfigurationSource, AnalysisStateSource, AnalysisStep } from '@privateaim/client-vue';
 import type { Analysis, AnalysisNode } from '@privateaim/core-kit';
 
 export type ProjectTone = 'success' | 'error' | 'warning' | 'info' | 'neutral';
@@ -24,18 +25,28 @@ export type ProjectTab = {
     count?: number,
 };
 
-export type AnalysisProgressSource = Pick<
+export type AnalysisProgressSource = AnalysisConfigurationSource & AnalysisStateSource & Pick<
     Analysis,
-    'configurationLocked' |
-    'buildStatus' |
-    'distributionStatus' |
-    'executionStatus' |
+    'buildProgress' |
+    'distributionProgress' |
+    'executionProgress' |
     'nodes' |
     'nodesApproved'
 >;
 
+export type AnalysisProcess = {
+    step: AnalysisStep,
+    status: Analysis['buildStatus'],
+    progress: number | null,
+};
+
+/** Shown as `<step>: <status>`. */
 export type AnalysisProgress = {
-    label: string,
+    /** The label of a step of the stage rail. */
+    step: string,
+    /** Its progress or status. */
+    status: string,
+    /** Of the status alone. */
     tone: ProjectTone,
 };
 

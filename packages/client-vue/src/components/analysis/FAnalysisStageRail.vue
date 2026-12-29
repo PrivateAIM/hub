@@ -10,12 +10,14 @@ import { ProcessStatus } from '@privateaim/kit';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
 import { computed, defineComponent } from 'vue';
+import { ANALYSIS_STEP_LABEL, describeAnalysisConfiguration } from '../../core/analysis-state';
 import { formatByteSize } from '../../utils';
 import type { AnalysisStage, AnalysisStageState } from './types';
 
 const STATE_CIRCLE_CLASS : Record<AnalysisStageState, string> = {
     done: 'bg-success-600 border-success-600 text-white',
-    run: 'border-primary-600 text-primary-600 bg-bg',
+    // not primary, which is red here and reads as an error
+    run: 'border-info-600 text-info-600 dark:border-info-400 dark:text-info-400 bg-bg',
     fail: 'bg-error-600 border-error-600 text-white',
     wait: 'border-warning-600 text-warning-600 bg-bg',
     idle: 'border-border text-fg-muted bg-bg',
@@ -23,7 +25,7 @@ const STATE_CIRCLE_CLASS : Record<AnalysisStageState, string> = {
 
 const STATE_LABEL_CLASS : Record<AnalysisStageState, string> = {
     done: 'text-fg',
-    run: 'text-primary-600',
+    run: 'text-info-700 dark:text-info-300',
     fail: 'text-error-600',
     wait: 'text-warning-600',
     idle: 'text-fg-muted',
@@ -87,42 +89,20 @@ export default defineComponent({
         const stages = computed<AnalysisStage[]>(() => {
             const { entity } = props;
 
-            let configuration : AnalysisStage;
-
-            if (entity.configurationLocked) {
-                configuration = {
-                    key: 'configuration',
-                    label: 'Configuration',
-                    state: 'done',
-                    sub: 'locked',
-                    icon: null,
-                };
-            } else {
-                let sub = 'unlocked';
-
-                if (!entity.configurationImageValid) {
-                    sub = 'image missing';
-                } else if (!entity.configurationEntrypointValid) {
-                    sub = 'entrypoint missing';
-                } else if (!entity.configurationNodesValid) {
-                    sub = 'nodes missing';
-                }
-
-                configuration = {
-                    key: 'configuration',
-                    label: 'Configuration',
-                    state: 'wait',
-                    sub,
-                    icon: 'fa6-solid:lock-open',
-                };
-            }
+            const configuration : AnalysisStage = {
+                key: 'configuration',
+                label: ANALYSIS_STEP_LABEL.configuration,
+                state: entity.configurationLocked ? 'done' : 'wait',
+                sub: describeAnalysisConfiguration(entity),
+                icon: entity.configurationLocked ? null : 'fa6-solid:lock-open',
+            };
 
             let approval : AnalysisStage;
 
             if (!entity.nodes) {
                 approval = {
                     key: 'approval',
-                    label: 'Approval',
+                    label: ANALYSIS_STEP_LABEL.approval,
                     state: 'idle',
                     sub: 'no nodes',
                     icon: null,
@@ -130,7 +110,7 @@ export default defineComponent({
             } else if (entity.nodesApproved >= entity.nodes) {
                 approval = {
                     key: 'approval',
-                    label: 'Approval',
+                    label: ANALYSIS_STEP_LABEL.approval,
                     state: 'done',
                     sub: `${entity.nodesApproved} of ${entity.nodes}`,
                     icon: 'fa6-solid:thumbs-up',
@@ -138,7 +118,7 @@ export default defineComponent({
             } else {
                 approval = {
                     key: 'approval',
-                    label: 'Approval',
+                    label: ANALYSIS_STEP_LABEL.approval,
                     state: 'wait',
                     sub: `${entity.nodesApproved} of ${entity.nodes}`,
                     icon: null,
@@ -171,7 +151,7 @@ export default defineComponent({
                 configuration,
                 {
                     key: 'build',
-                    label: 'Build',
+                    label: ANALYSIS_STEP_LABEL.build,
                     state: build.state,
                     sub: buildSub,
                     icon: null,
@@ -180,14 +160,14 @@ export default defineComponent({
                 approval,
                 {
                     key: 'distribution',
-                    label: 'Distribution',
+                    label: ANALYSIS_STEP_LABEL.distribution,
                     state: distribution.state,
                     sub: distribution.sub,
                     icon: null,
                 },
                 {
                     key: 'execution',
-                    label: 'Execution',
+                    label: ANALYSIS_STEP_LABEL.execution,
                     state: execution.state,
                     sub: execution.state === 'done' ? 'completed' : execution.sub,
                     icon: null,

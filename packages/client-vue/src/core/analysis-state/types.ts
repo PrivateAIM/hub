@@ -15,6 +15,14 @@ export type AnalysisState = 'failed' | 'finished' | 'progress' | 'waiting';
  */
 export type AnalysisStageKey = 'configuration' | 'waiting' | 'build' | 'distribution' | 'execution';
 
+/** What an analysis goes through, one dot of the stage rail each. */
+export type AnalysisStep = 'configuration' | 'build' | 'approval' | 'distribution' | 'execution';
+
+export type AnalysisConfigurationSource = Pick<
+    Analysis,
+    'configurationLocked' | 'configurationImageValid' | 'configurationEntrypointValid' | 'configurationNodesValid'
+>;
+
 export type AnalysisStateSource = Pick<
     Analysis,
     'configurationLocked' | 'buildStatus' | 'distributionStatus' | 'executionStatus'

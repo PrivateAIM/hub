@@ -158,8 +158,8 @@ const columns: TableColumn<AnalysisNode>[] = [
         cellClass: 'text-left',
     },
     {
-        key: 'execution',
-        label: 'Execution',
+        key: 'progress',
+        label: 'Progress',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },
@@ -274,11 +274,11 @@ const searchFields = [
                                 :title="row.artifactTag ?? undefined"
                             >{{ row.artifactTag ?? '–' }}</span>
                         </template>
-                        <template #cell-execution="{ row }">
-                            <span
-                                class="whitespace-nowrap text-xs font-bold"
-                                :class="TONE_CLASS[describeRequestExecution(row).tone]"
-                            >{{ describeRequestExecution(row).label }}</span>
+                        <template #cell-progress="{ row }">
+                            <span class="whitespace-nowrap text-xs font-semibold">
+                                {{ describeRequestExecution(row).step }}:
+                                <span :class="TONE_CLASS[describeRequestExecution(row).tone]">{{ describeRequestExecution(row).status }}</span>
+                            </span>
                         </template>
                         <template #cell-decision="{ row }">
                             <AnalysisRequestDecision
