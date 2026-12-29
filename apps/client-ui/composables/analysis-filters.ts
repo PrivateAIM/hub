@@ -41,7 +41,8 @@ export const ANALYSIS_STATUS_OPTIONS: {
 export const ANALYSIS_STAGE_OPTIONS: { value: AnalysisStageKey, label: string }[] = [
     { value: 'configuration', label: 'Configuration' },
     { value: 'build', label: 'Build' },
-    { value: 'waiting', label: 'Waiting' },
+    // between two steps, where the lists already name the next one
+    { value: 'waiting', label: 'Not running' },
     { value: 'distribution', label: 'Distribution' },
     { value: 'execution', label: 'Execution' },
 ];

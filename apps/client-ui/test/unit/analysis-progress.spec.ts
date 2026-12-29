@@ -7,7 +7,7 @@
 
 // @vitest-environment happy-dom
 
-import { ANALYSIS_STEP_LABEL } from '@privateaim/client-vue';
+import { ANALYSIS_STEP_LABEL, resolveAnalysisStage } from '@privateaim/client-vue';
 import { AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import { describe, expect, it } from 'vitest';
@@ -164,6 +164,27 @@ describe('describeAnalysisProgress', () => {
 
         expect(`${ANALYSIS_STEP_LABEL[output.step]}: ${output.status}`).toBe(label);
         expect(output.tone).toBe(tone);
+    });
+});
+
+describe('the shown step and the stage filter', () => {
+    it.each<[string, string, AnalysisProgressSource]>([
+        ['configuration', 'configuration', unlocked],
+        // a step that runs, has failed or was stopped is the stage
+        ['build', 'build', { ...locked, buildStatus: STARTED }],
+        ['build', 'build', { ...locked, buildStatus: FAILED }],
+        ['distribution', 'distribution', { ...approved, distributionStatus: STOPPED }],
+        ['execution', 'execution', { ...distributed, executionStatus: EXECUTED }],
+        // a step that could start next is not
+        ['build', 'waiting', locked],
+        ['approval', 'waiting', built],
+        ['distribution', 'waiting', approved],
+        ['execution', 'waiting', distributed],
+        // stopped, and refused again without every approval
+        ['approval', 'distribution', { ...built, distributionStatus: STOPPED }],
+    ])('should show the step %s for the stage %s', (step, stage, input) => {
+        expect(describeAnalysisProgress(input).step).toBe(step);
+        expect(resolveAnalysisStage(input)).toBe(stage);
     });
 });
 
