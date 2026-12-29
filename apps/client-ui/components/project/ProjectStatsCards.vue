@@ -12,17 +12,47 @@ import type { ProjectStatsCard } from './types';
 
 defineProps<{
     cards: ProjectStatsCard[],
+    /** Makes each card a button; the key of the pressed one. */
+    selected?: string,
 }>();
+
+defineEmits<{ select: [key: string] }>();
+
+const buildThemeClass = (card: ProjectStatsCard) => (card.tone && card.value ?
+    { value: extend(TONE_CLASS[card.tone]) } :
+    undefined);
 </script>
 <template>
     <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
-        <VCStatCard
-            v-for="card in cards"
-            :key="card.key"
-            as="li"
-            :label="card.label"
-            :value="card.value"
-            :theme-class="card.tone && card.value ? { value: extend(TONE_CLASS[card.tone]) } : undefined"
-        />
+        <template v-if="selected === undefined">
+            <VCStatCard
+                v-for="card in cards"
+                :key="card.key"
+                as="li"
+                :label="card.label"
+                :value="card.value"
+                :theme-class="buildThemeClass(card)"
+            />
+        </template>
+        <template v-else>
+            <li
+                v-for="card in cards"
+                :key="card.key"
+                class="grid"
+            >
+                <VCStatCard
+                    as="button"
+                    type="button"
+                    class="text-left"
+                    :class="{ 'border-fg! bg-bg-muted!': card.key === selected }"
+                    :aria-pressed="card.key === selected"
+                    :label="card.label"
+                    :value="card.value"
+                    :theme-class="buildThemeClass(card)"
+                    :theme-variant="{ interactive: true }"
+                    @click="$emit('select', card.key)"
+                />
+            </li>
+        </template>
     </ul>
 </template>

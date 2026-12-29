@@ -6,6 +6,17 @@ Projects are collaborative research units in FLAME Hub. They group analyses, nod
 
 ![Projects overview](/images/hub_proposal.png)
 
+The **Outgoing** page lists the projects of your realm. Four boxes above the list count them by the approval of their nodes, whatever search or filter is set:
+
+| Box | Counts the projects |
+|-----|---------------------|
+| **Total** | of the realm |
+| **Approved** | whose nodes have all approved |
+| **Rejected** | that at least one node rejected |
+| **Pending** | that no node rejected and at least one has not decided on yet |
+
+A project without nodes counts in the total only. Select a box to list only its projects, or **Total** to list all again. The **Status** filter does the same, and the choice is part of the page address.
+
 The **Incoming** page lists the projects of other realms that want your nodes to join. Four numbers above the list count all these requests, whatever filter is set: in total, approved, rejected and pending.
 
 ## Creating a Project

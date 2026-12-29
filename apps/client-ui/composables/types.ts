@@ -5,6 +5,7 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { ProjectApprovalState } from '@privateaim/client-vue';
 import type { ICoreClient } from '@privateaim/core-http-kit';
 import type { DomainSubType, DomainType, Node } from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
@@ -91,6 +92,20 @@ export type ApprovalRequests<K extends string> = {
 export type IncomingProjectsOptions = Omit<ApprovalRequestsOptions<string>, 'type' | 'inType' | 'queries'>;
 
 export type IncomingProjects = ApprovalRequests<'total' | 'approved' | 'rejected' | 'pending'>;
+
+export type ProjectApprovalsOptions = {
+    /** The realm of the projects. */
+    realmId: () => string | undefined,
+    onError?: (error: unknown) => void,
+};
+
+export type ProjectApprovalsCountKey = 'total' | ProjectApprovalState;
+
+export type ProjectApprovals = {
+    counts: Ref<Partial<Record<ProjectApprovalsCountKey, number>>>,
+    /** Count again at once, e.g. after a change made on the page. */
+    load: () => Promise<void>,
+};
 
 export type ProjectRequestsOptions = IncomingProjectsOptions & { projectId: string };
 

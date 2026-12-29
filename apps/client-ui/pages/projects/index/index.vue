@@ -14,19 +14,23 @@ import {
     FEntityDelete,
     FProjectNodeStack,
     FProjects,
+    buildProjectApprovalCondition,
 } from '@privateaim/client-vue';
 import { PermissionName } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
-import { VCFilterSearch } from '@vuecs/filters';
+import { VCFilterField, VCFilterSearch, VCFilterSelect } from '@vuecs/filters';
 import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
-import { useCollectionView } from '~/composables/collection-view';
-import { LayoutKey, LayoutNavigationID } from '~/config/layout';
-import { buildSearchCondition } from '~/utils';
-import { definePageMeta } from '#imports';
+import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
+import type { ProjectStatsCard } from '../../../components/project/types';
+import { useCollectionView } from '../../../composables/collection-view';
+import { PROJECT_APPROVAL_OPTIONS, useProjectApprovals } from '../../../composables/project-approvals';
+import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
+import { buildSearchCondition } from '../../../utils';
+import { definePageMeta, useToast } from '#imports';
 
 // Only keys the project endpoint allows (and indexes) are sortable: nodes
 // and analyses are not.
@@ -59,7 +63,7 @@ const { realmId } = storeToRefs(store);
 const canDelete = usePermissionCheck({ name: PermissionName.PROJECT_DELETE });
 
 const view = useCollectionView({
-    filters: ['q', 'in'],
+    filters: ['q', 'in', 'status'],
     sort: {
         allowed: SORT_KEYS,
         fallback: [{ key: 'updatedAt', direction: 'desc' }],
@@ -69,12 +73,47 @@ const view = useCollectionView({
 
 const { set, values } = view.filter;
 
+// a value the panel does not offer is ignored
+const state = computed(() => PROJECT_APPROVAL_OPTIONS.find((option) => option.value === values.value.status)?.value);
+
 const query = computed(() => ({
     filters: composeFilters({ realmId: realmId.value ?? null }, [
         buildSearchCondition(values.value.q, values.value.in, ['name', 'displayName']),
+        state.value && buildProjectApprovalCondition(state.value),
     ]),
     sorts: view.sorts.value,
 }));
+
+const toast = useToast();
+
+const approvals = useProjectApprovals({
+    realmId: () => realmId.value,
+    onError: () => {
+        toast.show({ variant: 'warning', body: 'The numbers of the projects could not be loaded.' });
+    },
+});
+
+const CARD_TOTAL = 'total';
+
+const statsCards = computed<ProjectStatsCard[]>(() => [
+    {
+        key: CARD_TOTAL,
+        label: 'Total',
+        value: approvals.counts.value.total,
+    },
+    ...PROJECT_APPROVAL_OPTIONS.map(({
+        value, 
+        label, 
+        tone, 
+    }) => ({
+        key: value,
+        label,
+        value: approvals.counts.value[value],
+        tone,
+    })),
+]);
+
+const selectCard = (key: string) => set({ status: key === CARD_TOTAL ? '' : key });
 
 const columns: TableColumn<Project>[] = withSortableColumns([
     {
@@ -121,7 +160,16 @@ const searchFields = [
         :view="view"
         :component="FProjects"
         :query="query"
+        @deleted="approvals.load()"
     >
+        <template #header>
+            <ProjectStatsCards
+                class="mb-3"
+                :cards="statsCards"
+                :selected="state ?? CARD_TOTAL"
+                @select="selectCard"
+            />
+        </template>
         <template #body="page">
             <AEntityTable
                 :view="view"
@@ -189,6 +237,14 @@ const searchFields = [
                 @update:model-value="set({ q: $event })"
                 @update:field="set({ in: $event })"
             />
+            <VCFilterField label="Status">
+                <VCFilterSelect
+                    :model-value="state ?? ''"
+                    :options="PROJECT_APPROVAL_OPTIONS"
+                    label="Status"
+                    @update:model-value="set({ status: $event })"
+                />
+            </VCFilterField>
         </template>
     </AEntityCollectionView>
 </template>
