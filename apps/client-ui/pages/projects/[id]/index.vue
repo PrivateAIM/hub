@@ -9,25 +9,24 @@ import { APagination } from '@authup/client-web-components';
 import {
     FAnalyses,
     FProjectNodes,
-    buildAnalysisStateCondition,
-    injectCoreHTTPClient,
 } from '@privateaim/client-vue';
-import type { AnalysisState } from '@privateaim/client-vue';
 import type { Analysis, Project, ProjectNode } from '@privateaim/core-kit';
 import type { QueryBuildInput } from '@rapiq/core';
-import { and, eq } from '@rapiq/core';
 import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
-import { useDebounceFn } from '@vueuse/core';
-import { computed, onMounted, ref } from 'vue';
-import { definePageMeta, useToast } from '#imports';
+import {
+    computed,
+    onMounted,
+    ref,
+    watch,
+} from 'vue';
+import { definePageMeta } from '#imports';
 import ProjectAnalysisTable from '../../../components/project/ProjectAnalysisTable.vue';
 import ProjectDetails from '../../../components/project/ProjectDetails.vue';
 import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
 import ProjectTiles from '../../../components/project/ProjectTiles.vue';
 import type { ProjectTile } from '../../../components/project/types';
-import { useEntityCounts } from '../../../composables/entity-counts';
-import type { EntityCountQuery } from '../../../composables/types';
+import { injectProjectAnalyses } from '../../../composables/project-analyses';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 definePageMeta({
@@ -36,41 +35,26 @@ definePageMeta({
 });
 
 const props = defineProps<{ entity: Project }>();
-const emit = defineEmits<{ analysesChanged: [] }>();
 
 const LATEST_LIMIT = 3;
 const NODES_PAGE_SIZE = 10;
 
-const api = injectCoreHTTPClient();
-const toast = useToast();
+const {
+    counts,
+    refresh,
+    revision,
+    visible,
+} = injectProjectAnalyses();
 
-const countState = (state: AnalysisState) : EntityCountQuery => (page) => api.analysis.getMany({
-    fields: ['id'],
-    filters: and(eq('projectId', props.entity.id), buildAnalysisStateCondition(state)),
-    ...page,
-});
+const analysisList = ref<{ reload: () => Promise<void> } | null>(null);
 
-const { counts, load } = useEntityCounts({
-    queries: () => ({
-        analyses: (page) => api.analysis.getMany({
-            fields: ['id'],
-            filters: { projectId: props.entity.id },
-            ...page,
-        }),
-        progress: countState('progress'),
-        finished: countState('finished'),
-        failed: countState('failed'),
-    }),
-    onError: () => {
-        toast.show({ variant: 'warning', body: 'Not all numbers of the project could be loaded.' });
-    },
-});
+// the rows of a failed reload stay
+watch(revision, () => analysisList.value?.reload().catch(() => undefined));
 
 const mounted = ref(false);
 
 onMounted(() => {
     mounted.value = true;
-    load();
 });
 
 type ListState = { busy: boolean, meta: { total?: number } };
@@ -104,12 +88,6 @@ const tiles = computed<ProjectTile[]>(() => [
         tone: 'error', 
     },
 ]);
-
-// a running analysis reports its progress in quick succession
-const handleAnalysesChanged = useDebounceFn(() => {
-    load();
-    emit('analysesChanged');
-}, 1_000, { maxWait: 5_000 });
 
 const analysisQuery = computed<QueryBuildInput<Analysis, 3>>(() => ({
     filters: { projectId: props.entity.id },
@@ -185,7 +163,7 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
                         Latest analyses
                     </h2>
                     <VCLink
-                        v-if="counts.analyses"
+                        v-if="visible && counts.analyses"
                         :to="`/projects/${entity.id}/analyses`"
                         class="text-sm font-bold text-primary-600 hover:underline"
                     >
@@ -194,11 +172,10 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
                     </VCLink>
                 </div>
                 <FAnalyses
+                    ref="analysisList"
                     :query="analysisQuery"
                     :no-more="false"
-                    @created="handleAnalysesChanged"
-                    @updated="handleAnalysesChanged"
-                    @deleted="handleAnalysesChanged"
+                    @deleted="refresh"
                 >
                     <template #body="list">
                         <ProjectAnalysisTable
@@ -219,6 +196,7 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
                 </h2>
                 <FProjectNodes
                     :query="nodeQuery"
+                    :source-id="entity.id"
                     :header="false"
                     :no-more="false"
                 >

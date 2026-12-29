@@ -20,7 +20,6 @@ import type { Ref } from 'vue';
 import {
     computed,
     defineComponent,
-    onMounted,
     ref,
 } from 'vue';
 import {
@@ -33,7 +32,7 @@ import {
     useRoute,
 } from '#app';
 import ProjectHeader from '../../components/project/ProjectHeader.vue';
-import { useEntityCounts } from '../../composables/entity-counts';
+import { provideProjectAnalyses, useProjectAnalyses } from '../../composables/project-analyses';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
 
 export default defineComponent({
@@ -79,21 +78,24 @@ export default defineComponent({
 
         const isNodeAuthority = computed(() => !!projectNode.value);
 
-        const { counts, load: loadCounts } = useEntityCounts({
-            queries: () => ({
-                analyses: (page) => api.analysis.getMany({
-                    fields: ['id'],
-                    filters: { projectId },
-                    ...page,
-                }),
-            }),
+        // everything that needs the instance stands before the first await
+        const {
+            counts,
+            refresh,
+            revision,
+        } = useProjectAnalyses({
+            projectId,
+            stored: () => manager.data.value?.analyses,
+            onError: () => {
+                toast.show({ variant: 'warning', body: 'Not all numbers of the project could be loaded.' });
+            },
         });
 
-        // registered before the first await, which drops the instance
-        onMounted(() => {
-            if (isProjectOwner.value || isNodeAuthority.value) {
-                loadCounts();
-            }
+        provideProjectAnalyses({
+            counts,
+            refresh,
+            revision,
+            visible: computed(() => isProjectOwner.value || isNodeAuthority.value),
         });
 
         await manager.resolve();
@@ -211,7 +213,6 @@ export default defineComponent({
             counts,
             isNodeAuthority,
             isProjectOwner,
-            loadCounts,
             handleDeleted,
             handleUpdated,
         };
@@ -236,7 +237,6 @@ export default defineComponent({
             :entity="entity"
             @deleted="handleDeleted"
             @updated="handleUpdated"
-            @analyses-changed="loadCounts"
         />
     </div>
 </template>

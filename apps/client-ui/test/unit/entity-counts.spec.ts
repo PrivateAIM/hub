@@ -8,6 +8,7 @@
 import type { FakeHandler } from '@privateaim/core-http-kit/testing';
 import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
 import { describe, expect, it } from 'vitest';
+import { effectScope } from 'vue';
 import { useEntityCounts } from '../../composables/entity-counts';
 
 function createSuite(handlers: { analyses?: FakeHandler, nodes?: FakeHandler } = {}) {
@@ -30,6 +31,7 @@ function createSuite(handlers: { analyses?: FakeHandler, nodes?: FakeHandler } =
                 nodes: (page) => client.projectNode.getMany({ filters: { projectId }, ...page }),
             };
         },
+        scope: () => scope.projectId,
         onError: (error) => {
             errors.push(error);
         },
@@ -73,9 +75,9 @@ describe('useEntityCounts', () => {
 
     it('should keep the other counts when one fails', async () => {
         const {
-            counts, 
-            errors, 
-            load, 
+            counts,
+            errors,
+            load,
         } = createSuite({ analyses: () => fakeResponse(500, { message: 'broken' }) });
 
         await load();
@@ -87,9 +89,9 @@ describe('useEntityCounts', () => {
 
     it('should report several failures of one load once', async () => {
         const {
-            busy, 
-            errors, 
-            load, 
+            busy,
+            errors,
+            load,
         } = createSuite({
             analyses: () => fakeResponse(500),
             nodes: () => fakeResponse(500),
@@ -103,9 +105,9 @@ describe('useEntityCounts', () => {
 
     it('should not report a count that may not be read', async () => {
         const {
-            counts, 
-            errors, 
-            load, 
+            counts,
+            errors,
+            load,
         } = createSuite({ analyses: () => fakeResponse(403) });
 
         await load();
@@ -115,16 +117,100 @@ describe('useEntityCounts', () => {
         expect(errors).toEqual([]);
     });
 
-    it('should drop a failed count of an earlier load', async () => {
-        let failing = false;
-        const { counts, load } = createSuite({ analyses: () => (failing ? fakeResponse(500) : { data: [], meta: { total: 14 } }) });
+    it('should keep the last number of the same scope when a refresh fails', async () => {
+        let status: number | undefined;
+        const {
+            counts,
+            errors,
+            load,
+        } = createSuite({ analyses: () => (status ? fakeResponse(status) : { data: [], meta: { total: 14 } }) });
 
         await load();
-        expect(counts.value.analyses).toBe(14);
 
-        failing = true;
+        status = 500;
+        await load();
+        expect(counts.value).toEqual({ analyses: 14, nodes: 4 });
+        expect(errors).toHaveLength(1);
+
+        // no longer readable
+        status = 403;
         await load();
         expect(counts.value.analyses).toBeUndefined();
+    });
+
+    it('should clear the numbers of the old scope at the next load', async () => {
+        const {
+            counts,
+            load,
+            scope,
+        } = createSuite({ analyses: ({ url }) => (decodeURIComponent(url).includes("'b'") ? fakeResponse(500) : { data: [], meta: { total: 14 } }) });
+
+        await load();
+
+        scope.projectId = 'b';
+
+        const promise = load();
+
+        expect(counts.value).toEqual({});
+
+        await promise;
+        expect(counts.value.analyses).toBeUndefined();
+        expect(counts.value.nodes).toBe(4);
+    });
+
+    it('should report a lasting failure once, and again after a recovery or in another scope', async () => {
+        let failing = true;
+        const {
+            errors,
+            load,
+            scope,
+        } = createSuite({ analyses: () => (failing ? fakeResponse(500) : { data: [], meta: { total: 14 } }) });
+
+        await load();
+        await load();
+        expect(errors).toHaveLength(1);
+
+        failing = false;
+        await load();
+        failing = true;
+        await load();
+        expect(errors).toHaveLength(2);
+
+        scope.projectId = 'b';
+        await load();
+        expect(errors).toHaveLength(3);
+    });
+
+    it('should drop answers and errors once its scope is disposed', async () => {
+        const pending: (() => void)[] = [];
+        const scope = effectScope();
+        const suite = scope.run(() => createSuite({
+            analyses: () => new Promise((resolve) => {
+                pending.push(() => resolve(fakeResponse(500)));
+            }),
+        }))!;
+
+        const promise = suite.load();
+
+        await Promise.resolve();
+        scope.stop();
+
+        while (pending.length === 0) {
+            await new Promise((resolve) => {
+                setTimeout(resolve, 0);
+            });
+        }
+
+        pending[0]!();
+        await promise;
+
+        expect(suite.errors).toEqual([]);
+        expect(suite.counts.value).toEqual({});
+
+        const { length } = suite.client.requests;
+
+        await suite.load();
+        expect(suite.client.requests).toHaveLength(length);
     });
 
     it('should drop a late answer of an older scope', async () => {
@@ -168,9 +254,9 @@ describe('useEntityCounts', () => {
     it('should read every count again on the next load', async () => {
         let total = 14;
         const {
-            client, 
-            counts, 
-            load, 
+            client,
+            counts,
+            load,
         } = createSuite({ analyses: () => ({ data: [], meta: { total } }) });
 
         await load();

@@ -7,14 +7,19 @@
 
 import { isClientErrorWithStatusCode } from 'hapic';
 import type { Ref } from 'vue';
-import { ref, shallowRef } from 'vue';
+import {
+    getCurrentScope,
+    onScopeDispose,
+    ref,
+    shallowRef,
+} from 'vue';
 import type { EntityCountQuery, EntityCountsOptions } from './types';
 
 /**
  * The totals of several lists, by key: counted by the lists themselves, so a
- * number never differs from the list behind it. A count that fails is
- * `undefined` until a later load succeeds, never the number of an earlier
- * scope. The caller loads (in `onMounted`: the counts are not hydrated).
+ * number never differs from the list behind it. A failed refresh keeps the
+ * last number of its scope, a 403 clears it. The caller loads (in
+ * `onMounted`: the counts are not hydrated).
  */
 export function useEntityCounts<K extends string>(options: EntityCountsOptions<K>) : {
     counts: Ref<Partial<Record<K, number>>>,
@@ -24,14 +29,31 @@ export function useEntityCounts<K extends string>(options: EntityCountsOptions<K
     const counts = shallowRef<Partial<Record<K, number>>>({});
     const busy = ref(false);
 
+    let scope = options.scope?.();
+    // a lasting failure is reported once, not on every refresh
+    let reported = false;
+    let disposed = false;
+
     // only the latest load may write
     let sequence = 0;
 
     const load = async () => {
+        if (disposed) {
+            return;
+        }
+
         sequence++;
 
         const current = sequence;
-        let reported = false;
+        const nextScope = options.scope?.();
+
+        if (nextScope !== scope) {
+            scope = nextScope;
+            counts.value = {};
+            reported = false;
+        }
+
+        let failed = false;
 
         const count = async (key: string, query: EntityCountQuery) => {
             let total: number | undefined;
@@ -41,9 +63,19 @@ export function useEntityCounts<K extends string>(options: EntityCountsOptions<K
 
                 total = response.meta.total;
             } catch (e) {
-                if (current === sequence && !reported && !isClientErrorWithStatusCode(e, 403)) {
-                    reported = true;
-                    options.onError?.(e);
+                if (current !== sequence) {
+                    return;
+                }
+
+                if (!isClientErrorWithStatusCode(e, 403)) {
+                    failed = true;
+
+                    if (!reported) {
+                        reported = true;
+                        options.onError?.(e);
+                    }
+
+                    return;
                 }
             }
 
@@ -58,10 +90,20 @@ export function useEntityCounts<K extends string>(options: EntityCountsOptions<K
             Object.entries<EntityCountQuery>(options.queries()).map(([key, query]) => count(key, query)),
         );
 
-        if (current === sequence) {
-            busy.value = false;
+        if (!(current === sequence)) {
+            return;
         }
+
+        busy.value = false;
+        reported = failed;
     };
+
+    if (getCurrentScope()) {
+        onScopeDispose(() => {
+            disposed = true;
+            sequence++;
+        });
+    }
 
     return {
         busy,

@@ -8,7 +8,7 @@
 import { AClient, AUser } from '@authup/client-web-components';
 import type { Project } from '@privateaim/core-kit';
 import type { PropType } from 'vue';
-import { defineComponent } from 'vue';
+import { computed, defineComponent } from 'vue';
 import FDisplayName from '../FDisplayName';
 
 export default defineComponent({
@@ -22,6 +22,12 @@ export default defineComponent({
             type: Object as PropType<Project>,
             required: true,
         },
+    },
+    setup(props) {
+        // `robotId` is the legacy column for a client
+        const clientId = computed(() => props.entity.clientId || props.entity.robotId);
+
+        return { clientId };
     },
 });
 </script>
@@ -51,8 +57,8 @@ export default defineComponent({
                 </template>
             </AUser>
         </template>
-        <template v-else-if="entity.robotId">
-            <AClient :query-filters="{ id: entity.robotId }">
+        <template v-else-if="clientId">
+            <AClient :query-filters="{ id: clientId }">
                 <template #default="scope">
                     <slot
                         v-if="scope && scope.data"
@@ -70,7 +76,7 @@ export default defineComponent({
                         name="error"
                         :data="error"
                     >
-                        {{ entity.robotId }}
+                        {{ clientId }}
                     </slot>
                 </template>
             </AClient>

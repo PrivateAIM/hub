@@ -37,14 +37,18 @@ defineProps<{
                         />
                     </template>
                     <template #error>
-                        {{ entity.realmId }}
+                        <span class="text-fg-muted">Not visible</span>
                     </template>
                 </ARealm>
             </dd>
-            <template v-if="entity.userId || entity.robotId">
+            <template v-if="entity.userId || entity.clientId || entity.robotId">
                 <dt>Creator</dt>
                 <dd>
-                    <FProjectCreator :entity="entity" />
+                    <FProjectCreator :entity="entity">
+                        <template #error>
+                            <span class="text-fg-muted">Not visible</span>
+                        </template>
+                    </FProjectCreator>
                 </dd>
             </template>
             <template v-if="entity.masterImageId">
@@ -57,7 +61,7 @@ defineProps<{
                             </template>
                         </template>
                         <template #error>
-                            {{ entity.masterImageId }}
+                            <span class="font-sans text-sm text-fg-muted">Not visible</span>
                         </template>
                     </FMasterImage>
                 </dd>

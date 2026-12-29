@@ -13,6 +13,7 @@ export * from './entity-action-command';
 export * from './entity-assign-action';
 export * from './list';
 export * from './entity-manager';
+export * from './entity-socket';
 export * from './form';
 export * from './query';
 export * from './busy';
