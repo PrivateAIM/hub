@@ -113,6 +113,8 @@ export type ProjectNodes = {
     load: () => Promise<void>,
     /** Count again and tell the lists, debounced. */
     refresh: () => void,
+    /** The same at once, instead of a debounced one that waits. */
+    refreshNow: () => Promise<void>,
     /** Grows with every refresh after the first load: a list reloads on it. */
     revision: Ref<number>,
     /** Call it in the setup of a page that shows the approved nodes. */

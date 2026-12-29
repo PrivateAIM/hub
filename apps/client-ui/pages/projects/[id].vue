@@ -107,9 +107,8 @@ export default defineComponent({
             projectId,
             onFinished: () => {
                 if (!left) {
-                    nodes.load();
-                    // for the list of whichever tab is open by now
-                    nodes.refresh();
+                    // also for the list of whichever tab is open by now
+                    void nodes.refreshNow();
                 } else if (nodeAdd.messages.value.length > 0) {
                     toast.show({
                         variant: 'warning',

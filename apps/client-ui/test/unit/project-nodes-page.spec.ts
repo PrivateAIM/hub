@@ -242,6 +242,29 @@ describe('the nodes page of a project', () => {
         expect(page.getCandidates()).not.toContain(buildName(61));
     });
 
+    it('should read the nodes and count them once after an add', async () => {
+        const page = await mountPage();
+
+        await page.click('div', 'Add nodes');
+        await page.select(buildName(61));
+        page.reset();
+        await page.click('[role="dialog"]', 'Invite 1 node');
+
+        // past the delay of a debounced refresh
+        await new Promise((resolve) => {
+            setTimeout(resolve, 1_200);
+        });
+        await page.settle();
+
+        const reads = page.client.requests
+            .filter((request) => request.method === 'GET' && /\/project-nodes\?/.test(request.url))
+            .map((request) => decodeURIComponent(request.url));
+
+        // all, and the approved ones
+        expect(reads.filter((url) => /page\[limit\]=1(&|$)/.test(url))).toHaveLength(2);
+        expect(reads.filter((url) => /page\[limit\]=10(&|$)/.test(url))).toHaveLength(1);
+    });
+
     it('should keep a refused node selected and name the reason', async () => {
         const page = await mountPage();
 

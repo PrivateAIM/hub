@@ -71,6 +71,14 @@ export function useProjectNodes(options: ProjectNodesOptions) : ProjectNodes {
 
     onScopeDispose(() => refresh.cancel());
 
+    const refreshNow = () => {
+        // it covers what waits already
+        refresh.cancel();
+        revision.value++;
+
+        return load();
+    };
+
     // The project's realm follows the nodes it asked, any other realm the
     // requests to its own nodes: each needs a permission of its own.
     const buildEventName = (name: DomainEventSubscriptionName) => (realmId?: string) => {
@@ -106,6 +114,7 @@ export function useProjectNodes(options: ProjectNodesOptions) : ProjectNodes {
         demandApproved: demand,
         load,
         refresh,
+        refreshNow,
         revision,
     };
 }
