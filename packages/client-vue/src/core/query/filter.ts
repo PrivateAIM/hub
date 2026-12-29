@@ -62,6 +62,8 @@ export function combineFilters(
  * with. Evaluated with rapiq's memory adapter, so every filter form the HTTP
  * query accepts is honored. A relation filter fails, because event payloads
  * carry no relations; the list then skips the record, which a reload shows.
+ * One such filter rejects the record wherever it stands, also inside an `or`
+ * whose other branch matches.
  * Unparseable filters (e.g. an expression after the SSR JSON round-trip)
  * fail too.
  */
