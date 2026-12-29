@@ -68,7 +68,7 @@ export default defineComponent({
         <span
             v-if="approvalState !== 'pending'"
             class="me-1 text-xs font-bold"
-            :class="approvalState === 'approved' ? 'text-success-600' : 'text-error-600'"
+            :class="approvalState === 'approved' ? 'text-success-700 dark:text-success-300' : 'text-error-700 dark:text-error-300'"
         >{{ approvalState }}</span>
         <FProjectNodeApprovalCommand
             v-if="approvalState !== 'rejected'"
