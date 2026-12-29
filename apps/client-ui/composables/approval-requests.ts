@@ -55,12 +55,17 @@ export function useApprovalRequests<K extends string>(options: ApprovalRequestsO
 
     onScopeDispose(() => refresh.cancel());
 
-    // the verdict of the permission check may follow
-    onMounted(() => watch([enabled, getRealmId], load, { immediate: true }));
-
     // A running execution reports its progress on the same event: only
     // another decision is news.
     const decisions = new Map<string, ApprovalDecision['approvalStatus']>();
+
+    // the verdict of the permission check may follow
+    onMounted(() => watch([enabled, getRealmId], () => {
+        // decisions made while nobody listened were missed
+        decisions.clear();
+
+        return load();
+    }, { immediate: true }));
 
     const buildEventName = (realmId: string | undefined, name: DomainEventSubscriptionName) => buildDomainEventFullName(
         realmId ? inType : type,

@@ -287,7 +287,11 @@ describe('the incoming projects', () => {
         vi.useFakeTimers();
         rows[0]!.approvalStatus = 'rejected';
         emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, rows[0]!);
-        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, { ...rows[1]!, updatedAt: '2026-12-02T00:00:00.000Z' });
+
+        const changed = { ...rows[1]!, updatedAt: '2026-12-02T00:00:00.000Z' };
+
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, changed);
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, changed, true);
         await vi.advanceTimersByTimeAsync(6_000);
         vi.useRealTimers();
         await settle();

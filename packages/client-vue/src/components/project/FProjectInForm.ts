@@ -63,6 +63,9 @@ const FProjectInForm = defineComponent({
             type: `${DomainType.PROJECT_NODE}`,
             setup,
             props,
+            // `updated` tells that this form saved, which closes its dialog: a
+            // live change by someone else must not discard what is typed
+            socket: false,
             onFailed: (error) => showServerIssues(error),
         });
 
