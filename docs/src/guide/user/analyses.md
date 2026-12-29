@@ -63,7 +63,17 @@ Lists, tiles and the dashboard sum up build, distribution and execution in one s
 | **In progress** | One of the three steps is running |
 | **Waiting** | Everything else: not started, waiting for an approval, or stopped |
 
-The dots next to an analysis stand for configuration, build, approval, distribution and execution, in this order. A node can withdraw its approval after the distribution has started; that does not stop the analysis, and its approval dot shows as open again.
+### Progress
+
+Lists show five steps for every analysis: configuration, build, approval, distribution and execution. The current step is bold, with its progress or status below:
+
+| Step | Examples |
+|------|----------|
+| **Configuration** | `image missing`, `entrypoint missing`, `nodes missing`, `unlocked` |
+| **Build**, **Distribution**, **Execution** | `ready`, `starting`, `45%`, `running` (no progress reported yet), `stopped`, `failed` |
+| **Approval** | `2 of 5`, `no nodes` |
+
+A finished analysis has no text below its last step. A node can withdraw its approval after the distribution has finished; that does not stop the analysis, and its approval dot shows as open again.
 
 ## Finding an Analysis
 
