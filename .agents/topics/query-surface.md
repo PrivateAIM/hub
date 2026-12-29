@@ -54,6 +54,11 @@ Read before changing a rapiq schema (allow-lists, indexes), the depth bound of q
   `relations.allowed`. It targets `analysisNodeRelationSchema` (`nodeId`, no further relation), never
   `analysisNodeSchema`: a filter could then repeat `analysisNodes.analysis.` and multiply the rows read by the
   nodes of the analysis each time (measured: seven repetitions with ten nodes take seconds).
+- **`projects.projectNodes.approvalStatus` is a key resolver, not a relation of the entity**
+  (`ProjectNodeApprovalKeyResolver`): each condition is its own `EXISTS`, a negated one `NOT EXISTS`. A one-to-many
+  relation renders the whole filter into one `EXISTS` over a left join, so `ne` matches a project with some *other*
+  node and `null` one without nodes. Only the project repository registers it, so `projectNodeRelationSchema`
+  refuses (400) the filter from any other entity through `project`; elsewhere it would be an unknown column (500).
 - Event sorts allow `createdAt` only (events are append-only, so `updatedAt`
   equals it; `expiresAt` leads no index). `sorts.default: { createdAt: 'DESC' }`
   is the floor sorts fall back to, since a rejected sort fails soft.

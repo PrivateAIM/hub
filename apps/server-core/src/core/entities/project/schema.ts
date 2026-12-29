@@ -10,6 +10,7 @@ import type { Project } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import { createTimestampFiltersGate } from '@privateaim/server-kit';
 import { createRelationsReadGate } from '../../query/relations.ts';
+import { projectNodeRelationSchema } from '../project-node/schema.ts';
 
 const schemaMapping = { masterImage: DomainType.MASTER_IMAGE };
 
@@ -40,6 +41,9 @@ export const projectSchema = defineSchema<Project>({
         allowed: ['id', 'name', 'displayName', 'realmId', 'userId', 'createdAt'],
         indexed: true,
         validate: createTimestampFiltersGate(),
+        // `projectNodes` is no relation of the entity: a key resolver of the
+        // project repository renders it
+        relations: ['masterImage', 'projectNodes'],
     },
     relations: { allowed: ['masterImage'], validate: createRelationsReadGate(schemaMapping) },
     sorts: { allowed: ['id', 'name', 'displayName', 'updatedAt', 'createdAt'], indexed: true },
@@ -51,5 +55,5 @@ export const projectSchema = defineSchema<Project>({
     },
     aggregates: { functions: { count: {} } },
     pagination: { maxLimit: 50 },
-    schemaMapping,
+    schemaMapping: { ...schemaMapping, projectNodes: projectNodeRelationSchema.name },
 });

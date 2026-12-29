@@ -25,7 +25,7 @@ import { masterImageGroupSchema } from '../entities/master-image-group/schema.ts
 import { nodeSchema } from '../entities/node/schema.ts';
 import { nodeComponentSchema } from '../entities/node-component/schema.ts';
 import { projectSchema } from '../entities/project/schema.ts';
-import { projectNodeSchema } from '../entities/project-node/schema.ts';
+import { projectNodeRelationSchema, projectNodeSchema } from '../entities/project-node/schema.ts';
 import { registrySchema } from '../entities/registry/schema.ts';
 import { registryProjectSchema } from '../entities/registry-project/schema.ts';
 import { pruneUnreachedRelationKeys, widenSparseRelationProjections } from './reach.ts';
@@ -78,9 +78,10 @@ for (const schema of entitySchemas) {
     schemaRegistry.add(schema);
 }
 
-// Reached through `analysis` only: no endpoint serves it, so it is no entity schema
-// and has no cache tag. A cached read must not filter through it.
+// Each reached through its parent only: no endpoint serves it, so it is no entity
+// schema and has no cache tag. A cached read must not filter through it.
 schemaRegistry.add(analysisNodeRelationSchema);
+schemaRegistry.add(projectNodeRelationSchema);
 
 /**
  * URL transport codec bound to the schema registry: decodes both the v2
@@ -112,7 +113,10 @@ export async function decodeQuery<RECORD extends ObjectLiteral = ObjectLiteral>(
         schema: options.schema as Schema<any> | string,
         parameters: options.parameters,
         ...(options.throwOnFailure ? { throwOnFailure: true } : {}),
-        context: { actor: options.actor } satisfies QueryDecodeContext,
+        context: {
+            actor: options.actor,
+            root: typeof options.schema === 'string' ? options.schema : options.schema.name,
+        } satisfies QueryDecodeContext,
     });
 
     if (!parsed) {

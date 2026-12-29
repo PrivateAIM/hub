@@ -6,4 +6,5 @@
  */
 
 export * from './entities/index.ts';
+export * from './key-resolvers/index.ts';
 export * from './subscribers/index.ts';
