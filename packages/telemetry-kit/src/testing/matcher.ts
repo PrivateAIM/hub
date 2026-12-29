@@ -17,12 +17,10 @@ function matchPath(pattern: string, path: string) : Record<string, string> | nul
 
     const params : Record<string, string> = {};
 
-    for (const [i, pathSegment] of pathSegments.entries()) {
-        const patternSegment = patternSegments[i];
-
-        if (patternSegment?.startsWith(':')) {
-            params[patternSegment.slice(1)] = pathSegment;
-        } else if (patternSegment !== pathSegment) {
+    for (const [i, patternSegment] of patternSegments.entries()) {
+        if (patternSegment.startsWith(':')) {
+            params[patternSegment.slice(1)] = pathSegments[i];
+        } else if (patternSegment !== pathSegments[i]) {
             return null;
         }
     }
@@ -50,9 +48,11 @@ export function matchRoute(method: string, url: string, handlers: FakeHandlerMap
 
     let catchAll : RouteMatch | null = null;
 
-    for (const [key, handler] of Object.entries(handlers)) {
+    const keys = Object.keys(handlers);
+
+    for (const key of keys) {
         if (key === '*') {
-            catchAll = { handler, params: {} };
+            catchAll = { handler: handlers[key], params: {} };
 
             continue;
         }
@@ -66,7 +66,7 @@ export function matchRoute(method: string, url: string, handlers: FakeHandlerMap
         const params = matchPath(key.slice(separatorIndex + 1), path);
 
         if (params) {
-            return { handler, params };
+            return { handler: handlers[key], params };
         }
     }
 
