@@ -37,6 +37,39 @@ describe('FAnalysisStageRail', () => {
         ]);
     });
 
+    it.each([
+        [ProcessStatus.STARTING, null, 'starting'],
+        [ProcessStatus.STARTED, 0, 'starting'],
+        [ProcessStatus.EXECUTING, 0, 'running'],
+        [ProcessStatus.EXECUTING, 45, '45%'],
+        [ProcessStatus.STOPPING, 45, 'stopping'],
+    ])('should tell how a step in the state %s at %s goes on', (executionStatus, executionProgress, word) => {
+        const entity = createTestAnalysis({ executionStatus, executionProgress });
+        const mountRail = (compact: boolean) => mountClientVueComponent(() => h(FAnalysisStageRail, { entity, compact })).wrapper;
+
+        const dot = mountRail(true).findAll('[role=img]').at(-1)!;
+
+        expect(dot.attributes('aria-label')).toBe(`Execution: ${word}`);
+        expect(dot.element.closest('[aria-hidden=true]')).toBeNull();
+        expect(mountRail(false).text()).toContain(word);
+    });
+
+    it.each([
+        [null, false],
+        [ProcessStatus.EXECUTING, false],
+        [ProcessStatus.EXECUTED, true],
+    ])('should wait for the approval once the image is built (build: %s)', (buildStatus, isWaiting) => {
+        const entity = createTestAnalysis({
+            configurationLocked: true,
+            buildStatus,
+            nodes: 5,
+            nodesApproved: 0,
+        });
+        const { wrapper } = mountClientVueComponent(() => h(FAnalysisStageRail, { entity, compact: true }));
+
+        expect(wrapper.find('[title="Approval: 0 of 5"]').classes('border-warning-600')).toBe(isWaiting);
+    });
+
     it.each([true, false])('should not show a running step in the colour of errors (compact: %s)', (compact) => {
         const entity = createTestAnalysis({
             configurationLocked: true, 
@@ -66,15 +99,26 @@ describe('FAnalysisStageRail', () => {
         });
 
         it.each([
-            ['build', '20%', 'Build', '2'],
-            ['approval', '2 of 5', 'Approval', '3'],
-            ['execution', 'failed', 'Execution', '5'],
-        ] as const)('should show the status of %s below its dot', (step, status, name, column) => {
+            ['build', '20%', 'Build', '2', { buildStatus: ProcessStatus.STARTED, buildProgress: 20 }],
+            ['approval', '2 of 5', 'Approval', '3', {
+                buildStatus: ProcessStatus.EXECUTED,
+                nodes: 5,
+                nodesApproved: 2,
+            }],
+            ['execution', 'failed', 'Execution', '5', { executionStatus: ProcessStatus.FAILED }],
+        ] as const)('should show the status of %s below its dot', (step, status, name, column, input) => {
             const wrapper = mountRail({
                 step, 
                 status, 
                 statusClass: 'text-info-700', 
-            });
+            }, input);
+
+            // announced once; the title stays for the mouse
+            const dot = wrapper.find(`[title="${name}: ${status}"]`);
+
+            expect(dot.exists()).toBe(true);
+            expect(dot.element.closest('[aria-hidden=true]')).not.toBeNull();
+
             const names = wrapper.findAll('[data-name]');
 
             expect(names.map((el) => el.text())).toEqual(['Config', 'Build', 'Approval', 'Distribution', 'Execution']);
@@ -91,14 +135,18 @@ describe('FAnalysisStageRail', () => {
         it('should let the status of the configuration run to the right', () => {
             const wrapper = mountRail(
                 { step: 'configuration', status: 'entrypoint missing' },
-                { configurationLocked: false },
+                {
+                    configurationLocked: false, 
+                    configurationImageValid: true, 
+                    configurationEntrypointValid: false, 
+                },
             );
             const caption = wrapper.find('[data-status]');
 
             expect((caption.element as HTMLElement).style.gridColumn.replace(/\s/g, '')).toBe('1/-1');
             expect(caption.text()).toBe('entrypoint missing');
             expect(wrapper.find('.sr-only').text()).toBe('Configuration: entrypoint missing');
-            expect(wrapper.find('[role=img]').attributes('aria-label')).toBe('Configuration: image missing');
+            expect(wrapper.find('[title]').attributes('title')).toBe('Configuration: entrypoint missing');
         });
 
         it('should show no status for a finished analysis', () => {

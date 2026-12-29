@@ -276,9 +276,14 @@ const searchFields = [
                             >{{ row.artifactTag ?? '–' }}</span>
                         </template>
                         <template #cell-progress="{ row }">
-                            <span class="whitespace-nowrap text-xs font-semibold">
-                                {{ ANALYSIS_STEP_LABEL[describeRequestExecution(row).step] }}:
-                                <span :class="TONE_CLASS[describeRequestExecution(row).tone]">{{ describeRequestExecution(row).status }}</span>
+                            <!-- one round, to describe the row once -->
+                            <span
+                                v-for="{ step, status, tone } in [describeRequestExecution(row)]"
+                                :key="step"
+                                class="whitespace-nowrap text-xs font-semibold"
+                            >
+                                {{ ANALYSIS_STEP_LABEL[step] }}:
+                                <span :class="TONE_CLASS[tone]">{{ status }}</span>
                             </span>
                         </template>
                         <template #cell-decision="{ row }">

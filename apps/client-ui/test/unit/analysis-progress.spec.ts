@@ -74,11 +74,6 @@ describe('describeAnalysisProgress', () => {
             buildStatus: STARTED, 
             buildProgress: 20, 
         }],
-        ['Build: 0%', 'info', {
-            ...locked, 
-            buildStatus: EXECUTING, 
-            buildProgress: 0, 
-        }],
         ['Build: running', 'info', { ...locked, buildStatus: EXECUTING }],
         ['Build: starting', 'info', { ...locked, buildStatus: STARTING }],
         ['Build: starting', 'info', {
@@ -105,6 +100,12 @@ describe('describeAnalysisProgress', () => {
             executionProgress: 45, 
         }],
         ['Execution: running', 'info', { ...distributed, executionStatus: EXECUTING }],
+        // the server writes 0 when no node reports its progress
+        ['Execution: running', 'info', {
+            ...distributed,
+            executionStatus: EXECUTING,
+            executionProgress: 0,
+        }],
         ['Execution: starting', 'info', { ...distributed, executionStatus: STARTED }],
         ['Execution: stopping', 'info', {
             ...distributed, 
@@ -136,8 +137,24 @@ describe('describeAnalysisProgress', () => {
         ['Build: ready', 'neutral', locked],
         ['Build: stopped', 'neutral', { ...locked, buildStatus: STOPPED }],
         ['Approval: 2 of 5', 'warning', { ...built, nodesApproved: 2 }],
-        // a node withdrew its approval
-        ['Approval: 4 of 5', 'warning', { ...distributed, nodesApproved: 4 }],
+        ['Approval: no nodes', 'neutral', {
+            ...built,
+            nodes: 0,
+            nodesApproved: 0,
+        }],
+        // a node withdrew its approval: the execution does not need it any more
+        ['Execution: ready', 'neutral', { ...distributed, nodesApproved: 4 }],
+        ['Execution: stopped', 'neutral', {
+            ...distributed,
+            nodesApproved: 4,
+            executionStatus: STOPPED,
+        }],
+        // but another distribution does
+        ['Approval: 4 of 5', 'warning', {
+            ...approved,
+            nodesApproved: 4,
+            distributionStatus: STOPPED,
+        }],
         ['Distribution: ready', 'neutral', approved],
         ['Distribution: stopped', 'neutral', { ...approved, distributionStatus: STOPPED }],
         ['Execution: ready', 'neutral', distributed],
@@ -160,11 +177,22 @@ describe('describeRequestExecution', () => {
         ['Build: not finished', 'neutral', { approvalStatus: null, analysis: { buildStatus: null } }],
         ['Execution: not started', 'neutral', {}],
         ['Execution: 45%', 'info', { executionStatus: EXECUTING, executionProgress: 45 }],
-        ['Execution: running', 'info', { executionStatus: STARTED }],
+        ['Execution: running', 'info', { executionStatus: EXECUTING, executionProgress: 0 }],
+        ['Execution: starting', 'info', { executionStatus: STARTING }],
+        ['Execution: starting', 'info', { executionStatus: STARTED }],
         ['Execution: stopping', 'info', { executionStatus: STOPPING }],
         ['Execution: stopped', 'neutral', { executionStatus: STOPPED }],
         ['Execution: failed', 'error', { executionStatus: FAILED }],
         ['Execution: completed', 'success', { executionStatus: EXECUTED }],
+        // a decision taken back does not stop the execution
+        ['Execution: 45%', 'info', {
+            approvalStatus: null,
+            executionStatus: EXECUTING,
+            executionProgress: 45,
+        }],
+        ['Execution: failed', 'error', { approvalStatus: REJECTED, executionStatus: FAILED }],
+        ['Execution: completed', 'success', { approvalStatus: REJECTED, executionStatus: EXECUTED }],
+        ['Execution: stopped', 'neutral', { approvalStatus: null, executionStatus: STOPPED }],
     ])('should read "%s"', (label, tone, input) => {
         const output = describeRequestExecution({
             approvalStatus: APPROVED,

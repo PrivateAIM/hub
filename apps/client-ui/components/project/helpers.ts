@@ -7,6 +7,7 @@
 
 import type { AnalysisStep } from '@privateaim/client-vue';
 import {
+    describeActiveProcess,
     describeAnalysisConfiguration,
     resolveAnalysisNodeApprovalState,
     resolveAnalysisNodeExecutionState,
@@ -27,7 +28,8 @@ export const TONE_CLASS: Record<ProjectTone, string> = {
     error: 'text-error-700 dark:text-error-300',
     warning: 'text-warning-700 dark:text-warning-300',
     info: 'text-info-700 dark:text-info-300',
-    neutral: 'text-fg-muted',
+    // text-fg-muted has too little contrast on a grey card
+    neutral: 'text-fg/75',
 };
 
 const ACTIVE_STATUSES: (`${ProcessStatus}` | null)[] = [
@@ -62,40 +64,42 @@ const listProcesses = (input: AnalysisProgressSource) : AnalysisProcess[] => [
     },
 ];
 
-function describeActive({ progress, status }: Omit<AnalysisProcess, 'step'>) : string {
-    if (status === ProcessStatus.STOPPING) {
-        return 'stopping';
-    }
-
-    if (!progress && (status === ProcessStatus.STARTING || status === ProcessStatus.STARTED)) {
-        return 'starting';
-    }
-
-    return typeof progress === 'number' ? `${progress}%` : 'running';
-}
-
 /** Amber where the rail waits for somebody, else neutral. */
 function describeWaiting(input: AnalysisProgressSource) : AnalysisProgress {
     if (resolveAnalysisStage(input) === 'configuration') {
         return buildProgress('configuration', describeAnalysisConfiguration(input), 'warning');
     }
 
-    const stopped = listProcesses(input).find((el) => el.status === ProcessStatus.STOPPED);
+    const {
+        buildStatus, 
+        distributionStatus, 
+        executionStatus, 
+    } = input;
 
-    if (stopped) {
-        return buildProgress(stopped.step, 'stopped', 'neutral');
+    if (executionStatus) {
+        return buildProgress('execution', 'stopped', 'neutral');
+    }
+
+    // the nodes start it themselves, whatever became of their approval
+    if (distributionStatus === ProcessStatus.EXECUTED) {
+        return buildProgress('execution', 'ready', 'neutral');
     }
 
     // before the approval, as nodes approve the built image
-    if (!input.buildStatus) {
-        return buildProgress('build', 'ready', 'neutral');
+    if (buildStatus !== ProcessStatus.EXECUTED) {
+        return buildProgress('build', buildStatus ? 'stopped' : 'ready', 'neutral');
+    }
+
+    // the server refuses to distribute, also again, without every approval
+    if (!input.nodes) {
+        return buildProgress('approval', 'no nodes', 'neutral');
     }
 
     if (input.nodesApproved < input.nodes) {
         return buildProgress('approval', `${input.nodesApproved} of ${input.nodes}`, 'warning');
     }
 
-    return buildProgress(input.distributionStatus ? 'execution' : 'distribution', 'ready', 'neutral');
+    return buildProgress('distribution', distributionStatus ? 'stopped' : 'ready', 'neutral');
 }
 
 /**
@@ -116,30 +120,18 @@ export function describeAnalysisProgress(input: AnalysisProgressSource) : Analys
         case 'progress': {
             const process = processes.find((el) => ACTIVE_STATUSES.includes(el.status))!;
 
-            return buildProgress(process.step, describeActive(process), 'info');
+            return buildProgress(process.step, describeActiveProcess(process.status, process.progress), 'info');
         }
         default:
             return describeWaiting(input);
     }
 }
 
-/** The execution of an analysis on one node, as its operators see it. */
+/**
+ * The execution of an analysis on one node, as its operators see it. It comes
+ * before the approval, as a decision taken back does not stop it.
+ */
 export function describeRequestExecution(input: RequestExecutionSource) : AnalysisProgress {
-    const approval = resolveAnalysisNodeApprovalState(input);
-
-    if (approval === 'rejected') {
-        return buildProgress('approval', 'rejected', 'neutral');
-    }
-
-    if (approval === 'pending') {
-        // the server refuses an approval before the image is built
-        const isBuilt = !input.analysis || input.analysis.buildStatus === ProcessStatus.EXECUTED;
-
-        return isBuilt ?
-            buildProgress('approval', 'pending', 'warning') :
-            buildProgress('build', 'not finished', 'neutral');
-    }
-
     switch (resolveAnalysisNodeExecutionState(input)) {
         case 'done':
             return buildProgress('execution', 'completed', 'success');
@@ -147,16 +139,23 @@ export function describeRequestExecution(input: RequestExecutionSource) : Analys
             return buildProgress('execution', 'failed', 'error');
         case 'stopped':
             return buildProgress('execution', 'stopped', 'neutral');
-        case 'running': {
-            if (input.executionStatus === ProcessStatus.STOPPING) {
-                return buildProgress('execution', 'stopping', 'info');
-            }
-
-            const progress = typeof input.executionProgress === 'number' ? `${input.executionProgress}%` : 'running';
-
-            return buildProgress('execution', progress, 'info');
-        }
+        case 'running':
+            return buildProgress('execution', describeActiveProcess(input.executionStatus, input.executionProgress), 'info');
         default:
+    }
+
+    switch (resolveAnalysisNodeApprovalState(input)) {
+        case 'approved':
             return buildProgress('execution', 'not started', 'neutral');
+        case 'rejected':
+            return buildProgress('approval', 'rejected', 'neutral');
+        default: {
+            // the server refuses an approval before the image is built
+            const isBuilt = !input.analysis || input.analysis.buildStatus === ProcessStatus.EXECUTED;
+
+            return isBuilt ?
+                buildProgress('approval', 'pending', 'warning') :
+                buildProgress('build', 'not finished', 'neutral');
+        }
     }
 }

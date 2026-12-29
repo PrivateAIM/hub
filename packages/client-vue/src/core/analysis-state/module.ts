@@ -109,6 +109,25 @@ export function describeAnalysisConfiguration(input: AnalysisConfigurationSource
 }
 
 /**
+ * How a step that runs goes on. 0 is no progress: the server also writes it
+ * while no node has reported any.
+ */
+export function describeActiveProcess(
+    status: `${ProcessStatus}` | null,
+    progress: number | null,
+) : string {
+    if (status === ProcessStatus.STOPPING) {
+        return 'stopping';
+    }
+
+    if (progress) {
+        return `${progress}%`;
+    }
+
+    return status === ProcessStatus.STARTING || status === ProcessStatus.STARTED ? 'starting' : 'running';
+}
+
+/**
  * The analyses in a state, as a filter. `ne` and `nin` match an unset status
  * too, unless `null` is one of the excluded values.
  *

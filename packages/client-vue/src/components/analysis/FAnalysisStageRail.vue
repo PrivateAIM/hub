@@ -10,7 +10,7 @@ import { ProcessStatus } from '@privateaim/kit';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
 import { computed, defineComponent } from 'vue';
-import { ANALYSIS_STEP_LABEL, describeAnalysisConfiguration } from '../../core/analysis-state';
+import { ANALYSIS_STEP_LABEL, describeActiveProcess, describeAnalysisConfiguration } from '../../core/analysis-state';
 import { formatByteSize } from '../../utils';
 import type { AnalysisStage, AnalysisStageCurrent, AnalysisStageState } from './types';
 
@@ -55,7 +55,7 @@ function resolveProcessStage(
         case ProcessStatus.STARTED:
         case ProcessStatus.EXECUTING:
         case ProcessStatus.STOPPING:
-            return { state: 'run', sub: `${progress ?? 0}%` };
+            return { state: 'run', sub: describeActiveProcess(status, progress) };
         case ProcessStatus.STOPPED:
             return { state: 'idle', sub: 'stopped' };
         default:
@@ -91,6 +91,7 @@ export default defineComponent({
          * With `compact`: the names of the steps above the dots and the status
          * of this one below its dot, in five equal columns. The status is left
          * out once the step is done; its line stays, so rows keep their height.
+         * Assistive technology gets one sentence instead of the dots.
          */
         current: {
             type: Object as PropType<AnalysisStageCurrent>,
@@ -131,7 +132,8 @@ export default defineComponent({
                 approval = {
                     key: 'approval',
                     label: ANALYSIS_STEP_LABEL.approval,
-                    state: 'wait',
+                    // nodes cannot approve before the image is built
+                    state: entity.buildStatus === ProcessStatus.EXECUTED ? 'wait' : 'idle',
                     sub: `${entity.nodesApproved} of ${entity.nodes}`,
                     icon: null,
                 };
@@ -243,6 +245,7 @@ export default defineComponent({
             </div>
         </template>
         <div
+            :aria-hidden="currentView ? 'true' : undefined"
             class="flex overflow-x-auto"
             :class="compact ? 'items-center' : 'items-start px-1 pb-1 pt-3'"
             :style="currentView ? { paddingInline: DOT_INSET } : undefined"
