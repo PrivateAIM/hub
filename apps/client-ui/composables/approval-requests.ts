@@ -6,7 +6,6 @@
  */
 
 import { createEntitySocket } from '@privateaim/client-vue';
-import type { AnalysisNodeApprovalStatus, ProjectNodeApprovalStatus } from '@privateaim/core-kit';
 import { DomainEventSubscriptionName } from '@privateaim/core-kit';
 import { buildDomainEventFullName } from '@privateaim/kit';
 import { useDebounceFn } from '@vueuse/core';
@@ -18,7 +17,7 @@ import {
     watch, 
 } from 'vue';
 import { useEntityCounts } from './entity-counts';
-import type { ApprovalRequests, ApprovalRequestsOptions } from './types';
+import type { ApprovalDecision, ApprovalRequests, ApprovalRequestsOptions } from './types';
 
 /**
  * How many requests ask the nodes of a realm for a decision, kept live. The
@@ -61,7 +60,7 @@ export function useApprovalRequests<K extends string>(options: ApprovalRequestsO
 
     // A running execution reports its progress on the same event: only
     // another decision is news.
-    const decisions = new Map<string, `${AnalysisNodeApprovalStatus | ProjectNodeApprovalStatus}` | null | undefined>();
+    const decisions = new Map<string, ApprovalDecision['approvalStatus']>();
 
     const buildEventName = (realmId: string | undefined, name: DomainEventSubscriptionName) => buildDomainEventFullName(
         realmId ? inType : type,
@@ -89,9 +88,17 @@ export function useApprovalRequests<K extends string>(options: ApprovalRequestsO
         onDeleted: refresh,
     });
 
+    const settle = ({ id, approvalStatus }: ApprovalDecision) => {
+        decisions.set(id, approvalStatus);
+        refresh.cancel();
+
+        return load();
+    };
+
     return {
         counts,
         load,
         revision,
+        settle,
     };
 }

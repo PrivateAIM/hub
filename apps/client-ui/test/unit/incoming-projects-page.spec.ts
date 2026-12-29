@@ -17,6 +17,7 @@ import { PermissionName } from '@privateaim/kit';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { VCFilterSelect } from '@vuecs/filters';
 import { createRouteFilterStore } from '@vuecs/filters/router';
+import { VCFormSelect } from '@vuecs/forms';
 import {
     afterEach,
     describe,
@@ -26,6 +27,7 @@ import {
 } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { useRouter } from 'vue-router';
+import ProjectNodeCommentDialog from '../../components/project/ProjectNodeCommentDialog.vue';
 import IncomingPage from '../../pages/projects/index/in.vue';
 import { mountProjectPage } from '../utils/project-pages';
 
@@ -251,6 +253,107 @@ describe('the incoming projects', () => {
         expect(getStatsCards()).toEqual(['Total6', 'Approved3', 'Rejected2', 'Pending1']);
         expect(wrapper.findAll('tbody tr')).toHaveLength(1);
         expect(getLists()).toHaveLength(2);
+    });
+
+    it('should keep an open comment while a live event shifts the rows', async () => {
+        const {
+            client,
+            emit,
+            getLists,
+            getPressed,
+            getStatsCards,
+            rows,
+            settle,
+            wrapper,
+        } = await mountSuite();
+        const getDialog = () => document.querySelector('[role="dialog"]');
+        const getComment = () => getDialog()!.querySelector('textarea')!;
+        const receive = async () => {
+            vi.useFakeTimers();
+            await vi.advanceTimersByTimeAsync(6_000);
+            vi.useRealTimers();
+            await settle();
+        };
+
+        // of the second row
+        await wrapper.findAll('tbody tr')[1]!.find('button[aria-label="Comment"]').trigger('click');
+        await settle();
+
+        getComment().value = 'not yet';
+        getComment().dispatchEvent(new Event('input', { bubbles: true }));
+        await settle();
+
+        // the first row leaves, and the one of the dialog changes
+        vi.useFakeTimers();
+        rows[0]!.approvalStatus = 'rejected';
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, rows[0]!);
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, { ...rows[1]!, updatedAt: '2026-12-02T00:00:00.000Z' });
+        await vi.advanceTimersByTimeAsync(6_000);
+        vi.useRealTimers();
+        await settle();
+
+        expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+        expect(getLists()).toHaveLength(2);
+        expect(getDialog()).not.toBeNull();
+        expect(getComment().value).toBe('not yet');
+
+        wrapper.getComponent(ProjectNodeCommentDialog).getComponent(VCFormSelect).vm.$emit('update:modelValue', 'approved');
+        await settle();
+        [...getDialog()!.querySelectorAll<HTMLButtonElement>('.modal-body button')].at(-1)!.click();
+        await settle();
+
+        const posts = client.requests.filter(({ method }) => method.toUpperCase() === 'POST');
+
+        expect(posts).toHaveLength(1);
+        expect(posts[0]!.url).toMatch(/project-nodes\/n2$/);
+        expect(posts[0]!.body).toMatchObject({ comment: 'not yet', approvalStatus: 'approved' });
+        expect(getDialog()).toBeNull();
+        expect(getStatsCards()).toEqual(['Total6', 'Approved4', 'Rejected2', 'Pending0']);
+        expect(getPressed()).toEqual(['Pending0']);
+        expect(wrapper.find('tbody button[aria-label="Comment"]').exists()).toBe(false);
+        expect(getLists()).toHaveLength(3);
+
+        // nothing waits any more
+        await receive();
+        expect(getLists()).toHaveLength(3);
+    });
+
+    it.each(['before', 'after'])('should read once for the own decision, with its event %s the answer', async (order) => {
+        const {
+            client,
+            emit,
+            getLists,
+            getURLs,
+            rows,
+            settle,
+            wrapper,
+        } = await mountSuite();
+        const receive = () => emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, { ...rows[0]!, approvalStatus: 'approved' });
+        const approve = wrapper.findAll('tbody button').find((el) => el.text().includes('approve'))!;
+
+        client.requests.length = 0;
+        vi.useFakeTimers();
+
+        const clicked = approve.trigger('click');
+
+        if (order === 'before') {
+            receive();
+        }
+
+        await clicked;
+        await vi.advanceTimersByTimeAsync(100);
+
+        if (order === 'after') {
+            receive();
+        }
+
+        await vi.advanceTimersByTimeAsync(6_000);
+        vi.useRealTimers();
+        await settle();
+
+        expect(getLists()).toHaveLength(1);
+        // the decision, the list and the four boxes
+        expect(getURLs()).toHaveLength(6);
     });
 
     it('should not follow the status filter', async () => {

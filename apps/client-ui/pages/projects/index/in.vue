@@ -19,7 +19,12 @@ import {
 import { PermissionName } from '@privateaim/kit';
 import type { ProjectNode } from '@privateaim/core-kit';
 import { NodeType } from '@privateaim/core-kit';
-import { computed, ref, watch } from 'vue';
+import {
+    computed,
+    ref,
+    shallowRef,
+    watch,
+} from 'vue';
 import {
     FDisplayName,
     FNodeAvatar,
@@ -39,6 +44,7 @@ import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta, useToast } from '#imports';
+import ProjectNodeCommentDialog from '../../../components/project/ProjectNodeCommentDialog.vue';
 import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
 import type { ProjectStatsCard } from '../../../components/project/types';
 import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
@@ -58,6 +64,7 @@ export default defineNuxtComponent({
         FNodeAvatar,
         FProjectNodeInActions,
         FProjectNodes,
+        ProjectNodeCommentDialog,
         ProjectStatsCards,
         VCFilterField,
         VCFilterLayout,
@@ -139,7 +146,14 @@ export default defineNuxtComponent({
         watch(requests.revision, () => reload());
 
         // a decision moves the request to another status
-        const handleUpdated = () => Promise.all([reload(), requests.load()]);
+        const handleUpdated = (entity: ProjectNode) => Promise.all([reload(), requests.settle(entity)]);
+
+        const commented = shallowRef<ProjectNode | null>(null);
+        const commentOpen = ref(false);
+        const handleComment = (entity: ProjectNode) => {
+            commented.value = { ...entity };
+            commentOpen.value = true;
+        };
 
         const handleFailed = () => {
             // todo: handle error
@@ -194,6 +208,9 @@ export default defineNuxtComponent({
             view,
             loadOnSetup,
             query,
+            commentOpen,
+            commented,
+            handleComment,
             handleFailed,
             handleUpdated,
             listNode,
@@ -306,6 +323,7 @@ export default defineNuxtComponent({
                                 :key="row.id"
                                 :entity="row"
                                 :busy="props.busy"
+                                @comment="handleComment(row)"
                                 @updated="handleUpdated"
                                 @failed="handleFailed"
                             />
@@ -314,6 +332,12 @@ export default defineNuxtComponent({
                     </VCTable>
                 </template>
             </FProjectNodes>
+            <ProjectNodeCommentDialog
+                v-model:open="commentOpen"
+                :entity="commented"
+                @updated="handleUpdated"
+                @failed="handleFailed"
+            />
         </div>
         <template #filters>
             <VCFilterPanel

@@ -125,6 +125,7 @@ async function mountSuite(options: {
 
     return {
         ...page,
+        client,
         rows,
         // the search has a select of its own
         getSelect: () => page.wrapper.findAllComponents(VCFilterSelect).find((el) => el.props('label') === 'Status')!,
@@ -317,6 +318,39 @@ describe('the projects of a realm', () => {
         expect(getStatsCards()).toEqual(['Total5', 'Approved1', 'Rejected1', 'Pending2']);
         expect(getLists()).toHaveLength(before + 1);
         expect(getLists().at(-1)!.replace(/^GET /, '')).toBe(getLists()[before - 1]!.replace(/^GET /, ''));
+    });
+
+    it('should delete the project that was asked about when its row moves meanwhile', async () => {
+        const {
+            client,
+            emit,
+            getNames,
+            rows,
+            settle,
+            wrapper,
+        } = await mountSuite({ path: '/projects?status=pending' });
+
+        expect(getNames()).toEqual(['pending', 'open']);
+
+        await wrapper.findAll('tbody tr')[1]!.findAll('button').at(-1)!.trigger('click');
+        await settle();
+
+        vi.useFakeTimers();
+        rows[3]!.decisions = ['approved'];
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, { id: 'n1', projectRealmId: 'r1' });
+        await vi.advanceTimersByTimeAsync(6_000);
+        vi.useRealTimers();
+        await settle();
+
+        expect(getNames()).toEqual(['open']);
+
+        const confirm = [...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].at(-1);
+
+        expect(confirm).toBeDefined();
+        confirm!.click();
+        await settle();
+
+        expect(client.requests.filter(({ method }) => method.toUpperCase() === 'DELETE').map(({ url }) => url.split('/').at(-1))).toEqual(['open']);
     });
 
     it('should read the second page of a filtered list again, not the first', async () => {

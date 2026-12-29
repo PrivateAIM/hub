@@ -7,7 +7,13 @@
 
 import type { ProjectApprovalState } from '@privateaim/client-vue';
 import type { ICoreClient } from '@privateaim/core-http-kit';
-import type { DomainSubType, DomainType, Node } from '@privateaim/core-kit';
+import type {
+    AnalysisNodeApprovalStatus,
+    DomainSubType,
+    DomainType,
+    Node,
+    ProjectNodeApprovalStatus,
+} from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
 import type { DashboardAnalysisView, DashboardWindow } from '../components/dashboard/types';
 
@@ -81,10 +87,20 @@ export type ApprovalRequestsOptions<K extends string> = {
     onError?: (error: unknown) => void,
 };
 
+export type ApprovalDecision = {
+    id: string,
+    approvalStatus?: `${AnalysisNodeApprovalStatus | ProjectNodeApprovalStatus}` | null,
+};
+
 export type ApprovalRequests<K extends string> = {
     counts: Ref<Partial<Record<K, number>>>,
     /** Count again at once, e.g. after a decision made on the page. */
     load: () => Promise<void>,
+    /**
+     * Count again after a decision made on the page, whose own live event is
+     * then no news. The caller reloads its list.
+     */
+    settle: (decision: ApprovalDecision) => Promise<void>,
     /** Grows with every live change: a list reloads on it. */
     revision: Ref<number>,
 };
