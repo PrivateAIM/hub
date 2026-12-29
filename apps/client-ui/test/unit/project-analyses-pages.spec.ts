@@ -135,7 +135,7 @@ describe('the analyses pages of a project', () => {
 
         expect(page.wrapper.findAll('tbody tr')).toHaveLength(1);
         expect(page.getLinks('Direction')).toEqual(['Outgoing', 'Incoming 1']);
-        expect(page.wrapper.findAll('thead th').map((el) => el.text().replace(/\W/g, ''))).toEqual(['Analysis', 'Progress', 'Updated', '']);
+        expect(page.wrapper.findAll('thead th').map((el) => el.text().replace(/\W/g, ''))).toEqual(['Name', 'Progress', 'Updated', '']);
         expect(page.wrapper.find('tbody [data-status]').text()).toBe('ready');
         expect(page.wrapper.find('tbody td:nth-child(2) > *').classes('max-w-[20.3125rem]')).toBe(true);
 

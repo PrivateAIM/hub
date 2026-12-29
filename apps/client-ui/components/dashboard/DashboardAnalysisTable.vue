@@ -24,7 +24,7 @@ const props = defineProps<{
 const columns: TableColumn<Analysis>[] = [
     {
         key: 'displayName',
-        label: 'Analysis',
+        label: 'Name',
         headerClass: 'text-left w-[24%]',
         cellClass: 'text-left',
     },

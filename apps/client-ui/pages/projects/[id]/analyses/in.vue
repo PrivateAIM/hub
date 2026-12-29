@@ -142,7 +142,7 @@ const emptyText = computed(() => {
 const columns: TableColumn<AnalysisNode>[] = [
     {
         key: 'analysis',
-        label: 'Analysis',
+        label: 'Name',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },

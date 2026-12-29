@@ -94,7 +94,7 @@ const emptyText = computed(() => (conditions.value.length > 0 ? 'No analyses mat
 const columns: TableColumn<Analysis>[] = withSortableColumns([
     {
         key: 'displayName',
-        label: 'Analysis',
+        label: 'Name',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },

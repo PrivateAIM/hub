@@ -77,7 +77,7 @@ const pickLatest = (data: Analysis[]) => [...data]
 const analysisColumns: TableColumn<Analysis>[] = [
     {
         key: 'displayName',
-        label: 'Analysis',
+        label: 'Name',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },
@@ -103,7 +103,7 @@ const nodeQuery = computed<QueryBuildInput<ProjectNode, 3>>(() => ({
 const nodeColumns: TableColumn<ProjectNode>[] = [
     {
         key: 'node',
-        label: 'Node',
+        label: 'Name',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },
