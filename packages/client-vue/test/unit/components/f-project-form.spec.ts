@@ -13,9 +13,9 @@ import {
     defineComponent,
     getCurrentInstance,
     h,
+    reactive,
 } from 'vue';
 import { describe, expect, it } from 'vitest';
-import FProjectNodeAssignAction from '../../../src/components/project-node/FProjectNodeAssignAction';
 import { FProjectForm } from '../../../src/components/project/FProjectForm';
 import { mountClientVueComponent } from '../../utils';
 
@@ -70,14 +70,14 @@ describe('FProjectForm', () => {
         expect(wrapper.find('hr').exists()).toBe(false);
     });
 
-    it('should scope the node assignment to the realm of the project', async () => {
+    it('should leave the nodes of an existing project to its own page', async () => {
         const entity = {
             id: 'project-id',
             name: 'project',
             realmId: 'realm-id',
         };
 
-        const { wrapper } = mountClientVueComponent(
+        const { wrapper, coreClient } = mountClientVueComponent(
             defineComponent({
                 setup() {
                     getCurrentInstance()?.appContext.app.use(installOverlays);
@@ -87,33 +87,136 @@ describe('FProjectForm', () => {
                 },
             }),
             {},
-            {
-                core: {
-                    'GET /master-image-groups': () => ({ data: [], meta: { total: 0 } }),
-                    'GET /nodes': () => ({
-                        data: [{
-                            id: 'node-id', 
-                            name: 'node', 
-                            type: 'default', 
-                        }],
-                        meta: {
-                            total: 1, 
-                            limit: 10, 
-                            offset: 0, 
-                        }, 
-                    }),
-                    'GET /project-nodes': () => ({ data: [], meta: { total: 0 } }),
-                },
-            },
+            { core: { 'GET /master-image-groups': () => ({ data: [], meta: { total: 0 } }) } },
         );
 
         await flush();
         await flush();
 
-        expect(wrapper.findComponent(FProjectNodeAssignAction).props()).toMatchObject({
-            projectId: 'project-id',
-            nodeId: 'node-id',
-            realmId: 'realm-id',
+        expect(wrapper.findAll('.vc-form-section')).toHaveLength(1);
+        expect(coreClient.requests.filter((request) => request.url.includes('nodes'))).toHaveLength(0);
+    });
+
+    describe('of an existing project', () => {
+        const mountEntity = async () => {
+            const entity = reactive<Record<string, any>>({
+                id: 'project-id',
+                name: 'project',
+                displayName: 'Project',
+                description: 'Before',
+                nodes: 1,
+                updatedAt: '2026-01-01T00:00:00.000Z',
+            });
+
+            let gate: Promise<void> | undefined;
+
+            const { wrapper, coreClient } = mountClientVueComponent(
+                defineComponent({
+                    setup() {
+                        // the caller keeps the entity current, in place
+                        const onUpdated = (data: Record<string, any>) => Object.assign(entity, data);
+
+                        return () => h('div', [h(FProjectForm, { entity, onUpdated } as Record<string, any>)]);
+                    },
+                }),
+                {},
+                {
+                    core: {
+                        'GET /master-image-groups': () => ({ data: [], meta: { total: 0 } }),
+                        'POST /projects/:id': async (request: { body?: unknown }) => {
+                            const body = { ...request.body as Record<string, any> };
+
+                            await gate;
+
+                            return {
+                                data: {
+                                    ...entity,
+                                    ...body,
+                                    description: body.description.trim(),
+                                    updatedAt: '2026-01-03T00:00:00.000Z',
+                                },
+                                meta: {},
+                            };
+                        },
+                    },
+                },
+            );
+
+            await flush();
+
+            return {
+                change: async (data: Record<string, any>) => {
+                    Object.assign(entity, data);
+                    await flush();
+                },
+                coreClient,
+                description: wrapper.find('textarea'),
+                entity,
+                hold: () => {
+                    const { promise, resolve } = Promise.withResolvers<void>();
+
+                    gate = promise;
+
+                    return resolve;
+                },
+                getValues: () => wrapper.findAll<HTMLInputElement>('input').map((el) => el.element.value),
+                save: async () => {
+                    await wrapper.findAll('button').find((el) => /update/i.test(el.text()))!.trigger('click');
+                    await flush();
+                },
+            };
+        };
+
+        it('should keep unsaved input when somebody else changes the project', async () => {
+            const form = await mountEntity();
+
+            await form.description.setValue('Typed');
+            await form.change({ nodes: 2, updatedAt: '2026-01-02T00:00:00.000Z' });
+
+            expect(form.description.element.value).toBe('Typed');
+
+            await form.change({ description: 'Elsewhere', updatedAt: '2026-01-02T00:00:01.000Z' });
+
+            expect(form.description.element.value).toBe('Typed');
+        });
+
+        it('should show the change of somebody else in an untouched field', async () => {
+            const form = await mountEntity();
+
+            await form.description.setValue('Typed');
+            await form.change({ displayName: 'Renamed', updatedAt: '2026-01-02T00:00:00.000Z' });
+
+            expect(form.getValues()).toContain('Renamed');
+            expect(form.description.element.value).toBe('Typed');
+        });
+
+        it('should follow the saved project after a save', async () => {
+            const form = await mountEntity();
+
+            await form.description.setValue('Typed  ');
+            await form.save();
+
+            expect(form.entity.description).toBe('Typed');
+            expect(form.description.element.value).toBe('Typed');
+
+            await form.change({ description: 'Elsewhere', updatedAt: '2026-01-04T00:00:00.000Z' });
+
+            expect(form.description.element.value).toBe('Elsewhere');
+        });
+
+        it('should keep what is typed while a save runs', async () => {
+            const form = await mountEntity();
+            const release = form.hold();
+
+            await form.description.setValue('Typed');
+            await form.save();
+            await form.description.setValue('Typed more');
+            release();
+            await flush();
+            await flush();
+
+            expect(form.entity.description).toBe('Typed');
+            expect(form.description.element.value).toBe('Typed more');
         });
     });
 });

@@ -107,6 +107,16 @@ export default defineComponent({
             type: Boolean,
             default: true,
         },
+        // Replaces texts of that dialog, e.g. where a record is only taken
+        // out of another one.
+        prompt: {
+            type: Object as PropType<{
+                title?: string,
+                description?: string,
+                confirmLabel?: string,
+            }>,
+            default: undefined,
+        },
     },
     emits: ['deleted', 'failed'],
     setup(props, ctx) {
@@ -226,9 +236,10 @@ export default defineComponent({
 
                 try {
                     confirmed = await confirmDialog({
-                        title: promptTitle.value,
-                        description: labels[TranslatorTranslationAppKey.DELETE_CONFIRM_DESCRIPTION],
-                        confirmLabel: labels[TranslatorTranslationActionKey.DELETE],
+                        title: props.prompt?.title ?? promptTitle.value,
+                        description: props.prompt?.description ??
+                            labels[TranslatorTranslationAppKey.DELETE_CONFIRM_DESCRIPTION],
+                        confirmLabel: props.prompt?.confirmLabel ?? labels[TranslatorTranslationActionKey.DELETE],
                         cancelLabel: labels[TranslatorTranslationActionKey.ABORT],
                         tone: 'error',
                     });

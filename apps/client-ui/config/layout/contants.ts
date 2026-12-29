@@ -77,10 +77,10 @@ export const LayoutTopNavigation: NavigationItem<NavigationItemMeta>[] = [
 ];
 export const LayoutSideDefaultNavigation: NavigationItem<NavigationItemMeta>[] = [
     {
-        name: 'Info',
+        name: 'Dashboard',
         type: 'link',
         url: '/',
-        icon: 'fa6-solid:info',
+        icon: 'fa6-solid:gauge-high',
         meta: { [LayoutKey.REQUIRED_LOGGED_IN]: true },
     },
     {
@@ -107,7 +107,7 @@ export const LayoutSideDefaultNavigation: NavigationItem<NavigationItemMeta>[] =
         icon: 'fa6-solid:diagram-project',
         // An analysis lives at `/analyses/:id`, which matches none of this
         // group's urls. Without this the whole default sidebar scores 0 there
-        // and "Info" wins by default — `calculateItemScoreForPath` returns 1
+        // and "Dashboard" wins by default — `calculateItemScoreForPath` returns 1
         // for `url === '/'` unconditionally, making it the fallback winner on
         // any otherwise-unmatched path. The group cannot be elected active
         // itself (a parent's score seeds its children's, so a child always
@@ -191,6 +191,17 @@ export const LayoutSideDefaultNavigation: NavigationItem<NavigationItemMeta>[] =
         meta: { [LayoutKey.REQUIRED_LOGGED_OUT]: true },
     },
 ];
+
+/**
+ * What opens the admin pages of the nodes (any of them): for the navigation,
+ * the route guard and the node health on the admin start page.
+ */
+export const ADMIN_NODES_PERMISSIONS: string[] = [
+    PermissionName.NODE_CREATE,
+    PermissionName.NODE_DELETE,
+    PermissionName.NODE_UPDATE,
+];
+
 export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
     {
         name: 'Auth',
@@ -338,9 +349,7 @@ export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
         meta: {
             [LayoutKey.REQUIRED_LOGGED_IN]: true,
             [LayoutKey.REQUIRED_PERMISSIONS]: [
-                PermissionName.NODE_CREATE,
-                PermissionName.NODE_DELETE,
-                PermissionName.NODE_UPDATE,
+                ...ADMIN_NODES_PERMISSIONS,
 
                 PermissionName.MASTER_IMAGE_MANAGE,
                 PermissionName.REGISTRY_MANAGE,
@@ -368,11 +377,7 @@ export const LayoutSideAdminNavigation: NavigationItem<NavigationItemMeta>[] = [
                 icon: 'fa6-solid:server',
                 meta: {
                     [LayoutKey.REQUIRED_LOGGED_IN]: true,
-                    [LayoutKey.REQUIRED_PERMISSIONS]: [
-                        PermissionName.NODE_CREATE,
-                        PermissionName.NODE_DELETE,
-                        PermissionName.NODE_UPDATE,
-                    ],
+                    [LayoutKey.REQUIRED_PERMISSIONS]: ADMIN_NODES_PERMISSIONS,
                 },
             },
             {

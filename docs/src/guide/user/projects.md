@@ -24,9 +24,25 @@ Like analyses, projects have two name fields:
 
 Once created, a project enters a pending state and requires [administrator approval](/guide/user/approval) before analyses can be added (unless approval is disabled in development).
 
+## Project Page
+
+| Tab | Shows |
+|-----|-------|
+| **Overview** | Analyses by [state](/guide/user/analyses#states-in-the-interface), the latest analyses, the nodes and the project details |
+| **Analyses** | [Outgoing](/guide/user/analyses#finding-an-analysis) analyses of the project, and incoming ones that ask your nodes for approval |
+| **Nodes** | The assigned nodes with type, approval, comment and last change |
+| **Settings** | Name, description and master image |
+
+A tab you may not open is hidden. The pages follow changes by others while they are open. Text you have typed but not saved in the settings stays.
+
 ## Project Nodes
 
 Nodes are assigned to projects via `ProjectNode` associations. Only nodes assigned to a project can participate in that project's analyses.
+
+Users of the project's realm with the `project_update` permission manage them on the **Nodes** tab:
+
+- **Add nodes** opens a list of the visible nodes that are not assigned yet. Several can be added at once. A node that could not be added stays selected and shows the reason.
+- The bin removes a node from the project after a confirmation.
 
 ## API Endpoints
 

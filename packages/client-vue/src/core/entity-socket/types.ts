@@ -7,10 +7,12 @@
 
 import type { DomainEntityID, DomainEventSubscriptionName } from '@privateaim/core-kit';
 import type {
+    EventTarget,
     STCEventRecord,
 } from '@privateaim/core-realtime-kit';
 import type { DomainEventFullName } from '@privateaim/kit';
 import type { MaybeRef } from 'vue';
+import type { SocketClient } from '../socket';
 
 export type EntitySocketContext<
     A extends string,
@@ -21,6 +23,8 @@ export type EntitySocketContext<
     target?: boolean,
     targetId?: MaybeRef<DomainEntityID<T> | undefined>,
     lockId?: MaybeRef<DomainEntityID<T> | undefined>,
+    /** Listen only while this holds, e.g. for whoever may read the events. */
+    enabled?: MaybeRef<boolean>,
     onCreated?(entity: T): any,
     onUpdated?(entity: Partial<T>): any,
     onDeleted?(entity: T): any,
@@ -36,4 +40,14 @@ export type EntitySocketContext<
 export type EntitySocket = {
     subscribe() : void;
     unsubscribe() : void;
+};
+
+/** One subscription of a component, from its request to its end. */
+export type EntitySocketSubscription = {
+    realmId: string | undefined,
+    targetId: EventTarget,
+    /** Set while the component listens on it. */
+    socket?: SocketClient,
+    /** The connection on which the server acknowledged it. */
+    socketId?: string,
 };

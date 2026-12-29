@@ -15,7 +15,7 @@ import { VCIcon } from '@vuecs/icon';
 import { definePageMeta, useToast } from '#imports';
 import { defineNuxtComponent, navigateTo } from '#app';
 import { useSectionBreadcrumb } from '../../../composables/breadcrumb';
-import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
+import { ADMIN_NODES_PERMISSIONS, LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 export default defineNuxtComponent({
     components: {
@@ -27,11 +27,7 @@ export default defineNuxtComponent({
         definePageMeta({
             [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
             [LayoutKey.REQUIRED_LOGGED_IN]: true,
-            [LayoutKey.REQUIRED_PERMISSIONS]: [
-                PermissionName.NODE_UPDATE,
-                PermissionName.NODE_DELETE,
-                PermissionName.NODE_CREATE,
-            ],
+            [LayoutKey.REQUIRED_PERMISSIONS]: ADMIN_NODES_PERMISSIONS,
         });
 
         const breadcrumbItems = useSectionBreadcrumb({

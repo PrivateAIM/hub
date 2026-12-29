@@ -13,15 +13,14 @@ import type {
 import {
     DomainType,
 } from '@privateaim/core-kit';
-import { FDisplayName, createEntityManager, injectCoreHTTPClient } from '@privateaim/client-vue';
-import { PermissionName } from '@privateaim/kit';
-import { VCIcon } from '@vuecs/icon';
-import type { BreadcrumbItem, NavigationItem } from '@vuecs/navigation';
+import { createEntityManager, injectCoreHTTPClient } from '@privateaim/client-vue';
+import type { BreadcrumbItem } from '@vuecs/navigation';
 import { VCBreadcrumb } from '@vuecs/navigation';
 import type { Ref } from 'vue';
 import {
     computed,
     defineComponent,
+    onBeforeUnmount,
     ref,
 } from 'vue';
 import {
@@ -33,13 +32,17 @@ import {
     navigateTo,
     useRoute,
 } from '#app';
+import ProjectHeader from '../../components/project/ProjectHeader.vue';
+import { provideProjectAnalyses, useProjectAnalyses } from '../../composables/project-analyses';
+import { useProjectNodeAdd } from '../../composables/project-node-add';
+import { provideProjectNodes, useProjectNodes } from '../../composables/project-nodes';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
+import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../config/project';
 
 export default defineComponent({
     components: {
-        FDisplayName,
+        ProjectHeader,
         VCBreadcrumb,
-        VCIcon,
     },
     async setup() {
         definePageMeta({
@@ -52,16 +55,11 @@ export default defineComponent({
         const store = injectStore();
         const api = injectCoreHTTPClient();
 
-        const canEdit = usePermissionCheck({ name: PermissionName.PROJECT_UPDATE });
+        const projectId = route.params.id as string;
 
         const manager = createEntityManager<`${DomainType.PROJECT}`, Project>({
             type: DomainType.PROJECT,
-            props: { entityId: useRoute('projects-id').params.id as string },
-            onUpdated() {
-                if (toast) {
-                    toast.show({ variant: 'success', body: 'The project was successfully updated.' });
-                }
-            },
+            props: { entityId: projectId },
             onFailed(e) {
                 if (toast) {
                     toast.show({ variant: 'warning', body: e.message });
@@ -72,6 +70,74 @@ export default defineComponent({
             },
         });
 
+        const projectNode : Ref<ProjectNode | null> = ref(null);
+
+        // todo: maybe ref of store.realmId
+        const isProjectOwner = computed(() => !!manager.data.value && store.realmId === manager.data.value.realmId);
+
+        const isNodeAuthority = computed(() => !!projectNode.value);
+
+        // everything that needs the instance stands before the first await
+        const analyses = useProjectAnalyses({
+            projectId,
+            realmId: () => manager.data.value?.realmId,
+            stored: () => manager.data.value?.analyses,
+            onError: () => {
+                toast.show({ variant: 'warning', body: 'Not all numbers of the project could be loaded.' });
+            },
+        });
+
+        const nodes = useProjectNodes({
+            projectId,
+            owner: () => isProjectOwner.value,
+            stored: () => manager.data.value?.nodes,
+            onError: () => {
+                toast.show({ variant: 'warning', body: 'The number of nodes could not be loaded.' });
+            },
+        });
+
+        let left = false;
+
+        onBeforeUnmount(() => {
+            left = true;
+        });
+
+        // here, not in the dialog: it goes on while the user opens another tab
+        const nodeAdd = useProjectNodeAdd({
+            client: api,
+            projectId,
+            onFinished: () => {
+                if (!left) {
+                    // also for the list of whichever tab is open by now
+                    void nodes.refreshNow();
+                } else if (nodeAdd.messages.value.length > 0) {
+                    toast.show({
+                        variant: 'warning',
+                        title: 'Not every node was added',
+                        body: nodeAdd.messages.value.join(' '),
+                    });
+                }
+            },
+        });
+
+        const isMember = computed(() => isProjectOwner.value || isNodeAuthority.value);
+        const mayOpenList = usePermissionCheck({ name: PROJECT_ANALYSES_PERMISSIONS });
+        const mayOpenRequests = usePermissionCheck({ name: PROJECT_REQUESTS_PERMISSIONS });
+        const canOpenList = computed(() => isMember.value && mayOpenList.value);
+        const canOpenRequests = computed(() => isMember.value && mayOpenRequests.value);
+
+        // somebody who only decides on requests starts with these
+        const analysesPath = computed(() => {
+            if (canOpenList.value) {
+                return 'analyses';
+            }
+
+            return canOpenRequests.value ? 'analyses/in' : undefined;
+        });
+
+        provideProjectAnalyses({ ...analyses, canOpenList });
+        provideProjectNodes({ ...nodes, add: nodeAdd });
+
         await manager.resolve();
 
         if (!manager.data.value) {
@@ -79,8 +145,6 @@ export default defineComponent({
 
             throw createError({});
         }
-
-        const projectNode : Ref<ProjectNode | null> = ref(null);
 
         if (manager.data.value.realmId !== store.realmId) {
             const response = await api.projectNode.getMany({
@@ -96,11 +160,6 @@ export default defineComponent({
                 projectNode.value = data;
             }
         }
-
-        // todo: maybe ref of store.realmId
-        const isProjectOwner = computed(() => manager.data.value && store.realmId === manager.data.value.realmId);
-
-        const isNodeAuthority = computed(() => !!projectNode.value);
 
         const backLink = computed(() => {
             if (typeof route.query.refPath === 'string') {
@@ -142,6 +201,7 @@ export default defineComponent({
             const sections = [
                 {
                     url: `${base}/analyses`,
+                    to: analysesPath.value && `${base}/${analysesPath.value}`,
                     label: 'Analyses',
                     icon: 'fa6-solid:microscope',
                 },
@@ -154,6 +214,11 @@ export default defineComponent({
                     url: `${base}/analyses/add`,
                     label: 'Add',
                     icon: 'fa6-solid:plus',
+                },
+                {
+                    url: `${base}/nodes`,
+                    label: 'Nodes',
+                    icon: 'fa6-solid:hospital',
                 },
                 {
                     url: `${base}/settings`,
@@ -171,7 +236,7 @@ export default defineComponent({
             for (const section of matched) {
                 items.push({
                     label: section.label,
-                    to: section.url,
+                    to: 'to' in section ? section.to : section.url,
                     icon: section.icon,
                 });
             }
@@ -179,46 +244,10 @@ export default defineComponent({
             return items;
         });
 
-        const tabs = computed<NavigationItem[]>(() => {
-            const base = `/projects/${manager.data.value?.id}`;
-
-            const items: NavigationItem[] = [
-                {
-                    name: '',
-                    icon: 'fa6-solid:arrow-left',
-                    url: backLink.value,
-                },
-                {
-                    name: 'Overview',
-                    icon: 'fa6-solid:bars',
-                    url: base,
-                },
-            ];
-
-            if (isProjectOwner.value || isNodeAuthority.value) {
-                items.push({
-                    name: 'Analyses',
-                    icon: 'fa6-solid:microscope',
-                    url: `${base}/analyses`,
-                });
-            }
-
-            if (
-                isProjectOwner.value &&
-                canEdit.value
-            ) {
-                items.push({
-                    name: 'Settings',
-                    icon: 'fa6-solid:gear',
-                    url: `${base}/settings`,
-                });
-            }
-
-            return items;
-        });
-
+        // The user's own save; a change made elsewhere arrives in the manager.
         const handleUpdated = (data: Project) => {
             manager.updated(data);
+            toast.show({ variant: 'success', body: 'The project was successfully updated.' });
         };
 
         const handleDeleted = async () => {
@@ -226,10 +255,13 @@ export default defineComponent({
         };
 
         return {
+            analysesPath,
             breadcrumbItems,
             entity: manager.data.value,
             backLink,
-            tabs,
+            analysisCounts: analyses.counts,
+            nodeCounts: nodes.counts,
+            isProjectOwner,
             handleDeleted,
             handleUpdated,
         };
@@ -242,22 +274,14 @@ export default defineComponent({
             :items="breadcrumbItems"
         />
 
-        <h1 class="title no-border mb-2">
-            <VCIcon name="fa6-solid:diagram-project" />
-            <FDisplayName
-                :name="entity.name"
-                :display-name="entity.displayName"
-            />
-        </h1>
-
-        <div class="m-b-20 m-t-10">
-            <div class="flex-wrap flex-row flex items-center">
-                <VCNavItems
-                    :data="tabs"
-                    variant="pills"
-                />
-            </div>
-        </div>
+        <ProjectHeader
+            :entity="entity"
+            :owner="isProjectOwner"
+            :analyses-path="analysesPath"
+            :analyses="analysisCounts.analyses"
+            :nodes="nodeCounts.nodes"
+            :back-link="backLink"
+        />
 
         <NuxtPage
             :entity="entity"

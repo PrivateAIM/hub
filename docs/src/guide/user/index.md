@@ -2,6 +2,7 @@
 
 ## User
 
+- [Dashboard](/guide/user/dashboard) — numbers and running analyses at a glance
 - [Projects](/guide/user/projects) — collaborative research units with nodes and analyses
 - [Analyses](/guide/user/analyses) — distributed computations and execution workflows
 

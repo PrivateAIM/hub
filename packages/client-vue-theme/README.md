@@ -90,6 +90,20 @@ Fixed across modes:
 The vuecs primary scale (`--vc-color-primary-50` to `-950`) is colour-mixed from `--privateaim-brand-coral`, with the pure brand
 colour at `600`, the shade buttons and active states use. Override the coral token and every `primary` utility follows.
 
+### Status
+
+What became of an analysis, a node or a request, light and dark. For fills, borders and lines (`bg-status-*`, `border-status-*`);
+the five are equally light and reach 3:1 on a card, which is too little for text.
+
+| Token | Purpose |
+|---|---|
+| `--privateaim-status-success` | Finished, approved, healthy |
+| `--privateaim-status-active` | Running |
+| `--privateaim-status-error` | Failed, rejected |
+| `--privateaim-status-waiting` | Waiting for somebody, stopped |
+| `--privateaim-status-idle` | Nothing yet, offline |
+| `--privateaim-status-on` | An icon on one of these fills (`text-on-status`) |
+
 ### Chrome
 
 Header, navbar, sidebar and footer flip with the mode:
@@ -134,6 +148,7 @@ Dark mode is class-based: `.dark` on a root element, with a `dark:` Tailwind var
 - restores the warm dark-grey chrome palette;
 - lifts the content surface (`--vc-color-bg`, `-bg-muted`, `-bg-elevated`, `--vc-color-border`) so it pairs with the chrome and
   elevated cards stay lighter than the page;
+- lightens secondary text (`--vc-color-fg-muted`) so it stays readable on those surfaces;
 - sets tinted surfaces and readable text colours for warnings, dangers and info
   (`--privateaim-{warning,danger,info}-surface`, `-surface-border`, `-surface-fg`, `-text`).
 

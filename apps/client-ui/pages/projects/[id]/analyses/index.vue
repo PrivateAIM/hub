@@ -4,19 +4,14 @@
   - For the full copyright and license information,
   - view the LICENSE file that was distributed with this source code.
   -->
-<script lang="ts">
-import type { Project } from '@privateaim/core-kit';
-import { PermissionName, ProcessStatus } from '@privateaim/kit';
-import { computed, useTemplateRef } from 'vue';
-import type { PropType } from 'vue';
-import {
-    AEntityCollectionSort,
-    APagination,
-    buildFilterValueCondition,
-    composeFilters,
-} from '@authup/client-web-components';
+<script setup lang="ts">
+import { AEntityCollectionSort, APagination, composeFilters } from '@authup/client-web-components';
+import { injectStore, storeToRefs } from '@authup/client-web-kit';
 import { FAnalyses } from '@privateaim/client-vue';
+import type { Analysis, Project } from '@privateaim/core-kit';
+import type { QueryBuildInput } from '@rapiq/core';
 import {
+    VCFilterChoice,
     VCFilterField,
     VCFilterLayout,
     VCFilterPanel,
@@ -24,165 +19,186 @@ import {
     VCFilterSelect,
 } from '@vuecs/filters';
 import type { TableColumn } from '@vuecs/table';
+import { withSortableColumns } from '@vuecs/table';
+import { computed, useTemplateRef, watch } from 'vue';
 import { definePageMeta } from '#imports';
-import { defineNuxtComponent } from '#app';
+import ProjectAnalysisCreatorFilter from '../../../../components/project/ProjectAnalysisCreatorFilter.vue';
+import ProjectAnalysisNodeFilter from '../../../../components/project/ProjectAnalysisNodeFilter.vue';
+import ProjectAnalysisTable from '../../../../components/project/ProjectAnalysisTable.vue';
+import ProjectStatsCards from '../../../../components/project/ProjectStatsCards.vue';
+import { buildAnalysisStatsCards } from '../../../../components/project/helpers';
+import { ANALYSIS_STAGE_OPTIONS, ANALYSIS_STATUS_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis-filters';
 import { useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
+import { useListState } from '../../../../composables/list-state';
+import { injectProjectAnalyses } from '../../../../composables/project-analyses';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
-import { buildEnumOptions, buildSearchCondition } from '../../../../utils';
+import { PROJECT_ANALYSES_PERMISSIONS } from '../../../../config/project';
 
-// The list renders cards; these feed the sort bar only.
-const SORT_COLUMNS: TableColumn[] = [
-    {
-        key: 'displayName', 
-        label: 'Name', 
-        sortable: true, 
-    },
-    {
-        key: 'createdAt', 
-        label: 'Created', 
-        sortable: true, 
-        initialSortDirection: 'desc', 
-    },
-    {
-        key: 'updatedAt', 
-        label: 'Updated', 
-        sortable: true, 
-        initialSortDirection: 'desc', 
-    },
-];
+definePageMeta({
+    [LayoutKey.REQUIRED_LOGGED_IN]: true,
+    [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
+    [LayoutKey.REQUIRED_PERMISSIONS]: PROJECT_ANALYSES_PERMISSIONS,
+});
 
-export default defineNuxtComponent({
-    components: {
-        AEntityCollectionSort,
-        APagination,
-        FAnalyses,
-        VCFilterField,
-        VCFilterLayout,
-        VCFilterPanel,
-        VCFilterSearch,
-        VCFilterSelect,
-    },
-    props: {
-        entity: {
-            type: Object as PropType<Project>,
-            required: true,
-        },
-    },
-    setup(props) {
-        definePageMeta({
-            [LayoutKey.REQUIRED_LOGGED_IN]: true,
-            [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
-            [LayoutKey.REQUIRED_PERMISSIONS]: [
-                PermissionName.ANALYSIS_READ,
-                PermissionName.ANALYSIS_CREATE,
-                PermissionName.ANALYSIS_UPDATE,
-                PermissionName.ANALYSIS_DELETE,
+const props = defineProps<{ entity: Project }>();
 
-                PermissionName.ANALYSIS_RESULT_READ,
+// Only keys the analysis endpoint allows (and indexes) are sortable.
+const SORT_KEYS = ['displayName', 'updatedAt'];
 
-                PermissionName.ANALYSIS_EXECUTION_START,
-                PermissionName.ANALYSIS_EXECUTION_STOP,
-            ],
-        });
+const { userId } = storeToRefs(injectStore());
 
-        const view = useCollectionView({
-            filters: ['q', 'in', 'build', 'execution'],
-            sort: {
-                allowed: SORT_COLUMNS.map((column) => column.key),
-                fallback: [{ key: 'updatedAt', direction: 'desc' }],
-                multiple: true,
-            },
-        });
+const {
+    counts, 
+    demandStates, 
+    refreshMembership, 
+    revision, 
+} = injectProjectAnalyses();
 
-        const query = computed(() => {
-            const values = view.filter.values.value;
+demandStates();
 
-            return {
-                filters: composeFilters({ projectId: props.entity.id }, [
-                    buildSearchCondition(values.q, values.in, ['name', 'displayName']),
-                    buildFilterValueCondition('buildStatus', values.build),
-                    buildFilterValueCondition('executionStatus', values.execution),
-                ]) as Record<string, any>,
-                sorts: view.sorts.value,
-            };
-        });
+const statsCards = computed(() => buildAnalysisStatsCards(counts.value));
 
-        const list = useTemplateRef('list');
-        const { loadOnSetup } = useCollectionViewList(view, query, list);
-
-        return {
-            filter: view.filter,
-            filterActive: view.filter.active,
-            list,
-            loadOnSetup,
-            pagination: view.pagination,
-            query,
-            searchFields: [
-                { value: 'name', label: 'Name' },
-                { value: 'displayName', label: 'Display name' },
-            ],
-            sortColumns: SORT_COLUMNS,
-            statusOptions: buildEnumOptions(ProcessStatus),
-            view,
-            values: view.filter.values,
-        };
+const view = useCollectionView({
+    filters: ['q', 'in', 'status', 'stage', 'node', 'creator'],
+    sort: {
+        allowed: SORT_KEYS,
+        fallback: [{ key: 'updatedAt', direction: 'desc' }],
+        multiple: true,
     },
 });
+
+const {
+    filter, 
+    pagination, 
+    sort, 
+} = view;
+const { active, values } = filter;
+
+const conditions = computed(() => buildAnalysisFilters(values.value, { userId: userId.value }));
+
+const query = computed<QueryBuildInput<Analysis, 3>>(() => ({
+    filters: composeFilters({ projectId: props.entity.id }, conditions.value),
+    relations: { masterImage: true },
+    sorts: view.sorts.value,
+}));
+
+const list = useTemplateRef('list');
+const { loadOnSetup, reload } = useCollectionViewList(view, query, list);
+
+watch(revision, () => reload());
+
+const { isBusy, isLoaded } = useListState();
+
+const emptyText = computed(() => (conditions.value.length > 0 ? 'No analyses match these filters' : 'No analyses yet'));
+
+const columns: TableColumn<Analysis>[] = withSortableColumns([
+    {
+        key: 'displayName',
+        label: 'Analysis',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
+    },
+    {
+        key: 'progress',
+        label: 'Progress',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
+    },
+    {
+        key: 'updatedAt',
+        label: 'Updated',
+        initialSortDirection: 'desc',
+        headerClass: 'text-right',
+        cellClass: 'text-right',
+    },
+    {
+        key: 'options',
+        label: '',
+        cellClass: 'text-right',
+    },
+], SORT_KEYS);
+
+const searchFields = [
+    { value: 'name', label: 'Name' },
+    { value: 'displayName', label: 'Display name' },
+];
 </script>
 <template>
-    <div>
-        <div class="m-t-10">
-            <VCFilterLayout placement="right">
-                <FAnalyses
-                    ref="list"
-                    :query="query"
-                    :load-on-setup="loadOnSetup"
-                >
-                    <template #header>
-                        <AEntityCollectionSort
-                            :view="view"
-                            :columns="sortColumns"
-                        />
-                    </template>
-                    <template #footer="props">
-                        <!-- the live total: a deletion lowers it, not meta.total -->
-                        <APagination
-                            :busy="props.busy"
-                            :total="props.total"
-                            :state="pagination"
-                            :clamp-page="true"
-                        />
-                    </template>
-                </FAnalyses>
-                <template #filters>
-                    <VCFilterPanel
-                        :active="filterActive"
-                        @reset="filter.reset"
-                    >
-                        <VCFilterSearch
-                            :model-value="values.q"
-                            :field="values.in"
-                            :fields="searchFields"
-                            @update:model-value="filter.set({ q: $event })"
-                            @update:field="filter.set({ in: $event })"
-                        />
-                        <VCFilterField label="Build status">
-                            <VCFilterSelect
-                                v-bind="filter.bind('build')"
-                                :options="statusOptions"
-                                label="Build status"
-                            />
-                        </VCFilterField>
-                        <VCFilterField label="Execution status">
-                            <VCFilterSelect
-                                v-bind="filter.bind('execution')"
-                                :options="statusOptions"
-                                label="Execution status"
-                            />
-                        </VCFilterField>
-                    </VCFilterPanel>
+    <VCFilterLayout placement="right">
+        <div class="flex flex-col gap-3">
+            <ProjectStatsCards :cards="statsCards" />
+
+            <FAnalyses
+                ref="list"
+                :query="query"
+                :realm-id="entity.realmId"
+                :load-on-setup="loadOnSetup"
+                :no-more="false"
+                @deleted="refreshMembership"
+            >
+                <template #header>
+                    <AEntityCollectionSort
+                        :view="view"
+                        :columns="columns"
+                    />
                 </template>
-            </VCFilterLayout>
+                <template #body="page">
+                    <ProjectAnalysisTable
+                        v-model:sort="sort"
+                        :data="page.data"
+                        :columns="columns"
+                        :busy="isBusy(page)"
+                        :empty="isLoaded(page) ? emptyText : 'The analyses are not available.'"
+                        @deleted="page.deleted"
+                        @updated="page.updated"
+                    />
+                </template>
+                <template #footer="page">
+                    <!-- the live total: a deletion lowers it, not meta.total -->
+                    <APagination
+                        :busy="page.busy"
+                        :total="page.total"
+                        :state="pagination"
+                        :clamp-page="true"
+                    />
+                </template>
+            </FAnalyses>
         </div>
-    </div>
+        <template #filters>
+            <VCFilterPanel
+                :active="active"
+                @reset="filter.reset"
+            >
+                <VCFilterSearch
+                    :model-value="values.q"
+                    :field="values.in"
+                    :fields="searchFields"
+                    @update:model-value="filter.set({ q: $event })"
+                    @update:field="filter.set({ in: $event })"
+                />
+                <VCFilterField label="Status">
+                    <VCFilterChoice
+                        v-bind="filter.bind('status')"
+                        :options="ANALYSIS_STATUS_OPTIONS"
+                        label="Status"
+                        class="max-w-full flex-wrap"
+                        :theme-variant="{ size: 'sm' }"
+                    />
+                </VCFilterField>
+                <VCFilterField label="Stage">
+                    <VCFilterSelect
+                        v-bind="filter.bind('stage')"
+                        :options="ANALYSIS_STAGE_OPTIONS"
+                        any-label="Any stage"
+                        label="Stage"
+                    />
+                </VCFilterField>
+                <ProjectAnalysisNodeFilter
+                    v-bind="filter.bind('node')"
+                    :project-id="entity.id"
+                />
+                <ProjectAnalysisCreatorFilter v-bind="filter.bind('creator')" />
+            </VCFilterPanel>
+        </template>
+    </VCFilterLayout>
 </template>

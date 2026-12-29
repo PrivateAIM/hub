@@ -5,7 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { DomainEventFullName } from '@privateaim/kit';
 import { buildDomainEventFullName } from '@privateaim/kit';
 import { EntityDefaultEventName } from '@authup/core-kit';
 import type {
@@ -18,6 +17,7 @@ import {
     buildDomainNamespaceName,
 } from '@privateaim/core-kit';
 import type {
+    EventTarget,
     STCEventHandler,
     STCEventRecord,
 } from '@privateaim/core-realtime-kit';
@@ -31,7 +31,8 @@ import {
 } from 'vue';
 import type { MaybeRef } from 'vue';
 import { injectStore, storeToRefs } from '@authup/client-web-kit';
-import type { EntitySocket, EntitySocketContext } from './types';
+import type { EntitySocket, EntitySocketContext, EntitySocketSubscription } from './types';
+import type { SocketClient } from '../socket';
 import { injectSocketManager, isSocketManagerUsable } from '../socket';
 
 /**
@@ -43,6 +44,9 @@ const GLOBAL_NAMESPACE_TYPES: string[] = [
     DomainType.REGISTRY,
     DomainType.REGISTRY_PROJECT,
 ];
+
+/** How often a subscribe is sent again after a lost connection. */
+const MAX_RETRIES = 4;
 
 /**
  * The namespace to connect to: the global one (`undefined`) for a realm-less
@@ -153,147 +157,150 @@ export function createEntitySocket<
         }
     };
 
-    let emitEventRetryCount = 0;
-    const emitEvent = async (
-        socket: Awaited<ReturnType<typeof socketManager.connect>>,
-        event: DomainEventFullName<string, DomainEventSubscriptionName> | undefined,
-    ) => {
-        try {
-            await socket.emitWithAck<any>(
-                event,
-                targetId.value as EventTarget,
-                (err: any) => {
-                    console.log(err);
-                    // todo: handle error!
-                },
-            );
-        } catch (e) {
-            if (emitEventRetryCount > 3) {
-                throw e;
-            }
+    const listeners = [
+        {
+            name: EntityDefaultEventName.CREATED, 
+            enabled: !!ctx.onCreated, 
+            handler: handleCreated, 
+        },
+        {
+            name: EntityDefaultEventName.UPDATED, 
+            enabled: !!ctx.onUpdated, 
+            handler: handleUpdated, 
+        },
+        {
+            name: EntityDefaultEventName.DELETED, 
+            enabled: !!ctx.onDeleted, 
+            handler: handleDeleted, 
+        },
+    ].filter((el) => el.enabled);
 
-            emitEventRetryCount += 1;
+    const isEnabled = computed(() => unref(ctx.enabled) ?? true);
 
-            await new Promise((resolve) => {
-                setTimeout(resolve, 0);
-            });
+    let isUnmounted = false;
 
-            await emitEvent(socket, event);
-        }
+    // The one wanted. What it subscribed to stays with it: the realm or the
+    // record can change meanwhile, and it must leave what it joined.
+    let active : EntitySocketSubscription | undefined;
+
+    const buildEventName = (name: DomainEventSubscriptionName, subscription: EntitySocketSubscription) => {
+        const build = name === DomainEventSubscriptionName.SUBSCRIBE ?
+            ctx.buildSubscribeEventName :
+            ctx.buildUnsubscribeEventName;
+
+        return build ? build(subscription.realmId) : buildDomainEventFullName(ctx.type, name);
     };
 
-    let isActive = false;
-    // The namespace the active subscription lives in: realmId can change
-    // (management realm switch) while subscribed, and unsubscribe must leave
-    // the namespace it joined, not the recomputed one.
-    let activeRealmId : string | undefined;
+    /**
+     * Resolves with whether the server took the subscription, once it says so.
+     * A connection lost meanwhile takes the answer with it.
+     */
+    const requestSubscription = async (socket: SocketClient, subscription: EntitySocketSubscription) => {
+        const event = buildEventName(DomainEventSubscriptionName.SUBSCRIBE, subscription);
+
+        for (let retries = 0; active === subscription || retries === 0; retries++) {
+            try {
+                // the server answers with the error of a refusal, or nothing
+                const error = await socket.emitWithAck<any>(event, subscription.targetId);
+
+                return !error;
+            } catch (e) {
+                if (retries >= MAX_RETRIES) {
+                    throw e;
+                }
+
+                await new Promise((resolve) => {
+                    setTimeout(resolve, 0);
+                });
+            }
+        }
+
+        return false;
+    };
+
+    // No answer to wait for: the server acknowledges a subscribe only.
+    const endSubscription = (socket: SocketClient, subscription: EntitySocketSubscription) => {
+        socket.emit<any>(
+            buildEventName(DomainEventSubscriptionName.UNSUBSCRIBE, subscription),
+            subscription.targetId,
+        );
+    };
+
     const join = async () => {
-        if ((ctx.target && !targetId.value) || isActive) {
+        if (isUnmounted || !isEnabled.value || (ctx.target && !targetId.value) || active) {
             return;
         }
 
-        isActive = true;
-        activeRealmId = realmId.value;
+        const subscription : EntitySocketSubscription = {
+            realmId: realmId.value,
+            targetId: targetId.value as EventTarget,
+        };
 
-        const requestedRealmId = activeRealmId;
-
-        let socket : Awaited<ReturnType<typeof socketManager.connect>>;
+        active = subscription;
 
         try {
-            socket = await socketManager.connect(buildDomainNamespaceName(requestedRealmId));
+            const socket = await socketManager.connect(buildDomainNamespaceName(subscription.realmId));
+
+            if (active !== subscription) {
+                return;
+            }
+
+            subscription.socket = socket;
+
+            for (const { name, handler } of listeners) {
+                socket.on<any>(buildDomainEventFullName(ctx.type, name), handler);
+            }
+
+            if (!await requestSubscription(socket, subscription)) {
+                return;
+            }
+
+            // The server counts the subscriptions per room and connection, so
+            // one may only be ended that it has: else another component loses
+            // its own.
+            if (active === subscription) {
+                subscription.socketId = socket.id;
+            } else {
+                endSubscription(socket, subscription);
+            }
         } catch (e) {
-            // Nothing was joined, so there is nothing to leave. A switch to
-            // another realm may have started its own subscription meanwhile.
-            if (activeRealmId === requestedRealmId) {
-                isActive = false;
+            if (active === subscription) {
+                leave();
             }
 
             throw e;
         }
-
-        let event : DomainEventFullName<string, DomainEventSubscriptionName> | undefined;
-
-        if (ctx.buildSubscribeEventName) {
-            event = ctx.buildSubscribeEventName(activeRealmId);
-        } else {
-            event = buildDomainEventFullName(
-                ctx.type,
-                DomainEventSubscriptionName.SUBSCRIBE,
-            );
-        }
-
-        if (ctx.onCreated) {
-            socket.on<any>(buildDomainEventFullName(
-                ctx.type,
-                EntityDefaultEventName.CREATED,
-            ), handleCreated);
-        }
-
-        if (ctx.onUpdated) {
-            socket.on<any>(buildDomainEventFullName(
-                ctx.type,
-                EntityDefaultEventName.UPDATED,
-            ), handleUpdated);
-        }
-
-        if (ctx.onDeleted) {
-            socket.on<any>(buildDomainEventFullName(
-                ctx.type,
-                EntityDefaultEventName.DELETED,
-            ), handleDeleted);
-        }
-
-        await emitEvent(socket, event);
     };
 
-    const leave = async () => {
-        if ((ctx.target && !targetId.value) || !isActive) {
+    const leave = () => {
+        if (!active) {
             return;
         }
 
-        isActive = false;
+        const subscription = active;
+        const { socket, socketId } = subscription;
 
-        const socket = await socketManager.connect(buildDomainNamespaceName(activeRealmId));
+        // `join` ends it if the server has yet to answer
+        active = undefined;
 
-        let event : DomainEventFullName<string, DomainEventSubscriptionName>;
-
-        if (ctx.buildUnsubscribeEventName) {
-            event = ctx.buildUnsubscribeEventName(activeRealmId);
-        } else {
-            event = buildDomainEventFullName(
-                ctx.type,
-                DomainEventSubscriptionName.UNSUBSCRIBE,
-            );
+        if (!socket) {
+            return;
         }
 
-        if (ctx.onCreated) {
-            socket.off<any>(buildDomainEventFullName(
-                ctx.type,
-                EntityDefaultEventName.CREATED,
-            ), handleCreated);
+        for (const { name, handler } of listeners) {
+            socket.off<any>(buildDomainEventFullName(ctx.type, name), handler);
         }
 
-        if (ctx.onUpdated) {
-            socket.off<any>(buildDomainEventFullName(
-                ctx.type,
-                EntityDefaultEventName.UPDATED,
-            ), handleUpdated);
+        // with its connection the server dropped the subscription, too
+        if (socketId && socket.connected && socket.id === socketId) {
+            endSubscription(socket, subscription);
         }
-
-        if (ctx.onDeleted) {
-            socket.off<any>(buildDomainEventFullName(
-                ctx.type,
-                EntityDefaultEventName.DELETED,
-            ), handleDeleted);
-        }
-
-        await emitEvent(socket, event);
     };
 
     // Realtime is optional: a refused or lost connection must not reject, as
     // Vue hands a lifecycle hook's rejection to the error boundary, which
     // replaces the whole page.
-    const guard = (fn: () => Promise<void>) => async () => {
+    const guard = (fn: () => Promise<void> | void) => async () => {
         try {
             await fn();
         } catch (e) {
@@ -313,12 +320,13 @@ export function createEntitySocket<
     });
     onUnmounted(() => {
         isMounted = false;
+        isUnmounted = true;
 
         return unsubscribe();
     });
 
-    watch([targetId, realmId], ([val, realm], [oldValue, oldRealm]) => {
-        if ((val !== oldValue || realm !== oldRealm) && isMounted) {
+    watch([targetId, realmId, isEnabled], () => {
+        if (isMounted) {
             Promise.resolve().then(() => unsubscribe())
                 .then(() => subscribe());
         }

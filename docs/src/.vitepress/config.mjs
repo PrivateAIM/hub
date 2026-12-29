@@ -35,6 +35,7 @@ export default defineConfig({
                     text: 'User',
                     items: [
                         { text: 'Overview', link: '/guide/user/' },
+                        { text: 'Dashboard', link: '/guide/user/dashboard' },
                         { text: 'Projects', link: '/guide/user/projects' },
                         { text: 'Analyses', link: '/guide/user/analyses' },
                     ],

@@ -9,11 +9,9 @@ import {
     DomainType,
 } from '@privateaim/core-kit';
 import { FDisplayName, createEntityManager } from '@privateaim/client-vue';
-import type { BreadcrumbItem } from '@vuecs/navigation';
-import { VCBreadcrumb } from '@vuecs/navigation';
 import { VCIcon } from '@vuecs/icon';
 import { isClientErrorWithStatusCode } from 'hapic';
-import { computed, defineComponent } from 'vue';
+import { defineComponent } from 'vue';
 import { definePageMeta, useToast } from '#imports';
 import {
     createError,
@@ -21,14 +19,15 @@ import {
     useNuxtApp,
     useRoute,
 } from '#app';
+import AnalysisBreadcrumb from '../../components/analysis/AnalysisBreadcrumb.vue';
 import AnalysisContent from '../../components/analysis/AnalysisContent.vue';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
 
 export default defineComponent({
     components: {
+        AnalysisBreadcrumb,
         AnalysisContent,
         FDisplayName,
-        VCBreadcrumb,
         VCIcon,
     },
     async setup() {
@@ -70,45 +69,7 @@ export default defineComponent({
             throw createError({});
         }
 
-        /**
-         * Built from the RESOLVED analysis, never from url segments: the route
-         * carries only the analysis id, and `analysis.projectId` is the
-         * authoritative owner. That also means the trail is identical for an
-         * incoming analysis, where the project belongs to another realm.
-         */
-        const breadcrumbItems = computed<BreadcrumbItem[]>(() => {
-            const analysis = manager.data.value;
-
-            if (!analysis) {
-                return [];
-            }
-
-            const { project } = analysis;
-
-            return [
-                {
-                    label: 'Projects',
-                    to: '/projects',
-                    icon: 'fa6-solid:diagram-project',
-                },
-                {
-                    label: project?.displayName || project?.name || 'Project',
-                    to: `/projects/${analysis.projectId}`,
-                },
-                {
-                    label: 'Analyses',
-                    to: `/projects/${analysis.projectId}/analyses`,
-                    icon: 'fa6-solid:microscope',
-                },
-                {
-                    label: analysis.displayName || analysis.name,
-                    current: true,
-                },
-            ];
-        });
-
         return {
-            breadcrumbItems,
             entity: manager.data,
             handleFailed: manager.failed,
             handleUpdated: manager.updated,
@@ -118,9 +79,9 @@ export default defineComponent({
 </script>
 <template>
     <div>
-        <VCBreadcrumb
+        <AnalysisBreadcrumb
             v-if="entity"
-            :items="breadcrumbItems"
+            :entity="entity"
         />
 
         <h1 class="title no-border mb-2">

@@ -4,18 +4,18 @@
   - For the full copyright and license information,
   - view the LICENSE file that was distributed with this source code.
   -->
-<script lang="ts">
-import { defineNuxtComponent, definePageMeta } from '#imports';
-import { LayoutKey, LayoutNavigationID } from '~/config/layout';
+<script setup lang="ts">
+import { usePermissionCheck } from '@authup/client-web-kit';
+import { definePageMeta } from '#imports';
+import NodeHealth from '../../components/node/NodeHealth.vue';
+import { ADMIN_NODES_PERMISSIONS, LayoutKey, LayoutNavigationID } from '../../config/layout';
 
-export default defineNuxtComponent({
-    setup() {
-        definePageMeta({
-            [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
-            [LayoutKey.REQUIRED_LOGGED_IN]: true,
-        });
-    },
+definePageMeta({
+    [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.ADMIN,
+    [LayoutKey.REQUIRED_LOGGED_IN]: true,
 });
+
+const canOpenNodes = usePermissionCheck({ name: ADMIN_NODES_PERMISSIONS });
 </script>
 <template>
     <div>
@@ -27,5 +27,6 @@ export default defineNuxtComponent({
                 Realm, access and platform services
             </p>
         </div>
+        <NodeHealth v-if="canOpenNodes" />
     </div>
 </template>

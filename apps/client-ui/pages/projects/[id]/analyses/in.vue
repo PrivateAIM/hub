@@ -4,191 +4,346 @@
   - For the full copyright and license information,
   - view the LICENSE file that was distributed with this source code.
   -->
-<script lang="ts">
-import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
+<script setup lang="ts">
 import {
     AEntityCollectionSort,
     APagination,
-    buildFilterValueCondition,
+    ARealm,
     composeFilters,
 } from '@authup/client-web-components';
-import { PermissionName, ProcessStatus } from '@privateaim/kit';
-import type { Project } from '@privateaim/core-kit';
+import { injectStore, storeToRefs } from '@authup/client-web-kit';
 import {
+    ANALYSIS_STEP_LABEL,
+    FAnalysisNodes,
+    FDisplayName,
+    FNodeAvatar,
+    resolveAnalysisNodeApprovalState,
+} from '@privateaim/client-vue';
+import type { AnalysisNode, Project } from '@privateaim/core-kit';
+import type { QueryBuildInput } from '@rapiq/core';
+import {
+    VCFilterChoice,
     VCFilterField,
     VCFilterLayout,
     VCFilterPanel,
+    VCFilterSearch,
     VCFilterSelect,
 } from '@vuecs/filters';
+import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
-import {
-    type PropType,
-    computed,
-    defineComponent,
-    useTemplateRef,
-} from 'vue';
-import { FAnalysisNodeInCard, FAnalysisNodes } from '@privateaim/client-vue';
-import { definePageMeta } from '#imports';
+import { VCTable, VCTableEmpty, VCTableLoading } from '@vuecs/table';
+import { VCTimeago } from '@vuecs/timeago';
+import { computed, useTemplateRef, watch } from 'vue';
+import { definePageMeta, useToast } from '#imports';
+import ProjectAnalysisNodeFilter from '../../../../components/project/ProjectAnalysisNodeFilter.vue';
+import ProjectAnalysisRealmFilter from '../../../../components/project/ProjectAnalysisRealmFilter.vue';
+import ProjectAnalysisRequestDecision from '../../../../components/project/ProjectAnalysisRequestDecision.vue';
+import ProjectStatsCards from '../../../../components/project/ProjectStatsCards.vue';
+import { TONE_CLASS, describeRequestExecution } from '../../../../components/project/helpers';
+import type { ProjectStatsCard } from '../../../../components/project/types';
+import { ANALYSIS_STAGE_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis-filters';
 import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
+import { useListState } from '../../../../composables/list-state';
+import { injectProjectAnalyses } from '../../../../composables/project-analyses';
+import { injectProjectRequests } from '../../../../composables/project-requests';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
-import { buildEnumOptions } from '../../../../utils';
+import { PROJECT_REQUESTS_PERMISSIONS } from '../../../../config/project';
 
-// The list renders cards; these feed the sort bar only.
-const SORT_COLUMNS: TableColumn[] = [
+definePageMeta({
+    [LayoutKey.REQUIRED_LOGGED_IN]: true,
+    [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
+    [LayoutKey.REQUIRED_PERMISSIONS]: PROJECT_REQUESTS_PERMISSIONS,
+});
+
+const props = defineProps<{ entity: Project }>();
+
+const { realmId } = storeToRefs(injectStore());
+
+const toast = useToast();
+const analyses = injectProjectAnalyses();
+const requests = injectProjectRequests();
+
+const statsCards = computed<ProjectStatsCard[]>(() => [
     {
-        key: 'createdAt', 
-        label: 'Received', 
-        sortable: true, 
-        initialSortDirection: 'desc', 
+        key: 'pending',
+        label: 'Pending',
+        value: requests.counts.value.pending,
+        tone: 'warning',
     },
     {
-        key: 'updatedAt', 
-        label: 'Updated', 
-        sortable: true, 
-        initialSortDirection: 'desc', 
+        key: 'approved',
+        label: 'Approved',
+        value: requests.counts.value.approved,
+        tone: 'success',
+    },
+    {
+        key: 'rejected',
+        label: 'Rejected',
+        value: requests.counts.value.rejected,
+        tone: 'error',
+    },
+]);
+
+const view = useCollectionView({
+    filters: ['q', 'in', 'approval', 'stage', 'node', 'realm'],
+    sort: {
+        allowed: ['createdAt', 'updatedAt'],
+        fallback: [{ key: 'updatedAt', direction: 'desc' }],
+        multiple: true,
+    },
+});
+
+const { filter, pagination } = view;
+const { active, values } = filter;
+
+const approval = useApprovalFilter(filter, 'approval');
+const { options: approvalOptions, value: approvalValue } = approval;
+
+const conditions = computed(() => buildAnalysisFilters(values.value, { target: 'request' }));
+
+const query = computed<QueryBuildInput<AnalysisNode, 3>>(() => ({
+    relations: {
+        node: true,
+        analysis: true,
+    },
+    filters: composeFilters(
+        { analysis: { projectId: props.entity.id } },
+        [approval.condition.value, ...conditions.value],
+    ),
+    sorts: view.sorts.value,
+}));
+
+const list = useTemplateRef('list');
+const { loadOnSetup, reload } = useCollectionViewList(view, query, list);
+
+watch([requests.revision, analyses.revision], () => reload());
+
+// a decision moves the request to another status
+const handleDecided = () => {
+    analyses.refresh();
+
+    return Promise.all([reload(), requests.load()]);
+};
+
+const handleFailed = (error: Error) => {
+    toast.show({ variant: 'warning', body: error.message });
+};
+
+const { isBusy, isLoaded } = useListState();
+
+const emptyText = computed(() => {
+    if (conditions.value.length > 0 || (approvalValue.value && approvalValue.value !== 'pending')) {
+        return 'No analyses match these filters';
+    }
+
+    return approvalValue.value ? 'No analysis waits for a decision' : 'No analyses yet';
+});
+
+const columns: TableColumn<AnalysisNode>[] = [
+    {
+        key: 'analysis',
+        label: 'Analysis',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
+    },
+    {
+        key: 'node',
+        label: 'Node',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
+    },
+    {
+        key: 'artifactTag',
+        label: 'Image',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
+    },
+    {
+        key: 'progress',
+        label: 'Progress',
+        headerClass: 'text-left',
+        cellClass: 'text-left',
+    },
+    {
+        key: 'decision',
+        label: 'Decision',
+        headerClass: 'text-right',
+        cellClass: 'text-right',
     },
 ];
 
-export default defineComponent({
-    components: {
-        AEntityCollectionSort,
-        APagination,
-        FAnalysisNodeInCard,
-        FAnalysisNodes,
-        VCFilterField,
-        VCFilterLayout,
-        VCFilterPanel,
-        VCFilterSelect,
+// The table has no column for these; they feed the sort bar only.
+const sortColumns: TableColumn[] = [
+    {
+        key: 'createdAt',
+        label: 'Received',
+        sortable: true,
+        initialSortDirection: 'desc',
     },
-    props: {
-        entity: {
-            type: Object as PropType<Project>,
-            required: true,
-        },
+    {
+        key: 'updatedAt',
+        label: 'Updated',
+        sortable: true,
+        initialSortDirection: 'desc',
     },
-    setup(props) {
-        definePageMeta({
-            [LayoutKey.REQUIRED_LOGGED_IN]: true,
-            [LayoutKey.NAVIGATION_ID]: LayoutNavigationID.DEFAULT,
-            [LayoutKey.REQUIRED_PERMISSIONS]: [
-                PermissionName.ANALYSIS_APPROVE,
-            ],
-        });
+];
 
-        const store = injectStore();
-        const { realmId } = storeToRefs(store);
-
-        const canManage = usePermissionCheck({ name: PermissionName.ANALYSIS_APPROVE });
-
-        const view = useCollectionView({
-            filters: ['approval', 'execution'],
-            sort: {
-                allowed: SORT_COLUMNS.map((column) => column.key),
-                fallback: [{ key: 'updatedAt', direction: 'desc' }],
-                multiple: true,
-            },
-        });
-
-        const approval = useApprovalFilter(view.filter, 'approval');
-
-        const query = computed(() => {
-            const { execution } = view.filter.values.value;
-
-            return {
-                relations: {
-                    node: true,
-                    analysis: true,
-                },
-                filters: composeFilters({ analysis: { projectId: props.entity.id } }, [
-                    approval.condition.value,
-                    buildFilterValueCondition('executionStatus', execution),
-                ]) as Record<string, any>,
-                sorts: view.sorts.value,
-            };
-        });
-
-        const listNode = useTemplateRef<typeof FAnalysisNodes>('listNode');
-        const { loadOnSetup, reload } = useCollectionViewList(view, query, listNode);
-
-        // a decision moves the request to another status
-        const handleUpdated = () => reload();
-
-        return {
-            approval: approval.value,
-            approvalOptions: approval.options,
-            canManage,
-            filter: view.filter,
-            filterActive: view.filter.active,
-            handleUpdated,
-            listNode,
-            loadOnSetup,
-            pagination: view.pagination,
-            query,
-            realmId,
-            sortColumns: SORT_COLUMNS,
-            statusOptions: buildEnumOptions(ProcessStatus),
-            view,
-        };
-    },
-});
+const searchFields = [
+    { value: 'name', label: 'Name' },
+    { value: 'displayName', label: 'Display name' },
+];
 </script>
 <template>
-    <div>
-        <div class="m-t-10">
-            <VCFilterLayout placement="right">
-                <FAnalysisNodes
-                    ref="listNode"
-                    :target="'analysis'"
-                    :realm-id="realmId"
-                    :direction="'in'"
-                    :query="query"
-                    :load-on-setup="loadOnSetup"
-                    :no-more="{ content: 'No pending requests' }"
-                >
-                    <template #header>
-                        <AEntityCollectionSort
-                            :view="view"
-                            :columns="sortColumns"
-                        />
-                    </template>
-                    <template #footer="props">
-                        <APagination
-                            :busy="props.busy"
-                            :meta="props.meta"
-                            :state="pagination"
-                            :clamp-page="true"
-                        />
-                    </template>
-                    <template #item="props">
-                        <FAnalysisNodeInCard
-                            :key="props.data.id"
-                            :entity="props.data"
-                            @updated="handleUpdated"
-                        />
-                    </template>
-                </FAnalysisNodes>
-                <template #filters>
-                    <VCFilterPanel
-                        :active="filterActive"
-                        @reset="filter.reset"
-                    >
-                        <VCFilterField label="Approval">
-                            <VCFilterSelect
-                                v-model="approval"
-                                :options="approvalOptions"
-                                label="Approval"
-                            />
-                        </VCFilterField>
-                        <VCFilterField label="Execution status">
-                            <VCFilterSelect
-                                v-bind="filter.bind('execution')"
-                                :options="statusOptions"
-                                label="Execution status"
-                            />
-                        </VCFilterField>
-                    </VCFilterPanel>
+    <VCFilterLayout placement="right">
+        <div class="flex flex-col gap-3">
+            <ProjectStatsCards :cards="statsCards" />
+
+            <FAnalysisNodes
+                ref="list"
+                target="analysis"
+                direction="in"
+                :realm-id="realmId"
+                :query="query"
+                :load-on-setup="loadOnSetup"
+                :no-more="false"
+            >
+                <template #header>
+                    <AEntityCollectionSort
+                        :view="view"
+                        :columns="sortColumns"
+                    />
                 </template>
-            </VCFilterLayout>
+                <template #body="page">
+                    <!-- VCTable renders its rows without a key, so a re-ordered
+                         page reuses each row's cells: stateful cells are keyed. -->
+                    <VCTable
+                        class="min-w-[48rem]"
+                        aria-label="Incoming analyses"
+                        :data="page.data"
+                        :columns="columns"
+                        :busy="isBusy(page)"
+                        scrollable
+                    >
+                        <template #cell-analysis="{ row }">
+                            <div
+                                class="max-w-64 border-s-[3px] ps-2.5"
+                                :class="resolveAnalysisNodeApprovalState(row) === 'pending' ? 'border-status-waiting' : 'border-transparent'"
+                            >
+                                <VCLink
+                                    :to="'/analyses/' + row.analysisId"
+                                    class="block truncate font-bold"
+                                >
+                                    <FDisplayName
+                                        :name="row.analysis?.name ?? row.analysisId"
+                                        :display-name="row.analysis?.displayName"
+                                    />
+                                </VCLink>
+                                <span class="block truncate text-xs text-fg-muted">
+                                    from
+                                    <ARealm
+                                        :key="row.analysisRealmId"
+                                        :entity-id="row.analysisRealmId"
+                                    >
+                                        <template #default="scope">
+                                            <span class="font-mono">{{ scope?.data?.name ?? row.analysisRealmId }}</span>
+                                        </template>
+                                        <template #error>
+                                            <span class="font-mono">{{ row.analysisRealmId }}</span>
+                                        </template>
+                                    </ARealm>
+                                    · <VCTimeago :datetime="row.createdAt" />
+                                </span>
+                                <span
+                                    v-if="row.comment"
+                                    class="block truncate text-xs text-fg-muted"
+                                    :title="row.comment"
+                                >“{{ row.comment }}”</span>
+                            </div>
+                        </template>
+                        <template #cell-node="{ row }">
+                            <div class="flex items-center gap-2">
+                                <FNodeAvatar
+                                    :name="row.node?.name ?? row.nodeId"
+                                    :status="resolveAnalysisNodeApprovalState(row)"
+                                />
+                                <span class="max-w-28 truncate font-mono text-xs">{{ row.node?.name ?? row.nodeId }}</span>
+                            </div>
+                        </template>
+                        <template #cell-artifactTag="{ row }">
+                            <span
+                                class="block max-w-32 truncate font-mono text-xs text-fg-muted"
+                                :title="row.artifactTag ?? undefined"
+                            >{{ row.artifactTag ?? '–' }}</span>
+                        </template>
+                        <template #cell-progress="{ row }">
+                            <!-- one round, to describe the row once -->
+                            <span
+                                v-for="{ step, status, tone } in [describeRequestExecution(row)]"
+                                :key="step"
+                                class="whitespace-nowrap text-xs font-semibold"
+                            >
+                                {{ ANALYSIS_STEP_LABEL[step] }}:
+                                <span :class="TONE_CLASS[tone]">{{ status }}</span>
+                            </span>
+                        </template>
+                        <template #cell-decision="{ row }">
+                            <ProjectAnalysisRequestDecision
+                                :key="row.id"
+                                :entity="row"
+                                @updated="handleDecided"
+                                @failed="handleFailed"
+                            />
+                        </template>
+                        <VCTableLoading />
+                        <VCTableEmpty :content="isLoaded(page) ? emptyText : 'The analyses are not available.'" />
+                    </VCTable>
+                </template>
+                <template #footer="page">
+                    <APagination
+                        :busy="page.busy"
+                        :total="page.total"
+                        :state="pagination"
+                        :clamp-page="true"
+                    />
+                </template>
+            </FAnalysisNodes>
         </div>
-    </div>
+        <template #filters>
+            <VCFilterPanel
+                :active="active"
+                @reset="filter.reset"
+            >
+                <VCFilterSearch
+                    :model-value="values.q"
+                    :field="values.in"
+                    :fields="searchFields"
+                    @update:model-value="filter.set({ q: $event })"
+                    @update:field="filter.set({ in: $event })"
+                />
+                <VCFilterField label="Status">
+                    <VCFilterChoice
+                        v-model="approvalValue"
+                        :options="approvalOptions"
+                        label="Status"
+                        class="max-w-full flex-wrap"
+                        :theme-variant="{ size: 'sm' }"
+                    />
+                </VCFilterField>
+                <VCFilterField label="Stage">
+                    <VCFilterSelect
+                        v-bind="filter.bind('stage')"
+                        :options="ANALYSIS_STAGE_OPTIONS"
+                        any-label="Any stage"
+                        label="Stage"
+                    />
+                </VCFilterField>
+                <ProjectAnalysisNodeFilter
+                    v-bind="filter.bind('node')"
+                    :project-id="entity.id"
+                    :realm-id="realmId"
+                />
+                <ProjectAnalysisRealmFilter v-bind="filter.bind('realm')" />
+            </VCFilterPanel>
+        </template>
+    </VCFilterLayout>
 </template>

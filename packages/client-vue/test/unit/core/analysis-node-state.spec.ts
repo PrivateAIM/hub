@@ -161,6 +161,15 @@ describe('core/analysis-node-state', () => {
             expect(isAnalysisNodeApprovalCommandDisabled({ command: 'approve', approvalStatus: null })).toBe(false);
         });
 
+        it('should allow a rejection while there is no decision, built or not', () => {
+            expect(isAnalysisNodeApprovalCommandDisabled({ command: 'reject', approvalStatus: null })).toBe(false);
+            expect(isAnalysisNodeApprovalCommandDisabled({
+                command: 'reject',
+                approvalStatus: null,
+                analysisBuildStatus: ProcessStatus.STARTED,
+            })).toBe(false);
+        });
+
         it('should disable a command that would not change the status', () => {
             expect(isAnalysisNodeApprovalCommandDisabled({
                 command: 'approve',

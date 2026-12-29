@@ -75,3 +75,15 @@
 @source "../../../../node_modules/@authup/client-web-components/dist";
 @source "../../node_modules/@authup/client-web-admin/dist";
 @source "../../../../node_modules/@authup/client-web-admin/dist";
+
+/* Lines and empty bars on the dashboard. */
+@layer base {
+    :root {
+        /* the border of the theme disappears on a dark card */
+        --dashboard-line: #e0e0e4;
+    }
+
+    .dark {
+        --dashboard-line: #535767;
+    }
+}

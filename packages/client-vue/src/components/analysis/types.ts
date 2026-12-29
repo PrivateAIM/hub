@@ -5,6 +5,8 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { AnalysisStep } from '../../core/analysis-state';
+
 export type AnalysisStageState = 'done' | 'run' | 'fail' | 'wait' | 'idle';
 
 export type AnalysisStage = {
@@ -13,4 +15,12 @@ export type AnalysisStage = {
     state: AnalysisStageState,
     sub: string,
     icon: string | null
+};
+
+/** Where an analysis stands, for the rail with the names of its steps. */
+export type AnalysisStageCurrent = {
+    step: AnalysisStep,
+    status: string,
+    /** The colour of the status. */
+    statusClass?: string,
 };

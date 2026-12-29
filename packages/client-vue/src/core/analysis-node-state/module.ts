@@ -145,8 +145,8 @@ export function buildAnalysisNodeExecutionDistribution(
 
 /**
  * A node approves the built image, so an approval is refused (400) until the
- * analysis build has finished; a command that would not change the status is
- * disabled as well.
+ * analysis build has finished; a rejection is possible at any time. A command
+ * that would not change the status is disabled as well.
  */
 export function isAnalysisNodeApprovalCommandDisabled(
     input: AnalysisNodeApprovalCommandInput,
@@ -159,17 +159,9 @@ export function isAnalysisNodeApprovalCommandDisabled(
         return true;
     }
 
-    if (input.approvalStatus) {
-        if (
-            input.approvalStatus === AnalysisNodeApprovalStatus.APPROVED &&
-            input.command === AnalysisNodeApprovalCommand.APPROVE
-        ) {
-            return true;
-        }
-
-        return input.approvalStatus === AnalysisNodeApprovalStatus.REJECTED &&
-            input.command === AnalysisNodeApprovalCommand.REJECT;
+    if (input.command === AnalysisNodeApprovalCommand.APPROVE) {
+        return input.approvalStatus === AnalysisNodeApprovalStatus.APPROVED;
     }
 
-    return input.command === AnalysisNodeApprovalCommand.REJECT;
+    return input.approvalStatus === AnalysisNodeApprovalStatus.REJECTED;
 }

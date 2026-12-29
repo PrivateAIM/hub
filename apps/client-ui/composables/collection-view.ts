@@ -18,6 +18,7 @@ import { ProjectNodeApprovalStatus } from '@privateaim/core-kit';
 import type { ICondition } from '@rapiq/core';
 import { eq } from '@rapiq/core';
 import type { FilterState, FilterStateSchema, FilterStore } from '@vuecs/filters';
+import { isClientErrorWithStatusCode } from 'hapic';
 import type { Ref } from 'vue';
 import {
     computed,
@@ -26,6 +27,7 @@ import {
     watch,
 } from 'vue';
 import { buildEnumOptions } from '../utils';
+import { useToast } from './toast';
 
 function isFilterKeyList(input: EntityCollectionViewFilters) : input is readonly string[] {
     return Array.isArray(input);
@@ -81,11 +83,37 @@ export function useCollectionViewList(
 ) : { loadOnSetup: boolean, reload: () => Promise<boolean> } {
     const { pagination } = view;
 
-    const reload = createCollectionReloader(
+    const load = createCollectionReloader(
         () => list.value as CollectionViewList | null,
         () => false,
         () => ({ limit: pagination.limit.value, offset: pagination.offset.value }),
     );
+
+    const toast = useToast();
+
+    // a lasting failure is reported once, not on every reload
+    let reported = false;
+
+    // Vue hands the rejection of a hook or watcher to the error page
+    const reload = async () => {
+        try {
+            const loaded = await load();
+
+            // a superseded reload says nothing about the server
+            if (loaded) {
+                reported = false;
+            }
+
+            return loaded;
+        } catch (e) {
+            if (!reported && !isClientErrorWithStatusCode(e, 403)) {
+                reported = true;
+                toast.show({ variant: 'warning', body: 'The list could not be loaded, so it may show outdated entries.' });
+            }
+
+            return false;
+        }
+    };
 
     const loadOnSetup = pagination.page.value <= 1;
 
