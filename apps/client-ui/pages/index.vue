@@ -8,6 +8,7 @@
 import { injectStore, storeToRefs } from '@authup/client-web-kit';
 import { injectCoreHTTPClient } from '@privateaim/client-vue';
 import { VCFormRadio, VCFormRadioGroup } from '@vuecs/forms';
+import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
 import { computed, ref } from 'vue';
 import { definePageMeta } from '#imports';
@@ -155,10 +156,13 @@ const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
             <div class="min-w-0">
                 <h1 class="title no-border mb-0">
-                    Dashboard
+                    <VCIcon
+                        name="fa6-solid:gauge-high"
+                        class="me-1"
+                    /> Dashboard
                 </h1>
                 <p class="mt-1 text-sm text-fg-muted">
-                    What runs in this realm.
+                    Your realm at a glance
                 </p>
             </div>
             <VCFormRadioGroup

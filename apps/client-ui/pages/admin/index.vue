@@ -6,6 +6,7 @@
   -->
 <script setup lang="ts">
 import { usePermissionCheck } from '@authup/client-web-kit';
+import { VCIcon } from '@vuecs/icon';
 import { definePageMeta } from '#imports';
 import NodeHealth from '../../components/node/NodeHealth.vue';
 import { ADMIN_NODES_PERMISSIONS, LayoutKey, LayoutNavigationID } from '../../config/layout';
@@ -21,7 +22,10 @@ const canOpenNodes = usePermissionCheck({ name: ADMIN_NODES_PERMISSIONS });
     <div>
         <div class="mb-3">
             <h1 class="title no-border mb-0">
-                Admin
+                <VCIcon
+                    name="fa6-solid:gear"
+                    class="me-1"
+                /> Admin
             </h1>
             <p class="mt-1 text-sm text-fg-muted">
                 Realm, access and platform services
