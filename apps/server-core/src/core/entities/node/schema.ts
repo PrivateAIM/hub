@@ -27,6 +27,7 @@ export const nodeSchema = defineSchema<Node>({
         ['name', 'realmId'],
         ['online'],
         ['hidden'],
+        ['type'],
         ['clientId'],
         ['realmId'],
         ['robotId'],
@@ -40,6 +41,7 @@ export const nodeSchema = defineSchema<Node>({
         name: 'string',
         online: 'boolean',
         hidden: 'boolean',
+        type: 'string',
         version: 'string',
         createdAt: 'date',
     },
@@ -53,7 +55,7 @@ export const nodeSchema = defineSchema<Node>({
     // include. The policy applies per hop, so it also closes `node.registry*`
     // paths from the node-component and node junction schemas.
     filters: {
-        allowed: ['id', 'name', 'online', 'hidden', 'clientId', 'realmId', 'robotId', 'version', 'createdAt'],
+        allowed: ['id', 'name', 'online', 'hidden', 'type', 'clientId', 'realmId', 'robotId', 'version', 'createdAt'],
         indexed: true,
         validate: createTimestampFiltersGate(),
         relations: [],

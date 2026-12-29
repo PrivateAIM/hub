@@ -50,6 +50,10 @@ Read before changing a rapiq schema (allow-lists, indexes), the depth bound of q
   schema's `references` filter is one correlated `EXISTS`, so `refType` and `refId`
   of one `and` match the same row; `eventReference` is a relation-only schema
   (`sorts: { allowed: [] }`) and its two keys need `(refType, refId)` and `(refId)`.
+- **`analyses.analysisNodes` is a relation to filter by only**: in `filters.relations`, never in
+  `relations.allowed`. It targets `analysisNodeRelationSchema` (`nodeId`, no further relation), never
+  `analysisNodeSchema`: a filter could then repeat `analysisNodes.analysis.` and multiply the rows read by the
+  nodes of the analysis each time (measured: seven repetitions with ten nodes take seconds).
 - Event sorts allow `createdAt` only (events are append-only, so `updatedAt`
   equals it; `expiresAt` leads no index). `sorts.default: { createdAt: 'DESC' }`
   is the floor sorts fall back to, since a rejected sort fails soft.

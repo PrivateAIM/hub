@@ -55,6 +55,7 @@ export class NodeEntity implements Node {
     @Column({ type: 'boolean', default: false })
     hidden: boolean;
 
+    @Index()
     @Column({
         type: 'varchar',
         length: 64,

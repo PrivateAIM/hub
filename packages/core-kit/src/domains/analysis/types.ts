@@ -7,6 +7,7 @@
 
 import type { Client, Realm, User } from '@authup/core-kit';
 import type { ProcessStatus } from '@privateaim/kit';
+import type { AnalysisNode } from '../analysis-node';
 import type { MasterImage, MasterImageCommandArgument } from '../master-image';
 import type { Project } from '../project';
 import type { Registry } from '../registry';
@@ -37,6 +38,11 @@ export type Analysis = {
      * Amount of nodes which approved the analysis.
      */
     nodesApproved: number;
+
+    /**
+     * Assignments of the analysis to nodes, to filter by only: no response contains them.
+     */
+    analysisNodes?: AnalysisNode[];
 
     // ------------------------------------------------------------------
 

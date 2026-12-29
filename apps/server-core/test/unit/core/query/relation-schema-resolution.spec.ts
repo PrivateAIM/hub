@@ -14,6 +14,7 @@ import {
     expect,
     it,
 } from 'vitest';
+import { analysisSchema } from '../../../../src/core/entities/analysis/schema.ts';
 import { analysisNodeSchema } from '../../../../src/core/entities/analysis-node/schema.ts';
 import { nodeSchema } from '../../../../src/core/entities/node/schema.ts';
 import { nodeComponentSchema } from '../../../../src/core/entities/node-component/schema.ts';
@@ -247,6 +248,32 @@ describe('relation schema resolution', () => {
 
             expect(filterFields(query)).toEqual(['analysis.name']);
             expect(relationNames(query)).toEqual(['node']);
+        });
+
+        // A filter that repeats the to-many relation multiplies the rows the
+        // database reads by the nodes of the analysis, once per repetition.
+        it.each([
+            [analysisSchema.name, 'analysisNodes.nodeId', true],
+            [analysisNodeSchema.name, 'analysis.analysisNodes.nodeId', true],
+            [analysisSchema.name, 'analysisNodes.analysis.name', false],
+            [analysisSchema.name, 'analysisNodes.analysis.analysisNodes.nodeId', false],
+            [analysisSchema.name, 'analysisNodes.node.name', false],
+            [analysisSchema.name, 'analysisNodes.approvalStatus', false],
+            [analysisNodeSchema.name, 'analysis.analysisNodes.analysis.name', false],
+        ])('%s: follows analysisNodes to the node id only (%s: %s)', async (schema, key, isKept) => {
+            const query = await decodeQuery({ filter: { [key]: 'x' } }, { schema });
+
+            expect(filterFields(query)).toEqual(isKept ? [key] : []);
+        });
+
+        it('never includes or sorts by analysisNodes', async () => {
+            const query = await decodeQuery(
+                { sort: 'analysisNodes.nodeId', include: 'analysisNodes' },
+                { schema: analysisSchema },
+            );
+
+            expect(sortNames(query)).not.toContain('analysisNodes.nodeId');
+            expect(relationNames(query)).toEqual([]);
         });
 
         it('does not let an include authorize a relation excluded by sorts.relations', async () => {

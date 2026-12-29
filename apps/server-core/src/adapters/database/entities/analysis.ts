@@ -21,10 +21,12 @@ import {
     Index,
     JoinColumn,
     ManyToOne,
+    OneToMany,
     PrimaryGeneratedColumn,
     UpdateDateColumn,
 } from 'typeorm';
 import type { ProcessStatus } from '@privateaim/kit';
+import { AnalysisNodeEntity } from './analysis-node.ts';
 import { MasterImageEntity } from './master-image.ts';
 import { ProjectEntity } from './project.ts';
 import { RegistryEntity } from './registry.ts';
@@ -266,6 +268,7 @@ export class AnalysisEntity implements Analysis {
 
     // ------------------------------------------------------------------
 
+    @Index()
     @Column({
         name: 'user_id',
         nullable: true,
@@ -297,4 +300,10 @@ export class AnalysisEntity implements Analysis {
     @ManyToOne(() => MasterImageEntity, { onDelete: 'SET NULL', nullable: true })
     @JoinColumn({ name: 'master_image_id' })
     masterImage: MasterImageEntity;
+
+    // ------------------------------------------------------------------
+
+    // Filtered by only (`analysisSchema`), never loaded.
+    @OneToMany(() => AnalysisNodeEntity, (analysisNode) => analysisNode.analysis)
+    analysisNodes?: AnalysisNodeEntity[];
 }

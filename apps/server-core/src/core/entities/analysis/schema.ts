@@ -10,6 +10,7 @@ import type { Analysis } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
 import { createTimestampFiltersGate } from '@privateaim/server-kit';
 import { createRelationsReadGate } from '../../query/relations.ts';
+import { analysisNodeRelationSchema } from '../analysis-node/schema.ts';
 
 const schemaMapping = {
     project: DomainType.PROJECT,
@@ -25,7 +26,9 @@ export const analysisSchema = defineSchema<Analysis>({
         ['displayName'],
         ['projectId'],
         ['realmId'],
+        ['userId'],
         ['buildStatus'],
+        ['distributionStatus'],
         ['executionStatus'],
         ['configurationLocked'],
         ['clientId'],
@@ -38,6 +41,7 @@ export const analysisSchema = defineSchema<Analysis>({
         name: 'string',
         displayName: 'string',
         buildStatus: 'string',
+        distributionStatus: 'string',
         executionStatus: 'string',
         configurationLocked: 'boolean',
         createdAt: 'date',
@@ -51,9 +55,12 @@ export const analysisSchema = defineSchema<Analysis>({
     // the indexed-filters invariant requires every allowed key to lead a real
     // index. Nothing in client-vue/client-ui ever filtered on it.
     filters: {
-        allowed: ['id', 'name', 'displayName', 'projectId', 'realmId', 'buildStatus', 'executionStatus', 'configurationLocked', 'clientId', 'createdAt'],
+        allowed: ['id', 'name', 'displayName', 'projectId', 'realmId', 'userId', 'buildStatus', 'distributionStatus', 'executionStatus', 'configurationLocked', 'clientId', 'createdAt'],
         indexed: true,
         validate: createTimestampFiltersGate(),
+        // `analysisNodes` is a to-many relation to filter by only (one correlated
+        // EXISTS): never in `relations.allowed`, or a page would join its nodes.
+        relations: ['project', 'masterImage', 'analysisNodes'],
     },
     relations: { allowed: ['project', 'masterImage'], validate: createRelationsReadGate(schemaMapping) },
     sorts: {
@@ -69,5 +76,5 @@ export const analysisSchema = defineSchema<Analysis>({
     },
     aggregates: { functions: { count: {} } },
     pagination: { maxLimit: 50 },
-    schemaMapping,
+    schemaMapping: { ...schemaMapping, analysisNodes: analysisNodeRelationSchema.name },
 });

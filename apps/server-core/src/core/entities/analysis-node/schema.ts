@@ -77,3 +77,24 @@ export const analysisNodeSchema = defineSchema<AnalysisNode>({
     pagination: { maxLimit: 50 },
     schemaMapping,
 });
+
+/**
+ * The nodes of an analysis as its to-many `analysisNodes` relation reads them:
+ * to filter by the node only, and never further. With `analysisNodeSchema` as
+ * the target, a filter could go back through `analysis` and repeat the
+ * relation (`analysisNodes.analysis.analysisNodes…`), and each repetition
+ * multiplies the rows the database reads by the nodes of the analysis.
+ */
+export const analysisNodeRelationSchema = defineSchema<AnalysisNode>({
+    name: 'analysisNodeRelation',
+    strict: true,
+    indexes: [['nodeId', 'analysisId']],
+    fields: { default: [] },
+    filters: {
+        allowed: ['nodeId'],
+        indexed: true,
+        relations: [],
+    },
+    relations: { allowed: [] },
+    sorts: { allowed: [] },
+});

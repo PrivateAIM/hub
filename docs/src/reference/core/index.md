@@ -170,6 +170,24 @@ Rows, window, `meta` and refusals are those of the
 The lists filter by `createdAt` as well, with `lt`, `lte`, `gt` and `gte` only. So do lists that filter
 through a relation to one of them, for example `analysis.createdAt` on `/analysis-nodes`.
 
+## Filtering by Stage, Creator and Node
+
+| Filter | Endpoints | Matches |
+|--------|-----------|---------|
+| `buildStatus`, `distributionStatus`, `executionStatus` | `/analyses` | analyses with this status of the stage |
+| `userId` | `/analyses` | analyses this user created |
+| `analysisNodes.nodeId` | `/analyses` | analyses assigned to this node; with several ids, to at least one of them |
+| `type` | `/nodes` | nodes of this type (`default` or `aggregator`) |
+| `node.type` | `/project-nodes`, `/analysis-nodes`, `/node-components` | rows whose node has this type |
+
+```
+GET /analyses?filter=and(eq(distributionStatus,'executed'),eq(analysisNodes.nodeId,'<node id>'))
+```
+
+The `@stats` endpoints of these lists take the same filters. `analysisNodes` can only be filtered by, and only
+by `nodeId`: `include=analysisNodes` is ignored. List the nodes of an analysis with
+`GET /analysis-nodes?filter=eq(analysisId,'<analysis id>')`.
+
 ## Analysis Events
 
 `GET /analyses/:id/events` lists what happened to an analysis, its nodes, buckets and bucket files

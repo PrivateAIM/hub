@@ -19,7 +19,7 @@ import {
 import { analysisSchema } from '../entities/analysis/schema.ts';
 import { analysisBucketSchema } from '../entities/analysis-bucket/schema.ts';
 import { analysisBucketFileSchema } from '../entities/analysis-bucket-file/schema.ts';
-import { analysisNodeSchema } from '../entities/analysis-node/schema.ts';
+import { analysisNodeRelationSchema, analysisNodeSchema } from '../entities/analysis-node/schema.ts';
 import { masterImageSchema } from '../entities/master-image/schema.ts';
 import { masterImageGroupSchema } from '../entities/master-image-group/schema.ts';
 import { nodeSchema } from '../entities/node/schema.ts';
@@ -77,6 +77,9 @@ export const entitySchemas: Schema<any>[] = [
 for (const schema of entitySchemas) {
     schemaRegistry.add(schema);
 }
+
+// Reached through `analysis` only: no endpoint serves it, so it is no entity schema.
+schemaRegistry.add(analysisNodeRelationSchema);
 
 /**
  * URL transport codec bound to the schema registry: decodes both the v2
