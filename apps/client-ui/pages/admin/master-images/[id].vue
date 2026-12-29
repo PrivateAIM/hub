@@ -106,7 +106,6 @@ export default defineComponent({
             },
             {
                 name: 'Overview',
-                icon: 'fa6-solid:bars',
                 url: `/admin/master-images/${id}`,
             },
         ];
@@ -151,8 +150,8 @@ export default defineComponent({
 });
 </script>
 <template>
-    <div class="flex flex-col gap-3">
-        <div class="flex flex-row flex-wrap items-center gap-3">
+    <div>
+        <div class="mb-3 flex flex-row flex-wrap items-center gap-3">
             <h1 class="title no-border mb-0 min-w-0 break-all">
                 <VCIcon
                     name="fa6-solid:atom"
@@ -181,69 +180,69 @@ export default defineComponent({
             </div>
         </div>
 
-        <div>
-            <VCNavItems
-                :data="tabs"
-                variant="pills"
-            />
-        </div>
+        <VCNavItems
+            :data="tabs"
+            variant="pills"
+        />
 
-        <div class="card-grey card">
-            <div class="card-body flex flex-col gap-2">
-                <FProgressBar
-                    :progress="progress"
-                    show-text
-                />
-                <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                    <dt class="text-fg-muted">
-                        Name
-                    </dt>
-                    <dd>{{ entity.name }}</dd>
-                    <dt class="text-fg-muted">
-                        Group
-                    </dt>
-                    <dd class="font-mono">
-                        {{ entity.groupVirtualPath }}
-                    </dd>
-                    <dt class="text-fg-muted">
-                        Path
-                    </dt>
-                    <dd class="font-mono break-all">
-                        {{ entity.path || '–' }}
-                    </dd>
-                    <dt class="text-fg-muted">
-                        Command
-                    </dt>
-                    <dd class="font-mono break-all">
-                        {{ entity.command || '–' }}
-                    </dd>
-                    <dt class="text-fg-muted">
-                        Size
-                    </dt>
-                    <dd class="tabular-nums">
-                        {{ formatSize(entity.buildSize) }}
-                    </dd>
-                    <dt class="text-fg-muted">
-                        Hash
-                    </dt>
-                    <dd class="font-mono break-all">
-                        {{ entity.buildHash || '–' }}
-                    </dd>
-                    <dt class="text-fg-muted">
-                        Updated
-                    </dt>
-                    <dd><VCTimeago :datetime="entity.updatedAt" /></dd>
-                </dl>
-            </div>
-        </div>
         <div class="flex flex-col gap-3">
-            <h6 class="mb-0">
-                <VCIcon name="fa6-solid:terminal" /> Logs
-            </h6>
-            <FLogs
-                :key="'logs-' + panelsKey"
-                :query="logQuery"
-            />
+            <div class="card-grey card">
+                <div class="card-body flex flex-col gap-2">
+                    <FProgressBar
+                        :progress="progress"
+                        show-text
+                    />
+                    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                        <dt class="text-fg-muted">
+                            Name
+                        </dt>
+                        <dd>{{ entity.name }}</dd>
+                        <dt class="text-fg-muted">
+                            Group
+                        </dt>
+                        <dd class="font-mono">
+                            {{ entity.groupVirtualPath }}
+                        </dd>
+                        <dt class="text-fg-muted">
+                            Path
+                        </dt>
+                        <dd class="font-mono break-all">
+                            {{ entity.path || '–' }}
+                        </dd>
+                        <dt class="text-fg-muted">
+                            Command
+                        </dt>
+                        <dd class="font-mono break-all">
+                            {{ entity.command || '–' }}
+                        </dd>
+                        <dt class="text-fg-muted">
+                            Size
+                        </dt>
+                        <dd class="tabular-nums">
+                            {{ formatSize(entity.buildSize) }}
+                        </dd>
+                        <dt class="text-fg-muted">
+                            Hash
+                        </dt>
+                        <dd class="font-mono break-all">
+                            {{ entity.buildHash || '–' }}
+                        </dd>
+                        <dt class="text-fg-muted">
+                            Updated
+                        </dt>
+                        <dd><VCTimeago :datetime="entity.updatedAt" /></dd>
+                    </dl>
+                </div>
+            </div>
+            <div class="flex flex-col gap-3">
+                <h6 class="mb-0">
+                    <VCIcon name="fa6-solid:terminal" /> Logs
+                </h6>
+                <FLogs
+                    :key="'logs-' + panelsKey"
+                    :query="logQuery"
+                />
+            </div>
         </div>
     </div>
 </template>

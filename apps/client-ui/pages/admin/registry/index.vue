@@ -72,14 +72,12 @@ export default defineNuxtComponent({
             {
                 name: 'Overview',
                 url: '/admin/registry',
-                icon: 'fa6-solid:bars',
             },
             ...(canOpenClient.value ?
                 [
                     {
                         name: 'Client',
                         url: '/admin/registry/client',
-                        icon: 'fa6-solid:ghost',
                     },
                 ] : []),
         ]);
@@ -103,7 +101,7 @@ export default defineNuxtComponent({
             :items="breadcrumbItems"
         />
 
-        <div class="flex flex-row flex-wrap gap-3 items-start justify-between mb-2">
+        <div class="flex flex-row flex-wrap gap-3 items-start justify-between mb-3">
             <div class="mb-0">
                 <h1 class="title no-border mb-0">
                     <VCIcon
@@ -123,14 +121,10 @@ export default defineNuxtComponent({
             />
         </div>
 
-        <div class="m-b-20 m-t-10">
-            <div class="flex-wrap flex-row flex items-center">
-                <VCNavItems
-                    :data="tabs"
-                    variant="pills"
-                />
-            </div>
-        </div>
+        <VCNavItems
+            :data="tabs"
+            variant="pills"
+        />
 
         <NuxtPage @deleted="handleDeleted" />
     </div>
