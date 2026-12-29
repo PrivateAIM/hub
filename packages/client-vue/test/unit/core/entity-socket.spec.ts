@@ -88,6 +88,46 @@ describe('entity socket subscription', () => {
         await flushPromises();
         expect([listeners('r1'), listeners('r2')]).toEqual([0, 0]);
     });
+
+    it('should follow the enabled option and leave once unmounted', async () => {
+        const manager = new OfflineClientManager({ url: 'http://fake.test', options: { autoConnect: false } });
+        const created = buildDomainEventFullName(DomainType.ANALYSIS, EntityDefaultEventName.CREATED);
+        const listeners = () => manager.inject(buildDomainNamespaceName('r1')).listeners(created).length;
+        const enabled = ref(false);
+
+        const component = defineComponent({
+            setup() {
+                provideSocketManager(manager, getCurrentInstance()?.appContext.app);
+                createEntitySocket({
+                    type: DomainType.ANALYSIS,
+                    realmId: 'r1',
+                    enabled,
+                    onCreated: () => {},
+                });
+
+                return () => h('div');
+            },
+        });
+
+        const { wrapper } = mountClientVueComponent(component, {}, {});
+
+        await flushPromises();
+        expect(listeners()).toBe(0);
+
+        enabled.value = true;
+        await flushPromises();
+        expect(listeners()).toBe(1);
+
+        enabled.value = false;
+        await flushPromises();
+        expect(listeners()).toBe(0);
+
+        enabled.value = true;
+        await flushPromises();
+        wrapper.unmount();
+        await flushPromises();
+        expect(listeners()).toBe(0);
+    });
 });
 
 // Vue hands a hook's rejected promise to the error boundary, which replaces
