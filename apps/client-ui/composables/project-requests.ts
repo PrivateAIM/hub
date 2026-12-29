@@ -18,6 +18,7 @@ import { and, eq } from '@rapiq/core';
 import { useDebounceFn } from '@vueuse/core';
 import type { InjectionKey } from 'vue';
 import {
+    computed,
     inject,
     onMounted,
     onScopeDispose,
@@ -86,6 +87,8 @@ export function useProjectRequests(options: ProjectRequestsOptions) : ProjectReq
     createEntitySocket({
         type: DomainType.ANALYSIS_NODE,
         enabled,
+        // the realm that is counted, not the managed one
+        realmId: computed(() => options.realmId()),
         // the event names no project
         processEvent: (event) => event.data.nodeRealmId === options.realmId(),
         buildSubscribeEventName: (realmId) => buildDomainEventFullName(
