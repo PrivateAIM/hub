@@ -19,9 +19,6 @@ export type StatsSegment = {
     color: string,
 };
 
-/** With analyses, with nodes only, or with neither. */
-export type ProjectState = 'active' | 'idle' | 'nodeless';
-
 export type NodeHealth = {
     state: 'offline' | 'error' | 'healthy' | 'none',
     /** Reported by the components, also by those of an offline node. */

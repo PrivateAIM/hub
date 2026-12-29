@@ -56,24 +56,6 @@ const {
 
 useVisibleRefresh(stats.load, REFRESH_INTERVAL);
 
-const PROJECT_SEGMENTS = [
-    {
-        key: 'active', 
-        label: 'With analyses', 
-        color: 'var(--dashboard-success)', 
-    },
-    {
-        key: 'idle', 
-        label: 'No analyses yet', 
-        color: 'var(--dashboard-idle)', 
-    },
-    {
-        key: 'nodeless', 
-        label: 'No nodes yet', 
-        color: 'var(--dashboard-error)', 
-    },
-];
-
 const ANALYSIS_SEGMENTS = [
     {
         key: 'finished',
@@ -139,7 +121,6 @@ const visibleCards = computed(() => [
         key: 'projects',
         label: 'Projects',
         card: cards.projects.value,
-        segments: buildSegments(PROJECT_SEGMENTS, cards.projects.value.values),
     },
     {
         key: 'projectNodes',

@@ -5,13 +5,12 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { Node, NodeComponent, Project } from '@privateaim/core-kit';
+import type { Node, NodeComponent } from '@privateaim/core-kit';
 import { NodeComponentStatus } from '@privateaim/core-kit';
 import type {
     DashboardNode,
     DashboardWindow,
     NodeHealth,
-    ProjectState,
 } from './types';
 
 export const DASHBOARD_WINDOWS: Record<DashboardWindow, {
@@ -56,29 +55,6 @@ export function buildWindowStart(window: DashboardWindow, now: Date) : string {
 
 export function sumCounts(rows: { count: number }[]) : number {
     return rows.reduce((sum, row) => sum + row.count, 0);
-}
-
-/** The first matching rule wins. */
-export function resolveProjectState(input: Pick<Project, 'analyses' | 'nodes'>) : ProjectState {
-    if (input.analyses > 0) {
-        return 'active';
-    }
-
-    return input.nodes === 0 ? 'nodeless' : 'idle';
-}
-
-export function countProjectStates(rows: Pick<Project, 'analyses' | 'nodes'>[]) : Record<ProjectState, number> {
-    const output : Record<ProjectState, number> = {
-        active: 0,
-        idle: 0,
-        nodeless: 0,
-    };
-
-    for (const row of rows) {
-        output[resolveProjectState(row)]++;
-    }
-
-    return output;
 }
 
 export function resolveNodeHealth(

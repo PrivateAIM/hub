@@ -14,7 +14,8 @@ defineProps<{
     card: DashboardCard<string>,
     /** The time range, e.g. `30 days`. */
     windowLabel: string,
-    segments: StatsSegment[],
+    /** Without them the card shows the numbers alone. */
+    segments?: StatsSegment[],
 }>();
 
 const numberFormat = new Intl.NumberFormat('en');
@@ -35,6 +36,7 @@ const numberFormat = new Intl.NumberFormat('en');
         </p>
 
         <div
+            v-if="segments"
             aria-hidden="true"
             class="mb-2 mt-2.5 flex h-2 gap-0.5"
         >
@@ -53,7 +55,10 @@ const numberFormat = new Intl.NumberFormat('en');
                 class="flex-1 rounded-sm bg-(--dashboard-line)"
             />
         </div>
-        <dl class="flex flex-col gap-0.5 text-xs">
+        <dl
+            v-if="segments"
+            class="flex flex-col gap-0.5 text-xs"
+        >
             <div
                 v-for="segment in segments"
                 :key="segment.key"

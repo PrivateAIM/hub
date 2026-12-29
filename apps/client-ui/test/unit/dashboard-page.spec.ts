@@ -76,6 +76,16 @@ describe('the dashboard', () => {
         expect(client.requests.filter(({ url }) => /\/(nodes|node-components)\?/.test(url))).toEqual([]);
     });
 
+    it('should show only the total and the growth of the projects', async () => {
+        const { wrapper } = await mountPage({ 'GET /projects': ({ url }) => ({ data: [{ id: 'p1' }], meta: { total: url.includes('createdAt') ? 2 : 11 } }) });
+        const [projects, approvals] = wrapper.findAll('section');
+
+        expect(projects!.text().replace(/\s+/g, ' ')).toBe('Projects11+2 in 30 days');
+        expect(projects!.find('dl').exists()).toBe(false);
+        expect(projects!.find('[aria-hidden]').exists()).toBe(false);
+        expect(approvals!.find('dl').exists()).toBe(true);
+    });
+
     it('should name the steps of an analysis and tell the status of the current one', async () => {
         const analysis = {
             id: 'a1',

@@ -8,7 +8,7 @@
 // @vitest-environment happy-dom
 
 import type { Analysis } from '@privateaim/core-kit';
-import type { FakeHandler, FakeRequest } from '@privateaim/core-http-kit/testing';
+import type { FakeHandler } from '@privateaim/core-http-kit/testing';
 import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
 import { mount } from '@vue/test-utils';
 import vuecs from '@vuecs/core';
@@ -28,9 +28,7 @@ import {
 import AnalysisList from '../../components/dashboard/AnalysisList.vue';
 import {
     buildWindowStart,
-    countProjectStates,
     resolveNodeHealth,
-    resolveProjectState,
 } from '../../components/dashboard/helpers';
 import type { AnalysisListView, DashboardWindow } from '../../components/dashboard/types';
 import { createFailureReporter, useVisibleRefresh } from '../../composables/dashboard-read';
@@ -57,22 +55,6 @@ const PATHS = {
     projectList: 'GET /projects',
 };
 
-const buildProjects = (count: number) => Array.from({ length: count }, (_el, index) => ({
-    id: `p${index}`,
-    analyses: index % 2,
-    nodes: 3,
-    // two of them within 30 days
-    createdAt: index < 2 ? '2026-12-29T01:00:00.000Z' : '2026-10-05T00:00:00.000Z',
-}));
-
-const paginate = <T>(rows: T[], request: FakeRequest) => {
-    const url = decodeURIComponent(request.url);
-    const limit = Number(/page\[limit\]=(\d+)/.exec(url)?.[1] ?? 0);
-    const offset = Number(/page\[offset\]=(\d+)/.exec(url)?.[1] ?? 0);
-
-    return { data: rows.slice(offset, offset + limit), meta: { total: rows.length } };
-};
-
 function createSuite(handlers: Partial<Record<keyof typeof PATHS, FakeHandler>> = {}) {
     const respond = (current: Record<string, unknown>[], created: number) : FakeHandler => ({ url }) => (isWindowed(url) ?
         { data: [{ count: created }], meta: { total: created } } :
@@ -93,7 +75,7 @@ function createSuite(handlers: Partial<Record<keyof typeof PATHS, FakeHandler>> 
             { approvalStatus: null, count: 2 },
             { approvalStatus: 'rejected', count: 1 },
         ], 1),
-        projectList: (request) => paginate(buildProjects(4), request),
+        projectList: ({ url }) => ({ data: [{ id: 'p1' }], meta: { total: isWindowed(url) ? 2 : 4 } }),
     };
 
     const client = createFakeClient({
@@ -140,30 +122,6 @@ describe('buildWindowStart', () => {
         ['90d', '2026-10-01T00:00:00.000Z'],
     ] as const)('should begin %s at a whole hour or day in UTC', (window, start) => {
         expect(buildWindowStart(window, NOW)).toBe(start);
-    });
-});
-
-describe('resolveProjectState', () => {
-    it.each([
-        [2, 3, 'active'],
-        // the nodes were removed later
-        [1, 0, 'active'],
-        [0, 0, 'nodeless'],
-        [0, 3, 'idle'],
-    ] as const)('should read %i analyses on %i nodes as %s', (analyses, nodes, state) => {
-        expect(resolveProjectState({ analyses, nodes })).toBe(state);
-    });
-
-    it('should count the states', () => {
-        expect(countProjectStates([
-            { analyses: 1, nodes: 0 },
-            { analyses: 4, nodes: 2 },
-            { analyses: 0, nodes: 2 },
-        ])).toEqual({
-            active: 2, 
-            idle: 1, 
-            nodeless: 0, 
-        });
     });
 });
 
@@ -230,11 +188,6 @@ describe('useDashboardStats', () => {
             created: 2,
             forbidden: false,
             total: 4,
-            values: {
-                active: 2, 
-                idle: 2, 
-                nodeless: 0, 
-            },
         });
         expect(stats.analyses.value).toEqual([{ id: 'a1' }]);
     });
@@ -285,18 +238,15 @@ describe('useDashboardStats', () => {
         window.value = '24h';
         expect(stats.cards.analyses.value.total).toBe(11);
         expect(stats.cards.analyses.value.created).toBeUndefined();
-        expect(stats.cards.projects.value.created).toBe(2);
+        expect(stats.cards.projects.value).toEqual({ forbidden: false, total: 4 });
 
         await flush();
 
         const next = urls().slice(length);
 
-        expect(next).toHaveLength(4);
+        expect(next).toHaveLength(5);
         expect(next.every((url) => url.includes('2026-12-28T15:00:00.000Z'))).toBe(true);
         expect(urls().filter((url) => url.includes('bucket'))).toEqual([]);
-
-        window.value = '90d';
-        expect(stats.cards.projects.value.created).toBe(4);
     });
 
     it('should drop a late answer of another window', async () => {
@@ -355,62 +305,16 @@ describe('useDashboardStats', () => {
         expect(errors).toHaveLength(1);
     });
 
-    it('should count the states and the total of more than 50 projects from one read', async () => {
-        const { stats, urls } = createSuite({ projectList: (request) => paginate(buildProjects(120), request) });
+    it('should count the projects without reading them', async () => {
+        const { stats, urls } = createSuite();
 
         await stats.load();
 
-        const pages = urls().filter((url) => url.includes('test/projects?'));
+        const reads = urls().filter((url) => url.includes('test/projects'));
 
-        expect(pages).toHaveLength(3);
-
-        for (const url of pages) {
-            expect(url).toContain('page[limit]=50');
-            expect(url).toMatch(/sort=id(&|$)/);
-            expect(url).toMatch(/id,nodes,analyses/);
-        }
-
-        expect(stats.cards.projects.value).toMatchObject({
-            total: 120,
-            values: {
-                active: 60, 
-                idle: 60, 
-                nodeless: 0, 
-            },
-        });
-    });
-
-    it('should drop the projects of another realm while a page of them is loading', async () => {
-        const pending : (() => void)[] = [];
-        const { realmId, stats } = createSuite({
-            projectList: (request) => {
-                const url = decodeURIComponent(request.url);
-
-                if (url.includes('\'r2\'')) {
-                    return paginate(buildProjects(2), request);
-                }
-
-                const answer = paginate(buildProjects(60), request);
-
-                return url.includes('page[offset]=50') ?
-                    new Promise((resolve) => {
-                        pending.push(() => resolve(answer));
-                    }) :
-                    answer;
-            },
-        });
-
-        void stats.load();
-        await flush();
-        expect(pending).toHaveLength(1);
-        expect(stats.cards.projects.value.total).toBeUndefined();
-
-        realmId.value = 'r2';
-        await flush();
-        pending[0]!();
-        await flush();
-
-        expect(stats.cards.projects.value).toMatchObject({ total: 2, values: { active: 1, idle: 1 } });
+        expect(reads).toHaveLength(2);
+        expect(reads.filter(isWindowed)).toHaveLength(1);
+        expect(reads.every((url) => /page\[limit\]=1(&|$)/.test(url) && /fields=id(&|$)/.test(url))).toBe(true);
     });
 
     it('should hide only the card that may not be read, without a report', async () => {

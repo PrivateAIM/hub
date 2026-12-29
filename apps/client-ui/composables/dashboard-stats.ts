@@ -8,7 +8,6 @@
 import type { AnalysisState } from '@privateaim/client-vue';
 import { buildAnalysisStateCondition, countAnalysisStates } from '@privateaim/client-vue';
 import type { EntityStatsRow } from '@privateaim/core-http-kit';
-import { getManyAll } from '@privateaim/core-http-kit';
 import type { Analysis } from '@privateaim/core-kit';
 import type { ICondition } from '@rapiq/core';
 import {
@@ -20,8 +19,7 @@ import {
 } from '@rapiq/core';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, watch } from 'vue';
-import { buildWindowStart, countProjectStates, sumCounts } from '../components/dashboard/helpers';
-import type { ProjectState } from '../components/dashboard/types';
+import { buildWindowStart, sumCounts } from '../components/dashboard/helpers';
 import { useDashboardRead } from './dashboard-read';
 import type {
     DashboardCard,
@@ -34,7 +32,7 @@ const LIST_LIMIT = 10;
 
 const ANALYSIS_GROUPS = ['configurationLocked', 'buildStatus', 'distributionStatus', 'executionStatus'];
 
-type CurrentStats<K extends string> = { total: number, values: Record<K, number> };
+type CurrentStats<K extends string> = { total: number, values?: Record<K, number> };
 
 type ApprovalKey = 'approved' | 'pending' | 'rejected';
 
@@ -67,7 +65,7 @@ const byVisibility = () => eq('hidden', false);
  */
 export function useDashboardStats(options: DashboardStatsOptions) : {
     cards: {
-        projects: ComputedRef<DashboardCard<ProjectState>>,
+        projects: ComputedRef<DashboardCard<never>>,
         analyses: ComputedRef<DashboardCard<AnalysisState>>,
         nodes: ComputedRef<DashboardCard<'online' | 'offline'>>,
         projectNodes: ComputedRef<DashboardCard<ApprovalKey>>,
@@ -112,19 +110,19 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
         scope: () => window.value,
     });
 
-    const current = {
-        // the server can neither group nor filter by the two numbers
-        projects: useCurrent((realm, assertCurrent) => getManyAll((pagination) => {
-            assertCurrent();
+    // for the total only
+    const countProjects = (condition: ICondition) => client.project.getMany({
+        fields: ['id'],
+        filters: condition,
+        pagination: { limit: 1 },
+    });
 
-            return client.project.getMany({
-                fields: ['id', 'nodes', 'analyses', 'createdAt'],
-                filters: byRealm(realm),
-                pagination,
-                // pages by offset need a unique order
-                sorts: { id: 'ASC' },
-            });
-        })),
+    const current = {
+        projects: useCurrent(async (realm) => {
+            const { meta } = await countProjects(byRealm(realm));
+
+            return { total: meta.total };
+        }),
         analyses: useCurrent(async (realm) => {
             const { data, meta } = await client.analysis.getStats(perState(byRealm(realm), ANALYSIS_GROUPS));
 
@@ -150,6 +148,7 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
 
     // a statistic has to group by something
     const windowed = {
+        projects: useWindowed((realm, condition) => countProjects(and(byRealm(realm), condition))),
         analyses: useWindowed((realm, condition) => client.analysis.getStats(
             perState(and(byRealm(realm), condition), ['executionStatus']),
         )),
@@ -208,23 +207,7 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
     }));
 
     const cards = {
-        projects: computed<DashboardCard<ProjectState>>(() => {
-            const rows = current.projects.value.value;
-            const forbidden = current.projects.forbidden.value;
-
-            if (!rows) {
-                return { forbidden };
-            }
-
-            const start = Date.parse(getWindowStart());
-
-            return {
-                created: rows.filter((row) => Date.parse(row.createdAt) >= start).length,
-                forbidden,
-                total: rows.length,
-                values: countProjectStates(rows),
-            };
-        }),
+        projects: defineCard<never>(current.projects, windowed.projects),
         analyses: defineCard(current.analyses, windowed.analyses),
         nodes: defineCard(current.nodes, windowed.nodes),
         projectNodes: defineCard(current.projectNodes, windowed.projectNodes),
