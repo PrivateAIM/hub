@@ -6,6 +6,7 @@
  */
 
 export * from './analysis-node-state';
+export * from './analysis-state';
 export * from './color';
 export * from './download';
 export * from './entity-action-command';
