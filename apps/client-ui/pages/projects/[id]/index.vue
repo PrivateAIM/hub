@@ -25,7 +25,7 @@ import ProjectDetails from '../../../components/project/ProjectDetails.vue';
 import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
 import ProjectNodesLink from '../../../components/project/ProjectNodesLink.vue';
 import ProjectTiles from '../../../components/project/ProjectTiles.vue';
-import type { ProjectTile } from '../../../components/project/types';
+import { buildAnalysisTiles } from '../../../components/project/helpers';
 import { useListState } from '../../../composables/list-state';
 import { injectProjectAnalyses } from '../../../composables/project-analyses';
 import { injectProjectNodes } from '../../../composables/project-nodes';
@@ -63,30 +63,7 @@ watch(nodes.revision, () => nodeList.value?.reload().catch(() => undefined));
 
 const { isBusy, isLoaded } = useListState();
 
-const tiles = computed<ProjectTile[]>(() => [
-    {
-        key: 'analyses', 
-        label: 'Analyses', 
-        value: counts.value.analyses, 
-    },
-    {
-        key: 'progress', 
-        label: 'In progress', 
-        value: counts.value.progress, 
-    },
-    {
-        key: 'finished', 
-        label: 'Finished', 
-        value: counts.value.finished, 
-        tone: 'success', 
-    },
-    {
-        key: 'failed', 
-        label: 'Failed', 
-        value: counts.value.failed, 
-        tone: 'error', 
-    },
-]);
+const tiles = computed(() => buildAnalysisTiles(counts.value));
 
 const analysisQuery = computed<QueryBuildInput<Analysis, 3>>(() => ({
     filters: { projectId: props.entity.id },

@@ -32,7 +32,8 @@ export const ANALYSIS_STEP_LABEL : Record<AnalysisStep, string> = {
     execution: 'Execution',
 };
 
-const ACTIVE_STATUSES : `${ProcessStatus}`[] = [
+/** A step in one of these goes on by itself. */
+export const ACTIVE_PROCESS_STATUSES : `${ProcessStatus}`[] = [
     ProcessStatus.STARTING,
     ProcessStatus.STARTED,
     ProcessStatus.EXECUTING,
@@ -58,7 +59,7 @@ export function resolveAnalysisState(input: Partial<AnalysisStateSource>) : Anal
         return 'finished';
     }
 
-    const isActive = statuses.some((status) => status && ACTIVE_STATUSES.includes(status));
+    const isActive = statuses.some((status) => status && ACTIVE_PROCESS_STATUSES.includes(status));
 
     if (isActive) {
         return 'progress';
@@ -151,18 +152,18 @@ export function buildAnalysisStateCondition(state: AnalysisState, prefix?: strin
         ),
         progress: and(
             or(
-                inArray(build, ACTIVE_STATUSES),
-                inArray(distribution, ACTIVE_STATUSES),
-                inArray(execution, ACTIVE_STATUSES),
+                inArray(build, ACTIVE_PROCESS_STATUSES),
+                inArray(distribution, ACTIVE_PROCESS_STATUSES),
+                inArray(execution, ACTIVE_PROCESS_STATUSES),
             ),
             ne(build, ProcessStatus.FAILED),
             ne(distribution, ProcessStatus.FAILED),
             nin(execution, [ProcessStatus.FAILED, ProcessStatus.EXECUTED]),
         ),
         waiting: and(
-            nin(build, [ProcessStatus.FAILED, ...ACTIVE_STATUSES]),
-            nin(distribution, [ProcessStatus.FAILED, ...ACTIVE_STATUSES]),
-            nin(execution, [ProcessStatus.FAILED, ProcessStatus.EXECUTED, ...ACTIVE_STATUSES]),
+            nin(build, [ProcessStatus.FAILED, ...ACTIVE_PROCESS_STATUSES]),
+            nin(distribution, [ProcessStatus.FAILED, ...ACTIVE_PROCESS_STATUSES]),
+            nin(execution, [ProcessStatus.FAILED, ProcessStatus.EXECUTED, ...ACTIVE_PROCESS_STATUSES]),
         ),
     };
 

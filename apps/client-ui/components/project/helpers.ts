@@ -7,6 +7,7 @@
 
 import type { AnalysisStep } from '@privateaim/client-vue';
 import {
+    ACTIVE_PROCESS_STATUSES,
     describeActiveProcess,
     describeAnalysisConfiguration,
     resolveAnalysisNodeApprovalState,
@@ -15,10 +16,12 @@ import {
     resolveAnalysisState,
 } from '@privateaim/client-vue';
 import { ProcessStatus } from '@privateaim/kit';
+import type { ProjectAnalysesCountKey } from '../../composables/types';
 import type {
     AnalysisProcess,
     AnalysisProgress,
     AnalysisProgressSource,
+    ProjectTile,
     ProjectTone,
     RequestExecutionSource,
 } from './types';
@@ -32,11 +35,30 @@ export const TONE_CLASS: Record<ProjectTone, string> = {
     neutral: 'text-fg/75',
 };
 
-const ACTIVE_STATUSES: (`${ProcessStatus}` | null)[] = [
-    ProcessStatus.STARTING,
-    ProcessStatus.STARTED,
-    ProcessStatus.EXECUTING,
-    ProcessStatus.STOPPING,
+/** The numbers of the analyses of a project, above its lists. */
+export const buildAnalysisTiles = (counts: Partial<Record<ProjectAnalysesCountKey, number>>) : ProjectTile[] => [
+    {
+        key: 'analyses',
+        label: 'Analyses',
+        value: counts.analyses,
+    },
+    {
+        key: 'progress',
+        label: 'In progress',
+        value: counts.progress,
+    },
+    {
+        key: 'finished',
+        label: 'Finished',
+        value: counts.finished,
+        tone: 'success',
+    },
+    {
+        key: 'failed',
+        label: 'Failed',
+        value: counts.failed,
+        tone: 'error',
+    },
 ];
 
 const buildProgress = (step: AnalysisStep, status: string, tone: ProjectTone) : AnalysisProgress => ({
@@ -118,7 +140,7 @@ export function describeAnalysisProgress(input: AnalysisProgressSource) : Analys
         case 'finished':
             return buildProgress('execution', 'completed', 'success');
         case 'progress': {
-            const process = processes.find((el) => ACTIVE_STATUSES.includes(el.status))!;
+            const process = processes.find((el) => el.status && ACTIVE_PROCESS_STATUSES.includes(el.status))!;
 
             return buildProgress(process.step, describeActiveProcess(process.status, process.progress), 'info');
         }

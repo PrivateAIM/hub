@@ -26,7 +26,7 @@ import AnalysisCreatorFilter from '../../../../components/project/AnalysisCreato
 import AnalysisNodeFilter from '../../../../components/project/AnalysisNodeFilter.vue';
 import ProjectAnalysisTable from '../../../../components/project/ProjectAnalysisTable.vue';
 import ProjectTiles from '../../../../components/project/ProjectTiles.vue';
-import type { ProjectTile } from '../../../../components/project/types';
+import { buildAnalysisTiles } from '../../../../components/project/helpers';
 import { ANALYSIS_STAGE_OPTIONS, ANALYSIS_STATUS_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis-filters';
 import { useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
 import { useListState } from '../../../../composables/list-state';
@@ -56,30 +56,7 @@ const {
 
 demandStates();
 
-const tiles = computed<ProjectTile[]>(() => [
-    {
-        key: 'analyses',
-        label: 'Analyses',
-        value: counts.value.analyses,
-    },
-    {
-        key: 'progress',
-        label: 'In progress',
-        value: counts.value.progress,
-    },
-    {
-        key: 'finished',
-        label: 'Finished',
-        value: counts.value.finished,
-        tone: 'success',
-    },
-    {
-        key: 'failed',
-        label: 'Failed',
-        value: counts.value.failed,
-        tone: 'error',
-    },
-]);
+const tiles = computed(() => buildAnalysisTiles(counts.value));
 
 const view = useCollectionView({
     filters: ['q', 'in', 'status', 'stage', 'node', 'creator'],

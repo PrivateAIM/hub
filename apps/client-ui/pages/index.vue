@@ -35,8 +35,8 @@ const reporter = createFailureReporter(() => {
     toast.show({ variant: 'warning', body: 'Some of the numbers could not be loaded, so they may be missing or outdated.' });
 });
 
-const window = ref<DashboardWindow>('30d');
-const windowLabel = computed(() => DASHBOARD_WINDOWS[window.value].label);
+const range = ref<DashboardWindow>('30d');
+const windowLabel = computed(() => DASHBOARD_WINDOWS[range.value].label);
 
 const listView = ref<AnalysisListView>('progress');
 
@@ -45,7 +45,7 @@ const stats = useDashboardStats({
     listView,
     realmId,
     reporter,
-    window,
+    window: range,
 });
 const {
     analyses, 
@@ -163,7 +163,7 @@ const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
             </div>
             <VCFormRadioGroup
                 v-if="!forbidden"
-                v-model="window"
+                v-model="range"
                 segmented
                 :theme-variant="{ size: 'sm' }"
                 aria-label="Time range"
