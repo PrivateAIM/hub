@@ -1,0 +1,239 @@
+/*
+ * Copyright (c) 2026.
+ * Author Peter Placzek (tada5hi)
+ * For the full copyright and license information,
+ * view the LICENSE file that was distributed with this source code.
+ */
+
+// @vitest-environment happy-dom
+
+import { EntityDefaultEventName } from '@authup/core-kit';
+import { injectStore } from '@authup/client-web-kit';
+import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
+import type { FakeHandler } from '@privateaim/core-http-kit/testing';
+import { DomainType } from '@privateaim/core-kit';
+import { PermissionName } from '@privateaim/kit';
+import { enableAutoUnmount } from '@vue/test-utils';
+import { VCFilterSelect } from '@vuecs/filters';
+import {
+    afterEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
+import { defineComponent, h } from 'vue';
+import IncomingPage from '../../pages/projects/index/in.vue';
+import { mountProjectPage } from '../utils/project-pages';
+
+type Row = {
+    id: string,
+    nodeId: string,
+    projectId: string,
+    nodeRealmId: string,
+    projectRealmId: string,
+    createdAt: string,
+    updatedAt: string,
+    approvalStatus: 'approved' | 'rejected' | null,
+};
+
+const createRow = (id: string, nodeRealmId: string, approvalStatus: Row['approvalStatus']) : Row => ({
+    id,
+    nodeId: `node-${id}`,
+    projectId: `project-${id}`,
+    nodeRealmId,
+    projectRealmId: nodeRealmId === 'r1' ? 'r2' : 'r1',
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    approvalStatus,
+});
+
+const isCount = (url: string) => /page\[limit\]=1(&|$)/.test(decodeURIComponent(url));
+
+/** The realm and the status a request asks for, as the server would read them. */
+function select(rows: Row[], input: string) {
+    const url = decodeURIComponent(input);
+    const [, realm] = url.match(/eq\(nodeRealmId,'(\w+)'\)/) ?? [];
+    const [, status] = url.match(/eq\(approvalStatus,'?(\w+)'?\)/) ?? [];
+
+    return rows.filter((row) => (!realm || row.nodeRealmId === realm) &&
+        (!status || String(row.approvalStatus) === status));
+}
+
+async function mountSuite(options: { count?: FakeHandler } = {}) {
+    const rows = [
+        createRow('n1', 'r1', null),
+        createRow('n2', 'r1', null),
+        createRow('n3', 'r1', 'approved'),
+        createRow('n4', 'r1', 'approved'),
+        createRow('n5', 'r1', 'approved'),
+        createRow('n6', 'r1', 'rejected'),
+        createRow('n7', 'r2', null),
+        createRow('n8', 'r2', 'approved'),
+    ];
+
+    const list : FakeHandler = (request) => {
+        if (isCount(request.url) && options.count) {
+            return options.count(request);
+        }
+
+        const data = select(rows, request.url);
+
+        return { data, meta: { total: data.length } };
+    };
+
+    const client = createFakeClient({
+        handlers: {
+            'GET /project-nodes': list,
+            'POST /project-nodes/:id': ({ body, params }) => {
+                const row = rows.find((el) => el.id === params.id)!;
+
+                Object.assign(row, body);
+
+                return { data: row, meta: {} };
+            },
+        },
+    });
+
+    let store : ReturnType<typeof injectStore> | undefined;
+
+    const page = await mountProjectPage({
+        client,
+        path: '/projects/in',
+        permissions: [PermissionName.PROJECT_APPROVE],
+        pages: [{
+            path: '/projects/in',
+            component: defineComponent(() => {
+                store = injectStore();
+
+                return () => h(IncomingPage);
+            }),
+        }],
+        routes: [],
+    });
+
+    return {
+        ...page,
+        rows,
+        switchRealm: async (id: string) => {
+            store!.realm = { id, name: id };
+            await page.settle();
+        },
+        getTiles: () => page.wrapper.findAll('dl > div').map((tile) => tile.text().replace(/\s+/g, ' ')),
+        getURLs: () => client.requests.map(({ url }) => decodeURIComponent(url)).filter((url) => url.includes('project-nodes')),
+    };
+}
+
+enableAutoUnmount(afterEach);
+
+describe('the incoming projects', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('should count the requests to the nodes of the realm by decision', async () => {
+        const { getTiles, getURLs } = await mountSuite();
+
+        expect(getTiles()).toEqual(['Total6', 'Approved3', 'Rejected1', 'Pending2']);
+        // the same rows as the list
+        expect(getURLs()).toHaveLength(5);
+        expect(getURLs().every((url) => url.includes("eq(nodeRealmId,'r1')"))).toBe(true);
+    });
+
+    it('should not follow the status filter', async () => {
+        const {
+            getTiles, 
+            settle, 
+            wrapper, 
+        } = await mountSuite();
+
+        wrapper.findComponent(VCFilterSelect).vm.$emit('update:modelValue', 'rejected');
+        await settle();
+
+        expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+        expect(getTiles()).toEqual(['Total6', 'Approved3', 'Rejected1', 'Pending2']);
+    });
+
+    it('should count again after a decision', async () => {
+        const {
+            getTiles, 
+            settle, 
+            wrapper, 
+        } = await mountSuite();
+        const approve = wrapper.findAll('tbody button').find((el) => el.text().includes('approve'))!;
+
+        await approve.trigger('click');
+        await settle();
+
+        expect(getTiles()).toEqual(['Total6', 'Approved4', 'Rejected1', 'Pending1']);
+        expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    });
+
+    it('should count the requests of the new realm after a switch, and drop a late answer', async () => {
+        const late : (() => void)[] = [];
+        const {
+            getTiles, 
+            settle, 
+            switchRealm, 
+        } = await mountSuite({
+            count: ({ url }) => {
+                const isOld = decodeURIComponent(url).includes("'r1'");
+                const answer = { data: [], meta: { total: isOld ? 9 : 2 } };
+
+                return isOld ? new Promise((resolve) => {
+                    late.push(() => resolve(answer));
+                }) : answer;
+            },
+        });
+
+        expect(getTiles()).toEqual(['Total–', 'Approved–', 'Rejected–', 'Pending–']);
+
+        await switchRealm('r2');
+        late.forEach((resolve) => resolve());
+        await settle();
+
+        expect(late).toHaveLength(4);
+        expect(getTiles()).toEqual(['Total2', 'Approved2', 'Rejected2', 'Pending2']);
+    });
+
+    it('should count again when somebody else decides', async () => {
+        const {
+            emit, 
+            getTiles, 
+            rows, 
+            settle, 
+        } = await mountSuite();
+
+        vi.useFakeTimers();
+        rows[0]!.approvalStatus = 'rejected';
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.UPDATED, rows[0]!);
+        await vi.advanceTimersByTimeAsync(6_000);
+        vi.useRealTimers();
+        await settle();
+
+        expect(getTiles()).toEqual(['Total6', 'Approved3', 'Rejected2', 'Pending1']);
+    });
+
+    it('should show a dash and tell a lasting failure once', async () => {
+        const {
+            emit, 
+            getTiles, 
+            rows, 
+            settle, 
+            toasts, 
+            wrapper, 
+        } = await mountSuite({ count: () => fakeResponse(500) });
+
+        expect(getTiles()).toEqual(['Total–', 'Approved–', 'Rejected–', 'Pending–']);
+        expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+        expect(toasts.entries.value).toHaveLength(1);
+
+        vi.useFakeTimers();
+        emit(DomainType.PROJECT_NODE, EntityDefaultEventName.DELETED, rows[0]!);
+        await vi.advanceTimersByTimeAsync(6_000);
+        vi.useRealTimers();
+        await settle();
+
+        expect(toasts.entries.value).toHaveLength(1);
+    });
+});

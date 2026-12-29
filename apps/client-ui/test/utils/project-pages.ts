@@ -13,6 +13,7 @@ import type { FakeClient as FakeTelemetryClient } from '@privateaim/telemetry-ki
 import { flushPromises, mount } from '@vue/test-utils';
 import vuecs from '@vuecs/core';
 import installOverlays, { ToastManager, VCAlertDialogProvider, provideToastManager } from '@vuecs/overlays';
+import { VCTable, VCTableLoading } from '@vuecs/table';
 import { createPinia } from 'pinia';
 import type { App } from 'vue';
 import {
@@ -106,7 +107,12 @@ export async function mountProjectPage(options: MountProjectPageOptions) {
         global: {
             // an unknown icon is fetched from the network
             stubs: { VCIcon: true },
-            components: { NuxtPage: RouterView },
+            // what the Nuxt modules register
+            components: {
+                NuxtPage: RouterView,
+                VCTable,
+                VCTableLoading,
+            },
             plugins: [
                 pinia,
                 router,

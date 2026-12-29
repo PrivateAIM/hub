@@ -38,8 +38,11 @@ import { withSortableColumns } from '@vuecs/table';
 import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
-import { definePageMeta } from '#imports';
+import { definePageMeta, useToast } from '#imports';
+import ProjectTiles from '../../../components/project/ProjectTiles.vue';
+import type { ProjectTile } from '../../../components/project/types';
 import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
+import { useIncomingProjects } from '../../../composables/incoming-projects';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 // Only keys the project-node endpoint allows (and indexes) are sortable; the
@@ -55,6 +58,7 @@ export default defineNuxtComponent({
         FNodeAvatar,
         FProjectNodeInActions,
         FProjectNodes,
+        ProjectTiles,
         VCFilterField,
         VCFilterLayout,
         VCFilterPanel,
@@ -96,8 +100,44 @@ export default defineNuxtComponent({
 
         const { loadOnSetup, reload } = useCollectionViewList(view, query, listNode);
 
+        const toast = useToast();
+
+        const requests = useIncomingProjects({
+            realmId: () => realmId.value,
+            enabled: canManage,
+            onError: () => {
+                toast.show({ variant: 'warning', body: 'The numbers of the incoming projects could not be loaded.' });
+            },
+        });
+
+        const tiles = computed<ProjectTile[]>(() => [
+            {
+                key: 'total',
+                label: 'Total',
+                value: requests.counts.value.total,
+            },
+            {
+                key: 'approved',
+                label: 'Approved',
+                value: requests.counts.value.approved,
+                tone: 'success',
+            },
+            {
+                key: 'rejected',
+                label: 'Rejected',
+                value: requests.counts.value.rejected,
+                tone: 'error',
+            },
+            {
+                key: 'pending',
+                label: 'Pending',
+                value: requests.counts.value.pending,
+                tone: 'warning',
+            },
+        ]);
+
         // a decision moves the request to another status
-        const handleUpdated = () => reload();
+        const handleUpdated = () => Promise.all([reload(), requests.load()]);
 
         const handleFailed = () => {
             // todo: handle error
@@ -154,116 +194,120 @@ export default defineNuxtComponent({
             query,
             handleFailed,
             handleUpdated,
-            canManage,
             listNode,
+            tiles,
         };
     },
 });
 </script>
 <template>
     <VCFilterLayout placement="right">
-        <FProjectNodes
-            ref="listNode"
-            :direction="'in'"
-            :target="'project'"
-            :realm-id="realmId"
-            :include-project="true"
-            :include-node="true"
-            :query="query"
-            :load-on-setup="loadOnSetup"
-            :no-more="{ content: 'No pending requests' }"
-        >
-            <template #header>
-                <AEntityCollectionSort
-                    :view="view"
-                    :columns="columns"
-                />
-            </template>
-            <template #footer="props">
-                <APagination
-                    :busy="props.busy"
-                    :meta="props.meta"
-                    :state="pagination"
-                    :clamp-page="true"
-                />
-            </template>
-            <template #body="props">
-                <!-- VCTable renders its rows without a key, so a re-ordered
-                     page reuses each row's cells: stateful cells are keyed. -->
-                <VCTable
-                    v-model:sort="sort"
-                    :data="props.data"
-                    :columns="columns"
-                    :busy="props.busy"
-                    must-sort
-                    multi-sort
-                >
-                    <template #cell-project="{ row }">
-                        <div class="flex min-w-0 flex-col">
-                            <div class="flex min-w-0 items-baseline gap-2.5">
-                                <VCLink
-                                    :to="'/projects/' + row.projectId"
-                                    class="truncate font-bold"
-                                >
-                                    <FDisplayName
-                                        :name="row.project?.name ?? row.projectId"
-                                        :display-name="row.project?.displayName"
-                                    />
-                                </VCLink>
-                                <span class="whitespace-nowrap text-xs text-fg-muted">
-                                    from
-                                    <ARealm
-                                        :key="row.projectRealmId"
-                                        :query-filters="{ id: row.projectRealmId }"
+        <div class="flex flex-col gap-3">
+            <ProjectTiles :tiles="tiles" />
+
+            <FProjectNodes
+                ref="listNode"
+                :direction="'in'"
+                :target="'project'"
+                :realm-id="realmId"
+                :include-project="true"
+                :include-node="true"
+                :query="query"
+                :load-on-setup="loadOnSetup"
+                :no-more="{ content: 'No pending requests' }"
+            >
+                <template #header>
+                    <AEntityCollectionSort
+                        :view="view"
+                        :columns="columns"
+                    />
+                </template>
+                <template #footer="props">
+                    <APagination
+                        :busy="props.busy"
+                        :meta="props.meta"
+                        :state="pagination"
+                        :clamp-page="true"
+                    />
+                </template>
+                <template #body="props">
+                    <!-- VCTable renders its rows without a key, so a re-ordered
+                         page reuses each row's cells: stateful cells are keyed. -->
+                    <VCTable
+                        v-model:sort="sort"
+                        :data="props.data"
+                        :columns="columns"
+                        :busy="props.busy"
+                        must-sort
+                        multi-sort
+                    >
+                        <template #cell-project="{ row }">
+                            <div class="flex min-w-0 flex-col">
+                                <div class="flex min-w-0 items-baseline gap-2.5">
+                                    <VCLink
+                                        :to="'/projects/' + row.projectId"
+                                        class="truncate font-bold"
                                     >
-                                        <template #default="scope">
-                                            <span class="font-mono">{{ scope?.data?.name ?? row.projectRealmId }}</span>
-                                        </template>
-                                    </ARealm>
-                                </span>
+                                        <FDisplayName
+                                            :name="row.project?.name ?? row.projectId"
+                                            :display-name="row.project?.displayName"
+                                        />
+                                    </VCLink>
+                                    <span class="whitespace-nowrap text-xs text-fg-muted">
+                                        from
+                                        <ARealm
+                                            :key="row.projectRealmId"
+                                            :query-filters="{ id: row.projectRealmId }"
+                                        >
+                                            <template #default="scope">
+                                                <span class="font-mono">{{ scope?.data?.name ?? row.projectRealmId }}</span>
+                                            </template>
+                                        </ARealm>
+                                    </span>
+                                </div>
+                                <span
+                                    v-if="toProjectNodeApprovalState(row.approvalStatus) === 'rejected' && row.comment"
+                                    class="mt-0.5 truncate text-xs text-fg-muted"
+                                >“{{ row.comment }}”</span>
                             </div>
-                            <span
-                                v-if="toProjectNodeApprovalState(row.approvalStatus) === 'rejected' && row.comment"
-                                class="mt-0.5 truncate text-xs text-fg-muted"
-                            >“{{ row.comment }}”</span>
-                        </div>
-                    </template>
-                    <template #cell-node="{ row }">
-                        <div class="flex min-w-0 items-center gap-2">
-                            <FNodeAvatar
-                                :name="row.node?.name ?? row.nodeId"
-                                :status="toProjectNodeApprovalState(row.approvalStatus)"
+                        </template>
+                        <template #cell-node="{ row }">
+                            <div class="flex min-w-0 items-center gap-2">
+                                <FNodeAvatar
+                                    :name="row.node?.name ?? row.nodeId"
+                                    :status="toProjectNodeApprovalState(row.approvalStatus)"
+                                />
+                                <span class="truncate font-mono text-xs">{{ row.node?.name ?? row.nodeId }}</span>
+                                <span
+                                    v-if="row.node?.type === NodeType.AGGREGATOR"
+                                    class="rounded border border-current px-1 text-[0.58rem] font-bold tracking-wider text-fg-muted"
+                                >AGG</span>
+                            </div>
+                        </template>
+                        <template #cell-createdAt="{ row }">
+                            <span class="whitespace-nowrap text-sm text-fg-muted">
+                                <VCTimeago :datetime="row.createdAt" />
+                            </span>
+                        </template>
+                        <template #cell-updatedAt="{ row }">
+                            <span class="whitespace-nowrap text-sm text-fg-muted">
+                                <VCTimeago :datetime="row.updatedAt" />
+                            </span>
+                        </template>
+                        <template #cell-decision="{ row }">
+                            <FProjectNodeInActions
+                                :key="row.id"
+                                :entity="row"
+                                :busy="props.busy"
+                                @updated="handleUpdated"
+                                @failed="handleFailed"
                             />
-                            <span class="truncate font-mono text-xs">{{ row.node?.name ?? row.nodeId }}</span>
-                            <span
-                                v-if="row.node?.type === NodeType.AGGREGATOR"
-                                class="rounded border border-current px-1 text-[0.58rem] font-bold tracking-wider text-fg-muted"
-                            >AGG</span>
-                        </div>
-                    </template>
-                    <template #cell-createdAt="{ row }">
-                        <span class="whitespace-nowrap text-sm text-fg-muted">
-                            <VCTimeago :datetime="row.createdAt" />
-                        </span>
-                    </template>
-                    <template #cell-updatedAt="{ row }">
-                        <span class="whitespace-nowrap text-sm text-fg-muted">
-                            <VCTimeago :datetime="row.updatedAt" />
-                        </span>
-                    </template>
-                    <template #cell-decision="{ row }">
-                        <FProjectNodeInActions
-                            :key="row.id"
-                            :entity="row"
-                            :busy="props.busy"
-                            @updated="handleUpdated"
-                            @failed="handleFailed"
-                        />
-                    </template>
-                    <VCTableLoading />
-                </VCTable>
-            </template>
-        </FProjectNodes>
+                        </template>
+                        <VCTableLoading />
+                    </VCTable>
+                </template>
+            </FProjectNodes>
+        </div>
         <template #filters>
             <VCFilterPanel
                 :active="filterActive"

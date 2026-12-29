@@ -6,7 +6,7 @@
  */
 
 import type { ICoreClient } from '@privateaim/core-http-kit';
-import type { Node } from '@privateaim/core-kit';
+import type { DomainSubType, DomainType, Node } from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
 import type { AnalysisListView, DashboardWindow } from '../components/dashboard/types';
 
@@ -65,8 +65,12 @@ export type ProjectAnalysesContext = ProjectAnalyses & {
 /** What a list tells its slots about its last load. */
 export type ListState = { busy: boolean, meta: { total?: number } };
 
-export type ProjectRequestsOptions = {
-    projectId: string,
+export type ApprovalRequestsOptions<K extends string> = {
+    /** The assignments of nodes the requests are. */
+    type: `${DomainType.ANALYSIS_NODE}` | `${DomainType.PROJECT_NODE}`,
+    /** The subscription for those a realm receives. */
+    inType: `${DomainSubType.ANALYSIS_NODE_IN}` | `${DomainSubType.PROJECT_NODE_IN}`,
+    queries: (realmId: string | null) => Partial<Record<K, EntityCountQuery>>,
     /** The realm whose nodes are asked. */
     realmId: () => string | undefined,
     /** Whether the user may open the requests: else nothing is counted. */
@@ -74,15 +78,21 @@ export type ProjectRequestsOptions = {
     onError?: (error: unknown) => void,
 };
 
-export type ProjectRequestsCountKey = 'pending' | 'approved' | 'rejected';
-
-export type ProjectRequests = {
-    counts: Ref<Partial<Record<ProjectRequestsCountKey, number>>>,
+export type ApprovalRequests<K extends string> = {
+    counts: Ref<Partial<Record<K, number>>>,
     /** Count again at once, e.g. after a decision made on the page. */
     load: () => Promise<void>,
     /** Grows with every live change: a list reloads on it. */
     revision: Ref<number>,
 };
+
+export type IncomingProjectsOptions = Omit<ApprovalRequestsOptions<string>, 'type' | 'inType' | 'queries'>;
+
+export type IncomingProjects = ApprovalRequests<'total' | 'approved' | 'rejected' | 'pending'>;
+
+export type ProjectRequestsOptions = IncomingProjectsOptions & { projectId: string };
+
+export type ProjectRequests = ApprovalRequests<'pending' | 'approved' | 'rejected'>;
 
 /** The values in the URL, by filter of the panel. */
 export type AnalysisFilterValues = Partial<
