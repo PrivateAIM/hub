@@ -134,6 +134,7 @@ Dark mode is class-based: `.dark` on a root element, with a `dark:` Tailwind var
 - restores the warm dark-grey chrome palette;
 - lifts the content surface (`--vc-color-bg`, `-bg-muted`, `-bg-elevated`, `--vc-color-border`) so it pairs with the chrome and
   elevated cards stay lighter than the page;
+- lightens secondary text (`--vc-color-fg-muted`) so it stays readable on those surfaces;
 - sets tinted surfaces and readable text colours for warnings, dangers and info
   (`--privateaim-{warning,danger,info}-surface`, `-surface-border`, `-surface-fg`, `-text`).
 

@@ -160,6 +160,8 @@
         --vc-color-bg: #2a2d35;
         --vc-color-bg-muted: #343742;
         --vc-color-border: #3e414c;
+        /* The design's neutral-500 reaches 2.9:1 at most on these surfaces. */
+        --vc-color-fg-muted: #aeb2b7;
         /*
          * @vuecs/design's dark `bg-elevated` (neutral-800, #262626) lands
          * BELOW the softened content surface above — an "elevated" card
