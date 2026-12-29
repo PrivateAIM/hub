@@ -111,9 +111,9 @@ export class AnalysisNodeEntity implements AnalysisNode {
     @Column({ name: 'analysis_id' })
     analysisId: Analysis['id'];
 
-    @ManyToOne(() => AnalysisEntity, { onDelete: 'CASCADE' })
+    @ManyToOne(() => AnalysisEntity, (analysis) => analysis.analysisNodes, { onDelete: 'CASCADE' })
     @JoinColumn({ name: 'analysis_id' })
-    analysis: AnalysisEntity;
+    analysis: Analysis;
 
     @Column({ name: 'analysis_realm_id', type: 'uuid' })
     analysisRealmId: Realm['id'];

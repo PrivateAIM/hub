@@ -7,7 +7,7 @@
 
 import type { AnalysisNode } from '@privateaim/core-kit';
 import { AnalysisBucketType, DomainType } from '@privateaim/core-kit';
-import { ProcessStatus } from '@privateaim/kit';
+import { ProcessStatus, aggregateProcessStatus } from '@privateaim/kit';
 import type { Logger } from '@privateaim/server-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
 import type { IAnalysisBucketFileRepository } from '../../entities/analysis-bucket-file/types.ts';
@@ -68,19 +68,17 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
                 const nodes = await this.analysisNodeRepository.findManyBy({ analysisId });
 
                 // the candidates are a snapshot: a node that wrote since then resumed the analysis.
-                const resumed = nodes.some((node) => new Date(node.updatedAt).getTime() >= staleBefore);
+                const isFresh = (node: AnalysisNode) => new Date(node.updatedAt).getTime() >= staleBefore;
+
+                const resumed = nodes.some(isFresh);
 
                 if (resumed) {
                     continue;
                 }
 
-                // a finished analysis is only cleared: stopping a node stuck at null would
-                // let the recalc relabel it stopped.
-                const finished = analysis.executionStatus === ProcessStatus.EXECUTED;
-
                 const isActive = (node: AnalysisNode) => !ANALYSIS_NODE_IDLE_EXECUTION_STATUSES.includes(node.executionStatus);
 
-                const hasActive = !finished && nodes.some(isActive);
+                const hasActive = nodes.some(isActive);
 
                 if (!hasActive && lastUpdatedAt.getTime() < skipBefore) {
                     continue;
@@ -95,7 +93,9 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
 
                 if (!hasActive) {
                     // repairs a recalc that failed after an earlier pass stopped the nodes.
-                    if (!ANALYSIS_NODE_IDLE_EXECUTION_STATUSES.includes(analysis.executionStatus)) {
+                    const executionStatus = aggregateProcessStatus(nodes.map((node) => node.executionStatus));
+
+                    if (analysis.executionStatus !== executionStatus) {
                         await this.recalculator.recalc(analysisId);
                     }
 
@@ -131,10 +131,12 @@ export class AnalysisTempSweeper implements IAnalysisTempSweeper {
 
                 // `save()` writes every column that differs from the stored row, and rows read
                 // before the clear may be stale: re-read and stop only the nodes that are still
-                // unfinished.
-                const active = (await this.analysisNodeRepository.findManyBy({ analysisId })).filter(isActive);
+                // unfinished, and none if a node resumed the analysis during the clear.
+                const current = await this.analysisNodeRepository.findManyBy({ analysisId });
+                const active = current.filter(isActive);
+                const resumedSince = current.some(isFresh);
 
-                if (active.length === 0) {
+                if (active.length === 0 || resumedSince) {
                     this.logCleared(result, analysisId);
 
                     continue;

@@ -26,4 +26,8 @@ export class ProjectNodeRepositoryAdapter extends EntityRepositoryAdapter<Projec
             relations: { node: true },
         });
     }
+
+    async countByProject(projectId: string): Promise<number> {
+        return this.repository.countBy({ projectId });
+    }
 }

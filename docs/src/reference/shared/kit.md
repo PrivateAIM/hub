@@ -86,7 +86,7 @@ body, say — keeps its keys.
 | `crypto` | Asymmetric key helpers (`CryptoAsymmetricAlgorithm`, PEM import/export) and message sealing (`sealMessage`, `openMessage`) |
 | `domains` | `PermissionName`, `DomainEventName`, `DomainEventNamespace` and domain channel/namespace name helpers |
 | `domain-event` | `buildDomainEventFullName` and domain event record types |
-| `utils` | General utility functions (`createNanoID`, `generateName`, `slugify`, `getMinProcessStatus`, error guards such as `isError`) |
+| `utils` | General utility functions (`createNanoID`, `generateName`, `slugify`, `aggregateProcessStatus`, error guards such as `isError`) |
 | `constants` | Shared constants |
 | `types` | Core TypeScript types |
 | `capability` | Capability entry helpers: `parseCapabilityEntry(ies)`, `formatCapabilityEntry` for the `type:id:actions` wire format, with Authup's limits (`CAPABILITY_MAX_ENTRIES` 32, `CAPABILITY_MAX_BYTES` 4096) |

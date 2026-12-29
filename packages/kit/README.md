@@ -32,11 +32,11 @@ ESM only, Node.js `>=26.0.0`. Runtime dependencies are `nanoid`, `validup` and `
 ## Usage
 
 ```typescript
-import { PermissionName, ProcessStatus, generateName, getMinProcessStatus } from '@privateaim/kit';
+import { PermissionName, ProcessStatus, aggregateProcessStatus, generateName } from '@privateaim/kit';
 
 generateName(); // e.g. 'brave-otter-1a2b3c'
 
-getMinProcessStatus([ProcessStatus.EXECUTED, ProcessStatus.STARTED, null]); // 'started'
+aggregateProcessStatus([ProcessStatus.EXECUTED, null]); // 'executing'
 
 console.log(PermissionName.ANALYSIS_APPROVE); // 'analysis_approve'
 ```
@@ -179,7 +179,7 @@ buildDomainNamespaceName('realm-id'); // '/resources:realm-id'
 
 | Export | Purpose |
 |---|---|
-| `ProcessStatus`, `ProcessStatusRank`, `getMinProcessStatus` | Process states and the least advanced one of a list: `failed` if any failed, else the lowest rank, `null` entries skipped |
+| `ProcessStatus`, `aggregateProcessStatus` | Process states and the status of a whole from its parts: `failed` if any failed, else the first of `starting`, `started`, `stopping` and `executing` that any part has, else `stopped` if any stopped, `executed` only if all are, `executing` if only some are, `null` if none started |
 | `EnvironmentName` | `test`, `development`, `production` |
 | `MINUTE_IN_MS`, `HOUR_IN_MS`, `DAY_IN_MS`, `WEEK_IN_MS`, `MONTH_IN_MS` | Durations in milliseconds |
 | `createNanoID(alphabet?, len?)` | Random id; default alphabet `0-9a-z`, default length 21 |

@@ -39,6 +39,19 @@ An analysis goes through:
 5. **Execute** — nodes pull and run the container against their local data
 6. **Complete** — results are collected and stored
 
+### Execution Status
+
+The execution status of an analysis (`executionStatus`) is derived from its nodes. The first row that applies decides:
+
+| Status | Meaning |
+|--------|---------|
+| `failed` | At least one node failed |
+| `starting`, `started`, `stopping`, `executing` | At least one node has this status; with several, the first in this order |
+| `stopped` | At least one node was stopped, and none is running |
+| `executed` | Every node has finished |
+| `executing` | Some nodes have finished, the others have not started yet |
+| none (`null`) | No node has started |
+
 ## Events
 
 The **Events** tab of an analysis lists what happened to it: who approved which node, when it was built, distributed, started and stopped, and which buckets and files were created. Everyone who can open the analysis sees it, nodes still waiting for their approval included; events of a file show only to those who may read its bucket's files. Events from before Hub 0.24.1 are not listed, and every event is removed after the telemetry retention (`EVENT_RETENTION_DAYS`, 7 days by default).
@@ -58,4 +71,4 @@ The **Events** tab of an analysis lists what happened to it: who approved which 
 
 ## Analysis Buckets
 
-Each analysis can have associated storage buckets for input data, code, and results. Buckets are managed by the [Storage service](/reference/storage/) and provisioned automatically during the configuration phase. Once every node has finished (executed, failed or stopped), the intermediate (`TEMP`) bucket is emptied: its files are removed, the bucket itself is kept for re-runs. A scheduled sweep (only with RabbitMQ and `ANALYSIS_TEMP_SWEEP_DAYS` > 0) also clears TEMP of a distributed analysis whose nodes went `ANALYSIS_TEMP_SWEEP_DAYS` days without an update. An executed analysis, or one whose nodes are all idle, is cleared only while its newest node update is at most twice that old. An unfinished analysis is cleared at any age, and its unfinished nodes are set to `stopped` on the run after storage confirmed the clear (at once if TEMP held no files), so the analysis can no longer be resumed. Until storage confirms, every run dispatches the clear again; an analysis still unconfirmed once its newest node update is more than twice `ANALYSIS_TEMP_SWEEP_DAYS` old is logged as an error and fails the run.
+Each analysis can have associated storage buckets for input data, code, and results. Buckets are managed by the [Storage service](/reference/storage/) and provisioned automatically during the configuration phase. Once every node has finished (executed, failed or stopped), the intermediate (`TEMP`) bucket is emptied: its files are removed, the bucket itself is kept for re-runs. A scheduled sweep (only with RabbitMQ and `ANALYSIS_TEMP_SWEEP_DAYS` > 0) also clears TEMP of a distributed analysis whose nodes went `ANALYSIS_TEMP_SWEEP_DAYS` days without an update. An analysis whose nodes are all idle is cleared only while its newest node update is at most twice that old. An unfinished analysis is cleared at any age, and its unfinished nodes (including those that never started) are set to `stopped` on the run after storage confirmed the clear (at once if TEMP held no files), so the analysis can no longer be resumed. Until storage confirms, every run dispatches the clear again; an analysis still unconfirmed once its newest node update is more than twice `ANALYSIS_TEMP_SWEEP_DAYS` old is logged as an error and fails the run.

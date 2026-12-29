@@ -40,7 +40,7 @@ docker run -e ... ghcr.io/privateaim/hub core cli start
 | `MASTER_IMAGES_BRANCH` | `master` | GitHub branch |
 | `SKIP_PROJECT_APPROVAL` | `false` | Skip project approval workflow |
 | `SKIP_ANALYSIS_APPROVAL` | `false` | Skip analysis approval workflow |
-| `ANALYSIS_TEMP_SWEEP_DAYS` | `7` | Days without any analysis-node update before the TEMP bucket of a distributed analysis is cleared (0 to 3650; `0` turns the sweep off; the sweep runs only with RabbitMQ). An executed analysis only has TEMP cleared, and like an analysis whose nodes are all idle, only while its newest node update is at most 2×DAYS old. An unfinished analysis is cleared at any age; its unfinished nodes are set to `stopped` on the run after storage confirmed the clear (at once if TEMP held no files), so it can no longer be resumed. Until storage confirms, every run dispatches the clear again; an analysis still unconfirmed past 2×DAYS is logged as an error and fails the run |
+| `ANALYSIS_TEMP_SWEEP_DAYS` | `7` | Days without any analysis-node update before the TEMP bucket of a distributed analysis is cleared (0 to 3650; `0` turns the sweep off; the sweep runs only with RabbitMQ). An analysis whose nodes are all idle only has TEMP cleared, and only while its newest node update is at most 2×DAYS old. An unfinished analysis is cleared at any age; its unfinished nodes (including those that never started) are set to `stopped` on the run after storage confirmed the clear (at once if TEMP held no files), so it can no longer be resumed. Until storage confirms, every run dispatches the clear again; an analysis still unconfirmed past 2×DAYS is logged as an error and fails the run |
 | `ANALYSIS_TEMP_SWEEP_SCHEDULE` | `0 2 * * *` | Cron expression of the TEMP bucket sweep |
 
 `REDIS_CONNECTION_STRING=true` means `redis://127.0.0.1` and `RABBITMQ_CONNECTION_STRING=true` means `amqp://root:start123@127.0.0.1`.
@@ -169,6 +169,28 @@ Rows, window, `meta` and refusals are those of the
 
 The lists filter by `createdAt` as well, with `lt`, `lte`, `gt` and `gte` only. So do lists that filter
 through a relation to one of them, for example `analysis.createdAt` on `/analysis-nodes`.
+
+## Filtering by Stage, Creator and Node
+
+| Filter | Endpoints | Matches |
+|--------|-----------|---------|
+| `buildStatus`, `distributionStatus`, `executionStatus` | `/analyses` | analyses with this status of the stage |
+| `userId` | `/analyses` | analyses this user created |
+| `analysisNodes.nodeId` | `/analyses` | analyses assigned to this node; with several ids, to at least one of them |
+| `type` | `/nodes` | nodes of this type (`default` or `aggregator`) |
+| `node.type` | `/project-nodes`, `/analysis-nodes`, `/node-components` | rows whose node has this type |
+
+```
+GET /analyses?filter=and(eq(distributionStatus,'executed'),eq(analysisNodes.nodeId,'<node id>'))
+```
+
+`executionStatus` is `executed` only when every node of the analysis has finished, see
+[Execution Status](/guide/user/analyses#execution-status).
+
+The `@stats` endpoints of these lists take the same filters. `analysisNodes` can only be filtered by, and only
+by `nodeId`: `include=analysisNodes` is ignored. A negation such as `not(eq(analysisNodes.nodeId,'<node id>'))`
+matches analyses with some other node, also when this node is assigned too. List the nodes of an analysis with
+`GET /analysis-nodes?filter=eq(analysisId,'<analysis id>')`.
 
 ## Analysis Events
 

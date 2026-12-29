@@ -13,7 +13,7 @@ import {
     NodeType,
 } from '@privateaim/core-kit';
 import type { ProcessStatus } from '@privateaim/kit';
-import { EnvironmentName, getMinProcessStatus } from '@privateaim/kit';
+import { EnvironmentName, aggregateProcessStatus } from '@privateaim/kit';
 import type { Logger } from '@privateaim/server-kit';
 import { LogFlag } from '@privateaim/telemetry-kit';
 import type { IAnalysisStorageManager } from '../../services/analysis-storage-manager/types.ts';
@@ -102,7 +102,7 @@ export class AnalysisNodeMetadataRecalculator implements IAnalysisNodeMetadataRe
             nodes,
             nodesApproved,
             distributionNodesValid: nodes > 0 && (ignoreApproval || nodes === nodesApproved),
-            executionStatus: getMinProcessStatus(executionStatuses),
+            executionStatus: aggregateProcessStatus(executionStatuses),
             executionProgress: executionProgress > 0 && nodes > 0 ?
                 Math.floor(executionProgress / nodes) :
                 0,
@@ -112,7 +112,7 @@ export class AnalysisNodeMetadataRecalculator implements IAnalysisNodeMetadataRe
         });
 
         // Every node idle (none pending, none running) -> intermediate files are no longer needed.
-        // Deliberately not getMinProcessStatus(): it skips null and short-circuits on FAILED.
+        // Deliberately not aggregateProcessStatus(): failed and stopped hide nodes that are not idle.
         const allIdle = executionStatuses.length > 0 &&
             executionStatuses.every((status) => ANALYSIS_NODE_IDLE_EXECUTION_STATUSES.includes(status));
 

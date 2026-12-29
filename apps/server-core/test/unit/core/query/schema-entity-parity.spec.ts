@@ -17,7 +17,8 @@ import {
     it,
 } from 'vitest';
 import { DomainType } from '@privateaim/core-kit';
-import { NodeEntity } from '../../../../src/adapters/database/index.ts';
+import { AnalysisNodeEntity, NodeEntity } from '../../../../src/adapters/database/index.ts';
+import { analysisNodeRelationSchema } from '../../../../src/core/entities/analysis-node/schema.ts';
 import { entitySchemas } from '../../../../src/core/index.ts';
 import {
     DataSourceOptionsBuilder,
@@ -88,6 +89,11 @@ describe('core/query (schema ↔ entity parity)', () => {
     });
     it.each(SCHEMA_ENTITY_TARGETS)('should resolve every %s schema key against the entity', (_name, schema, target) => {
         expect(() => assertSchemaMatchesEntity(schema, target, dataSource)).not.toThrow();
+    });
+
+    it('should resolve the analysisNodes relation schema against the entity', () => {
+        expect(() => assertSchemaMatchesEntity(analysisNodeRelationSchema, AnalysisNodeEntity, dataSource)).not.toThrow();
+        expect(collectNonLeadingQueryKeys(analysisNodeRelationSchema.describe())).toEqual([]);
     });
 
     // Issue #1842 invariant, over the DESCRIPTION (the normalized shape the

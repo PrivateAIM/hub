@@ -11,6 +11,7 @@ import type { EntityRepositoryFindManyResult, IEntityRepository } from 'repoly';
 
 export interface IProjectNodeRepository extends IEntityRepository<ProjectNode>, IStatsRepository {
     findManyWithNodeByProject(projectId: string): Promise<ProjectNode[]>;
+    countByProject(projectId: string): Promise<number>;
 }
 
 export interface IProjectNodeService {
