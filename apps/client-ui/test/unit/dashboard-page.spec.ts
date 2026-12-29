@@ -76,6 +76,34 @@ describe('the dashboard', () => {
         expect(client.requests.filter(({ url }) => /\/(nodes|node-components)\?/.test(url))).toEqual([]);
     });
 
+    it('should name the steps of an analysis and tell the status of the current one', async () => {
+        const analysis = {
+            id: 'a1',
+            name: 'a1',
+            configurationLocked: true,
+            buildStatus: 'executed',
+            distributionStatus: 'executed',
+            executionStatus: 'executing',
+            executionProgress: 45,
+            nodes: 2,
+            nodesApproved: 2,
+            updatedAt: '2026-01-01T00:00:00.000Z',
+        };
+        const { wrapper } = await mountPage({ 'GET /analyses': () => ({ data: [analysis], meta: { total: 1 } }) });
+        const row = wrapper.find('tbody tr');
+
+        expect(row.text()).toContain('Distribution');
+
+        // the names say it to the eye, the header to screen readers
+        const header = wrapper.findAll('thead th')[1]!;
+
+        expect(header.text()).toBe('Progress');
+        expect(header.find('.sr-only').text()).toBe('Progress');
+        expect(row.find('[data-status]').text()).toBe('45%');
+        expect(row.find('[data-status]').classes()).toContain('text-info-700');
+        expect(row.findAll('.sr-only').map((el) => el.text())).toContain('Execution: 45%');
+    });
+
     it('should leave out a card the user may not read', async () => {
         const { wrapper } = await mountPage({ 'GET /project-nodes/@stats': () => fakeResponse(403) });
         const titles = wrapper.findAll('h2').map((el) => el.text());

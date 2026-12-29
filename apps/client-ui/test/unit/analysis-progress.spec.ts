@@ -7,6 +7,7 @@
 
 // @vitest-environment happy-dom
 
+import { ANALYSIS_STEP_LABEL } from '@privateaim/client-vue';
 import { AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import { describe, expect, it } from 'vitest';
@@ -144,7 +145,7 @@ describe('describeAnalysisProgress', () => {
     ])('should read "%s"', (label, tone, input) => {
         const output = describeAnalysisProgress(input);
 
-        expect(`${output.step}: ${output.status}`).toBe(label);
+        expect(`${ANALYSIS_STEP_LABEL[output.step]}: ${output.status}`).toBe(label);
         expect(output.tone).toBe(tone);
     });
 });
@@ -172,7 +173,7 @@ describe('describeRequestExecution', () => {
             ...input,
         });
 
-        expect(`${output.step}: ${output.status}`).toBe(label);
+        expect(`${ANALYSIS_STEP_LABEL[output.step]}: ${output.status}`).toBe(label);
         expect(output.tone).toBe(tone);
     });
 });

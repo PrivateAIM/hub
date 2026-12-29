@@ -12,7 +12,10 @@ import type { PropType } from 'vue';
 import { computed, defineComponent } from 'vue';
 import { ANALYSIS_STEP_LABEL, describeAnalysisConfiguration } from '../../core/analysis-state';
 import { formatByteSize } from '../../utils';
-import type { AnalysisStage, AnalysisStageState } from './types';
+import type { AnalysisStage, AnalysisStageCurrent, AnalysisStageState } from './types';
+
+/** From the edge of the first of five equal columns to the dot in its middle. */
+const DOT_INSET = 'calc(10% - 0.4375rem)';
 
 const STATE_CIRCLE_CLASS : Record<AnalysisStageState, string> = {
     done: 'bg-success-600 border-success-600 text-white',
@@ -83,6 +86,15 @@ export default defineComponent({
         compact: {
             type: Boolean,
             default: false,
+        },
+        /**
+         * With `compact`: the names of the steps above the dots and the status
+         * of this one below its dot, in five equal columns. The status is left
+         * out once the step is done; its line stays, so rows keep their height.
+         */
+        current: {
+            type: Object as PropType<AnalysisStageCurrent>,
+            default: undefined,
         },
     },
     setup(props) {
@@ -177,8 +189,35 @@ export default defineComponent({
 
         const resolveIcon = (stage: AnalysisStage) => stage.icon ?? STATE_ICON[stage.state];
 
+        const currentView = computed(() => {
+            const { compact, current } = props;
+
+            if (!compact || !current) {
+                return undefined;
+            }
+
+            const index = stages.value.findIndex((stage) => stage.key === current.step);
+            const isFirst = index === 0;
+
+            return {
+                key: current.step,
+                text: `${ANALYSIS_STEP_LABEL[current.step]}: ${current.status}`,
+                status: stages.value[index]?.state === 'done' ? '' : current.status,
+                class: [current.statusClass, isFirst ? 'whitespace-nowrap' : 'truncate text-center'],
+                // the long words of the first step run to the right, from the edge of its dot
+                style: isFirst ?
+                    { gridColumn: '1 / -1', paddingLeft: DOT_INSET } :
+                    { gridColumn: String(index + 1) },
+            };
+        });
+
+        const resolveName = (stage: AnalysisStage) => (stage.key === 'configuration' ? 'Config' : stage.label);
+
         return {
             stages,
+            currentView,
+            DOT_INSET,
+            resolveName,
             resolveIcon,
             STATE_CIRCLE_CLASS,
             STATE_LABEL_CLASS,
@@ -187,60 +226,89 @@ export default defineComponent({
 });
 </script>
 <template>
-    <div
-        class="flex overflow-x-auto"
-        :class="compact ? 'items-center' : 'items-start px-1 pb-1 pt-3'"
-    >
-        <template
-            v-for="(stage, index) in stages"
-            :key="stage.key"
-        >
-            <span
-                v-if="index > 0"
-                class="h-0.5 flex-1"
-                :class="[
-                    stages[index - 1]?.state === 'done' ? 'bg-success-600' : 'bg-border',
-                    compact ? 'min-w-1.5' : 'mt-3 min-w-2',
-                ]"
-            />
+    <div>
+        <template v-if="currentView">
+            <span class="sr-only">{{ currentView.text }}</span>
             <div
-                v-if="compact"
-                role="img"
-                class="grid h-3.5 w-3.5 flex-none place-items-center rounded-full border-2 text-[0.4rem]"
-                :class="STATE_CIRCLE_CLASS[stage.state]"
-                :aria-label="`${stage.label}: ${stage.sub}`"
-                :title="`${stage.label}: ${stage.sub}`"
-            >
-                <VCIcon
-                    v-if="resolveIcon(stage)"
-                    :name="resolveIcon(stage)!"
-                    :class="stage.state === 'run' ? 'animate-spin' : ''"
-                />
-            </div>
-            <div
-                v-else
-                class="flex w-24 flex-none flex-col items-center gap-1 text-center"
+                aria-hidden="true"
+                class="mb-0.5 grid grid-cols-5 text-[0.6875rem] leading-4"
             >
                 <span
-                    class="grid h-6 w-6 place-items-center rounded-full border-2 text-[0.6rem]"
+                    v-for="stage in stages"
+                    :key="stage.key"
+                    data-name
+                    class="flex justify-center whitespace-nowrap"
+                    :class="stage.key === currentView.key ? 'font-bold text-fg' : 'text-fg/75'"
+                >{{ resolveName(stage) }}</span>
+            </div>
+        </template>
+        <div
+            class="flex overflow-x-auto"
+            :class="compact ? 'items-center' : 'items-start px-1 pb-1 pt-3'"
+            :style="currentView ? { paddingInline: DOT_INSET } : undefined"
+        >
+            <template
+                v-for="(stage, index) in stages"
+                :key="stage.key"
+            >
+                <span
+                    v-if="index > 0"
+                    class="h-0.5 flex-1"
+                    :class="[
+                        stages[index - 1]?.state === 'done' ? 'bg-success-600' : 'bg-border',
+                        compact ? 'min-w-1.5' : 'mt-3 min-w-2',
+                    ]"
+                />
+                <div
+                    v-if="compact"
+                    role="img"
+                    class="grid h-3.5 w-3.5 flex-none place-items-center rounded-full border-2 text-[0.4rem]"
                     :class="STATE_CIRCLE_CLASS[stage.state]"
+                    :aria-label="`${stage.label}: ${stage.sub}`"
+                    :title="`${stage.label}: ${stage.sub}`"
                 >
                     <VCIcon
                         v-if="resolveIcon(stage)"
                         :name="resolveIcon(stage)!"
                         :class="stage.state === 'run' ? 'animate-spin' : ''"
                     />
-                </span>
-                <span
-                    class="text-xs font-bold leading-tight"
-                    :class="STATE_LABEL_CLASS[stage.state]"
+                </div>
+                <div
+                    v-else
+                    class="flex w-24 flex-none flex-col items-center gap-1 text-center"
                 >
-                    {{ stage.label }}
-                </span>
-                <span class="text-[0.68rem] leading-tight text-fg-muted">
-                    {{ stage.sub }}
-                </span>
-            </div>
-        </template>
+                    <span
+                        class="grid h-6 w-6 place-items-center rounded-full border-2 text-[0.6rem]"
+                        :class="STATE_CIRCLE_CLASS[stage.state]"
+                    >
+                        <VCIcon
+                            v-if="resolveIcon(stage)"
+                            :name="resolveIcon(stage)!"
+                            :class="stage.state === 'run' ? 'animate-spin' : ''"
+                        />
+                    </span>
+                    <span
+                        class="text-xs font-bold leading-tight"
+                        :class="STATE_LABEL_CLASS[stage.state]"
+                    >
+                        {{ stage.label }}
+                    </span>
+                    <span class="text-[0.68rem] leading-tight text-fg-muted">
+                        {{ stage.sub }}
+                    </span>
+                </div>
+            </template>
+        </div>
+        <div
+            v-if="currentView"
+            aria-hidden="true"
+            class="mt-0.5 grid h-4 grid-cols-5 text-xs font-semibold"
+        >
+            <span
+                data-status
+                :class="currentView.class"
+                :style="currentView.style"
+            >{{ currentView.status }}</span>
+        </div>
     </div>
 </template>

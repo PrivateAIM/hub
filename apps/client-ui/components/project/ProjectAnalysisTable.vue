@@ -62,7 +62,19 @@ const cellSlots = () => Object.keys(slots).filter((name): name is `cell-${string
 const handleDeleted = (entity: Analysis) => emit('deleted', entity);
 const handleUpdated = (entity: Analysis) => emit('updated', entity);
 
-const progress = computed(() => new Map(props.data.map((entity) => [entity.id, describeAnalysisProgress(entity)])));
+const progress = computed(() => new Map(props.data.map((entity) => {
+    const {
+        step, 
+        status, 
+        tone, 
+    } = describeAnalysisProgress(entity);
+
+    return [entity.id, {
+        step, 
+        status, 
+        statusClass: TONE_CLASS[tone], 
+    }];
+})));
 </script>
 <template>
     <VCTable
@@ -80,7 +92,7 @@ const progress = computed(() => new Map(props.data.map((entity) => [entity.id, d
         <template #cell-displayName="{ row }">
             <VCLink
                 :to="'/analyses/' + row.id"
-                class="block max-w-80 truncate font-bold"
+                class="line-clamp-2 max-w-80 break-words font-bold"
             >
                 <FDisplayName
                     :name="row.name"
@@ -92,23 +104,21 @@ const progress = computed(() => new Map(props.data.map((entity) => [entity.id, d
                 class="block max-w-80 truncate font-mono text-xs text-fg-muted"
             >{{ row.masterImage.virtualPath || row.masterImage.name }}</span>
         </template>
+        <!-- the names of the steps stand in the rows -->
+        <template #header-progress="{ column }">
+            <span class="sr-only">{{ column.label }}</span>
+        </template>
         <template #cell-progress="{ row }">
-            <div class="flex w-52 flex-col gap-1">
-                <FAnalysisStageRail
-                    :entity="row"
-                    compact
-                />
-                <span
-                    v-if="progress.get(row.id)"
-                    class="truncate text-xs font-semibold"
-                >
-                    {{ progress.get(row.id)!.step }}:
-                    <span :class="TONE_CLASS[progress.get(row.id)!.tone]">{{ progress.get(row.id)!.status }}</span>
-                </span>
-            </div>
+            <!-- the least width at which the names of the steps keep apart -->
+            <FAnalysisStageRail
+                :entity="row"
+                :current="progress.get(row.id)"
+                compact
+                class="min-w-[18.5rem] max-w-[20.3125rem]"
+            />
         </template>
         <template #cell-updatedAt="{ row }">
-            <span class="whitespace-nowrap text-sm text-fg-muted">
+            <span class="text-sm text-fg-muted">
                 <VCTimeago :datetime="row.updatedAt" />
             </span>
         </template>

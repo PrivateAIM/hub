@@ -13,6 +13,7 @@ import {
 } from '@authup/client-web-components';
 import { injectStore, storeToRefs } from '@authup/client-web-kit';
 import {
+    ANALYSIS_STEP_LABEL,
     FAnalysisNodes,
     FDisplayName,
     FNodeAvatar,
@@ -276,7 +277,7 @@ const searchFields = [
                         </template>
                         <template #cell-progress="{ row }">
                             <span class="whitespace-nowrap text-xs font-semibold">
-                                {{ describeRequestExecution(row).step }}:
+                                {{ ANALYSIS_STEP_LABEL[describeRequestExecution(row).step] }}:
                                 <span :class="TONE_CLASS[describeRequestExecution(row).tone]">{{ describeRequestExecution(row).status }}</span>
                             </span>
                         </template>

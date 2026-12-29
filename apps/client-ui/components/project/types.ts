@@ -40,10 +40,9 @@ export type AnalysisProcess = {
     progress: number | null,
 };
 
-/** Shown as `<step>: <status>`. */
+/** The step an analysis stands at, and how it goes there. */
 export type AnalysisProgress = {
-    /** The label of a step of the stage rail. */
-    step: string,
+    step: AnalysisStep,
     /** Its progress or status. */
     status: string,
     /** Of the status alone. */

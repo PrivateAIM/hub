@@ -7,7 +7,6 @@
 
 import type { AnalysisStep } from '@privateaim/client-vue';
 import {
-    ANALYSIS_STEP_LABEL,
     describeAnalysisConfiguration,
     resolveAnalysisNodeApprovalState,
     resolveAnalysisNodeExecutionState,
@@ -39,7 +38,7 @@ const ACTIVE_STATUSES: (`${ProcessStatus}` | null)[] = [
 ];
 
 const buildProgress = (step: AnalysisStep, status: string, tone: ProjectTone) : AnalysisProgress => ({
-    step: ANALYSIS_STEP_LABEL[step],
+    step,
     status,
     tone,
 });
