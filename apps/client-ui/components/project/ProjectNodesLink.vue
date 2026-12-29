@@ -19,6 +19,6 @@ const canManage = useProjectManageCheck(() => props.entity);
         :to="`/projects/${entity.id}/nodes`"
         class="text-sm font-bold text-primary-600 hover:underline"
     >
-        Manage nodes <span aria-hidden="true">→</span>
+        Nodes <span aria-hidden="true">→</span>
     </VCLink>
 </template>

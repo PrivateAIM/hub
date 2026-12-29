@@ -452,13 +452,13 @@ describe('the nodes page of a project', () => {
 
         const overview = await mountPage({ ...options, path: '/projects/p1' });
 
-        expect(overview.wrapper.text()).not.toContain('Manage nodes');
+        expect(overview.wrapper.text()).not.toContain('Nodes →');
     });
 
     it('should link the page from the overview for whoever manages nodes', async () => {
         const page = await mountPage({ path: '/projects/p1' });
 
-        expect(page.wrapper.find('section a[href="/projects/p1/nodes"]').text()).toContain('Manage nodes');
+        expect(page.wrapper.find('section a[href="/projects/p1/nodes"]').text()).toBe('Nodes →');
     });
 });
 

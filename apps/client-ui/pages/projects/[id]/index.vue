@@ -159,15 +159,14 @@ const nodeColumns: TableColumn<ProjectNode>[] = [
             <section>
                 <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
                     <h2 class="text-lg">
-                        Latest analyses
+                        Analyses
                     </h2>
                     <VCLink
                         v-if="canOpenList && counts.analyses"
                         :to="`/projects/${entity.id}/analyses`"
                         class="text-sm font-bold text-primary-600 hover:underline"
                     >
-                        {{ counts.analyses === 1 ? 'Open analyses' : `All ${counts.analyses} analyses` }}
-                        <span aria-hidden="true">→</span>
+                        Analyses <span aria-hidden="true">→</span>
                     </VCLink>
                 </div>
                 <FAnalyses
