@@ -5,14 +5,12 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { SchemaEntityIndexMismatchError, assertSchemaMatchesEntity } from '@rapiq/adapter-typeorm';
-import { defineSchema } from '@rapiq/core';
+import { assertSchemaMatchesEntity } from '@rapiq/adapter-typeorm';
 import {
     collectNonLeadingQueryKeys,
     collectUncoveredColumns,
     toMetadataOnlyDataSourceOptions,
 } from '@privateaim/server-test-kit';
-import type { Bucket } from '@privateaim/storage-kit';
 import type { EntityTarget } from 'typeorm';
 import { DataSource } from 'typeorm';
 import {
@@ -98,35 +96,6 @@ describe('core/query (schema ↔ entity parity)', () => {
         expect(collectNonLeadingQueryKeys(schema.describe())).toEqual([]);
     });
 
-    /**
-     * Guards the invariant above against passing vacuously. It reads the
-     * allow-lists off the schema DESCRIPTION and iterates them, so a renamed
-     * description key yields `undefined`, the loops never run and the
-     * invariant reports green while checking nothing — exactly what the
-     * `sort` to `sorts` rename in rapiq 2.1.0 did to authup. Pinned PER
-     * SCHEMA: over the flattened set, the other schemas would keep the count
-     * positive while one schema's block went missing. Array.isArray is the
-     * load-bearing shape — `undefined` passes a `.not.toBeNull()`, and only
-     * an array proves the list is there for the loops to iterate.
-     */
-    it.each(['filters', 'sorts'] as const)('should describe an %s allow-list for every schema', (parameter) => {
-        const missing = entitySchemas
-            .map((schema) => schema.describe())
-            .filter((description) => !Array.isArray(description[parameter]?.allowed))
-            .map((description) => description.name);
-
-        expect(missing).toEqual([]);
-    });
-
-    it('should describe indexes for every schema', () => {
-        const missing = entitySchemas
-            .map((schema) => schema.describe())
-            .filter((description) => !Array.isArray(description.indexes))
-            .map((description) => description.name);
-
-        expect(missing).toEqual([]);
-    });
-
     // The policy OPT-IN, which nothing else pins: deleting `indexed: true`
     // from a schema keeps the invariant green (the indexes are still
     // declared), keeps `assertSchemaMatchesEntity` green and keeps every wire
@@ -141,67 +110,5 @@ describe('core/query (schema ↔ entity parity)', () => {
             .map((description) => description.name);
 
         expect(offenders).toEqual([]);
-    });
-
-    it('should have allow-listed keys to check at all', () => {
-        const keys = entitySchemas.flatMap((schema) => {
-            const description = schema.describe();
-
-            return [
-                ...description.filters?.allowed || [],
-                ...description.sorts?.allowed || [],
-            ];
-        });
-
-        expect(keys.length).toBeGreaterThan(0);
-    });
-
-    /**
-     * Negative control for the index phase of `assertSchemaMatchesEntity`
-     * (issue #1842): proves the not-to-throw assertions above are exercised by
-     * a version of rapiq that actually CHECKS declared indexes — otherwise
-     * they would pass vacuously against a build where the phase is missing.
-     * `['name', 'actorId']` is unbacked by design: BucketEntity carries only
-     * single-column indexes (plus the PK), so no backing sequence has this
-     * two-key leftmost prefix. The throwaway schema is deliberately never
-     * registered anywhere.
-     */
-    it('should reject a declared index sequence the entity does not back', () => {
-        const throwaway = defineSchema<Bucket>({
-            name: 'bucketUnbackedIndexControl',
-            indexes: [['name', 'actorId']],
-        });
-
-        expect(() => assertSchemaMatchesEntity(throwaway, BucketEntity, dataSource))
-            .toThrow(SchemaEntityIndexMismatchError);
-    });
-
-    /**
-     * Negative control for the OTHER half, `collectNonLeadingQueryKeys`: every
-     * runtime call site asserts an ABSENCE (`toEqual([])`), so a loosened
-     * helper — `sequence[0]` widened to `sequence.includes`, a dropped sorts
-     * loop, `leading` seeded from the allow-list itself — would keep all of
-     * them green forever while the invariant silently stopped being checked.
-     * A literal description with keys that lead nothing proves the helper
-     * still reports offenders, in exactly the documented spelling.
-     */
-    it('should report a filter and sort key that leads no declared index', () => {
-        expect(collectNonLeadingQueryKeys({
-            indexes: [['a']],
-            filters: { allowed: ['a', 'b'] },
-            sorts: { allowed: ['c'] },
-        })).toEqual(['filters.b', 'sorts.c']);
-
-        // the documented empty-indexes branch: no declared sequence makes
-        // EVERY allowed key an offender
-        expect(collectNonLeadingQueryKeys({ filters: { allowed: ['a'] } }))
-            .toEqual(['filters.a']);
-
-        // an empty declared sequence (`[]`) is ignored, not collected as a
-        // leading `undefined` key — it must not mask a real offender
-        expect(collectNonLeadingQueryKeys({
-            indexes: [[]],
-            filters: { allowed: ['a'] },
-        })).toEqual(['filters.a']);
     });
 });

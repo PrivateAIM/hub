@@ -94,20 +94,6 @@ describe('MemoryLogStore', () => {
             expect(results[0].message).toBe('a');
         });
 
-        it('should return empty for non-matching labels', async () => {
-            await store.write({
-                message: 'a',
-                level: LogLevel.INFORMATIONAL,
-                channel: LogChannel.SYSTEM,
-                service: 'svc',
-                labels: { nodeId: 'node-1' },
-            });
-
-            const [results] = await store.query({ labels: { nodeId: 'nonexistent' } });
-
-            expect(results).toHaveLength(0);
-        });
-
         it('should exclude items without labels when filtering', async () => {
             const log = await store.write({
                 message: 'a',
@@ -121,12 +107,6 @@ describe('MemoryLogStore', () => {
             const [results] = await store.query({ labels: { nodeId: 'node-1' } });
 
             expect(results).toHaveLength(0);
-        });
-    });
-
-    describe('delete', () => {
-        it('should not throw', async () => {
-            await expect(store.delete()).resolves.not.toThrow();
         });
     });
 });

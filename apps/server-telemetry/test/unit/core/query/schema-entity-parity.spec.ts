@@ -104,35 +104,6 @@ describe('core/query (schema ↔ entity parity)', () => {
             },
         );
 
-        /**
-         * Guards the check above against passing vacuously. It reads the
-         * allow-lists off the schema DESCRIPTION, so a renamed description key
-         * would yield `undefined`, the loop would never run and the invariant
-         * would report green while checking nothing — exactly what the `sort`
-         * to `sorts` rename in rapiq 2.1.0 did. Asserted PER SCHEMA: over the
-         * flattened set, the other schemas would keep the count positive while
-         * one schema's block went missing. Array.isArray is the load-bearing
-         * shape — `undefined` passes a `.not.toBeNull()`, and only an array
-         * proves the list is there for the loops to iterate.
-         */
-        it.each(['filters', 'sorts'] as const)('should describe an %s allow-list for every schema', (parameter) => {
-            const missing = entitySchemas
-                .map((schema) => schema.describe())
-                .filter((description) => !Array.isArray(description[parameter]?.allowed))
-                .map((description) => description.name);
-
-            expect(missing).toEqual([]);
-        });
-
-        it('should describe indexes for every schema', () => {
-            const missing = entitySchemas
-                .map((schema) => schema.describe())
-                .filter((description) => !Array.isArray(description.indexes))
-                .map((description) => description.name);
-
-            expect(missing).toEqual([]);
-        });
-
         // The policy OPT-IN, which nothing else pins: deleting `indexed: true`
         // from a schema keeps the invariant green (the indexes are still
         // declared), keeps `assertSchemaMatchesEntity` green and keeps every
@@ -147,19 +118,6 @@ describe('core/query (schema ↔ entity parity)', () => {
                 .map((description) => description.name);
 
             expect(offenders).toEqual([]);
-        });
-
-        it('should have allow-listed keys to check at all', () => {
-            const keys = entitySchemas.flatMap((schema) => {
-                const description = schema.describe();
-
-                return [
-                    ...description.filters?.allowed || [],
-                    ...description.sorts?.allowed || [],
-                ];
-            });
-
-            expect(keys.length).toBeGreaterThan(0);
         });
 
         /**

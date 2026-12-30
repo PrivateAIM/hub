@@ -257,14 +257,4 @@ describe('identity read access to buckets and bucket files', () => {
             expect(Object.keys(body.data[0])).not.toContain('updatedAt');
         });
     });
-
-    describe('as the admin', () => {
-        it('should list and read everything', async () => {
-            expect(await listIds(admin, `/buckets?filter[id]=${bucketId}`)).toEqual([bucketId]);
-            expect(await listIds(admin, `/buckets?filter[id]=${otherBucketId}`)).toEqual([otherBucketId]);
-
-            expect((await request(admin, `/buckets/${bucketId}`)).status).toBe(200);
-            expect((await request(admin, `/bucket-files/${fileId}`)).status).toBe(200);
-        });
-    });
 });

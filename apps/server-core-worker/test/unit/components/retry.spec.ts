@@ -100,7 +100,7 @@ describe('AnalysisBuilderExecuteHandler failure classification', () => {
     it('should rethrow a transient error for the message bus to retry', async () => {
         const { promise, context } = run(503);
 
-        await expect(promise).rejects.toThrow();
+        await expect(promise).rejects.toMatchObject({ response: { status: 503 } });
         expect(context.eventsOf(AnalysisBuilderEvent.EXECUTION_FAILED)).toHaveLength(0);
     });
 

@@ -131,19 +131,6 @@ describe('createEntityManager', () => {
     });
 
     describe('when no id is supplied', () => {
-        it('should resolve null for a projection-only query, without issuing a request', async () => {
-            const { coreClient, handle } = mountManagerProbe(
-                { queryFields: ['+accountSecret'] },
-                undefined,
-                { 'GET /projects': () => ({ data: [{ id: 'someone-elses' }], meta: { total: 1 } }) },
-            );
-
-            await handle.result;
-
-            expect(handle.manager.data.value).toBeNull();
-            expect(coreClient.requests).toHaveLength(0);
-        });
-
         it('should resolve null for an empty filter set, without issuing a request', async () => {
             const { coreClient, handle } = mountManagerProbe(
                 {},

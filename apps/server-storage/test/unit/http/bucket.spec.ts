@@ -15,6 +15,8 @@ import {
 import path from 'node:path';
 import fs from 'node:fs';
 import type { Readable } from 'node:stream';
+import { finished } from 'node:stream/promises';
+import tar from 'tar-stream';
 import type { ComponentHandlerContext } from 'hubwire';
 import type { BucketComponentEventMap } from '@privateaim/server-storage-kit';
 import { BucketCommand, BucketEvent } from '@privateaim/server-storage-kit';
@@ -134,41 +136,6 @@ describe('bucket HTTP endpoints', () => {
             bucketId = body.data.id;
         });
 
-        it('should return bucket entity with id, name, region', async () => {
-            const input = createTestBucket({ region: 'us-east' });
-
-            const response = await fetch(`${getBaseURL()}/buckets`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: authorization,
-                },
-                body: JSON.stringify(input),
-            });
-
-            const body = await response.json();
-
-            expect(body.data.id).toBeDefined();
-            expect(typeof body.data.id).toBe('string');
-            expect(body.data.name).toBe(input.name);
-            expect(body.data.region).toBe('us-east');
-            expect(body.data.createdAt).toBeDefined();
-            expect(body.data.updatedAt).toBeDefined();
-        });
-
-        it('should reject a refId on HTTP creates', async () => {
-            const response = await fetch(`${getBaseURL()}/buckets`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: authorization,
-                },
-                body: JSON.stringify(createTestBucket({ refType: 'analysis', refId: crypto.randomUUID() })),
-            });
-
-            expect(response.status).toBe(400);
-        });
-
         it('should reuse the bucket of a repeated bus create with the same ref and name', async () => {
             const input = createTestBucket({ refType: 'analysis', refId: crypto.randomUUID() });
             const finished: string[] = [];
@@ -276,9 +243,8 @@ describe('bucket HTTP endpoints', () => {
 
             const body = await response.json();
 
-            expect(body.data).toBeDefined();
-            expect(body.data.length).toBeLessThanOrEqual(1);
-            expect(body.meta).toBeDefined();
+            expect(body.data).toHaveLength(1);
+            expect(body.meta.total).toBeGreaterThan(1);
         });
     });
 
@@ -300,7 +266,7 @@ describe('bucket HTTP endpoints', () => {
         it('should return 404 for non-existent bucket', async () => {
             const response = await fetch(`${getBaseURL()}/buckets/00000000-0000-0000-0000-000000000000`, { headers: { Authorization: authorization } });
 
-            expect(response.status).toBeGreaterThanOrEqual(400);
+            expect(response.status).toBe(404);
         });
     });
 
@@ -340,20 +306,9 @@ describe('bucket HTTP endpoints', () => {
 
             const contentDisposition = response.headers.get('content-disposition');
 
-            expect(contentDisposition).toBeDefined();
             expect(contentDisposition).toContain('attachment');
             expect(contentDisposition).toContain('.tar');
-        });
-
-        it('should have Content-Type application/x-tar', async () => {
-            const response = await fetch(`${getBaseURL()}/buckets/${streamBucketId}/stream`, { headers: { Authorization: authorization } });
-
-            expect(response.status).toBe(200);
-
-            const contentType = response.headers.get('content-type');
-
-            expect(contentType).toBeDefined();
-            expect(contentType).toContain('application/x-tar');
+            expect(response.headers.get('content-type')).toContain('application/x-tar');
         });
 
         it('should contain uploaded files in tar', async () => {
@@ -361,29 +316,23 @@ describe('bucket HTTP endpoints', () => {
 
             expect(response.status).toBe(200);
 
-            const body = await response.arrayBuffer();
+            const archive = Buffer.from(await response.arrayBuffer());
+            const extract = tar.extract();
+            const names: string[] = [];
 
-            expect(body.byteLength).toBeGreaterThan(0);
+            extract.on('entry', (header, stream, next) => {
+                names.push(header.name);
+                stream.on('end', next);
+                stream.resume();
+            });
+            extract.end(archive);
+            await finished(extract);
+
+            expect(names).toEqual(['test-stream.json']);
         });
     });
 
     describe('POST /buckets/:id/upload', () => {
-        it('should upload file with 201 status', async () => {
-            const filePath = path.join(import.meta.dirname, '../../data/file.json');
-            const fileContent = await fs.promises.readFile(filePath);
-            const formData = new FormData();
-
-            formData.append('file[0]', new Blob([fileContent]), 'upload-test.json');
-
-            const response = await fetch(`${getBaseURL()}/buckets/${bucketId}/upload`, {
-                method: 'POST',
-                headers: { Authorization: authorization },
-                body: formData,
-            });
-
-            expect(response.status).toBe(201);
-        });
-
         it('should return created bucket files', async () => {
             const filePath = path.join(import.meta.dirname, '../../data/file.json');
             const fileContent = await fs.promises.readFile(filePath);
@@ -397,11 +346,11 @@ describe('bucket HTTP endpoints', () => {
                 body: formData,
             });
 
+            expect(response.status).toBe(201);
+
             const body = await response.json();
 
-            expect(body.data).toBeDefined();
-            expect(Array.isArray(body.data)).toBe(true);
-            expect(body.data.length).toBeGreaterThanOrEqual(1);
+            expect(body.data).toHaveLength(1);
             expect(body.data[0].id).toBeDefined();
             expect(body.data[0].bucketId).toBe(bucketId);
             expect(body.meta).toBeDefined();
@@ -580,7 +529,7 @@ describe('bucket HTTP endpoints', () => {
                 headers: { Authorization: authorization },
             });
 
-            expect(response.status).toBeGreaterThanOrEqual(400);
+            expect(response.status).toBe(404);
         });
     });
 

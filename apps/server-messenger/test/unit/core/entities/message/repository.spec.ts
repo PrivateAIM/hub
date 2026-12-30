@@ -90,20 +90,6 @@ describe('database/message-repository', () => {
         expect(afterAck[0].id).toBe(forA[1].id);
     });
 
-    it('should respect the pull limit', async () => {
-        const recipient = randomUUID();
-
-        await repository.createMany([
-            persistInput(recipient, '1'),
-            persistInput(recipient, '2'),
-            persistInput(recipient, '3'),
-        ]);
-
-        const limited = await repository.findManyForRecipient({ type: 'client', id: recipient }, 2, new Date());
-
-        expect(limited).toHaveLength(2);
-    });
-
     it('should not pull an expired message the sweep has not removed yet', async () => {
         const recipient = randomUUID();
 

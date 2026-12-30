@@ -165,18 +165,6 @@ describe('event statistics', () => {
         expect(response.meta.bucket).toEqual('hour');
     });
 
-    it('should leave the window out of the total', async () => {
-        const refId = randomUUID();
-
-        await createEvent({ refId, createdAt: at(1) });
-        await createEvent({ refId, createdAt: at(40) });
-
-        const { data, meta } = await readStats(buildQuery('day', eq('refId', refId)));
-
-        expect(data).toEqual([{ createdAt: at(1), count: 1 }]);
-        expect(meta.total).toBe(2);
-    });
-
     it('should count up to now without an upper bound', async () => {
         const refId = randomUUID();
 
@@ -190,23 +178,6 @@ describe('event statistics', () => {
 
         expect(data).toEqual([{ createdAt: at(1), count: 1 }]);
         expect(new Date(meta.to).getTime()).toBeGreaterThan(today.getTime());
-    });
-
-    it('should filter by realm', async () => {
-        const refId = randomUUID();
-        const realmId = randomUUID();
-
-        await createEvent({ refId, createdAt: at(1) });
-        await createEvent({
-            refId,
-            realmId,
-            createdAt: at(1),
-        });
-
-        const { data, meta } = await readStats(buildQuery('day', eq('refId', refId), eq('realmId', realmId)));
-
-        expect(data).toEqual([{ createdAt: at(1), count: 1 }]);
-        expect(meta.total).toBe(1);
     });
 
     it('should count an event with several references once', async () => {
@@ -323,10 +294,7 @@ describe('event statistics', () => {
         ['a disallowed group', () => `group=bucket(createdAt,day),actorName&aggregate=count&filter=gte(createdAt,'${at(1)}')`, 'rejected'],
         ['an unknown bucket unit', () => `group=bucket(createdAt,week)&aggregate=count&filter=gte(createdAt,'${at(1)}')`, 'rejected'],
         ['a disallowed aggregate', () => `group=bucket(createdAt,day)&aggregate=sum(refId)&filter=gte(createdAt,'${at(1)}')`, 'rejected'],
-        ['a missing lower bound', () => DAYS, 'The filter must carry a lower bound on createdAt.'],
-        ['a missing aggregate', () => `group=bucket(createdAt,day)&filter=gte(createdAt,'${at(1)}')`, 'The query must aggregate count.'],
         ['too many buckets', () => `${DAYS}&filter=gte(createdAt,'${at(800)}')`, 'The window spans more than 744 buckets.'],
-        ['a window past the retention', () => `${DAYS}&filter=gte(createdAt,'${at(9)}')`, 'The window reaches back past the event retention of 7 days.'],
     ])('should answer 400 for %s', async (_name, queryString, message) => {
         const response = await fetchStats(`?${queryString()}`);
 

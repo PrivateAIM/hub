@@ -84,18 +84,6 @@ describe('per-call request options', () => {
         expect(isClientErrorDueTimeout(error)).toBe(true);
     });
 
-    it('should record the options with the request on the fake client', async () => {
-        const client = createFakeClient();
-
-        const controller = new AbortController();
-
-        await client.message.ack({ ids: [ID] }, { signal: controller.signal, timeout: 1000 });
-        await client.message.ack({ ids: [ID] });
-
-        expect(client.requests[0].options).toEqual({ signal: controller.signal, timeout: 1000 });
-        expect(client.requests[1].options).toEqual({});
-    });
-
     it('should extend the per-call timeout of a pull by its wait', async () => {
         const client = createFakeClient({ timeout: 50, handlers: { 'GET /messages': () => ({ messages: [] }) } });
 

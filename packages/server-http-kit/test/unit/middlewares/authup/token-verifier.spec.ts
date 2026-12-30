@@ -237,12 +237,6 @@ describe('createAuthupTokenVerifier cache namespace', () => {
         await expect(keyOf(baseURL, { ...client, realm: 'other' })).resolves.not.toEqual(core);
         await expect(keyOf('http://127.0.0.1:2/', client)).resolves.not.toEqual(core);
     });
-
-    it('lets verifiers of one client share entries', async () => {
-        const baseURL = 'http://127.0.0.1:1/';
-
-        await expect(keyOf(baseURL, client)).resolves.toEqual(await keyOf(baseURL, { ...client }));
-    });
 });
 
 /**

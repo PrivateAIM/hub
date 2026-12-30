@@ -65,21 +65,6 @@ describe('bucket-file HTTP endpoints', () => {
     });
 
     describe('GET /bucket-files', () => {
-        it('should return collection with data and meta', async () => {
-            const response = await fetch(`${getBaseURL()}/bucket-files`, { headers: { Authorization: authorization } });
-
-            expect(response.status).toBe(200);
-
-            const body = await response.json();
-
-            expect(body.data).toBeDefined();
-            expect(Array.isArray(body.data)).toBe(true);
-            expect(body.data.length).toBeGreaterThanOrEqual(1);
-            expect(body.meta).toBeDefined();
-            expect(typeof body.meta.total).toBe('number');
-            expect(body.meta.total).toBeGreaterThanOrEqual(1);
-        });
-
         it('should count each file once when the bucket is included', async () => {
             const response = await fetch(
                 `${getBaseURL()}/bucket-files?filter[bucketId]=${bucketId}&include=bucket`,
@@ -116,7 +101,7 @@ describe('bucket-file HTTP endpoints', () => {
         it('should return 404 for non-existent bucket file', async () => {
             const response = await fetch(`${getBaseURL()}/bucket-files/00000000-0000-0000-0000-000000000000`, { headers: { Authorization: authorization } });
 
-            expect(response.status).toBeGreaterThanOrEqual(400);
+            expect(response.status).toBe(404);
         });
     });
 

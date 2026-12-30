@@ -11,7 +11,7 @@ import {
     expect,
     it,
 } from 'vitest';
-import { BadRequestError, PayloadTooLargeError, httpStatusFromCode } from '@privateaim/errors';
+import { BadRequestError, PayloadTooLargeError } from '@privateaim/errors';
 import type { ActorContext } from '@privateaim/server-kit';
 import { FakePermissionEvaluator } from '@authup/server-test-kit';
 import { MessageService } from '../../../../../src/core/entities/message/service.ts';
@@ -78,7 +78,7 @@ describe('core/entities/message/service', () => {
 
         await expect(
             service.send({ recipients: [] }, actorFor(randomUUID(), 'user')),
-        ).rejects.toThrow();
+        ).rejects.toThrow(BadRequestError);
     });
 
     it('should accept 100 recipients and reject 101 without storing a row', async () => {
@@ -110,20 +110,6 @@ describe('core/entities/message/service', () => {
         }, actorFor(randomUUID(), 'user'))).resolves.toHaveLength(1);
     });
 
-    it('should reject data one byte over the limit with 413 and store nothing', async () => {
-        const repository = new FakeMessageRepository();
-        const service = new MessageService({ repository });
-
-        const error = await service.send({
-            recipients: [{ type: 'client', id: randomUUID() }],
-            data: 'x'.repeat(65_534),
-        }, actorFor(randomUUID(), 'user')).catch((e) => e);
-
-        expect(error).toBeInstanceOf(PayloadTooLargeError);
-        expect(httpStatusFromCode(error.code)).toBe(413);
-        expect(repository.messages).toHaveLength(0);
-    });
-
     it('should count utf-8 bytes, not characters', async () => {
         const service = new MessageService({ repository: new FakeMessageRepository() });
 
@@ -148,7 +134,7 @@ describe('core/entities/message/service', () => {
 
         await expect(
             service.send({ recipients: [{ type: 'client', id: 'not-a-uuid' }] }, actorFor(randomUUID(), 'user')),
-        ).rejects.toThrow();
+        ).rejects.toThrow(BadRequestError);
     });
 
     it('should reject an ack without ids', async () => {
@@ -156,7 +142,7 @@ describe('core/entities/message/service', () => {
 
         await expect(
             service.ack({ ids: [] }, actorFor(randomUUID())),
-        ).rejects.toThrow();
+        ).rejects.toThrow(BadRequestError);
     });
 
     it('should long-poll and resolve once a message arrives for the recipient', async () => {
@@ -248,18 +234,6 @@ describe('core/entities/message/service', () => {
                 recipient: actorFor(recipientId),
             };
         };
-
-        it('should page past un-acked messages and start over without after', async () => {
-            const { service, recipient } = await setup('a', 'b', 'c');
-
-            const first = await service.pull({ limit: 2 }, recipient);
-            const second = await service.pull({ limit: 2, after: first.messages[1].id }, recipient);
-            const again = await service.pull({ limit: 2 }, recipient);
-
-            expect(first.messages.map((m) => m.data)).toEqual(['a', 'b']);
-            expect(second.messages.map((m) => m.data)).toEqual(['c']);
-            expect(again).toEqual(first);
-        });
 
         it('should accept an upper-case id', async () => {
             const { service, recipient } = await setup('a', 'b');

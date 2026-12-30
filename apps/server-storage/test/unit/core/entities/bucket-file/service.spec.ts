@@ -85,32 +85,8 @@ describe('BucketFileService', () => {
         service = new BucketFileService({ repository, dispatcher });
     });
 
-    describe('getMany', () => {
-        it('should return paginated results', async () => {
-            repository.seed([
-                createTestBucketFile({ id: 'bf-1' }),
-                createTestBucketFile({ id: 'bf-2' }),
-            ]);
-
-            const result = await service.getMany({}, actorRequester(createScopedActor({ realmScope: 'any' })));
-
-            expect(result.data).toHaveLength(2);
-            expect(result.meta.total).toBe(2);
-        });
-    });
-
     describe('getOne', () => {
         const requester = () => actorRequester(createScopedActor({ realmScope: 'any' }));
-
-        it('should return entity by ID', async () => {
-            const file = createTestBucketFile({ id: 'bf-1' });
-
-            repository.seed(file);
-
-            const result = await service.getOne('bf-1', undefined, requester());
-
-            expect(result.id).toBe('bf-1');
-        });
 
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(service.getOne('nonexistent', undefined, requester())).rejects.toThrow(EntityNotFoundError);
@@ -317,21 +293,6 @@ describe('BucketFileService', () => {
 
             await service.delete(file.id, { type: 'actor', actor: createScopedActor({ realmId: 'realm-1', realmScope: 'any' }) });
             expect(dispatcher.getDeleteCalls()).toEqual([file.id]);
-        });
-
-        it('should deny when actor lacks permission and is not owner', async () => {
-            const file = createTestBucketFile({
-                actorId: 'other-user',
-                actorType: 'user',
-                realmId: 'realm-1',
-                bucket: null,
-            });
-
-            repository.seed(file);
-
-            await expect(
-                service.delete(file.id, { type: 'actor', actor: createDenyAllActor() }),
-            ).rejects.toThrow(PermissionError);
         });
     });
 

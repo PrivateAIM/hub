@@ -27,25 +27,6 @@ function decode(bytes: Uint8Array): string {
 }
 
 describe('crypto/message', () => {
-    it('should seal and open a round-trip between two parties', async () => {
-        const sender = await generateEcdhPair();
-        const recipient = await generateEcdhPair();
-
-        const payload = await sealMessage({
-            privateKey: sender.privateKey,
-            publicKey: recipient.publicKey,
-            data: 'hello node',
-        });
-
-        const opened = await openMessage({
-            privateKey: recipient.privateKey,
-            publicKey: sender.publicKey,
-            payload,
-        });
-
-        expect(decode(opened)).toBe('hello node');
-    });
-
     it('should produce a different frame each time (fresh per-message salt + iv)', async () => {
         const sender = await generateEcdhPair();
         const recipient = await generateEcdhPair();

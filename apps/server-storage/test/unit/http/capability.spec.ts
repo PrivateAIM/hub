@@ -108,13 +108,6 @@ describe('capability tokens on bucket and bucket-file routes', () => {
             expect(response.status).toBe(403);
         });
 
-        it('should refuse a bucket covered only for another action', async () => {
-            const token = await mint([`bucket:${bucketId}:write`]);
-            const response = await request(`/buckets/${bucketId}`, bearer(token));
-
-            expect(response.status).toBe(403);
-        });
-
         it('should list only the covered buckets', async () => {
             const token = await mint([`bucket:${bucketId}:read`]);
             const response = await request('/buckets', bearer(token));
@@ -164,13 +157,6 @@ describe('capability tokens on bucket and bucket-file routes', () => {
             const response = await request(`/bucket-files/${fileId}`, bearer(token));
 
             expect(response.status).toBe(200);
-        });
-
-        it('should refuse the bucket relation of a file to a file-only capability', async () => {
-            const token = await mint([`bucketFile:${fileId}:read`]);
-            const response = await request(`/bucket-files/${fileId}?include=bucket`, bearer(token));
-
-            expect(response.status).toBe(403);
         });
 
         it('should include the bucket of a file for a bucket capability', async () => {

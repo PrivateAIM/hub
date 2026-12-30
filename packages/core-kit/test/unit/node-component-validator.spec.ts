@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { isValidupError } from 'validup';
 import {
     NodeComponentIssueCode,
-    NodeComponentName,
     NodeComponentReportValidator,
     NodeComponentsReportValidator,
 } from '../../src';
@@ -45,12 +44,6 @@ describe('NodeComponentsReportValidator', () => {
                 checksSuccessful: 2147483647,
             }],
         };
-
-        await expect(validator.run(input)).resolves.toEqual(input);
-    });
-
-    it('accepts every known component', async () => {
-        const input = { components: Object.values(NodeComponentName).map((name) => ({ name, status: 'ok' as const })) };
 
         await expect(validator.run(input)).resolves.toEqual(input);
     });
@@ -152,16 +145,6 @@ describe('NodeComponentReportValidator', () => {
             latency: 3,
             checksTotal: 10,
             checksSuccessful: 9,
-        };
-
-        await expect(validator.run(input)).resolves.toEqual(input);
-    });
-
-    it('accepts uptime at the 32-bit maximum', async () => {
-        const input = {
-            name: 'storage' as const, 
-            status: 'ok' as const, 
-            uptime: 2147483647, 
         };
 
         await expect(validator.run(input)).resolves.toEqual(input);

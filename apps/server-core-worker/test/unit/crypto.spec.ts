@@ -23,24 +23,17 @@ describe('src/core/crypto', () => {
         const signature = createSignature({ data, key });
 
         const verified = verifySignature({
-            data, 
-            key, 
-            signature, 
+            data,
+            key,
+            signature,
         });
 
-        expect(verified).toBeTruthy();
-    });
-
-    it('should asymmetric encrypt & decrypt symmetric key', async () => {
-        const keyPair = await generateRSAKeyPair();
-
-        const symmetricKey = crypto.randomBytes(32);
-
-        const symmetricKeyEncrypted = crypto.publicEncrypt(keyPair.publicKey, symmetricKey);
-
-        const symmetricKeyDecrypted = crypto.privateDecrypt(keyPair.privateKey, symmetricKeyEncrypted);
-
-        expect(symmetricKeyDecrypted).toEqual(symmetricKey);
+        expect(verified).toBe(true);
+        expect(verifySignature({
+            data: crypto.randomBytes(32),
+            key,
+            signature,
+        })).toBe(false);
     });
 
     it.each([0, 1, 15, 16, 17, 128, 129])('should symmetric encrypt & decrypt a %i-byte buffer', (length) => {

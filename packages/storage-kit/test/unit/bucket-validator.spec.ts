@@ -10,27 +10,19 @@ import { describe, expect, it } from 'vitest';
 import { assertBucketRefPairing } from '../../src/domains/bucket/validator.ts';
 
 describe('assertBucketRefPairing', () => {
-    it('should accept both refType and refId set', () => {
-        expect(() => assertBucketRefPairing({ refType: 'analysis', refId: 'analysis-1' })).not.toThrow();
+    it.each([
+        { refType: 'analysis', refId: 'analysis-1' },
+        {},
+        { refType: null, refId: null },
+        { refType: 'analysis' },
+    ])('should accept %j', (input) => {
+        expect(() => assertBucketRefPairing(input)).not.toThrow();
     });
 
-    it('should accept both refType and refId absent', () => {
-        expect(() => assertBucketRefPairing({})).not.toThrow();
-    });
-
-    it('should accept both refType and refId null', () => {
-        expect(() => assertBucketRefPairing({ refType: null, refId: null })).not.toThrow();
-    });
-
-    it('should accept refType set without refId', () => {
-        expect(() => assertBucketRefPairing({ refType: 'analysis' })).not.toThrow();
-    });
-
-    it('should reject refId set without refType', () => {
-        expect(() => assertBucketRefPairing({ refId: 'analysis-1' })).toThrow(BadRequestError);
-    });
-
-    it('should reject refId set with refType null', () => {
-        expect(() => assertBucketRefPairing({ refType: null, refId: 'analysis-1' })).toThrow(BadRequestError);
+    it.each([
+        { refId: 'analysis-1' },
+        { refType: null, refId: 'analysis-1' },
+    ])('should reject %j', (input) => {
+        expect(() => assertBucketRefPairing(input)).toThrow(BadRequestError);
     });
 });

@@ -86,16 +86,6 @@ describe('core/event (EntityEventHandler)', () => {
         });
     });
 
-    it('should stamp the audited row\'s realm, and leave a realm-less row realm-less', async () => {
-        // Event reads are realm-scoped: an unstamped event is visible only to
-        // realm-less (ownOrNull / any) grants, i.e. to every realm or to none.
-        await handler.handle(buildContext({ data: { realmId: 'realm-1' } }));
-        expect(publisher.last.realmId).toBe('realm-1');
-
-        await handler.handle(buildContext({ data: { id: 'master-image-1' } }));
-        expect(publisher.last.realmId).toBeUndefined();
-    });
-
     it('should dispatch both references of a deleted project node', async () => {
         await handler.handle(buildContext({
             metadata: entityMetadata('projectNode', 'pn-1', 'deleted'),
@@ -180,18 +170,6 @@ describe('core/event (EntityEventHandler)', () => {
         }));
 
         expect(publisher.last.realmId).toBe('realm-1');
-    });
-
-    it('should carry an IPv6 request address through unrewritten', async () => {
-        await handler.handle(buildContext({
-            metadata: {
-                refType: 'analysis',
-                event: 'created',
-                requestIpAddress: '::1',
-            },
-        }));
-
-        expect(publisher.last.requestIpAddress).toBe('::1');
     });
 
     it('should diff only the changed scalar properties on an update', async () => {

@@ -49,39 +49,6 @@ describe('event HTTP endpoints', () => {
     let createdId: string;
 
     describe('POST /events', () => {
-        it('should create event with 201 status', async () => {
-            const response = await fetch(`${baseURL}/events`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: authorization,
-                },
-                body: JSON.stringify(eventPayload),
-            });
-
-            expect(response.status).toBe(201);
-        });
-
-        it('should return event entity with id and timestamps', async () => {
-            const response = await fetch(`${baseURL}/events`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: authorization,
-                },
-                body: JSON.stringify(eventPayload),
-            });
-
-            const body = await response.json();
-
-            expect(body.meta).toEqual({});
-            expect(body.data.id).toBeDefined();
-            expect(body.data.createdAt).toBeDefined();
-            expect(body.data.updatedAt).toBeDefined();
-
-            createdId = body.data.id;
-        });
-
         it('should persist all provided fields', async () => {
             const response = await fetch(`${baseURL}/events`, {
                 method: 'POST',
@@ -92,8 +59,13 @@ describe('event HTTP endpoints', () => {
                 body: JSON.stringify(eventPayload),
             });
 
+            expect(response.status).toBe(201);
+
             const body = await response.json();
 
+            expect(body.meta).toEqual({});
+            expect(body.data.createdAt).toBeDefined();
+            expect(body.data.updatedAt).toBeDefined();
             expect(body.data.scope).toBe(eventPayload.scope);
             expect(body.data.name).toBe(eventPayload.name);
             expect(body.data.refType).toBe(eventPayload.refType);
@@ -113,21 +85,6 @@ describe('event HTTP endpoints', () => {
     });
 
     describe('GET /events', () => {
-        it('should return collection with data array and meta', async () => {
-            const response = await fetch(`${baseURL}/events`, {
-                method: 'GET',
-                headers: { Authorization: authorization },
-            });
-
-            expect(response.status).toBe(200);
-
-            const body = await response.json();
-
-            expect(body.data).toBeDefined();
-            expect(Array.isArray(body.data)).toBe(true);
-            expect(body.meta).toBeDefined();
-        });
-
         it('should contain created event in collection', async () => {
             const response = await fetch(`${baseURL}/events`, {
                 method: 'GET',
@@ -174,7 +131,7 @@ describe('event HTTP endpoints', () => {
     });
 
     describe('DELETE /events/:id', () => {
-        it('should delete event with 202 status', async () => {
+        it('should return deleted entity', async () => {
             // Create a fresh event to delete
             const createResponse = await fetch(`${baseURL}/events`, {
                 method: 'POST',
@@ -192,24 +149,6 @@ describe('event HTTP endpoints', () => {
             });
 
             expect(response.status).toBe(202);
-        });
-
-        it('should return deleted entity', async () => {
-            // Create a fresh event to delete
-            const createResponse = await fetch(`${baseURL}/events`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: authorization,
-                },
-                body: JSON.stringify(eventPayload),
-            });
-            const created = await createResponse.json();
-
-            const response = await fetch(`${baseURL}/events/${created.data.id}`, {
-                method: 'DELETE',
-                headers: { Authorization: authorization },
-            });
 
             const body = await response.json();
 

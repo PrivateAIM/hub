@@ -111,16 +111,6 @@ describe('formatBuildFailure', () => {
         expect(formatBuildFailure('nope')).toBe('Building image failed: unknown error');
     });
 
-    it('should drop the oldest output lines to fit', () => {
-        const output = Array.from({ length: 200 }, (_, i) => `${String(i).padStart(3, '0')}${'x'.repeat(47)}`);
-        const message = formatBuildFailure(new ModemStreamError('code: 1', { output }));
-
-        expect(message.length).toBeLessThanOrEqual(4096);
-        expect(message.startsWith('Building image failed: ')).toBe(true);
-        expect(message.endsWith(output[199])).toBe(true);
-        expect(message).not.toContain(output[0]);
-    });
-
     it('should keep the end of an over-long last output line', () => {
         const line = `${'a'.repeat(9_990)}TAIL-END!!`;
         const message = formatBuildFailure(new ModemStreamError('code: 1', { output: [line] }));

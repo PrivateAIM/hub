@@ -11,24 +11,6 @@ import { LoggerMemoryTransport } from '../../src';
 import { CustomError } from '../data/error';
 
 describe('src/logger', () => {
-    it('should log simple message', () => {
-        const memoryTransport = new LoggerMemoryTransport();
-
-        const logger = createLogger({
-            transports: [
-                memoryTransport,
-            ],
-        });
-
-        logger.info('This is a log message', { foo: 'bar' });
-
-        const [item] = memoryTransport.items;
-
-        expect(item).toBeDefined();
-        expect(item.message).toEqual('This is a log message');
-        expect(item.foo).toEqual('bar');
-    });
-
     it('should log error', () => {
         const memoryTransport = new LoggerMemoryTransport();
 

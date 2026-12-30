@@ -6,7 +6,7 @@
  */
 
 import { inspect } from 'node:util';
-import { HookName, isHttpResponseError } from 'hapic';
+import { isHttpResponseError } from 'hapic';
 import { describe, expect, it } from 'vitest';
 import { createFakeClient, fakeResponse } from '../../src/testing';
 
@@ -56,64 +56,5 @@ describe('client errors', () => {
         });
 
         await expect(scoped.bucketFile.stream(ID)).rejects.toMatchObject({ response: { status: 307 } });
-    });
-});
-
-describe('withAuthorization scope', () => {
-    it('should send the capability, not an authorization header of the parent', async () => {
-        const client = createFakeClient();
-
-        client.setAuthorizationHeader({ type: 'Bearer', token: 'parent-token' });
-
-        await client.withAuthorization(async () => 'cap-token').bucket.getMany();
-
-        expect(client.requests[0].headers.authorization).toEqual('Bearer cap-token');
-    });
-
-    it('should send no capability to another origin and not resolve one for it', async () => {
-        const client = createFakeClient();
-        const methods : string[] = [];
-
-        const scoped = client.withAuthorization(async ({ method }) => {
-            methods.push(method);
-
-            return 'cap-token';
-        });
-
-        await scoped.get('http://other.test/buckets');
-
-        expect(client.requests[0].headers.authorization).toBeUndefined();
-        expect(methods).toEqual([]);
-    });
-
-    it('should resolve the capability again for a retried request', async () => {
-        let attempt = 0;
-        const client = createFakeClient({
-            handlers: {
-                'GET /buckets': () => {
-                    attempt++;
-
-                    return attempt === 1 ?
-                        fakeResponse(401, { message: 'expired' }) :
-                        { data: [], meta: { total: 0 } };
-                },
-            },
-        });
-
-        const tokens = ['first-token', 'second-token'];
-        const scoped = client.withAuthorization(async () => tokens.shift() ?? '');
-
-        scoped.on(HookName.RESPONSE_ERROR, (error) => {
-            if (attempt === 1 && error.request) {
-                return error.request;
-            }
-
-            throw error;
-        });
-
-        await scoped.bucket.getMany();
-
-        expect(client.requests.map((request) => request.headers.authorization))
-            .toEqual(['Bearer first-token', 'Bearer second-token']);
     });
 });

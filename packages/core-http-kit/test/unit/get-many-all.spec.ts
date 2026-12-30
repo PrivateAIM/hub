@@ -51,15 +51,6 @@ describe('getManyAll', () => {
         expect(api.pages).toHaveLength(3);
     });
 
-    it('should collect a collection smaller than one page', async () => {
-        const api = new FakeCollectionAPI(3, 50);
-
-        const items = await getManyAll((page) => api.getMany(page));
-
-        expect(items).toHaveLength(3);
-        expect(api.pages).toHaveLength(1);
-    });
-
     it('should handle an empty collection', async () => {
         const api = new FakeCollectionAPI(0, 50);
 

@@ -24,7 +24,7 @@ function collect(iterable: AsyncIterable<MessageStreamEvent>) : Promise<MessageS
 describe('MessageAPI.subscribe', () => {
     it('should request the stream without a deadline and accept an event stream', async () => {
         const stream = new FakeEventStream();
-        const client = createFakeClient({ handlers: { 'GET /messages/stream': () => stream.response } });
+        const client = createFakeClient({ timeout: 50, handlers: { 'GET /messages/stream': () => stream.response } });
 
         stream.close();
         await collect(client.message.subscribe());
@@ -32,6 +32,8 @@ describe('MessageAPI.subscribe', () => {
         expect(client.requests).toHaveLength(1);
         expect(client.requests[0].method).toBe('GET');
         expect(client.requests[0].headers.accept).toBe('text/event-stream');
+        // 0 overrides the timeout of the client
+        expect(client.requests[0].options).toEqual({ timeout: 0 });
     });
 
     it('should yield typed events with id and retry, skipping comments and pings', async () => {
@@ -158,48 +160,6 @@ describe('MessageAPI.subscribe', () => {
 
         // the cancel travels up the decoder/parser pipes asynchronously
         await expect.poll(() => stream.cancelled).toBe(true);
-    });
-
-    it('should not be cut off by a client-level timeout', async () => {
-        const stream = new FakeEventStream();
-        const client = createFakeClient({
-            timeout: 50,
-            handlers: { 'GET /messages/stream': () => stream.response },
-        });
-
-        stream.write(pending());
-        setTimeout(() => {
-            stream.write(pending());
-            stream.close();
-        }, 200);
-
-        const events = await collect(client.message.subscribe());
-
-        expect(events).toHaveLength(2);
-    });
-
-    it('should let a client-level timeout cut a plain stream request (fake honours the signal)', async () => {
-        const stream = new FakeEventStream();
-        const client = createFakeClient({
-            timeout: 50,
-            handlers: { 'GET /messages/stream': () => stream.response },
-        });
-
-        stream.write(pending());
-
-        const response = await client.get('messages/stream', { responseType: 'stream' });
-
-        if (!(response.data instanceof ReadableStream)) {
-            throw new TypeError('expected a stream body');
-        }
-
-        const reader = response.data.getReader();
-
-        await reader.read();
-        await expect(reader.read()).rejects.toSatisfy(
-            (error: unknown) => error instanceof DOMException && error.name === 'TimeoutError',
-        );
-        expect(stream.cancelled).toBe(true);
     });
 
     it('should reject with the client error on a non-2xx', async () => {

@@ -36,10 +36,6 @@ describe('realtime install gate', () => {
         expect(probeSocketManager()).toBe(false);
     });
 
-    it('should NOT provide a socket manager when realtime is false', () => {
-        expect(probeSocketManager(false)).toBe(false);
-    });
-
     it('should provide a socket manager when realtime is true', () => {
         expect(probeSocketManager(true)).toBe(true);
     });

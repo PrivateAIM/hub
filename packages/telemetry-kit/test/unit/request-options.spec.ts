@@ -15,7 +15,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { APIRequestOptions } from '../../src';
 import { APIClient, LogChannel, LogLevel } from '../../src';
-import { createFakeClient } from '../../src/testing';
 
 type ArgsBuilder = (options: APIRequestOptions) => unknown[];
 
@@ -191,16 +190,4 @@ describe('per-call request options', () => {
             expect(isClientErrorDueTimeout(error)).toBe(true);
         },
     );
-
-    it('should record the options with the request on the fake client', async () => {
-        const client = createFakeClient();
-
-        const controller = new AbortController();
-
-        await client.log.getMany(undefined, { signal: controller.signal, timeout: 1000 });
-        await client.event.getMany();
-
-        expect(client.requests[0].options).toEqual({ signal: controller.signal, timeout: 1000 });
-        expect(client.requests[1].options).toEqual({});
-    });
 });

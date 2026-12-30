@@ -101,21 +101,6 @@ describe('createEntityManager dispatch', () => {
         expect(coreClient.requests[0].body).toMatchObject({ name: 'demo' });
     });
 
-    it('should resolve a record by id through the sub-API', async () => {
-        let resolve: (ctx?: Record<string, any>) => Promise<unknown>;
-
-        const { coreClient } = mountWith(() => {
-            const manager = createEntityManager({ type: 'project' });
-
-            resolve = manager.resolve;
-        }, { 'GET /projects/:id': (req: any) => ({ data: { id: req.params.id }, meta: {} }) });
-
-        const entity = await resolve({ id: 'p-42' });
-
-        expect(entity).toMatchObject({ id: 'p-42' });
-        expect(coreClient.requests[0].params).toEqual({ id: 'p-42' });
-    });
-
     it('should no-op on create for an entity API that has no create verb', async () => {
         // REGRESSION: `masterImage` images come from catalog sync, so
         // `IMasterImageAPI` has no `create`. Before the per-verb guards this

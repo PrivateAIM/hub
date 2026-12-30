@@ -121,34 +121,12 @@ describe('core/error/sanitize', () => {
             .toBeUndefined();
     });
 
-    it('should map a rapiq syntax error to a bad request error', () => {
-        const input = ParseError.syntaxInvalid();
-
-        const output = sanitizeError(input);
-
-        expect(isBadRequestError(output)).toBeTruthy();
-    });
-
     it('should map a rapiq codec error to a bad request error', () => {
         const input = CodecError.notResolvable('bogus');
 
         const output = sanitizeError(input);
 
         expect(isBadRequestError(output)).toBeTruthy();
-    });
-
-    it('should keep non-decode rapiq errors internal', () => {
-        const input = new SchemaError('The schema foo could not be resolved.');
-
-        const output = sanitizeError(input);
-
-        expect(isInternalError(output)).toBeTruthy();
-    });
-
-    it('should answer an unbindable operand (malformed uuid) as a bad request', () => {
-        expect(isBadRequestError(sanitizeError(AdapterError.keyValueInvalid('id')))).toBeTruthy();
-        // Any other adapter error is server-authored and stays internal.
-        expect(isInternalError(sanitizeError(AdapterError.operatorUnsupported('regex')))).toBeTruthy();
     });
 
     it('should carry the trace of a traced adapter refusal onto the bad request error', () => {

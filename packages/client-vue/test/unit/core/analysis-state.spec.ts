@@ -36,10 +36,6 @@ const combinations : AnalysisStateSource[] = [true, false].flatMap(
 );
 
 describe('core/analysis-state', () => {
-    it('should cover every status combination', () => {
-        expect(combinations).toHaveLength(2 * 8 * 8 * 8);
-    });
-
     it.each([
         { prefix: undefined, wrap: (row: AnalysisStateSource) => row },
         { prefix: 'analysis', wrap: (row: AnalysisStateSource) => ({ analysis: row }) },

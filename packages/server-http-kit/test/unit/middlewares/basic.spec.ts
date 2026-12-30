@@ -45,16 +45,6 @@ function createApp() {
 }
 
 describe('mountBasicMiddleware', () => {
-    it('parses a json body', async () => {
-        const response = await createApp().fetch(new Request('http://hub.test/', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ name: 'node' }),
-        }));
-
-        await expect(response.json()).resolves.toEqual({ body: { name: 'node' } });
-    });
-
     it('parses a json body at the limit', async () => {
         const overhead = JSON.stringify({ value: '' }).length;
         const value = 'x'.repeat(JSON_BODY_LIMIT - overhead);

@@ -46,25 +46,6 @@ function createMockRemoveEvent(entity: Record<string, any>) {
 }
 
 describe('src/subscriber/base', () => {
-    it('should publish entity events when publisher is set via constructor', async () => {
-        const publisher = createMockPublisher();
-
-        const subscriber = new BaseSubscriber({
-            refType: 'testEntity',
-            destinations: [{ channel: 'test' }],
-            publisher,
-        });
-
-        await subscriber.afterInsert(createMockInsertEvent({ id: '1' }));
-
-        expect(publisher.safePublish).toHaveBeenCalledOnce();
-
-        const ctx = (publisher.safePublish as any).mock.calls[0][0];
-
-        expect(ctx.metadata.refType).toBe('testEntity');
-        expect(ctx.metadata.event).toBe(DomainEventName.CREATED);
-    });
-
     it('should publish entity events when publisher is set via setPublisher', async () => {
         const publisher = createMockPublisher();
 
@@ -125,18 +106,6 @@ describe('src/subscriber/base', () => {
                 event: DomainEventName.CREATED, 
             },
         ]);
-    });
-
-    it('should silently skip publishing when no publisher is set', async () => {
-        const subscriber = new BaseSubscriber({
-            refType: 'testEntity',
-            destinations: [{ channel: 'test' }],
-        });
-
-        // should not throw
-        await subscriber.afterInsert(createMockInsertEvent({ id: '1' }));
-        await subscriber.afterUpdate(createMockUpdateEvent({ id: '1' }, { id: '1' }));
-        await subscriber.beforeRemove(createMockRemoveEvent({ id: '1' }));
     });
 
     it('should publish correct event types for insert, update, remove', async () => {

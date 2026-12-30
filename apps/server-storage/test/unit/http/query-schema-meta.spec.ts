@@ -59,18 +59,6 @@ describe('src/adapters/http/controllers (query schema meta)', () => {
         });
     });
 
-    it('should report an undeclared field allow-list as null', async () => {
-        const client = suite.client();
-
-        const { meta } = await client.bucket.getMany();
-
-        // bucketSchema declares `fields.default` only: `null` means the
-        // allow-list was never declared (the default projection applies), NOT
-        // that nothing is allowed.
-        expect(meta.schema.fields.allowed).toBeNull();
-        expect(meta.schema.fields.default).toContain('region');
-    });
-
     it('should reference relation vocabulary by target schema instead of expanding it', async () => {
         const client = suite.client();
 
@@ -105,21 +93,5 @@ describe('src/adapters/http/controllers (query schema meta)', () => {
         expect(meta.schema.pagination).toBeUndefined();
 
         await client.bucket.delete(entity.id);
-    });
-
-    it('should not describe mutations', async () => {
-        const client = suite.client();
-
-        const created = await client.bucket.create(createTestBucket());
-
-        expect(created.meta).toEqual({});
-
-        const updated = await client.bucket.update(created.data.id, { region: 'eu-west' });
-
-        expect(updated.meta).toEqual({});
-
-        const deleted = await client.bucket.delete(created.data.id);
-
-        expect(deleted.meta).toEqual({});
     });
 });

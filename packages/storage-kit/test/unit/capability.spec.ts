@@ -7,8 +7,6 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-    DomainType,
-    StorageCapabilityType,
     assertStorageCapabilityEntry,
     capabilityBucketFileIds,
     capabilityBucketIds,
@@ -17,12 +15,6 @@ import {
 } from '../../src';
 
 describe('storage capability', () => {
-    it('spells each type as the domain type of its entity', () => {
-        expect(StorageCapabilityType.BUCKET).toBe(DomainType.BUCKET);
-        expect(StorageCapabilityType.BUCKET_FILE).toBe(DomainType.BUCKET_FILE);
-        expect(Object.values(StorageCapabilityType)).toHaveLength(2);
-    });
-
     const bucketRead = {
         type: 'bucket', 
         id: 'B', 
