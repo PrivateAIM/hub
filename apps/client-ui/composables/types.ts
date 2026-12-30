@@ -105,10 +105,6 @@ export type ApprovalRequests<K extends string> = {
     revision: Ref<number>,
 };
 
-export type IncomingProjectsOptions = Omit<ApprovalRequestsOptions<string>, 'type' | 'inType' | 'queries'>;
-
-export type IncomingProjects = ApprovalRequests<'total' | 'approved' | 'rejected' | 'pending'>;
-
 export type ProjectApprovalsOptions = {
     /** The realm of the projects. */
     realmId: () => string | undefined,
@@ -125,7 +121,9 @@ export type ProjectApprovals = {
     revision: Ref<number>,
 };
 
-export type ProjectRequestsOptions = IncomingProjectsOptions & { projectId: string };
+export type ProjectRequestsOptions = Omit<ApprovalRequestsOptions<string>, 'type' | 'inType' | 'queries'> & {
+    projectId: string,
+};
 
 export type ProjectRequests = ApprovalRequests<'pending' | 'approved' | 'rejected'>;
 

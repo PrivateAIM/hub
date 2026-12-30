@@ -18,7 +18,14 @@ import {
 } from '@authup/client-web-kit';
 import { PermissionName } from '@privateaim/kit';
 import type { ProjectNode } from '@privateaim/core-kit';
-import { NodeType } from '@privateaim/core-kit';
+import {
+    DomainSubType,
+    DomainType,
+    NodeType,
+    ProjectNodeApprovalStatus,
+} from '@privateaim/core-kit';
+import type { ICondition } from '@rapiq/core';
+import { and, eq } from '@rapiq/core';
 import {
     computed,
     ref,
@@ -30,6 +37,7 @@ import {
     FNodeAvatar,
     FProjectNodeInActions,
     FProjectNodes,
+    injectCoreHTTPClient,
     toProjectNodeApprovalState,
 } from '@privateaim/client-vue';
 import {
@@ -47,8 +55,9 @@ import { definePageMeta, useToast } from '#imports';
 import ProjectNodeCommentDialog from '../../../components/project/ProjectNodeCommentDialog.vue';
 import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
 import type { ProjectStatsCard } from '../../../components/project/types';
+import { useApprovalRequests } from '../../../composables/approval-requests';
 import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
-import { useIncomingProjects } from '../../../composables/incoming-projects';
+import type { EntityCountQuery } from '../../../composables/types';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 // Only keys the project-node endpoint allows (and indexes) are sortable; the
@@ -109,7 +118,29 @@ export default defineNuxtComponent({
 
         const toast = useToast();
 
-        const requests = useIncomingProjects({
+        const api = injectCoreHTTPClient();
+
+        const count = (filters: ICondition) : EntityCountQuery => (page) => api.projectNode.getMany({
+            fields: ['id'],
+            filters,
+            ...page,
+        });
+
+        // the rows of the list, in total and by decision
+        const requests = useApprovalRequests({
+            type: DomainType.PROJECT_NODE,
+            inType: DomainSubType.PROJECT_NODE_IN,
+            queries: (nodeRealmId) => {
+                const ofRealm = eq('nodeRealmId', nodeRealmId);
+                const countStatus = (status: ProjectNodeApprovalStatus | null) => count(and(ofRealm, eq('approvalStatus', status)));
+
+                return {
+                    total: count(ofRealm),
+                    approved: countStatus(ProjectNodeApprovalStatus.APPROVED),
+                    rejected: countStatus(ProjectNodeApprovalStatus.REJECTED),
+                    pending: countStatus(null),
+                };
+            },
             realmId: () => realmId.value,
             enabled: canManage,
             onError: () => {
