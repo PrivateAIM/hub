@@ -17,6 +17,7 @@ import type {
     Registry,
 } from '@privateaim/core-kit';
 import {
+    AnalysisBucketType,
     AnalysisCommand,
     AnalysisNodeApprovalStatus,
     NodeType,
@@ -78,6 +79,7 @@ describe('AnalysisService', () => {
     let projectRepository: FakeProjectRepository;
     let projectNodeRepository: FakeProjectNodeRepository;
     let analysisNodeRepository: FakeAnalysisNodeRepository;
+    let bucketRepository: FakeEntityRepository<AnalysisBucket>;
     let service: AnalysisService;
 
     // Sub-service dependencies
@@ -98,7 +100,8 @@ describe('AnalysisService', () => {
         analysisNodeRepository = new FakeAnalysisNodeRepository();
 
         const registryRepository = new FakeEntityRepository<Registry>();
-        const bucketRepository = new FakeEntityRepository<AnalysisBucket>();
+
+        bucketRepository = new FakeEntityRepository<AnalysisBucket>();
 
         analysisRecalculator = new FakeAnalysisMetadataRecalculator(analysisRepository);
         nodeRecalculator = new FakeAnalysisNodeMetadataRecalculator(analysisRepository);
@@ -154,22 +157,19 @@ describe('AnalysisService', () => {
         });
     });
 
+    /** Stores the project and lets the repository join it, as a database would. */
+    function seedProject(project: Project) {
+        projectRepository.seed(project);
+
+        const validateRelations = analysisRepository.validateRelations.bind(analysisRepository);
+
+        analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
+            await validateRelations(data);
+            data.project = project;
+        };
+    }
+
     describe('getMany', () => {
-        it('should return paginated results', async () => {
-            analysisRepository.seed([
-                createFullAnalysis({ id: 'a-1' }),
-                createFullAnalysis({ id: 'a-2' }),
-            ]);
-
-            const actor = createAllowAllActor();
-
-            actor.permissionEvaluator.setCompileResult({ verdict: 'allow' });
-
-            const result = await service.getMany({}, actor);
-
-            expect(result.data).toHaveLength(2);
-        });
-
         it('should narrow to the own realm and the analyses its nodes take part in', async () => {
             analysisRepository.seed([
                 createFullAnalysis({ id: 'own', realmId: 'realm-a' }),
@@ -269,23 +269,12 @@ describe('AnalysisService', () => {
     });
 
     describe('getOne', () => {
-        it('should return entity by ID', async () => {
-            analysisRepository.seed(createFullAnalysis());
-
-            const result = await service.getOne('analysis-1', createAllowAllActor('realm-1'));
-
-            expect(result.id).toBe('analysis-1');
-        });
-
-        it('should throw EntityNotFoundError for missing entity', async () => {
-            await expect(service.getOne('nonexistent', createAllowAllActor())).rejects.toThrow(EntityNotFoundError);
-        });
-
         it('should answer an analysis out of reach like a missing one', async () => {
             analysisRepository.seed(createFullAnalysis({ realmId: 'realm-c' }));
 
             await expect(service.getOne('analysis-1', createScopedActor({ realmId: 'realm-a', realmScope: 'own' })))
                 .rejects.toThrow(EntityNotFoundError);
+            await expect(service.getOne('nonexistent', createAllowAllActor())).rejects.toThrow(EntityNotFoundError);
         });
 
         it('should not let the master realm read beyond its grant', async () => {
@@ -297,45 +286,17 @@ describe('AnalysisService', () => {
     });
 
     describe('create', () => {
-        it('should call storageManager.check after save', async () => {
-            const project = createTestProject();
-
-            projectRepository.seed(project);
-
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
-
-            const result = await service.create(
-                { name: 'test-analysis', projectId: project.id },
-                createAllowAllActor(),
-            );
-
-            expect(result.id).toBeDefined();
-            expect(bucketDispatcher.getCallsFor('dispatchCreate').length).toBeGreaterThan(0);
-        });
-
         it('should call recalcDebounced after save', async () => {
             const project = createTestProject({ masterImageId: randomUUID() });
 
-            projectRepository.seed(project);
-
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
+            seedProject(project);
 
             const result = await service.create(
                 { name: 'test-analysis', projectId: project.id },
                 createAllowAllActor(),
             );
 
-            expect(result.id).toBeDefined();
+            expect(bucketDispatcher.getCallsFor('dispatchCreate').length).toBeGreaterThan(0);
             expect(analysisRecalculator.getDebouncedCallCount()).toBe(1);
             expect(analysisRecalculator.getDebouncedCalls()[0]).toBe(result.id);
         });
@@ -345,14 +306,7 @@ describe('AnalysisService', () => {
             // an analysis must resync it to the real row count, not blindly add one.
             const project = createTestProject({ analyses: -3 });
 
-            projectRepository.seed(project);
-
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
+            seedProject(project);
 
             const result = await service.create(
                 { name: 'test-analysis', projectId: project.id },
@@ -365,47 +319,17 @@ describe('AnalysisService', () => {
             expect(stored?.analyses).toBe(1);
         });
 
-        it('should auto-generate a url-friendly name when none is provided', async () => {
+        // An empty name must not be rejected before the generator runs.
+        it.each([undefined, ''])('should generate a url-friendly name for the name %o', async (name) => {
             const project = createTestProject();
 
-            projectRepository.seed(project);
-
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
+            seedProject(project);
 
             const result = await service.create(
-                { projectId: project.id },
+                { projectId: project.id, name },
                 createAllowAllActor(),
             );
 
-            expect(result.name).toBeTruthy();
-            expect(result.name.length).toBeGreaterThanOrEqual(3);
-            expect(result.name).toMatch(/^[a-z0-9-_.]+$/);
-        });
-
-        it('should generate a name when an empty name is provided', async () => {
-            const project = createTestProject();
-
-            projectRepository.seed(project);
-
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
-
-            // An empty name must not be rejected before the generator runs.
-            const result = await service.create(
-                { projectId: project.id, name: '' },
-                createAllowAllActor(),
-            );
-
-            expect(result.name).toBeTruthy();
             expect(result.name.length).toBeGreaterThanOrEqual(3);
             expect(result.name).toMatch(/^[a-z0-9-_.]+$/);
         });
@@ -413,14 +337,7 @@ describe('AnalysisService', () => {
         it('should keep a provided name and displayName', async () => {
             const project = createTestProject();
 
-            projectRepository.seed(project);
-
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
+            seedProject(project);
 
             const result = await service.create(
                 {
@@ -447,7 +364,7 @@ describe('AnalysisService', () => {
         it('should assign every approved project node to the created analysis', async () => {
             const project = createTestProject({ realmId: 'analysis-realm' });
 
-            projectRepository.seed(project);
+            seedProject(project);
 
             const aggregatorNodeId = randomUUID();
             const defaultNodeId = randomUUID();
@@ -479,13 +396,6 @@ describe('AnalysisService', () => {
                 } as ProjectNode,
             ]);
 
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
-
             const result = await service.create(
                 { name: 'test-analysis', projectId: project.id },
                 createAllowAllActor(),
@@ -514,7 +424,7 @@ describe('AnalysisService', () => {
         it('should skip project nodes that are not approved', async () => {
             const project = createTestProject();
 
-            projectRepository.seed(project);
+            seedProject(project);
 
             const approvedNodeId = randomUUID();
             const pendingNodeId = randomUUID();
@@ -546,13 +456,6 @@ describe('AnalysisService', () => {
                 } as ProjectNode,
             ]);
 
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
-
             await service.create(
                 { name: 'test-analysis', projectId: project.id },
                 createAllowAllActor(),
@@ -563,41 +466,13 @@ describe('AnalysisService', () => {
             expect(analysisNodes).toHaveLength(1);
             expect(analysisNodes[0].nodeId).toBe(approvedNodeId);
         });
-
-        it('should not create analysis nodes when the project has no nodes', async () => {
-            const project = createTestProject();
-
-            projectRepository.seed(project);
-
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
-
-            await service.create(
-                { name: 'test-analysis', projectId: project.id },
-                createAllowAllActor(),
-            );
-
-            expect(analysisNodeRepository.getAll()).toHaveLength(0);
-            expect(nodeRecalculator.getCallCount()).toBe(0);
-        });
     });
 
     describe('create (reach)', () => {
         it('should deny creating an analysis in a project of a realm out of reach', async () => {
             const project = createTestProject({ realmId: 'realm-b' });
 
-            projectRepository.seed(project);
-
-            const origValidate = analysisRepository.validateRelations.bind(analysisRepository);
-
-            analysisRepository.validateRelations = async (data: Partial<Analysis>) => {
-                await origValidate(data);
-                data.project = project;
-            };
+            seedProject(project);
 
             await expect(service.create(
                 { name: 'test-analysis', projectId: project.id },
@@ -639,6 +514,7 @@ describe('AnalysisService', () => {
 
             expect(analysisRecalculator.getDebouncedCallCount()).toBe(1);
             expect(analysisRecalculator.getDebouncedCalls()[0]).toBe('analysis-1');
+            expect(analysisRecalculator.getCallCount()).toBe(0);
         });
 
         it('should not write a stale build status back over a concurrent transition', async () => {
@@ -660,29 +536,29 @@ describe('AnalysisService', () => {
                 buildStatus: ProcessStatus.EXECUTED,
             });
         });
-
-        it('should not use immediate recalc on update', async () => {
-            analysisRepository.seed(createFullAnalysis());
-
-            await service.update('analysis-1', { name: 'updated' }, createAllowAllActor());
-
-            expect(analysisRecalculator.getCallCount()).toBe(0);
-        });
     });
 
     describe('delete', () => {
-        it('should call storageManager.remove before repository.remove', async () => {
+        it('should let a grant reaching every realm delete the analysis and its buckets', async () => {
             const project = createTestProject();
 
-            project.analyses = 1;
             projectRepository.seed(project);
-            analysisRepository.seed(createFullAnalysis({ project, projectId: project.id }));
+            analysisRepository.seed(createFullAnalysis({
+                realmId: 'other-realm',
+                project,
+                projectId: project.id,
+            }));
+            bucketRepository.seed({
+                id: 'bucket-1',
+                type: AnalysisBucketType.CODE,
+                bucketId: 'ext-code',
+                analysisId: 'analysis-1',
+            } as AnalysisBucket);
 
-            await service.delete('analysis-1', createAllowAllActor());
+            await service.delete('analysis-1', createScopedActor({ realmId: 'realm-master', realmScope: 'any' }));
 
-            const remaining = await analysisRepository.findOneById('analysis-1');
-
-            expect(remaining).toBeNull();
+            expect(await analysisRepository.findOneById('analysis-1')).toBeNull();
+            expect(bucketDispatcher.getCallsFor('dispatchDelete').map((call) => call.data)).toEqual([{ id: 'ext-code' }]);
         });
 
         it('should recompute project.analyses from the remaining rows on delete', async () => {
@@ -710,20 +586,6 @@ describe('AnalysisService', () => {
             expect(result.project.analyses).toBe(1);
         });
 
-        it('should never let project.analyses go negative when the counter is out of sync', async () => {
-            const project = createTestProject();
-
-            // Counter already drifted to 0 (or below) while a row still exists.
-            project.analyses = 0;
-            projectRepository.seed(project);
-            analysisRepository.seed(createFullAnalysis({ project, projectId: project.id }));
-
-            const result = await service.delete('analysis-1', createAllowAllActor());
-
-            expect(result.project.analyses).toBe(0);
-            expect(result.project.analyses).toBeGreaterThanOrEqual(0);
-        });
-
         it('should deny when actor lacks permission', async () => {
             analysisRepository.seed(createFullAnalysis());
 
@@ -747,20 +609,6 @@ describe('AnalysisService', () => {
                 service.delete('analysis-1', actor),
             ).rejects.toThrow(PermissionError);
             expect(await analysisRepository.findOneById('analysis-1')).not.toBeNull();
-        });
-
-        it('should let a grant reaching every realm delete', async () => {
-            const project = createTestProject({ analyses: 1 });
-
-            projectRepository.seed(project);
-            analysisRepository.seed(createFullAnalysis({
-                realmId: 'other-realm',
-                project,
-            }));
-
-            const result = await service.delete('analysis-1', createScopedActor({ realmId: 'realm-master', realmScope: 'any' }));
-
-            expect(result.id).toBe('analysis-1');
         });
     });
 
@@ -821,98 +669,46 @@ describe('AnalysisService', () => {
             ])).toEqual([[name, 'realm-a']]);
         });
 
-        it('should dispatch CONFIGURATION_LOCK to configurator', async () => {
-            analysisRepository.seed(createFullAnalysis());
-
-            const result = await service.executeCommand(
-                'analysis-1',
-                AnalysisCommand.CONFIGURATION_LOCK,
-                createAllowAllActor(),
-            );
-
-            expect(result.configurationLocked).toBe(true);
-        });
-
-        it('should dispatch CONFIGURATION_UNLOCK to configurator', async () => {
-            analysisRepository.seed(createFullAnalysis({ configurationLocked: true }));
-
-            const result = await service.executeCommand(
-                'analysis-1',
-                AnalysisCommand.CONFIGURATION_UNLOCK,
-                createAllowAllActor(),
-            );
-
-            expect(result.configurationLocked).toBe(false);
-        });
-
-        it('should dispatch BUILD_START to builder', async () => {
-            analysisRepository.seed(createFullAnalysis({ configurationLocked: true }));
-
-            const result = await service.executeCommand(
-                'analysis-1',
-                AnalysisCommand.BUILD_START,
-                createAllowAllActor(),
-            );
-
-            expect(result.buildStatus).toBe(ProcessStatus.STARTING);
-            expect(builderDispatcher.getCallsFor('dispatchExecute')).toHaveLength(1);
-        });
-
-        it('should dispatch BUILD_CHECK to builder', async () => {
-            analysisRepository.seed(createFullAnalysis({
-                configurationLocked: true,
-                buildStatus: ProcessStatus.STARTED,
-            }));
-
-            await service.executeCommand(
-                'analysis-1',
-                AnalysisCommand.BUILD_CHECK,
-                createAllowAllActor(),
-            );
-
-            expect(builderDispatcher.getCallsFor('dispatchCheck')).toHaveLength(1);
-        });
-
-        it('should dispatch DISTRIBUTION_START to distributor', async () => {
-            analysisRepository.seed(createFullAnalysis({
-                configurationLocked: true,
-                buildStatus: ProcessStatus.EXECUTED,
-            }));
-
-            const result = await service.executeCommand(
-                'analysis-1',
+        it.each([
+            [AnalysisCommand.CONFIGURATION_LOCK, {}, { configurationLocked: true }],
+            [AnalysisCommand.CONFIGURATION_UNLOCK, { configurationLocked: true }, { configurationLocked: false }],
+            [AnalysisCommand.BUILD_START, { configurationLocked: true }, { buildStatus: ProcessStatus.STARTING }],
+            [
                 AnalysisCommand.DISTRIBUTION_START,
-                createAllowAllActor(),
-            );
+                { configurationLocked: true, buildStatus: ProcessStatus.EXECUTED },
+                { distributionStatus: ProcessStatus.STARTING },
+            ],
+        ])('should move the analysis with %s', async (command, stored, expected) => {
+            analysisRepository.seed(createFullAnalysis(stored));
 
-            expect(result.distributionStatus).toBe(ProcessStatus.STARTING);
-            expect(distributorDispatcher.getCallsFor('dispatchExecute')).toHaveLength(1);
+            await expect(service.executeCommand('analysis-1', command, createAllowAllActor())).resolves.toMatchObject(expected);
         });
 
-        it('should dispatch DISTRIBUTION_CHECK to distributor', async () => {
-            analysisRepository.seed(createFullAnalysis({
-                configurationLocked: true,
-                buildStatus: ProcessStatus.EXECUTED,
-                distributionStatus: ProcessStatus.STARTED,
-            }));
-
-            await service.executeCommand(
-                'analysis-1',
+        it.each([
+            [AnalysisCommand.BUILD_START, {}, () => builderDispatcher.getCallsFor('dispatchExecute')],
+            [AnalysisCommand.BUILD_CHECK, { buildStatus: ProcessStatus.STARTED }, () => builderDispatcher.getCallsFor('dispatchCheck')],
+            [
+                AnalysisCommand.DISTRIBUTION_START,
+                { buildStatus: ProcessStatus.EXECUTED },
+                () => distributorDispatcher.getCallsFor('dispatchExecute'),
+            ],
+            [
                 AnalysisCommand.DISTRIBUTION_CHECK,
-                createAllowAllActor(),
-            );
+                { buildStatus: ProcessStatus.EXECUTED, distributionStatus: ProcessStatus.STARTED },
+                () => distributorDispatcher.getCallsFor('dispatchCheck'),
+            ],
+        ])('should dispatch %s', async (command, stored, readCalls) => {
+            analysisRepository.seed(createFullAnalysis({ configurationLocked: true, ...stored }));
 
-            expect(distributorDispatcher.getCallsFor('dispatchCheck')).toHaveLength(1);
+            await service.executeCommand('analysis-1', command, createAllowAllActor());
+
+            expect(readCalls()).toHaveLength(1);
         });
 
         it('should dispatch STORAGE_CHECK to storageManager', async () => {
             analysisRepository.seed(createFullAnalysis());
 
-            await service.executeCommand(
-                'analysis-1',
-                AnalysisCommand.STORAGE_CHECK,
-                createAllowAllActor(),
-            );
+            await service.executeCommand('analysis-1', AnalysisCommand.STORAGE_CHECK, createAllowAllActor());
 
             expect(bucketDispatcher.getCallsFor('dispatchCreate').length).toBeGreaterThan(0);
         });

@@ -17,6 +17,7 @@ import {
     expect,
     it,
 } from 'vitest';
+import { RegistryCommand } from '../../../../../src/core/domains/registry/constants.ts';
 import { RegistryService } from '../../../../../src/core/entities/registry/service.ts';
 import { 
     FakeEntityRepository, 
@@ -65,28 +66,19 @@ describe('RegistryService', () => {
     });
 
     describe('getMany', () => {
-        it('should return paginated results', async () => {
-            repository.seed([
-                createTestRegistry({ id: 'r-1' }),
-                createTestRegistry({ id: 'r-2' }),
-            ]);
-
-            const result = await service.getMany({}, createAllowAllActor());
-
-            expect(result.data).toHaveLength(2);
-        });
-
-        it('should check permission when secret field is requested', async () => {
-            repository.seed(createTestRegistry());
+        it('should select the secret for a grant reaching every realm', async () => {
+            repository.seed(createTestRegistry({ id: 'r-1' }));
 
             const actor = createScopedActor({ realmScope: 'any' });
 
-            await service.getMany(
-                { fields: '+accountSecret' },
-                actor,
-            );
+            await service.getMany({ fields: '+accountSecret' }, actor);
+            await service.getOne('r-1', actor, { fields: '+accountSecret' });
 
-            expect(actor.permissionEvaluator.preEvaluateCalls.length).toBeGreaterThan(0);
+            const selected = repository.findManyCalls.map((query) => query.fields.value.map((field) => field.name));
+
+            expect(selected).toHaveLength(2);
+            expect(selected[0]).toContain('accountSecret');
+            expect(selected[1]).toContain('accountSecret');
         });
 
         it('should deny when requesting secret without permission', async () => {
@@ -146,37 +138,17 @@ describe('RegistryService', () => {
                 service.getOne('nonexistent', createAllowAllActor()),
             ).rejects.toThrow(EntityNotFoundError);
         });
-
-        it('should check permission when query requests secret field', async () => {
-            const registry = createTestRegistry({ id: 'r-1' });
-
-            repository.seed(registry);
-
-            const actor = createScopedActor({ realmScope: 'any' });
-
-            await service.getOne('r-1', actor, { fields: '+accountSecret' });
-
-            expect(actor.permissionEvaluator.preEvaluateCalls.length).toBeGreaterThan(0);
-        });
     });
 
     describe('create', () => {
-        it('should create with valid data', async () => {
-            const result = await service.create(
-                { name: 'new-registry', host: 'https://registry.io:5000/v2' },
-                createScopedActor({ realmScope: 'any' }),
-            );
-
-            expect(result.name).toBe('new-registry');
-            expect(repository.getAll()).toHaveLength(1);
-        });
-
         it('should extract hostname from host string', async () => {
             const result = await service.create(
                 { name: 'new-registry', host: 'https://registry.io:5000/v2' },
                 createScopedActor({ realmScope: 'any' }),
             );
 
+            expect(repository.getAll()).toHaveLength(1);
+            expect(result.name).toBe('new-registry');
             expect(result.host).toBe('registry.io');
         });
 
@@ -191,20 +163,6 @@ describe('RegistryService', () => {
     });
 
     describe('update', () => {
-        it('should update existing entity', async () => {
-            const registry = createTestRegistry();
-
-            repository.seed(registry);
-
-            const result = await service.update(
-                registry.id,
-                { name: 'updated-registry' },
-                createScopedActor({ realmScope: 'any' }),
-            );
-
-            expect(result.name).toBe('updated-registry');
-        });
-
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
                 service.update('nonexistent', { name: 'updated-registry' }, createScopedActor({ realmScope: 'any' })),
@@ -228,10 +186,11 @@ describe('RegistryService', () => {
 
             const result = await service.update(
                 registry.id,
-                { host: 'https://new-host.io/v2' },
+                { name: 'updated-registry', host: 'https://new-host.io/v2' },
                 createScopedActor({ realmScope: 'any' }),
             );
 
+            expect(result.name).toBe('updated-registry');
             expect(result.host).toBe('new-host.io');
         });
     });
@@ -267,33 +226,16 @@ describe('RegistryService', () => {
 
     describe('executeCommand', () => {
         describe('SETUP/CLEANUP/DELETE', () => {
-            it('should call registryDispatcher for SETUP command', async () => {
-                const registry = createTestRegistry({ id: 'r-1' });
+            it.each([
+                [RegistryAPICommand.SETUP, RegistryCommand.SETUP],
+                [RegistryAPICommand.CLEANUP, RegistryCommand.CLEANUP],
+                [RegistryAPICommand.DELETE, RegistryCommand.DELETE],
+            ])('should dispatch %s', async (command, dispatched) => {
+                repository.seed(createTestRegistry({ id: 'r-1' }));
 
-                repository.seed(registry);
+                await service.executeCommand(command, { id: 'r-1' }, createScopedActor({ realmScope: 'any' }));
 
-                await service.executeCommand(
-                    RegistryAPICommand.SETUP,
-                    { id: 'r-1' },
-                    createScopedActor({ realmScope: 'any' }),
-                );
-
-                expect(registryDispatcher.getCallCount()).toBe(1);
-                expect(registryDispatcher.getCalls()[0].command).toBe('SETUP');
-            });
-
-            it('should call registryDispatcher for CLEANUP command', async () => {
-                const registry = createTestRegistry({ id: 'r-1' });
-
-                repository.seed(registry);
-
-                await service.executeCommand(
-                    RegistryAPICommand.CLEANUP,
-                    { id: 'r-1' },
-                    createScopedActor({ realmScope: 'any' }),
-                );
-
-                expect(registryDispatcher.getCalls()[0].command).toBe('CLEANUP');
+                expect(registryDispatcher.getCalls().map((call) => call.command)).toEqual([dispatched]);
             });
 
             it('should throw EntityNotFoundError when registry does not exist', async () => {
@@ -308,44 +250,21 @@ describe('RegistryService', () => {
         });
 
         describe('PROJECT_LINK/PROJECT_UNLINK', () => {
-            it('should call registryDispatcher for PROJECT_LINK', async () => {
-                const project = {
+            it.each([
+                [RegistryAPICommand.PROJECT_LINK, RegistryCommand.PROJECT_LINK],
+                [RegistryAPICommand.PROJECT_UNLINK, RegistryCommand.PROJECT_UNLINK],
+            ])('should dispatch %s', async (command, dispatched) => {
+                registryProjectRepository.seed({
                     id: 'rp-1',
                     registryId: 'r-1',
                     externalName: 'ext',
                     accountId: 'acc-1',
                     realmId: null,
-                } as RegistryProject;
+                } as RegistryProject);
 
-                registryProjectRepository.seed(project);
+                await service.executeCommand(command, { id: 'rp-1' }, createScopedActor({ realmScope: 'any' }));
 
-                await service.executeCommand(
-                    RegistryAPICommand.PROJECT_LINK,
-                    { id: 'rp-1', secret: 'secret123' },
-                    createScopedActor({ realmScope: 'any' }),
-                );
-
-                expect(registryDispatcher.getCallCount()).toBe(1);
-                expect(registryDispatcher.getCalls()[0].command).toBe('PROJECT_LINK');
-            });
-
-            it('should call registryDispatcher for PROJECT_UNLINK', async () => {
-                const project = {
-                    id: 'rp-1',
-                    registryId: 'r-1',
-                    externalName: 'ext',
-                    accountId: 'acc-1',
-                } as RegistryProject;
-
-                registryProjectRepository.seed(project);
-
-                await service.executeCommand(
-                    RegistryAPICommand.PROJECT_UNLINK,
-                    { id: 'rp-1' },
-                    createScopedActor({ realmScope: 'any' }),
-                );
-
-                expect(registryDispatcher.getCalls()[0].command).toBe('PROJECT_UNLINK');
+                expect(registryDispatcher.getCalls().map((call) => call.command)).toEqual([dispatched]);
             });
 
             it('should throw EntityNotFoundError when registry project does not exist', async () => {

@@ -114,14 +114,6 @@ describe('MasterImageGroupService', () => {
                 service.delete('nonexistent', createScopedActor({ realmScope: 'any' })),
             ).rejects.toThrow(EntityNotFoundError);
         });
-
-        it('should preserve entity id after removal', async () => {
-            repository.seed(createTestMasterImageGroup());
-
-            const result = await service.delete('mig-1', createScopedActor({ realmScope: 'any' }));
-
-            expect(result.id).toBe('mig-1');
-        });
     });
 
     describe('grant policy on a catalog row (realm: false)', () => {

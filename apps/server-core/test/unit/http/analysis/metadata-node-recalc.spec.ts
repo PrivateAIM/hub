@@ -12,6 +12,7 @@ import {
     expect,
     it,
 } from 'vitest';
+import type { AnalysisNode, Node } from '@privateaim/core-kit';
 import { NodeType } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import { createTestApplication } from '../../../app';
@@ -19,6 +20,38 @@ import { createTestNode, createTestProject } from '../../../utils/domains/index.
 
 describe('analysis metadata: node recalc', () => {
     const suite = createTestApplication();
+
+    /** An analysis with one assigned node per given type. */
+    async function createAnalysis(types: NodeType[]) {
+        const { client } = suite;
+
+        const { data: project } = await client.project.create(createTestProject());
+        const nodes: Node[] = [];
+
+        for (const type of types) {
+            const { data: node } = await client.node.create(createTestNode({ type }));
+
+            await client.projectNode.create({ nodeId: node.id, projectId: project.id });
+            nodes.push(node);
+        }
+
+        const { data: analysis } = await client.analysis.create({ projectId: project.id });
+        const analysisNodes: AnalysisNode[] = [];
+
+        for (const node of nodes) {
+            const { data } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: node.id });
+
+            analysisNodes.push(data);
+        }
+
+        return { analysis, analysisNodes };
+    }
+
+    async function readAnalysis(id: string) {
+        const { data } = await suite.client.analysis.getOne(id);
+
+        return data;
+    }
 
     beforeAll(async () => {
         await suite.setup();
@@ -28,411 +61,88 @@ describe('analysis metadata: node recalc', () => {
         await suite.teardown();
     });
 
-    it('should set configurationNodeDefaultValid after assigning default node', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
+    it('should count an assigned default node', async () => {
+        const { analysis } = await createAnalysis([NodeType.DEFAULT]);
 
         expect(analysis.configurationNodeDefaultValid).toBe(false);
+        expect(await readAnalysis(analysis.id)).toMatchObject({
+            nodes: 1,
+            configurationNodeDefaultValid: true,
+            configurationNodeAggregatorValid: false,
+            configurationNodesValid: false,
+            executionStatus: null,
+        });
+    });
 
-        await client.analysisNode.create({
-            analysisId: analysis.id,
-            nodeId: defaultNode.id,
+    it('should recompute the flags after assigning both node types and removing them', async () => {
+        const { analysis, analysisNodes: [defaultNode, aggregatorNode] } = await createAnalysis([NodeType.DEFAULT, NodeType.AGGREGATOR]);
+
+        const assigned = await readAnalysis(analysis.id);
+
+        expect(assigned).toMatchObject({
+            nodes: 2,
+            distributionNodesValid: true,
+            configurationNodeDefaultValid: true,
+            configurationNodeAggregatorValid: true,
+            configurationNodesValid: true,
+            executionProgress: 0,
+        });
+        expect(assigned.nodesApproved).toBeGreaterThanOrEqual(1);
+
+        await suite.client.analysisNode.delete(aggregatorNode.id);
+
+        expect(await readAnalysis(analysis.id)).toMatchObject({
+            nodes: 1,
+            configurationNodeDefaultValid: true,
+            configurationNodeAggregatorValid: false,
+            configurationNodesValid: false,
         });
 
-        const { data: updated } = await client.analysis.getOne(analysis.id);
+        await suite.client.analysisNode.delete(defaultNode.id);
 
-        expect(updated.configurationNodeDefaultValid).toBe(true);
-    });
-
-    it('should set configurationNodeAggregatorValid after assigning aggregator node', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        expect(analysis.configurationNodeAggregatorValid).toBe(false);
-
-        await client.analysisNode.create({
-            analysisId: analysis.id,
-            nodeId: aggregatorNode.id,
+        expect(await readAnalysis(analysis.id)).toMatchObject({
+            nodes: 0,
+            configurationNodeDefaultValid: false,
+            configurationNodeAggregatorValid: false,
+            configurationNodesValid: false,
+            executionProgress: 0,
         });
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.configurationNodeAggregatorValid).toBe(true);
     });
 
-    it('should reset configurationNodeDefaultValid after removing default node', async () => {
-        const { client } = suite;
+    it.each([
+        [ProcessStatus.STARTED, null, ProcessStatus.STARTED],
+        [ProcessStatus.EXECUTED, ProcessStatus.STARTED, ProcessStatus.STARTED],
+        [ProcessStatus.EXECUTED, ProcessStatus.EXECUTED, ProcessStatus.EXECUTED],
+        [ProcessStatus.EXECUTED, ProcessStatus.FAILED, ProcessStatus.FAILED],
+    ])('should aggregate the node statuses %s and %s to %s', async (first, second, expected) => {
+        const { analysis, analysisNodes } = await createAnalysis([NodeType.DEFAULT, NodeType.AGGREGATOR]);
 
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
+        await suite.client.analysisNode.update(analysisNodes[0].id, { executionStatus: first });
 
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
+        if (second) {
+            await suite.client.analysisNode.update(analysisNodes[1].id, { executionStatus: second });
+        }
 
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: analysisNode } = await client.analysisNode.create({
-            analysisId: analysis.id,
-            nodeId: defaultNode.id,
-        });
-
-        const { data: afterAssign } = await client.analysis.getOne(analysis.id);
-
-        expect(afterAssign.configurationNodeDefaultValid).toBe(true);
-
-        await client.analysisNode.delete(analysisNode.id);
-
-        const { data: afterRemove } = await client.analysis.getOne(analysis.id);
-
-        expect(afterRemove.configurationNodeDefaultValid).toBe(false);
-    });
-
-    it('should set all aggregation columns correctly after assigning both node types', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-        await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.nodes).toBe(2);
-        expect(updated.nodesApproved).toBeGreaterThanOrEqual(1);
-        expect(updated.distributionNodesValid).toBe(true);
-        expect(updated.configurationNodeDefaultValid).toBe(true);
-        expect(updated.configurationNodeAggregatorValid).toBe(true);
-        expect(updated.configurationNodesValid).toBe(true);
-        expect(updated.executionProgress).toBe(0);
-    });
-
-    it('should not set configurationNodesValid with only one node type', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.configurationNodeDefaultValid).toBe(true);
-        expect(updated.configurationNodeAggregatorValid).toBe(false);
-        expect(updated.configurationNodesValid).toBe(false);
-    });
-
-    it('should reset configurationNodesValid after removing aggregator from complete setup', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-
-        const { data: aggNode } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-
-        const { data: afterBoth } = await client.analysis.getOne(analysis.id);
-
-        expect(afterBoth.configurationNodesValid).toBe(true);
-        expect(afterBoth.nodes).toBe(2);
-
-        await client.analysisNode.delete(aggNode.id);
-
-        const { data: afterRemove } = await client.analysis.getOne(analysis.id);
-
-        expect(afterRemove.configurationNodesValid).toBe(false);
-        expect(afterRemove.configurationNodeAggregatorValid).toBe(false);
-        expect(afterRemove.configurationNodeDefaultValid).toBe(true);
-        expect(afterRemove.nodes).toBe(1);
-    });
-
-    it('should reset nodes count and flags after removing all nodes', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: an } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-
-        const { data: afterAssign } = await client.analysis.getOne(analysis.id);
-
-        expect(afterAssign.nodes).toBe(1);
-
-        await client.analysisNode.delete(an.id);
-
-        const { data: afterRemove } = await client.analysis.getOne(analysis.id);
-
-        expect(afterRemove.nodes).toBe(0);
-        expect(afterRemove.configurationNodeDefaultValid).toBe(false);
-        expect(afterRemove.configurationNodeAggregatorValid).toBe(false);
-        expect(afterRemove.configurationNodesValid).toBe(false);
-        expect(afterRemove.executionProgress).toBe(0);
+        expect((await readAnalysis(analysis.id)).executionStatus).toBe(expected);
     });
 
     it('should compute executionProgress as average of all nodes', async () => {
-        const { client } = suite;
+        const { analysis, analysisNodes } = await createAnalysis([NodeType.DEFAULT, NodeType.AGGREGATOR]);
 
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
+        await suite.client.analysisNode.update(analysisNodes[0].id, { executionProgress: 80 });
+        await suite.client.analysisNode.update(analysisNodes[1].id, { executionProgress: 40 });
 
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: an1 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-        const { data: an2 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-
-        await client.analysisNode.update(an1.id, {
-            executionStatus: ProcessStatus.STARTED,
-            executionProgress: 80,
-        });
-        await client.analysisNode.update(an2.id, {
-            executionStatus: ProcessStatus.STARTED,
-            executionProgress: 40,
-        });
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        // Math.floor((80 + 40) / 2) = 60
-        expect(updated.executionProgress).toBe(60);
-    });
-
-    it('should recalc analysis executionProgress when all nodes reach 100', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-        const { data: defaultNode2 } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: defaultNode2.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: an1 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-        const { data: an2 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-        const { data: an3 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode2.id });
-
-        // Update all 3 nodes to 100% progress
-        await client.analysisNode.update(an1.id, {
-            executionStatus: ProcessStatus.EXECUTED,
-            executionProgress: 100,
-        });
-        await client.analysisNode.update(an2.id, {
-            executionStatus: ProcessStatus.EXECUTED,
-            executionProgress: 100,
-        });
-        await client.analysisNode.update(an3.id, {
-            executionStatus: ProcessStatus.EXECUTED,
-            executionProgress: 100,
-        });
-
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.executionProgress).toBe(100);
+        expect((await readAnalysis(analysis.id)).executionProgress).toBe(60);
     });
 
     it('should recalc analysis executionProgress correctly under concurrent node updates', async () => {
-        const { client } = suite;
+        const { analysis, analysisNodes } = await createAnalysis([NodeType.DEFAULT, NodeType.AGGREGATOR, NodeType.DEFAULT]);
 
-        const { data: project } = await client.project.create(createTestProject());
-
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-        const { data: defaultNode2 } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: defaultNode2.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: an1 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-        const { data: an2 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-        const { data: an3 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode2.id });
-
-        // Update all 3 nodes concurrently
-        await Promise.all([
-            client.analysisNode.update(an1.id, {
-                executionStatus: ProcessStatus.EXECUTED,
-                executionProgress: 100,
-            }),
-            client.analysisNode.update(an2.id, {
-                executionStatus: ProcessStatus.EXECUTED,
-                executionProgress: 100,
-            }),
-            client.analysisNode.update(an3.id, {
-                executionStatus: ProcessStatus.EXECUTED,
-                executionProgress: 100,
-            }),
-        ]);
-
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.executionProgress).toBe(100);
-    });
-
-    it('should set analysis executionStatus to STARTED when first node starts', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: an1 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-
-        await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-
-        await client.analysisNode.update(an1.id, { executionStatus: ProcessStatus.STARTED });
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.executionStatus).toBe(ProcessStatus.STARTED);
-    });
-
-    it('should keep analysis executionStatus at STARTED when not all nodes are executed', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: an1 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-        const { data: an2 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-
-        await client.analysisNode.update(an1.id, {
+        await Promise.all(analysisNodes.map((node) => suite.client.analysisNode.update(node.id, {
             executionStatus: ProcessStatus.EXECUTED,
             executionProgress: 100,
-        });
-        await client.analysisNode.update(an2.id, {
-            executionStatus: ProcessStatus.STARTED,
-            executionProgress: 20,
-        });
+        })));
 
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.executionStatus).toBe(ProcessStatus.STARTED);
-    });
-
-    it('should set analysis executionStatus to EXECUTED when all nodes are executed', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: an1 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-        const { data: an2 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-
-        await client.analysisNode.update(an1.id, {
-            executionStatus: ProcessStatus.EXECUTED,
-            executionProgress: 100,
-        });
-        await client.analysisNode.update(an2.id, {
-            executionStatus: ProcessStatus.EXECUTED,
-            executionProgress: 100,
-        });
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.executionStatus).toBe(ProcessStatus.EXECUTED);
-    });
-
-    it('should set analysis executionStatus to FAILED when any node fails', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-        const { data: aggregatorNode } = await client.node.create(createTestNode({ type: NodeType.AGGREGATOR }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-        await client.projectNode.create({ nodeId: aggregatorNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        const { data: an1 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-        const { data: an2 } = await client.analysisNode.create({ analysisId: analysis.id, nodeId: aggregatorNode.id });
-
-        await client.analysisNode.update(an1.id, {
-            executionStatus: ProcessStatus.EXECUTED,
-            executionProgress: 100,
-        });
-        await client.analysisNode.update(an2.id, { executionStatus: ProcessStatus.FAILED });
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.executionStatus).toBe(ProcessStatus.FAILED);
-    });
-
-    it('should reset analysis executionStatus to null when no nodes have status', async () => {
-        const { client } = suite;
-
-        const { data: project } = await client.project.create(createTestProject());
-        const { data: defaultNode } = await client.node.create(createTestNode({ type: NodeType.DEFAULT }));
-
-        await client.projectNode.create({ nodeId: defaultNode.id, projectId: project.id });
-
-        const { data: analysis } = await client.analysis.create({ projectId: project.id });
-
-        await client.analysisNode.create({ analysisId: analysis.id, nodeId: defaultNode.id });
-
-        const { data: updated } = await client.analysis.getOne(analysis.id);
-
-        expect(updated.executionStatus).toBeNull();
+        expect((await readAnalysis(analysis.id)).executionProgress).toBe(100);
     });
 });

@@ -92,7 +92,7 @@ describe('AnalysisClientService', () => {
             const service = new AnalysisClientService(authup);
 
             await expect(service.assign(createAnalysisEntity({ clientId: 'client-x' })))
-                .rejects.toThrow();
+                .rejects.toMatchObject({ statusCode: 500 });
             expect(bodiesOf(authup, 'POST', '/clients')).toHaveLength(0);
         });
     });
@@ -138,7 +138,7 @@ describe('AnalysisClientService', () => {
 
             const entity = createAnalysisEntity({ clientId: 'client-x' });
 
-            await expect(service.dismiss(entity)).rejects.toThrow();
+            await expect(service.dismiss(entity)).rejects.toMatchObject({ statusCode: 500 });
             expect(entity.clientId).toBe('client-x');
         });
     });
@@ -159,32 +159,21 @@ describe('AnalysisClientService', () => {
 
             await service.assignDefaultPermissions({ id: 'client-1' } as Client);
 
-            const created = bodiesOf(authup, 'POST', '/client-permissions').map((body) => body.permissionId);
+            const bodies = bodiesOf(authup, 'POST', '/client-permissions');
+            const created = bodies.map((body) => body.permissionId);
 
             expect(created).toContain(`perm-${PermissionName.ANALYSIS_SELF_STORAGE_USE}`);
             expect(created).toContain(`perm-${PermissionName.ANALYSIS_SELF_MESSAGE_BROKER_USE}`);
             expect(created).toContain(`perm-${PermissionName.ANALYSIS_READ}`);
             expect(created).toHaveLength(3);
-        });
 
-        it('should grant them without realm reach: the client reaches its analysis by binding', async () => {
-            const authup = createFakeAuthupClient({
-                handlers: {
-                    'GET /client-permissions': () => ({ data: [], meta: { total: 0 } }),
-                    'GET /permissions/:name': (req) => ({
-                        data: { id: `perm-${req.params.name}`, name: req.params.name },
-                        meta: {},
-                    }),
-                    'POST /client-permissions': (req) => ({ data: { id: 'cp-1', ...(req.body as object) }, meta: {} }),
-                },
-            });
-            const service = new AnalysisClientService(authup);
+            // no realm reach: the client reaches its analysis by binding
+            expect(bodies.map((body) => body.realmScope)).toEqual(['none', 'none', 'none']);
 
-            await service.assignDefaultPermissions({ id: 'client-1' } as Client);
+            const query = decodeURIComponent(authup.requests[0].url);
 
-            const scopes = bodiesOf(authup, 'POST', '/client-permissions').map((body) => body.realmScope);
-
-            expect(scopes).toEqual(['none', 'none', 'none']);
+            expect(query).toContain('client-1');
+            expect(query).toContain('permission');
         });
 
         it('should additively add only the missing permission and never delete', async () => {
@@ -240,27 +229,6 @@ describe('AnalysisClientService', () => {
                 `perm-${PermissionName.ANALYSIS_READ}`,
                 `perm-${PermissionName.ANALYSIS_SELF_MESSAGE_BROKER_USE}`,
             ]);
-        });
-
-        it('should filter the existing permissions by the client id', async () => {
-            const authup = createFakeAuthupClient({
-                handlers: {
-                    'GET /client-permissions': () => ({ data: [], meta: { total: 0 } }),
-                    'GET /permissions/:name': (req) => ({
-                        data: { id: `perm-${req.params.name}`, name: req.params.name },
-                        meta: {},
-                    }),
-                    'POST /client-permissions': (req) => ({ data: { id: 'cp-1', ...(req.body as object) }, meta: {} }),
-                },
-            });
-            const service = new AnalysisClientService(authup);
-
-            await service.assignDefaultPermissions({ id: 'client-42' } as Client);
-
-            const query = decodeURIComponent(authup.requests[0].url);
-
-            expect(query).toContain('client-42');
-            expect(query).toContain('permission');
         });
     });
 });

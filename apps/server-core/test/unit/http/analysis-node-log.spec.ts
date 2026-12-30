@@ -22,7 +22,23 @@ import {
 import { createTestApplication } from '../../app';
 
 describe('controllers > analysis-node-log', () => {
-    const suite = createTestApplication();
+    const telemetryQueries: string[] = [];
+
+    const suite = createTestApplication({
+        telemetryHandlers: {
+            'POST /logs': () => ({ data: {}, meta: {} }),
+            'GET /logs': (req) => {
+                telemetryQueries.push(decodeURIComponent(req.url));
+
+                return { data: [{ message: 'hello from the node', level: 'info' }], meta: { total: 1 } };
+            },
+            'DELETE /logs': (req) => {
+                telemetryQueries.push(decodeURIComponent(req.url));
+
+                return undefined;
+            },
+        },
+    });
 
     let analysis : Analysis | undefined;
     let node : Node | undefined;
@@ -69,9 +85,12 @@ describe('controllers > analysis-node-log', () => {
             labels: { foo: 'bar' },
         });
 
-        expect(entity).toBeDefined();
-        expect(entity.labels).toBeDefined();
-        expect(entity.labels.foo).toEqual('bar');
+        expect(entity.labels).toMatchObject({
+            foo: 'bar',
+            analysisId: analysis.id,
+            nodeId: node.id,
+            status: ProcessStatus.FAILED,
+        });
     });
 
     it('should read collection', async () => {
@@ -85,8 +104,11 @@ describe('controllers > analysis-node-log', () => {
                 },
             });
 
-        expect(response.data).toBeDefined();
-        expect(response.meta).toBeDefined();
+        expect(response.data.map((log) => log.message)).toEqual(['hello from the node']);
+        expect(response.meta.total).toBe(1);
+        expect(telemetryQueries).toHaveLength(1);
+        expect(telemetryQueries[0]).toContain(analysis!.id);
+        expect(telemetryQueries[0]).toContain(node!.id);
     });
 
     it('should delete resource', async () => {
@@ -98,5 +120,9 @@ describe('controllers > analysis-node-log', () => {
                 nodeId: node!.id,
             },
         });
+
+        expect(telemetryQueries).toHaveLength(2);
+        expect(telemetryQueries[1]).toContain(analysis!.id);
+        expect(telemetryQueries[1]).toContain(node!.id);
     });
 });

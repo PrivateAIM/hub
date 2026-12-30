@@ -130,7 +130,7 @@ describe('RegistryProjectRelinkStore (SQLite atomic persistence)', () => {
             externalId: '12', 
             realmId: 'realm',
         });
-        await expect(store.cutover(source!, target)).rejects.toThrow();
+        await expect(store.cutover(source!, target)).rejects.toThrow('UNIQUE constraint failed');
         expect((await store.load(id))?.project).toMatchObject({
             externalName: 'source', 
             externalId: '10', 

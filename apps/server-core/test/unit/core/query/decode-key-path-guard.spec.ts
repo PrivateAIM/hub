@@ -41,8 +41,18 @@ async function expectDropped(input: unknown) {
 }
 
 describe('core/query key-path guard', () => {
-    it('drops a __proto__ filter key path', async () => {
-        await expectDropped({ filter: { '__proto__.x': '1' } });
+    it.each([
+        [{ filter: { '__proto__.x': '1' } }],
+        [{ filter: { 'constructor.prototype.x': '1' } }],
+        [{ filter: { 'prototype.x': '1' } }],
+        [{ filter: { 'a.__proto__.b': '1' } }],
+        [{ sort: '__proto__.x' }],
+        [{ sort: 'constructor' }],
+        [{ fields: '__proto__' }],
+        [{ include: '__proto__.x' }],
+        ['filter[__proto__.x]=1'],
+    ])('drops %j', async (input) => {
+        await expectDropped(input);
     });
 
     it('rejects a bare __proto__ own-property filter key', async () => {
@@ -51,43 +61,7 @@ describe('core/query key-path guard', () => {
         // shape a hostile request body/query actually arrives in.
         const malicious = JSON.parse('{"filter": {"__proto__": {"x": "1"}}}');
 
-        expect(Object.prototype.hasOwnProperty.call(malicious.filter, '__proto__')).toBe(true);
-
         await expect(decode(malicious)).rejects.toThrowError(ParseError);
-    });
-
-    it('drops a constructor/prototype filter key path', async () => {
-        await expectDropped({ filter: { 'constructor.prototype.x': '1' } });
-        await expectDropped({ filter: { 'prototype.x': '1' } });
-    });
-
-    it('drops a mid-path __proto__ segment', async () => {
-        await expectDropped({ filter: { 'a.__proto__.b': '1' } });
-    });
-
-    it('drops a __proto__ sort path', async () => {
-        await expectDropped({ sort: '__proto__.x' });
-        await expectDropped({ sort: 'constructor' });
-    });
-
-    it('drops a __proto__ fields selection', async () => {
-        await expectDropped({ fields: '__proto__' });
-    });
-
-    it('drops a __proto__ include path', async () => {
-        await expectDropped({ include: '__proto__.x' });
-    });
-
-    it('drops the raw query-string form', async () => {
-        await expectDropped('filter[__proto__.x]=1');
-    });
-
-    it('leaves Object.prototype untouched by any attempt', async () => {
-        // Negative control for the suite: none of the rejected inputs above may
-        // have polluted the prototype as a side effect of parsing-then-throwing.
-        const probe: Record<string, unknown> = {};
-
-        expect(probe.x).toBeUndefined();
         expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'x')).toBe(false);
     });
 });

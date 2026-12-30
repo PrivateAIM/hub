@@ -263,7 +263,7 @@ describe('migrateRegistryProjectArtifacts', () => {
                 { status: 503 } : undefined
         ));
 
-        await expect(migrateRegistryProjectArtifacts(harbor.client, 'source', 'target')).rejects.toThrow();
+        await expect(migrateRegistryProjectArtifacts(harbor.client, 'source', 'target')).rejects.toMatchObject({ response: { status: 503 } });
         expect(harbor.target.get('image')).toHaveLength(1);
         harbor.setInterceptor(() => undefined);
 
@@ -285,7 +285,7 @@ describe('migrateRegistryProjectArtifacts', () => {
         const harbor = createHarbor();
 
         harbor.setInterceptor((request, url) => (request.method === 'POST' && url.searchParams.has('from') ? { status } : undefined));
-        await expect(migrateRegistryProjectArtifacts(harbor.client, 'source', 'target')).rejects.toThrow();
+        await expect(migrateRegistryProjectArtifacts(harbor.client, 'source', 'target')).rejects.toMatchObject({ response: { status: 404 } });
         expect(harbor.sourceSnapshots).toBe(1);
         expectOnlyTargetWrites(harbor);
     });
@@ -314,7 +314,7 @@ describe('migrateRegistryProjectArtifacts', () => {
 
             return undefined;
         });
-        await expect(migrateRegistryProjectArtifacts(harbor.client, 'source', 'target')).rejects.toThrow();
+        await expect(migrateRegistryProjectArtifacts(harbor.client, 'source', 'target')).rejects.toMatchObject({ response: { status: 404 } });
         expectOnlyTargetWrites(harbor);
     });
 
@@ -351,7 +351,7 @@ describe('migrateRegistryProjectArtifacts', () => {
 
             return undefined;
         });
-        await expect(migrateRegistryProjectArtifacts(harbor.client, 'source', 'target')).rejects.toThrow();
+        await expect(migrateRegistryProjectArtifacts(harbor.client, 'source', 'target')).rejects.toMatchObject({ response: { status: 500 } });
         expect(harbor.source.get('image')).toEqual([{ digest: DIGEST, tags: ['latest'] }]);
         expectOnlyTargetWrites(harbor);
     });

@@ -120,17 +120,6 @@ describe('MasterImageService', () => {
     describe('executeCommand', () => {
         describe('SYNC', () => {
             it('should call synchronizerDispatcher with config', async () => {
-                await service.executeCommand(
-                    MasterImageCommand.SYNC,
-                    {},
-                    createScopedActor({ realmScope: 'any' }),
-                );
-
-                expect(synchronizerDispatcher.getCallCount()).toBe(1);
-                expect(synchronizerDispatcher.getCalls()[0]).toEqual(masterImagesConfig);
-            });
-
-            it('should return undefined for sync command', async () => {
                 const result = await service.executeCommand(
                     MasterImageCommand.SYNC,
                     {},
@@ -138,6 +127,8 @@ describe('MasterImageService', () => {
                 );
 
                 expect(result).toBeUndefined();
+                expect(synchronizerDispatcher.getCallCount()).toBe(1);
+                expect(synchronizerDispatcher.getCalls()[0]).toEqual(masterImagesConfig);
             });
 
             it('should deny when actor lacks permission', async () => {
@@ -163,7 +154,6 @@ describe('MasterImageService', () => {
                     createScopedActor({ realmScope: 'any' }),
                 );
 
-                expect(result).toBeDefined();
                 expect(result!.buildStatus).toBe(ProcessStatus.STARTING);
                 expect(builderDispatcher.getCallCount()).toBe(1);
                 expect(builderDispatcher.getCalls()[0]).toEqual({ id: 'mi-1' });

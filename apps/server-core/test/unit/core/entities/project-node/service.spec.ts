@@ -185,17 +185,9 @@ describe('ProjectNodeService', () => {
 
             expect(result.projectId).toBe(projectId);
             expect(result.nodeId).toBe(nodeId);
-            expect(repository.getAll()).toHaveLength(1);
-        });
-
-        it('should set realm IDs from joined entities', async () => {
-            const result = await service.create(
-                { projectId, nodeId },
-                createAllowAllActor('realm-1'),
-            );
-
             expect(result.projectRealmId).toBe('realm-1');
             expect(result.nodeRealmId).toBe('realm-1');
+            expect(repository.getAll()).toHaveLength(1);
         });
 
         it('should deny when actor lacks permission', async () => {
@@ -300,17 +292,6 @@ describe('ProjectNodeService', () => {
             expect(result.approvalStatus).toBe(ProjectNodeApprovalStatus.APPROVED);
         });
 
-        it('should increment project nodes count', async () => {
-            await service.create(
-                { projectId, nodeId },
-                createAllowAllActor('realm-1'),
-            );
-
-            const project = await projectRepository.findOneBy({ id: projectId });
-
-            expect(project!.nodes).toBe(1);
-        });
-
         it('should derive the node count from the rows on create', async () => {
             const driftedRepository = createFakeProjectNodeRepository('realm-1', 'realm-1', 7);
 
@@ -333,20 +314,6 @@ describe('ProjectNodeService', () => {
     });
 
     describe('update', () => {
-        it('should update existing entity', async () => {
-            const pn = createTestProjectNode({ nodeRealmId: 'realm-1' });
-
-            repository.seed(pn);
-
-            const result = await service.update(
-                pn.id,
-                { approvalStatus: ProjectNodeApprovalStatus.APPROVED },
-                createAllowAllActor(),
-            );
-
-            expect(result.approvalStatus).toBe(ProjectNodeApprovalStatus.APPROVED);
-        });
-
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
                 service.update('nonexistent', {}, createAllowAllActor()),
@@ -386,31 +353,17 @@ describe('ProjectNodeService', () => {
 
             const actor = createScopedActor({ realmId: 'realm-1', realmScope: 'own' });
 
-            await service.update(pn.id, { approvalStatus: ProjectNodeApprovalStatus.APPROVED }, actor);
+            const result = await service.update(pn.id, { approvalStatus: ProjectNodeApprovalStatus.APPROVED }, actor);
 
             const statuses = actor.permissionEvaluator.evaluateCalls
                 .map((call) => call.data?.get<ProjectNode>(BuiltInPolicyType.ATTRIBUTES)?.approvalStatus);
 
+            expect(result.approvalStatus).toBe(ProjectNodeApprovalStatus.APPROVED);
             expect(statuses).toEqual([null, ProjectNodeApprovalStatus.APPROVED]);
         });
     });
 
     describe('delete', () => {
-        it('should delete existing entity', async () => {
-            const pn = createTestProjectNode({
-                projectId,
-                nodeRealmId: 'realm-1',
-                projectRealmId: 'realm-1',
-            });
-
-            repository.seed(pn);
-
-            const result = await service.delete(pn.id, createAllowAllActor());
-
-            expect(result.id).toBe(pn.id);
-            expect(repository.getAll()).toHaveLength(0);
-        });
-
         it('should deny when actor lacks permission', async () => {
             const pn = createTestProjectNode();
 
@@ -426,7 +379,7 @@ describe('ProjectNodeService', () => {
 
             repository.seed(pn);
 
-            const result = await service.delete(
+            await service.delete(
                 pn.id,
                 createPermissionActor({
                     realm: { id: 'realm-1', name: 'realm-1' },
@@ -434,7 +387,7 @@ describe('ProjectNodeService', () => {
                 }),
             );
 
-            expect(result.id).toBe(pn.id);
+            expect(repository.getAll()).toHaveLength(0);
         });
 
         // Removing a node changes an existing project: PROJECT_CREATE alone

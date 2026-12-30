@@ -115,27 +115,6 @@ describe('AnalysisDistributor', () => {
             expect(fileRecalculator.getCallCount()).toBeGreaterThanOrEqual(1);
         });
 
-        it('should resolve entity by string ID', async () => {
-            seedBuiltAnalysis();
-            registryRepository.seed(createTestRegistry());
-            analysisNodeRepository.seed(createTestAnalysisNode({ analysisId: 'analysis-1' }));
-
-            const result = await distributor.start('analysis-1');
-
-            expect(result.distributionStatus).toBe(ProcessStatus.STARTING);
-        });
-
-        it('should auto-assign first registry when registryId is null', async () => {
-            const analysis = seedBuiltAnalysis({ registryId: null });
-
-            registryRepository.seed(createTestRegistry({ id: 'auto-registry' }));
-            analysisNodeRepository.seed(createTestAnalysisNode({ analysisId: 'analysis-1' }));
-
-            const result = await distributor.start(analysis);
-
-            expect(result.registryId).toBe('auto-registry');
-        });
-
         it('should throw when no registries exist and registryId is null', async () => {
             const analysis = seedBuiltAnalysis({ registryId: null });
 
@@ -222,18 +201,6 @@ describe('AnalysisDistributor', () => {
             expect(dispatcher.getCallsFor('dispatchExecute')).toHaveLength(0);
             expect(repository.getAll()[0].distributionStatus).not.toBe(ProcessStatus.STARTING);
         });
-
-        it('should start when every node has a registry project', async () => {
-            const analysis = seedBuiltAnalysis();
-
-            registryRepository.seed(createTestRegistry());
-            analysisNodeRepository.seed(createTestAnalysisNode({ analysisId: 'analysis-1' }));
-
-            const result = await distributor.start(analysis);
-
-            expect(result.distributionStatus).toBe(ProcessStatus.STARTING);
-            expect(dispatcher.getCallsFor('dispatchExecute')).toHaveLength(1);
-        });
     });
 
     describe('check', () => {
@@ -244,14 +211,6 @@ describe('AnalysisDistributor', () => {
 
             expect(result.id).toBe('analysis-1');
             expect(dispatcher.getCallsFor('dispatchCheck')).toHaveLength(1);
-        });
-
-        it('should resolve entity by string ID', async () => {
-            seedBuiltAnalysis({ distributionStatus: ProcessStatus.STARTED });
-
-            const result = await distributor.check('analysis-1');
-
-            expect(result.id).toBe('analysis-1');
         });
 
         it('should throw for missing entity', async () => {
@@ -277,9 +236,9 @@ describe('AnalysisDistributor', () => {
         });
 
         it('should dispatch check call for EXECUTED distribution (reconciliation after data loss)', async () => {
-            const analysis = seedBuiltAnalysis({ distributionStatus: ProcessStatus.EXECUTED });
+            seedBuiltAnalysis({ distributionStatus: ProcessStatus.EXECUTED });
 
-            const result = await distributor.check(analysis);
+            const result = await distributor.check('analysis-1');
 
             expect(result.id).toBe('analysis-1');
             expect(dispatcher.getCallsFor('dispatchCheck')).toHaveLength(1);

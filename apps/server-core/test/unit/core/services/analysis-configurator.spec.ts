@@ -47,16 +47,6 @@ describe('AnalysisConfigurator', () => {
     });
 
     describe('lock', () => {
-        it('should set configurationLocked to true', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
-
-            const result = await configurator.lock(analysis);
-
-            expect(result.configurationLocked).toBe(true);
-        });
-
         it('should call recalculators before locking', async () => {
             const analysis = createFullAnalysis();
 
@@ -69,22 +59,12 @@ describe('AnalysisConfigurator', () => {
             expect(fileRecalculator.getCallCount()).toBeGreaterThanOrEqual(1);
         });
 
-        it('should resolve entity by string ID', async () => {
+        it('should lock the stored analysis', async () => {
             const analysis = createFullAnalysis();
 
             repository.seed(analysis);
 
-            const result = await configurator.lock('analysis-1');
-
-            expect(result.configurationLocked).toBe(true);
-        });
-
-        it('should save entity to repository', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
-
-            await configurator.lock(analysis);
+            await configurator.lock('analysis-1');
 
             const saved = await repository.findOneById('analysis-1');
 
@@ -133,7 +113,7 @@ describe('AnalysisConfigurator', () => {
 
             repository.seed(analysis);
 
-            const result = await configurator.unlock(analysis);
+            const result = await configurator.unlock('analysis-1');
 
             expect(result.configurationLocked).toBe(false);
             expect(result.buildStatus).toBeNull();
@@ -157,16 +137,6 @@ describe('AnalysisConfigurator', () => {
                 configurationLocked: true,
                 buildStatus: ProcessStatus.STARTING,
             });
-        });
-
-        it('should resolve entity by string ID', async () => {
-            const analysis = createFullAnalysis({ configurationLocked: true });
-
-            repository.seed(analysis);
-
-            const result = await configurator.unlock('analysis-1');
-
-            expect(result.configurationLocked).toBe(false);
         });
 
         it('should throw EntityNotFoundError for missing entity', async () => {

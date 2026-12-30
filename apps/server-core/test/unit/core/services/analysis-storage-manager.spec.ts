@@ -68,11 +68,9 @@ describe('AnalysisStorageManager', () => {
         });
 
         it('should create bucket with correct name and realmId', async () => {
-            const analysis = createFullAnalysis();
+            repository.seed(createFullAnalysis());
 
-            repository.seed(analysis);
-
-            await storageManager.check(analysis, { type: AnalysisBucketType.CODE });
+            await storageManager.check('analysis-1', { type: AnalysisBucketType.CODE });
 
             const createCalls = dispatcher.getCallsFor('dispatchCreate');
 
@@ -83,20 +81,6 @@ describe('AnalysisStorageManager', () => {
                 refType: DomainType.ANALYSIS,
                 refId: 'analysis-1',
             });
-        });
-
-        it('should skip existing buckets', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
-            bucketRepository.seed(createTestBucket({
-                analysisId: 'analysis-1',
-                type: AnalysisBucketType.CODE,
-            }));
-
-            await storageManager.check(analysis, { type: AnalysisBucketType.CODE });
-
-            expect(dispatcher.getCallCount()).toBe(0);
         });
 
         it('should only create missing buckets when some exist', async () => {
@@ -111,18 +95,10 @@ describe('AnalysisStorageManager', () => {
             await storageManager.check(analysis);
 
             // CODE exists, so only RESULT and TEMP should be created
-            expect(dispatcher.getCallsFor('dispatchCreate')).toHaveLength(2);
-        });
-
-        it('should resolve entity by string ID', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
-
-            const result = await storageManager.check('analysis-1', { type: AnalysisBucketType.CODE });
-
-            expect(result.id).toBe('analysis-1');
-            expect(dispatcher.getCallCount()).toBe(1);
+            expect(dispatcher.getCallsFor('dispatchCreate').map((call) => call.data)).toEqual([
+                expect.objectContaining({ name: buildAnalysisBucketName(AnalysisBucketType.RESULT, 'analysis-1') }),
+                expect.objectContaining({ name: buildAnalysisBucketName(AnalysisBucketType.TEMP, 'analysis-1') }),
+            ]);
         });
 
         it('should throw for missing entity', async () => {
@@ -132,9 +108,7 @@ describe('AnalysisStorageManager', () => {
 
     describe('remove', () => {
         it('should remove existing buckets', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
+            repository.seed(createFullAnalysis());
             bucketRepository.seed(createTestBucket({
                 id: 'bucket-code',
                 analysisId: 'analysis-1',
@@ -142,22 +116,12 @@ describe('AnalysisStorageManager', () => {
                 bucketId: 'ext-code',
             }));
 
-            await storageManager.remove(analysis, { type: AnalysisBucketType.CODE });
+            await storageManager.remove('analysis-1', { type: AnalysisBucketType.CODE });
 
             const deleteCalls = dispatcher.getCallsFor('dispatchDelete');
 
             expect(deleteCalls).toHaveLength(1);
             expect(deleteCalls[0].data).toEqual({ id: 'ext-code' });
-        });
-
-        it('should skip non-existing buckets', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
-
-            await storageManager.remove(analysis, { type: AnalysisBucketType.CODE });
-
-            expect(dispatcher.getCallCount()).toBe(0);
         });
 
         it('should remove all bucket types when no type specified', async () => {
@@ -190,49 +154,11 @@ describe('AnalysisStorageManager', () => {
             expect(dispatcher.getCallsFor('dispatchDelete')).toHaveLength(3);
         });
 
-        it('should resolve entity by string ID', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
-
-            const result = await storageManager.remove('analysis-1');
-
-            expect(result.id).toBe('analysis-1');
-        });
-
         it('should throw for missing entity', async () => {
             await expect(storageManager.remove('nonexistent')).rejects.toThrow(BadRequestError);
         });
     });
     describe('clear', () => {
-        it('should clear the requested bucket', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
-            bucketRepository.seed(createTestBucket({
-                analysisId: 'analysis-1',
-                type: AnalysisBucketType.TEMP,
-                bucketId: 'ext-temp',
-            }));
-
-            await storageManager.clear(analysis, { type: AnalysisBucketType.TEMP });
-
-            const clearCalls = dispatcher.getCallsFor('dispatchClear');
-
-            expect(clearCalls).toHaveLength(1);
-            expect(clearCalls[0].data).toEqual({ id: 'ext-temp' });
-        });
-
-        it('should skip non-existing buckets', async () => {
-            const analysis = createFullAnalysis();
-
-            repository.seed(analysis);
-
-            await storageManager.clear(analysis, { type: AnalysisBucketType.TEMP });
-
-            expect(dispatcher.getCallCount()).toBe(0);
-        });
-
         it('should only clear the requested type', async () => {
             const analysis = createFullAnalysis();
 

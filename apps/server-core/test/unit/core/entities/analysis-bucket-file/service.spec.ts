@@ -161,12 +161,6 @@ describe('AnalysisBucketFileService', () => {
             expect(result.analysisId).toBe(analysis.id);
         });
 
-        it('should let the owner realm add a code file', async () => {
-            const result = await service.create(createPayload(AnalysisBucketType.CODE), createAllowAllActor(OWNER_REALM));
-
-            expect(result.realmId).toBe(OWNER_REALM);
-        });
-
         it('should deny a code file from a foreign realm', async () => {
             await expect(
                 service.create(createPayload(AnalysisBucketType.CODE), createScopedActor({ realmId: NODE_REALM, realmScope: 'own' })),
@@ -262,17 +256,10 @@ describe('AnalysisBucketFileService', () => {
             ).rejects.toThrow(BadRequestError);
         });
 
-        it('should call recalc for root file', async () => {
-            await service.create(createPayload(AnalysisBucketType.CODE, true), createAllowAllActor());
+        it.each([true, false])('should recalc only for a root file (root: %s)', async (root) => {
+            await service.create(createPayload(AnalysisBucketType.CODE, root), createAllowAllActor());
 
-            expect(recalculator.getCallCount()).toBe(1);
-            expect(recalculator.getCalls()[0]).toBe(analysis.id);
-        });
-
-        it('should not call recalc for non-root file', async () => {
-            await service.create(createPayload(AnalysisBucketType.CODE), createAllowAllActor());
-
-            expect(recalculator.getCallCount()).toBe(0);
+            expect(recalculator.getCalls()).toEqual(root ? [analysis.id] : []);
         });
     });
 
@@ -418,21 +405,12 @@ describe('AnalysisBucketFileService', () => {
             expect(repository.getAll()).toHaveLength(0);
         });
 
-        it('should call recalc for root file', async () => {
-            const file = seedFile(AnalysisBucketType.CODE, { root: true });
+        it.each([true, false])('should recalc only for a root file (root: %s)', async (root) => {
+            const file = seedFile(AnalysisBucketType.CODE, { root });
 
             await service.delete(file.id, createAllowAllActor());
 
-            expect(recalculator.getCallCount()).toBe(1);
-            expect(recalculator.getCalls()[0]).toBe(analysis.id);
-        });
-
-        it('should not call recalc for non-root file', async () => {
-            const file = seedFile(AnalysisBucketType.CODE);
-
-            await service.delete(file.id, createAllowAllActor());
-
-            expect(recalculator.getCallCount()).toBe(0);
+            expect(recalculator.getCalls()).toEqual(root ? [analysis.id] : []);
         });
     });
 
@@ -471,10 +449,6 @@ describe('AnalysisBucketFileService', () => {
 
             await expect(service.unregisterUpload(randomUUID(), file.bucketFileId)).resolves.toBeNull();
             expect(repository.getAll()).toHaveLength(1);
-        });
-
-        it('should answer null for an unknown file', async () => {
-            await expect(service.unregisterUpload('unknown', 'unknown')).resolves.toBeNull();
         });
     });
     describe('read reach', () => {

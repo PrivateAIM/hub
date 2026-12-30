@@ -67,7 +67,7 @@ describe('registry migration retention', () => {
     it('fails closed rather than deleting projects when a later page is unavailable', async () => {
         const harbor = createClient(Array.from({ length: 100 }, (_, id) => ({ id, name: `ordinary-${id}` })), 2);
 
-        await expect(collectRegistryMigrationRetainedProjectIds(harbor.client)).rejects.toThrow();
+        await expect(collectRegistryMigrationRetainedProjectIds(harbor.client)).rejects.toMatchObject({ response: { status: 503 } });
     });
 
     it.each(['not-json', JSON.stringify({ ...marker, sourceExternalId: null })])(

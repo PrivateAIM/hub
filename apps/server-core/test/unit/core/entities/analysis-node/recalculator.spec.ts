@@ -100,45 +100,25 @@ describe('AnalysisNodeMetadataRecalculator', () => {
 
         await createRecalculator().recalc('analysis-1');
 
+        expect(dispatcher.getCallsFor('dispatchClear')).toHaveLength(0);
         expect(analysisRepository.getAll()[0].executionStatus).toEqual(ProcessStatus.EXECUTING);
     });
 
-    it('should clear the temp bucket when every node executed', async () => {
-        seedNodes([ProcessStatus.EXECUTED, ProcessStatus.EXECUTED]);
+    it('should clear the temp bucket when every node executed, failed or stopped', async () => {
+        seedNodes([ProcessStatus.EXECUTED, ProcessStatus.FAILED, ProcessStatus.STOPPED]);
 
         await createRecalculator().recalc('analysis-1');
 
         expect(dispatcher.getCallsFor('dispatchClear').map((c) => c.data)).toEqual([{ id: `ext-${AnalysisBucketType.TEMP}` }]);
     });
 
-    it('should clear the temp bucket when nodes executed, failed or stopped', async () => {
-        seedNodes([ProcessStatus.EXECUTED, ProcessStatus.FAILED, ProcessStatus.STOPPED]);
+    it.each([
+        [[]],
+        [[ProcessStatus.FAILED, ProcessStatus.EXECUTING]],
+        [[ProcessStatus.EXECUTED, ProcessStatus.STARTED]],
+    ])('should not clear for the node statuses %j', async (statuses) => {
+        seedNodes(statuses);
 
-        await createRecalculator().recalc('analysis-1');
-
-        expect(dispatcher.getCallsFor('dispatchClear')).toHaveLength(1);
-    });
-
-    it('should not clear while a node has not started', async () => {
-        seedNodes([ProcessStatus.EXECUTED, null]);
-
-        await createRecalculator().recalc('analysis-1');
-
-        expect(dispatcher.getCallsFor('dispatchClear')).toHaveLength(0);
-    });
-
-    it('should not clear while a node is still running', async () => {
-        seedNodes([ProcessStatus.FAILED, ProcessStatus.EXECUTING]);
-        await createRecalculator().recalc('analysis-1');
-
-        analysisNodeRepository.clear();
-        seedNodes([ProcessStatus.EXECUTED, ProcessStatus.STARTED]);
-        await createRecalculator().recalc('analysis-1');
-
-        expect(dispatcher.getCallsFor('dispatchClear')).toHaveLength(0);
-    });
-
-    it('should not clear without nodes', async () => {
         await createRecalculator().recalc('analysis-1');
 
         expect(dispatcher.getCallsFor('dispatchClear')).toHaveLength(0);

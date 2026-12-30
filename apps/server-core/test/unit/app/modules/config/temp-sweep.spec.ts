@@ -43,6 +43,6 @@ describe('analysis TEMP sweep config', () => {
     });
 
     it('should refuse more than 3650 days', async () => {
-        await expect(readConfig({ env: {}, overrides: { analysisTempSweepDays: 3651 } })).rejects.toThrow();
+        await expect(readConfig({ env: {}, overrides: { analysisTempSweepDays: 3651 } })).rejects.toThrow(ConfigError);
     });
 });
