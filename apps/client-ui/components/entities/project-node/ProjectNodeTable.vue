@@ -15,9 +15,9 @@ import { VCTable, VCTableEmpty, VCTableLoading } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
 import type { VNode } from 'vue';
 import { computed, useSlots } from 'vue';
-import { TONE_CLASS } from './helpers';
-import ProjectRecordDelete from './ProjectRecordDelete.vue';
-import type { ProjectTone } from './types';
+import { TONE_CLASS } from '../project/helpers';
+import ProjectRecordDelete from '../project/ProjectRecordDelete.vue';
+import type { ProjectTone } from '../project/types';
 
 /**
  * The nodes of a project. The caller picks the columns: `node`, `type`,

@@ -65,7 +65,7 @@ const ANALYSIS_SEGMENTS = [
     },
     {
         key: 'progress',
-        label: 'In progress',
+        label: 'Running',
         color: 'var(--privateaim-status-active)',
     },
     {
@@ -210,7 +210,7 @@ const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
                     >
                         <VCFormRadio
                             value="progress"
-                            label-content="In progress"
+                            label-content="Running"
                         />
                         <VCFormRadio
                             value="latest"

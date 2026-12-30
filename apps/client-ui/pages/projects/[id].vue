@@ -32,7 +32,7 @@ import {
     navigateTo,
     useRoute,
 } from '#app';
-import ProjectHeader from '../../components/project/ProjectHeader.vue';
+import ProjectHeader from '../../components/entities/project/ProjectHeader.vue';
 import { provideProjectAnalyses, useProjectAnalyses } from '../../composables/entities/project/analyses';
 import { useProjectNodeAdd } from '../../composables/entities/project-node/add';
 import { provideProjectNodes, useProjectNodes } from '../../composables/entities/project/nodes';

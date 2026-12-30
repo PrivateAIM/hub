@@ -8,7 +8,7 @@
 import { injectHTTPClient } from '@authup/client-web-kit';
 import { getManyAll } from '@privateaim/core-http-kit';
 import { VCFilterField, VCFilterSelect } from '@vuecs/filters';
-import { useFilterOptions } from '../../composables/collection/filter-options';
+import { useFilterOptions } from '../../../composables/collection/filter-options';
 
 /** Filter by the realm that asks for the execution. */
 defineProps<{

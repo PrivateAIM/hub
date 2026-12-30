@@ -17,6 +17,6 @@ A card you may not read is hidden.
 
 ## Analyses
 
-Below the cards, a list shows the analyses in progress or the latest ones, with their [progress](/guide/user/analyses#progress).
+Below the cards, a list shows the running analyses or the latest ones, with their [progress](/guide/user/analyses#progress).
 
 The page updates itself once a minute while its tab is visible. The Hub caches the numbers of the cards for up to a minute, so a change can take about two minutes to show.

@@ -20,11 +20,11 @@ import {
     watch,
 } from 'vue';
 import { definePageMeta } from '#imports';
-import ProjectAnalysisTable from '../../../components/project/ProjectAnalysisTable.vue';
-import ProjectDetails from '../../../components/project/ProjectDetails.vue';
-import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
-import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
-import { buildAnalysisStatsCards } from '../../../components/project/helpers';
+import ProjectAnalysisTable from '../../../components/entities/project/ProjectAnalysisTable.vue';
+import ProjectDetails from '../../../components/entities/project/ProjectDetails.vue';
+import ProjectNodeTable from '../../../components/entities/project-node/ProjectNodeTable.vue';
+import ProjectStatsCards from '../../../components/entities/project/ProjectStatsCards.vue';
+import { buildAnalysisStatsCards } from '../../../components/entities/project/helpers';
 import { useListState } from '../../../composables/collection/list-state';
 import { injectProjectAnalyses } from '../../../composables/entities/project/analyses';
 import { injectProjectNodes } from '../../../composables/entities/project/nodes';

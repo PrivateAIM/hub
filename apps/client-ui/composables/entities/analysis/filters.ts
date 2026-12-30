@@ -16,7 +16,7 @@ import type { AnalysisFilterContext, AnalysisFilterValues } from './types';
 /** The creator filter's value for the signed-in user. */
 export const ANALYSIS_CREATOR_ME = 'me';
 
-/** Ordered as the boxes above the list, which set the same filter. */
+/** Named and ordered as the boxes above the list, which set the same filter. */
 export const ANALYSIS_STATUS_OPTIONS: {
     value: string, 
     label: string, 

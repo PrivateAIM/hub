@@ -60,7 +60,7 @@ Lists, statistic cards and the dashboard sum up build, distribution and executio
 |-------|---------|
 | **Failed** | Build, distribution or execution failed |
 | **Finished** | Every node has finished |
-| **In progress** | One of the three steps is running |
+| **Running** | One of the three steps is running |
 | **Waiting** | Everything else: not started, waiting for an approval, or stopped |
 
 ### Progress

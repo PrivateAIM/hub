@@ -27,8 +27,8 @@ import {
     watch,
 } from 'vue';
 import { definePageMeta } from '#imports';
-import ProjectNodeAddDialog from '../../../components/project/ProjectNodeAddDialog.vue';
-import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
+import ProjectNodeAddDialog from '../../../components/entities/project-node/ProjectNodeAddDialog.vue';
+import ProjectNodeTable from '../../../components/entities/project-node/ProjectNodeTable.vue';
 import { useCollectionView, useCollectionViewList } from '../../../composables/collection/view';
 import { useListState } from '../../../composables/collection/list-state';
 import {

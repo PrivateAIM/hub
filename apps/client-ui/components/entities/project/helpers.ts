@@ -16,7 +16,7 @@ import {
     resolveAnalysisState,
 } from '@privateaim/client-vue';
 import { ProcessStatus } from '@privateaim/kit';
-import type { ProjectAnalysesCountKey } from '../../composables/entities/project/types';
+import type { ProjectAnalysesCountKey } from '../../../composables/entities/project/types';
 import type {
     AnalysisProcess,
     AnalysisProgress,
@@ -44,7 +44,7 @@ export const buildAnalysisStatsCards = (counts: Partial<Record<ProjectAnalysesCo
     },
     {
         key: 'running',
-        label: 'In progress',
+        label: 'Running',
         value: counts.progress,
     },
     {

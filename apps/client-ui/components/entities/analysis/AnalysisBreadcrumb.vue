@@ -10,7 +10,7 @@ import type { Analysis } from '@privateaim/core-kit';
 import type { BreadcrumbItem } from '@vuecs/navigation';
 import { VCBreadcrumb } from '@vuecs/navigation';
 import { computed } from 'vue';
-import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../config/project';
+import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../../config/project';
 
 /**
  * Built from the RESOLVED analysis, never from url segments: the route

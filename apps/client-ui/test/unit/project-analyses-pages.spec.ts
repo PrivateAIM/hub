@@ -206,7 +206,7 @@ describe('the analyses pages of a project', () => {
             list: /\/analyses\?/,
             initial: 'Total',
             cards: [
-                ['In progress', 'running', /executionStatus/],
+                ['Running', 'running', /executionStatus/],
                 ['Finished', 'completed', /eq\(executionStatus,'executed'\)/],
                 ['Failed', 'failed', /eq\(buildStatus,'failed'\)/],
             ] as const,

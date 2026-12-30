@@ -19,7 +19,7 @@ import {
     ref,
     watch,
 } from 'vue';
-import type { ProjectStatsCard } from '../../../components/project/types';
+import type { ProjectStatsCard } from '../../../components/entities/project/types';
 import { useEntityCounts } from '../../entity-counts';
 import type { EntityCountQuery } from '../../entity-counts';
 import type { ProjectApprovals, ProjectApprovalsCountKey, ProjectApprovalsOptions } from './types';

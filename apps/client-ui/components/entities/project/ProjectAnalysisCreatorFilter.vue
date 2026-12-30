@@ -11,7 +11,7 @@ import { PermissionName } from '@authup/core-kit';
 import { VCFilterField, VCFilterSelect } from '@vuecs/filters';
 import { VCFormSelectSearch } from '@vuecs/forms';
 import { computed, onMounted, ref } from 'vue';
-import { ANALYSIS_CREATOR_ME } from '../../composables/entities/analysis/filters';
+import { ANALYSIS_CREATOR_ME } from '../../../composables/entities/analysis/filters';
 
 /**
  * Filter by who created an analysis: anyone or the user, and any other user
