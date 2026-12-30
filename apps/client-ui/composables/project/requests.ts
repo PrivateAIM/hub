@@ -11,7 +11,8 @@ import { and, eq } from '@rapiq/core';
 import type { InjectionKey } from 'vue';
 import { inject, provide } from 'vue';
 import { useApprovalRequests } from './approval-requests';
-import type { EntityCountQuery, ProjectRequests, ProjectRequestsOptions } from './types';
+import type { EntityCountQuery } from '../entity/types';
+import type { ProjectRequests, ProjectRequestsOptions } from './types';
 
 const ProjectRequestsKey: InjectionKey<ProjectRequests> = Symbol('ProjectRequests');
 

@@ -25,10 +25,10 @@ import {
     onBeforeUnmount,
     watch,
 } from 'vue';
-import { useProjectManageCheck } from '../../composables/project-manage';
-import { useProjectNodeCandidates } from '../../composables/project-node-candidates';
-import { injectProjectNodes } from '../../composables/project-nodes';
-import type { ProjectNodeCandidate } from '../../composables/types';
+import { useProjectManageCheck } from '../../composables/project/manage';
+import { useProjectNodeCandidates } from '../../composables/project/node-candidates';
+import { injectProjectNodes } from '../../composables/project/nodes';
+import type { ProjectNodeCandidate } from '../../composables/project/types';
 
 /**
  * The button and the dialog to add nodes to a project, for whoever manages it.

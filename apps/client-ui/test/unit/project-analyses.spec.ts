@@ -19,7 +19,7 @@ import {
     vi,
 } from 'vitest';
 import { ref } from 'vue';
-import { useProjectAnalyses } from '../../composables/project-analyses';
+import { useProjectAnalyses } from '../../composables/project/analyses';
 import { mountComposable } from '../utils';
 
 function mountSuite(options: { states?: boolean } = {}) {

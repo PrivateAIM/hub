@@ -29,7 +29,7 @@ import {
 } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import EntityActivity from '../../components/entity-activity/EntityActivity.vue';
-import type { EntityCountQuery } from '../../composables/types';
+import type { EntityCountQuery } from '../../composables/entity/types';
 import NodesPage from '../../pages/admin/nodes/index/index.vue';
 import RegistriesPage from '../../pages/admin/registry/index/index.vue';
 import { mountProjectPage } from '../utils/project-pages';

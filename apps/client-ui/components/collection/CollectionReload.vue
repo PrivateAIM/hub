@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import type { EntityCollectionView } from '@authup/client-web-components';
 import { watch } from 'vue';
-import { isCollectionList, useCollectionReload } from '../../composables/collection-view';
+import { isCollectionList, useCollectionReload } from '../../composables/collection/view';
 
 /**
  * Reads the shown page of an `<AEntityCollectionView>` again on every new

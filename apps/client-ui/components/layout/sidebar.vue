@@ -18,7 +18,7 @@ import {
     Navigation,
     isAdminPath,
 } from '../../config/layout';
-import { useNavigationItems } from '../../composables/navigation-items';
+import { useNavigationItems } from '../../composables/navigation/items';
 import PageRealmSwitcher from './realm-switcher.vue';
 import PageSessionRow from './session-row.vue';
 

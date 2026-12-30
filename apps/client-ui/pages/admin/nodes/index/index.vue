@@ -26,8 +26,8 @@ import { VCTimeago } from '@vuecs/timeago';
 import { computed, useTemplateRef } from 'vue';
 import { definePageMeta } from '#imports';
 import EntityActivity from '../../../../components/entity-activity/EntityActivity.vue';
-import { useCollectionView } from '../../../../composables/collection-view';
-import type { EntityCountQuery } from '../../../../composables/types';
+import { useCollectionView } from '../../../../composables/collection/view';
+import type { EntityCountQuery } from '../../../../composables/entity/types';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildSearchCondition } from '../../../../utils';
 

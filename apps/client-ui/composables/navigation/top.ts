@@ -6,8 +6,8 @@
  */
 
 import { injectStore } from '@authup/client-web-kit';
-import { Navigation } from '../config/layout';
-import { useNavigationItems } from './navigation-items';
+import { Navigation } from '../../config/layout';
+import { useNavigationItems } from './items';
 
 /**
  * The top navigation the header renders on wide screens and the navigation

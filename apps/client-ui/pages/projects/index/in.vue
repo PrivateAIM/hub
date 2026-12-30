@@ -55,9 +55,9 @@ import { definePageMeta, useToast } from '#imports';
 import ProjectNodeCommentDialog from '../../../components/project/ProjectNodeCommentDialog.vue';
 import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
 import type { ProjectStatsCard } from '../../../components/project/types';
-import { useApprovalRequests } from '../../../composables/approval-requests';
-import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
-import type { EntityCountQuery } from '../../../composables/types';
+import { useApprovalRequests } from '../../../composables/project/approval-requests';
+import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection/view';
+import type { EntityCountQuery } from '../../../composables/entity/types';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 // Only keys the project-node endpoint allows (and indexes) are sortable; the

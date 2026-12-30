@@ -27,8 +27,9 @@ import {
     provide,
     watch,
 } from 'vue';
-import { buildEnumOptions } from '../utils';
-import { useToast } from './toast';
+import { buildEnumOptions } from '../../utils';
+import { useToast } from '../toast';
+import type { CollectionList } from './types';
 
 function isFilterKeyList(input: EntityCollectionViewFilters) : input is readonly string[] {
     return Array.isArray(input);
@@ -60,11 +61,6 @@ export function useCollectionView(
 
     return view;
 }
-
-type CollectionList = {
-    busy?: boolean,
-    load: (input: any) => Promise<void>,
-};
 
 export function isCollectionList(input: object) : input is CollectionList {
     return 'load' in input && typeof input.load === 'function';

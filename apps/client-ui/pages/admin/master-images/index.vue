@@ -29,9 +29,9 @@ import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
 import { computed, useTemplateRef } from 'vue';
 import { definePageMeta } from '#imports';
-import { useSectionBreadcrumb } from '../../../composables/breadcrumb';
+import { useSectionBreadcrumb } from '../../../composables/navigation/breadcrumb';
 import { useToast } from '../../../composables/toast';
-import { useCollectionView } from '../../../composables/collection-view';
+import { useCollectionView } from '../../../composables/collection/view';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 import { buildSearchCondition } from '../../../utils';
 

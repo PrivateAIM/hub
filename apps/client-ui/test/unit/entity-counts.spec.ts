@@ -9,7 +9,7 @@ import type { FakeHandler } from '@privateaim/core-http-kit/testing';
 import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
 import { describe, expect, it } from 'vitest';
 import { effectScope } from 'vue';
-import { useEntityCounts } from '../../composables/entity-counts';
+import { useEntityCounts } from '../../composables/entity/counts';
 
 function createSuite(handlers: { analyses?: FakeHandler, nodes?: FakeHandler } = {}) {
     const client = createFakeClient({

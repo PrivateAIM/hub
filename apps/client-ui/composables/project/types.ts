@@ -7,35 +7,15 @@
 
 import type { ProjectApprovalState } from '@privateaim/client-vue';
 import type { ICoreClient } from '@privateaim/core-http-kit';
-import type {
-    AnalysisNodeApprovalStatus,
-    DomainSubType,
-    DomainType,
-    Node,
-    ProjectNodeApprovalStatus,
+import type { 
+    AnalysisNodeApprovalStatus, 
+    DomainSubType, 
+    DomainType, 
+    Node, 
+    ProjectNodeApprovalStatus, 
 } from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
-import type { DashboardAnalysisView, DashboardWindow } from '../components/dashboard/types';
-
-/**
- * A list request, made with the page it is handed: only the total of the
- * answer is read.
- */
-export type EntityCountQuery = (
-    page: { pagination: { limit: number } },
-) => Promise<{ meta: { total?: number } }>;
-
-export type EntityCountsOptions<K extends string> = {
-    /** Read on every load, so the queries follow the scope of the caller. */
-    queries: () => Partial<Record<K, EntityCountQuery>>,
-    /**
-     * What the numbers are about, e.g. a realm id. Once it changed, the next
-     * load clears the old numbers first.
-     */
-    scope?: () => string,
-    /** Called once per lasting failure, never for a 403. */
-    onError?: (error: unknown) => void,
-};
+import type { EntityCountQuery } from '../entity/types';
 
 export type ProjectAnalysesOptions = {
     projectId: string,
@@ -70,9 +50,6 @@ export type ProjectAnalysesContext = ProjectAnalyses & {
     /** Whether the user may open the list of the analyses. */
     canOpenList: ComputedRef<boolean>,
 };
-
-/** What a list tells its slots about its last load. */
-export type ListState = { busy: boolean, meta: { total?: number } };
 
 export type ApprovalRequestsOptions<K extends string> = {
     /** The assignments of nodes the requests are. */
@@ -126,18 +103,6 @@ export type ProjectRequestsOptions = Omit<ApprovalRequestsOptions<string>, 'type
 };
 
 export type ProjectRequests = ApprovalRequests<'pending' | 'approved' | 'rejected'>;
-
-/** The values in the URL, by filter of the panel. */
-export type AnalysisFilterValues = Partial<
-    Record<'q' | 'in' | 'status' | 'stage' | 'node' | 'creator' | 'realm', string>
->;
-
-export type AnalysisFilterContext = {
-    /** The rows of the list: analyses, or the requests of analyses to nodes. */
-    target?: 'analysis' | 'request',
-    /** The signed-in user. */
-    userId?: string,
-};
 
 export type ProjectNodesOptions = {
     projectId: string,
@@ -210,58 +175,4 @@ export type ProjectNodeCandidatesOptions = {
         name: string, 
         displayName?: string | null 
     }[]>,
-};
-
-export type FailureReporter = {
-    /** `key` stands for the read that failed. */
-    failed: (key: unknown, error: unknown) => void,
-    settled: (key: unknown) => void,
-};
-
-export type DashboardReadOptions<T> = {
-    /**
-     * `assertCurrent` throws once a later load took over: a read of several
-     * pages calls it before each of them.
-     */
-    read: (realmId: string, assertCurrent: () => void) => Promise<T>,
-    /** The realm of the user. Nothing is read without one. */
-    realmId: Readonly<Ref<string | null | undefined>>,
-    /** What else the value depends on, e.g. a time range. */
-    scope?: () => string,
-    reporter: FailureReporter,
-};
-
-export type DashboardRead<T> = {
-    /** Undefined until it is known. */
-    value: Ref<T | undefined>,
-    busy: Ref<boolean>,
-    /** Whether the last load failed, apart from a 403. */
-    failed: Ref<boolean>,
-    /** Whether the last answer was a 403. */
-    forbidden: Ref<boolean>,
-    load: () => Promise<void>,
-};
-
-export type DashboardStatsOptions = {
-    client: Pick<ICoreClient, 'analysis' | 'analysisNode' | 'project' | 'projectNode'>,
-    realmId: DashboardReadOptions<unknown>['realmId'],
-    window: Readonly<Ref<DashboardWindow>>,
-    listView: Readonly<Ref<DashboardAnalysisView>>,
-    reporter: FailureReporter,
-    now?: () => Date,
-};
-
-export type DashboardCard<K extends string> = {
-    forbidden: boolean,
-    total?: number,
-    /** How many of them the selected time range added. */
-    created?: number,
-    /** Undefined while they are not known, also next to a known total. */
-    values?: Record<K, number>,
-};
-
-export type NodeHealthOptions = {
-    client: Pick<ICoreClient, 'node' | 'nodeComponent'>,
-    realmId: DashboardReadOptions<unknown>['realmId'],
-    reporter: FailureReporter,
 };

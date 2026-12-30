@@ -20,9 +20,9 @@ import {
     shallowRef,
     watch,
 } from 'vue';
-import { compareNodes, resolveNodeHealth } from '../components/dashboard/helpers';
-import type { DashboardNode } from '../components/dashboard/types';
-import { useDashboardRead } from './dashboard-read';
+import { compareNodes, resolveNodeHealth } from '../../components/dashboard/helpers';
+import type { DashboardNode } from '../../components/dashboard/types';
+import { useDashboardRead } from '../dashboard/read';
 import type { NodeHealthOptions } from './types';
 
 const PAGE_SIZE = 50;

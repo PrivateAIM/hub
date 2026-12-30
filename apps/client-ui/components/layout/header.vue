@@ -12,7 +12,7 @@ import { VCIcon } from '@vuecs/icon';
 import { VCNavItems } from '@vuecs/navigation';
 import { useColorMode } from '#imports';
 import { defineNuxtComponent } from '#app';
-import { useTopNavigation } from '../../composables/top-navigation';
+import { useTopNavigation } from '../../composables/navigation/top';
 import { LayoutTopNavigationRegistryId } from '../../config/layout';
 import Logo from '../svg/Logo';
 

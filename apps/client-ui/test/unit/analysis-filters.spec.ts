@@ -10,7 +10,7 @@
 import { buildAnalysisStageCondition, buildAnalysisStateCondition } from '@privateaim/client-vue';
 import { contains, eq, or } from '@rapiq/core';
 import { describe, expect, it } from 'vitest';
-import { buildAnalysisFilters } from '../../composables/analysis-filters';
+import { buildAnalysisFilters } from '../../composables/analysis/filters';
 
 const ID = '01a2c154-6670-744d-b959-bf9add0583fc';
 const USER_ID = '01a2c155-0f2b-734d-8754-4947c6aba55b';

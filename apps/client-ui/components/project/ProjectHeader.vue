@@ -14,7 +14,7 @@ import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { useProjectManageCheck } from '../../composables/project-manage';
+import { useProjectManageCheck } from '../../composables/project/manage';
 import type { ProjectTab } from './types';
 
 /**

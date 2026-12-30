@@ -5,7 +5,7 @@
   - view the LICENSE file that was distributed with this source code.
   -->
 <script setup lang="ts">
-import type { DashboardCard } from '../../composables/types';
+import type { DashboardCard } from '../../composables/dashboard/types';
 import type { StatsSegment } from './types';
 
 /** One entity: its total, what the time range added, and its states. */

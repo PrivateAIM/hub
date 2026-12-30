@@ -9,32 +9,7 @@ import type { BreadcrumbItem } from '@vuecs/navigation';
 import type { ComputedRef } from 'vue';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-
-type BreadcrumbCrumb = {
-    label: string,
-    url: string,
-    icon?: string
-};
-
-export type SectionBreadcrumbContext = {
-    /**
-     * Optional ancestor above the section — `Admin` for the admin console.
-     * Omitted for a top-level section such as `Projects`.
-     */
-    root?: BreadcrumbCrumb,
-    /** The section itself, e.g. `Clients` -> `/admin/clients`. */
-    section: BreadcrumbCrumb,
-    /**
-     * Extra leaf crumbs, each shown only on its own route, e.g.
-     * `[{ url: '/projects/in', label: 'Incoming' }]`. Only the crumb whose
-     * url matches the current path is appended.
-     */
-    children?: {
-        url: string, 
-        label: string, 
-        icon?: string 
-    }[]
-};
+import type { SectionBreadcrumbContext } from './types';
 
 /**
  * The `Root > Section [> Leaf]` trail shared by every collection page.

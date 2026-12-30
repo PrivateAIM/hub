@@ -8,7 +8,7 @@
 import { injectCoreHTTPClient } from '@privateaim/client-vue';
 import { getManyAll } from '@privateaim/core-http-kit';
 import { VCFilterField, VCFilterSelect } from '@vuecs/filters';
-import { useFilterOptions } from '../../composables/filter-options';
+import { useFilterOptions } from '../../composables/collection/filter-options';
 
 /** Filter by a node of the project. */
 const props = defineProps<{

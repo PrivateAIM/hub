@@ -19,14 +19,10 @@ import {
     ref,
     watch,
 } from 'vue';
-import type { ProjectStatsCard } from '../components/project/types';
-import { useEntityCounts } from './entity-counts';
-import type {
-    EntityCountQuery,
-    ProjectApprovals,
-    ProjectApprovalsCountKey,
-    ProjectApprovalsOptions,
-} from './types';
+import type { ProjectStatsCard } from '../../components/project/types';
+import { useEntityCounts } from '../entity/counts';
+import type { EntityCountQuery } from '../entity/types';
+import type { ProjectApprovals, ProjectApprovalsCountKey, ProjectApprovalsOptions } from './types';
 
 export const PROJECT_APPROVAL_OPTIONS: {
     value: ProjectApprovalState,

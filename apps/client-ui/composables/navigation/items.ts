@@ -7,16 +7,9 @@
 
 import { injectHydrationStore, isServerRuntime } from '@authup/client-web-kit';
 import type { NavigationItem } from '@vuecs/navigation';
-import type { ShallowRef, WatchSource } from 'vue';
+import type { ShallowRef } from 'vue';
 import { onServerPrefetch, shallowRef, watch } from 'vue';
-
-type NavigationItemsContext = {
-    /** Identity of the navigation in the hydration payload. */
-    key: string,
-    resolve: () => Promise<NavigationItem[]>,
-    /** Sources that change what `resolve` answers. */
-    watch: WatchSource[],
-};
+import type { NavigationItemsContext } from './types';
 
 /**
  * Asynchronously resolved items for `<VCNavItems :data>`, present in the

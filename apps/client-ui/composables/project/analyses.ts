@@ -23,13 +23,13 @@ import {
     ref,
     watch,
 } from 'vue';
-import { useEntityCountDemand, useEntityCounts } from './entity-counts';
-import type {
-    EntityCountQuery,
-    ProjectAnalyses,
-    ProjectAnalysesContext,
-    ProjectAnalysesCountKey,
-    ProjectAnalysesOptions,
+import { useEntityCountDemand, useEntityCounts } from '../entity/counts';
+import type { EntityCountQuery } from '../entity/types';
+import type { 
+    ProjectAnalyses, 
+    ProjectAnalysesContext, 
+    ProjectAnalysesCountKey, 
+    ProjectAnalysesOptions, 
 } from './types';
 
 const ProjectAnalysesKey: InjectionKey<ProjectAnalysesContext> = Symbol('ProjectAnalyses');

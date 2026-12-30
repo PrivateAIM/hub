@@ -16,7 +16,7 @@ import {
     resolveAnalysisState,
 } from '@privateaim/client-vue';
 import { ProcessStatus } from '@privateaim/kit';
-import type { ProjectAnalysesCountKey } from '../../composables/types';
+import type { ProjectAnalysesCountKey } from '../../composables/project/types';
 import type {
     AnalysisProcess,
     AnalysisProgress,

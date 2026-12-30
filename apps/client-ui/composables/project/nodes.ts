@@ -23,12 +23,12 @@ import {
     ref,
     watch,
 } from 'vue';
-import { useEntityCountDemand, useEntityCounts } from './entity-counts';
-import type {
-    ProjectNodes,
-    ProjectNodesContext,
-    ProjectNodesCountKey,
-    ProjectNodesOptions,
+import { useEntityCountDemand, useEntityCounts } from '../entity/counts';
+import type { 
+    ProjectNodes, 
+    ProjectNodesContext, 
+    ProjectNodesCountKey, 
+    ProjectNodesOptions, 
 } from './types';
 
 const ProjectNodesKey: InjectionKey<ProjectNodesContext> = Symbol('ProjectNodes');

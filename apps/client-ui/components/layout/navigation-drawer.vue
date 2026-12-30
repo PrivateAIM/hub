@@ -12,7 +12,7 @@ import { VCNavItems } from '@vuecs/navigation';
 import { VCDrawer } from '@vuecs/overlays';
 import { useColorMode, useRoute, watch } from '#imports';
 import { defineNuxtComponent } from '#app';
-import { useTopNavigation } from '../../composables/top-navigation';
+import { useTopNavigation } from '../../composables/navigation/top';
 import { LayoutDrawerNavigationRegistryId } from '../../config/layout';
 import PageSidebar from './sidebar.vue';
 

@@ -19,13 +19,13 @@ import {
 } from '@rapiq/core';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, watch } from 'vue';
-import { buildWindowStart, sumCounts } from '../components/dashboard/helpers';
-import { useDashboardRead } from './dashboard-read';
-import type {
-    DashboardCard,
-    DashboardRead,
-    DashboardReadOptions,
-    DashboardStatsOptions,
+import { buildWindowStart, sumCounts } from '../../components/dashboard/helpers';
+import { useDashboardRead } from './read';
+import type { 
+    DashboardCard, 
+    DashboardRead, 
+    DashboardReadOptions, 
+    DashboardStatsOptions, 
 } from './types';
 
 const LIST_LIMIT = 10;

@@ -12,7 +12,7 @@ import {
     it,
 } from 'vitest';
 import { watch } from 'vue';
-import { useProjectNodeAdd } from '../../composables/project-node-add';
+import { useProjectNodeAdd } from '../../composables/project/node-add';
 
 type Payload = { projectId: string, nodeId: string };
 

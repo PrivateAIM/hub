@@ -41,11 +41,11 @@ import ProjectAnalysisRequestDecision from '../../../../components/project/Proje
 import ProjectStatsCards from '../../../../components/project/ProjectStatsCards.vue';
 import { TONE_CLASS, describeRequestExecution } from '../../../../components/project/helpers';
 import type { ProjectStatsCard } from '../../../../components/project/types';
-import { ANALYSIS_STAGE_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis-filters';
-import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../../composables/collection-view';
-import { useListState } from '../../../../composables/list-state';
-import { injectProjectAnalyses } from '../../../../composables/project-analyses';
-import { injectProjectRequests } from '../../../../composables/project-requests';
+import { ANALYSIS_STAGE_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis/filters';
+import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../../composables/collection/view';
+import { useListState } from '../../../../composables/collection/list-state';
+import { injectProjectAnalyses } from '../../../../composables/project/analyses';
+import { injectProjectRequests } from '../../../../composables/project/requests';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { PROJECT_REQUESTS_PERMISSIONS } from '../../../../config/project';
 
