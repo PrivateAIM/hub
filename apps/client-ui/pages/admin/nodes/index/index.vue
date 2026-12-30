@@ -12,8 +12,9 @@ import {
     composeFilters,
 } from '@authup/client-web-components';
 import { injectStore, storeToRefs, usePermissionCheck } from '@authup/client-web-kit';
-import { FEntityDelete, FNodes } from '@privateaim/client-vue';
+import { FEntityDelete, FNodes, injectCoreHTTPClient } from '@privateaim/client-vue';
 import type { Node } from '@privateaim/core-kit';
+import { DomainType } from '@privateaim/core-kit';
 import { PermissionName } from '@privateaim/kit';
 import { VCButton } from '@vuecs/button';
 import { VCFilterChoice, VCFilterField, VCFilterSearch } from '@vuecs/filters';
@@ -22,9 +23,11 @@ import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import { withSortableColumns } from '@vuecs/table';
 import { VCTimeago } from '@vuecs/timeago';
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { definePageMeta } from '#imports';
+import EntityActivity from '../../../../components/entity-activity/EntityActivity.vue';
 import { useCollectionView } from '../../../../composables/collection-view';
+import type { EntityCountQuery } from '../../../../composables/types';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { buildSearchCondition } from '../../../../utils';
 
@@ -61,6 +64,15 @@ const query = computed(() => ({
     ]),
     sorts: view.sorts.value,
 }));
+
+const client = injectCoreHTTPClient();
+const activity = useTemplateRef('activity');
+
+const count : EntityCountQuery = (page) => client.node.getMany({
+    fields: ['id'],
+    filters: { realmId: realmManagementId.value ?? null },
+    ...page,
+});
 
 const columns: TableColumn<Node>[] = withSortableColumns([
     {
@@ -105,7 +117,16 @@ const onlineOptions = [
         :view="view"
         :component="FNodes"
         :query="query"
+        @deleted="activity?.refresh()"
     >
+        <template #header>
+            <EntityActivity
+                ref="activity"
+                :type="DomainType.NODE"
+                :count="count"
+                :realm-id="realmManagementId ?? null"
+            />
+        </template>
         <template #body="page">
             <AEntityTable
                 :view="view"

@@ -13,7 +13,13 @@ import { DomainType, buildDomainChannelName, buildDomainNamespaceName } from '@p
 import type { FakeHandlerMap } from '@privateaim/core-http-kit/testing';
 import type { CTSEvents, STCEvents } from '@privateaim/core-realtime-kit';
 import { buildDomainEventFullName } from '@privateaim/kit';
-import { contains, isCondition, or } from '@rapiq/core';
+import {
+    contains,
+    eq,
+    isCondition,
+    ne,
+    or,
+} from '@rapiq/core';
 import { flushPromises } from '@vue/test-utils';
 import type { SetupContext } from 'vue';
 import {
@@ -57,6 +63,8 @@ describe('matchesQueryFilters', () => {
 
     it('should reject a relation filter the record carries no relation for', () => {
         expect(matchesQueryFilters({ analysisId: 'x' }, { analysis: { projectId: 'a' } })).toBe(false);
+        expect(matchesQueryFilters({ id: 'x' }, eq('projectNodes.approvalStatus', null))).toBe(false);
+        expect(matchesQueryFilters({ id: 'x' }, ne('projectNodes.approvalStatus', 'rejected'))).toBe(false);
     });
 });
 

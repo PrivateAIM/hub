@@ -19,11 +19,12 @@ import {
     it,
     vi,
 } from 'vitest';
-import { ref } from 'vue';
+import type { Ref } from 'vue';
+import { ref, unref } from 'vue';
 import { useProjectRequests } from '../../composables/project-requests';
 import { mountComposable } from '../utils';
 
-function mountSuite(realmId?: string, enabled = ref(true), managedRealmId = 'r1') {
+function mountSuite(realmId?: string | Ref<string>, enabled = ref(true), managedRealmId = 'r1') {
     let total = 2;
 
     const client = createFakeClient({ handlers: { 'GET /analysis-nodes': () => ({ data: [], meta: { total } }) } });
@@ -37,7 +38,7 @@ function mountSuite(realmId?: string, enabled = ref(true), managedRealmId = 'r1'
 
         return useProjectRequests({
             projectId: 'p1',
-            realmId: () => realmId,
+            realmId: () => unref(realmId),
             enabled,
         });
     });
@@ -148,6 +149,26 @@ describe('useProjectRequests', () => {
         await vi.advanceTimersByTimeAsync(6_000);
 
         expect(requests.revision.value).toBe(1);
+    });
+
+    it('should notice a decision repeated after a change of the realm', async () => {
+        const realmId = ref('r1');
+        const { emit, requests } = mountSuite(realmId);
+
+        await vi.advanceTimersByTimeAsync(10);
+        emit(EntityDefaultEventName.UPDATED, { approvalStatus: 'approved' });
+        await vi.advanceTimersByTimeAsync(6_000);
+        expect(requests.revision.value).toBe(1);
+
+        realmId.value = 'r2';
+        await vi.advanceTimersByTimeAsync(10);
+        realmId.value = 'r1';
+        await vi.advanceTimersByTimeAsync(10);
+
+        // it was withdrawn in between, which nobody heard
+        emit(EntityDefaultEventName.UPDATED, { approvalStatus: 'approved' });
+        await vi.advanceTimersByTimeAsync(6_000);
+        expect(requests.revision.value).toBe(2);
     });
 
     it('should not refresh for the progress of a running execution', async () => {

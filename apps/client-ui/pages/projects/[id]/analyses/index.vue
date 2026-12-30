@@ -74,6 +74,9 @@ const {
 } = view;
 const { active, values } = filter;
 
+// a value the panel does not offer is ignored
+const status = computed(() => ANALYSIS_STATUS_OPTIONS.find((option) => option.value === values.value.status)?.value ?? '');
+
 const conditions = computed(() => buildAnalysisFilters(values.value, { userId: userId.value }));
 
 const query = computed<QueryBuildInput<Analysis, 3>>(() => ({
@@ -94,7 +97,7 @@ const emptyText = computed(() => (conditions.value.length > 0 ? 'No analyses mat
 const columns: TableColumn<Analysis>[] = withSortableColumns([
     {
         key: 'displayName',
-        label: 'Analysis',
+        label: 'Name',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },
@@ -125,8 +128,13 @@ const searchFields = [
 </script>
 <template>
     <VCFilterLayout placement="right">
-        <div class="flex flex-col gap-3">
-            <ProjectStatsCards :cards="statsCards" />
+        <!-- the gap between the parts of a list page -->
+        <div class="flex flex-col gap-[1.7rem]">
+            <ProjectStatsCards
+                :cards="statsCards"
+                :selected="status"
+                @select="filter.set({ status: $event })"
+            />
 
             <FAnalyses
                 ref="list"

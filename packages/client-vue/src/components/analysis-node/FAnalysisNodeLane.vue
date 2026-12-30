@@ -73,9 +73,9 @@ export default defineComponent({
             <span
                 class="inline-flex items-center gap-1.5 text-xs font-bold"
                 :class="{
-                    'text-success-600': approvalState === 'approved',
-                    'text-warning-600': approvalState === 'pending',
-                    'text-error-600': approvalState === 'rejected',
+                    'text-success-700 dark:text-success-300': approvalState === 'approved',
+                    'text-warning-700 dark:text-warning-300': approvalState === 'pending',
+                    'text-error-700 dark:text-error-300': approvalState === 'rejected',
                 }"
             >
                 <VCIcon
@@ -104,10 +104,10 @@ export default defineComponent({
             <span
                 class="inline-flex items-center gap-1.5 text-xs font-bold"
                 :class="{
-                    'text-primary-600': executionState === 'running',
-                    'text-success-600': executionState === 'done',
-                    'text-error-600': executionState === 'failed',
-                    'text-warning-600': executionState === 'stopped',
+                    'text-info-700 dark:text-info-300': executionState === 'running',
+                    'text-success-700 dark:text-success-300': executionState === 'done',
+                    'text-error-700 dark:text-error-300': executionState === 'failed',
+                    'text-warning-700 dark:text-warning-300': executionState === 'stopped',
                     'text-fg-muted': executionState === 'waiting',
                 }"
             >
@@ -138,10 +138,10 @@ export default defineComponent({
                 <span
                     class="block h-full"
                     :class="{
-                        'bg-error-600': executionState === 'failed',
-                        'bg-warning-600': executionState === 'stopped',
-                        'bg-success-600': executionState === 'done',
-                        'bg-primary-600': executionState === 'running' || executionState === 'waiting',
+                        'bg-status-error': executionState === 'failed',
+                        'bg-status-waiting': executionState === 'stopped',
+                        'bg-status-success': executionState === 'done',
+                        'bg-status-active': executionState === 'running' || executionState === 'waiting',
                     }"
                     :style="{ width: progress + '%' }"
                 />

@@ -10,22 +10,18 @@ import { VCIcon } from '@vuecs/icon';
 import { VCLink } from '@vuecs/link';
 import type { ProjectNode } from '@privateaim/core-kit';
 import type { PropType } from 'vue';
-import { computed, defineComponent, ref } from 'vue';
-import FDisplayName from '../FDisplayName';
-import { FProjectInForm } from '../project/FProjectInForm';
+import { computed, defineComponent } from 'vue';
 import { FProjectNodeApprovalCommand } from './FProjectNodeApprovalCommand';
 import { toProjectNodeApprovalState } from './helpers';
 
 /**
  * The decision on one incoming project invitation, as one row of buttons:
  * the commands that change its state (a decided invitation offers only the
- * other one), a comment (opens the invitation form) and a link to the
- * project.
+ * other one), a comment (`comment`, the caller opens the invitation form
+ * outside of the list, whose rows move) and a link to the project.
  */
 export default defineComponent({
     components: {
-        FDisplayName,
-        FProjectInForm,
         FProjectNodeApprovalCommand,
         VCButton,
         VCIcon,
@@ -40,13 +36,8 @@ export default defineComponent({
             default: false,
         },
     },
-    emits: ['failed', 'updated'],
+    emits: ['comment', 'failed', 'updated'],
     setup(props, { emit }) {
-        const modal = ref(false);
-        const toggleModal = () => {
-            modal.value = !modal.value;
-        };
-
         const approvalState = computed(() => toProjectNodeApprovalState(props.entity.approvalStatus));
 
         const handleUpdated = (data: ProjectNode) => emit('updated', data);
@@ -57,8 +48,6 @@ export default defineComponent({
             approvalState,
             handleFailed,
             handleUpdated,
-            modal,
-            toggleModal,
         };
     },
 });
@@ -68,7 +57,7 @@ export default defineComponent({
         <span
             v-if="approvalState !== 'pending'"
             class="me-1 text-xs font-bold"
-            :class="approvalState === 'approved' ? 'text-success-600' : 'text-error-600'"
+            :class="approvalState === 'approved' ? 'text-success-700 dark:text-success-300' : 'text-error-700 dark:text-error-300'"
         >{{ approvalState }}</span>
         <FProjectNodeApprovalCommand
             v-if="approvalState !== 'rejected'"
@@ -95,7 +84,7 @@ export default defineComponent({
             color="neutral"
             variant="outline"
             aria-label="Comment"
-            @click.prevent="toggleModal"
+            @click.prevent="$emit('comment')"
         >
             <VCIcon name="fa6-solid:comment" />
         </VCButton>
@@ -109,33 +98,5 @@ export default defineComponent({
         >
             <VCIcon name="fa6-solid:bars" />
         </VCButton>
-        <VCModal v-model:open="modal">
-            <!-- the form holds in-progress approval input: escape and a
-                 click outside must not discard it. -->
-            <VCModalContent
-                class="modal-lg"
-                @escape-key-down="(event: Event) => event.preventDefault()"
-                @interact-outside="(event: Event) => event.preventDefault()"
-            >
-                <div class="modal-header">
-                    <VCModalTitle class="modal-title">
-                        <VCIcon name="fa6-solid:file-import" /> Project
-                        <FDisplayName
-                            v-if="entity.project"
-                            :name="entity.project.name"
-                            :display-name="entity.project.displayName"
-                        />
-                    </VCModalTitle>
-                    <VCModalClose class="btn-close" />
-                </div>
-                <div class="modal-body">
-                    <FProjectInForm
-                        :entity="entity"
-                        @updated="handleUpdated"
-                        @failed="handleFailed"
-                    />
-                </div>
-            </VCModalContent>
-        </VCModal>
     </div>
 </template>

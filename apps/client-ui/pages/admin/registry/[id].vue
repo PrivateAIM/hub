@@ -95,32 +95,26 @@ export default defineNuxtComponent({
                         [
                             {
                                 name: 'General',
-                                icon: 'fa6-solid:bars',
                                 url: base,
                             },
                             {
                                 name: 'Cleanup',
-                                icon: 'fa6-solid:hands-bubbles',
                                 url: `${base}/cleanup`,
                             },
                             {
                                 name: 'Setup',
-                                icon: 'fa6-solid:gear',
                                 url: `${base}/setup`,
                             },
                         ] : []
                 ),
                 {
-                    // Leaf on purpose: this strip is a horizontal `variant="pills"`
-                    // segmented control, whose submenus render as an inline
-                    // `Collapsible` (`orientation` is unset ⇒ collapse mode). A
-                    // `children` array here would expand a vertical sub-list INSIDE
-                    // the pill strip and turn the segment into a non-navigable
-                    // `<button>` trigger. The overview/add sub-navigation lives in
-                    // `[id]/projects.vue` as its own vertical sidebar instead —
-                    // the same shape as `projects/[id]/analyses.vue`.
+                    // Leaf on purpose: these tabs are horizontal, whose submenus
+                    // render as an inline `Collapsible` (`orientation` is unset ⇒
+                    // collapse mode). A `children` array here would expand a
+                    // vertical sub-list INSIDE the row and turn the tab into a
+                    // non-navigable `<button>` trigger. The overview/add
+                    // navigation lives in `[id]/projects.vue` instead.
                     name: 'Projects',
-                    icon: 'fa6-solid:diagram-project',
                     url: `${base}/projects`,
                     // Without this, `/projects/add` and `/projects/:id` only
                     // score a prefix match — the same score the back arrow and
@@ -150,12 +144,10 @@ export default defineNuxtComponent({
             <span class="sub-title ms-1">Details</span>
         </h1>
 
-        <div class="mb-2">
-            <VCNavItems
-                :data="tabs"
-                variant="pills"
-            />
-        </div>
+        <VCNavItems
+            :data="tabs"
+            variant="pills"
+        />
 
         <div>
             <NuxtPage

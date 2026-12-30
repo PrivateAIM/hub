@@ -7,9 +7,12 @@
 
 import type { Project } from '@privateaim/core-kit';
 import { EntityRepositoryAdapter } from '@privateaim/server-db-kit';
+import { defineKeyResolvers } from '@rapiq/core';
 import type { EntityManager, Repository } from 'typeorm';
 import { ProjectEntity, ProjectNodeEntity } from '../../../../../adapters/database/entities/index.ts';
+import { ProjectNodeApprovalKeyResolver } from '../../../../../adapters/database/key-resolvers/index.ts';
 import type { IProjectRepository } from '../../../../../core/index.ts';
+import { projectSchema, schemaRegistry } from '../../../../../core/index.ts';
 import { removeDependents } from '../dependents.ts';
 
 /**
@@ -25,6 +28,12 @@ export class ProjectRepositoryAdapter extends EntityRepositoryAdapter<Project> i
             alias: 'project',
             target: ProjectEntity,
             entity: 'project',
+            // the schema bounds `findMany` as the decoded queries it serves are
+            query: {
+                schema: projectSchema.name,
+                registry: schemaRegistry,
+                keyResolvers: defineKeyResolvers({ [projectSchema.name]: [new ProjectNodeApprovalKeyResolver()] }),
+            },
         });
     }
 

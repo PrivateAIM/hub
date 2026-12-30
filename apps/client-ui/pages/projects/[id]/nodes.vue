@@ -109,7 +109,7 @@ const emptyText = computed(() => (conditions.value.length > 0 ? 'No nodes match 
 const columns = computed<TableColumn<ProjectNode>[]>(() => withSortableColumns([
     {
         key: 'node',
-        label: 'Node',
+        label: 'Name',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },

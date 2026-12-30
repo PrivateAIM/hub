@@ -118,7 +118,7 @@ export default defineComponent({
 <template>
     <div class="flex min-w-0 items-center gap-2 text-xs">
         <template v-if="entity.nodes === 0">
-            <span class="font-bold text-error-600">No nodes</span>
+            <span class="font-bold text-error-700 dark:text-error-300">No nodes</span>
         </template>
         <template v-else-if="failed">
             <span class="text-fg-muted">status unavailable</span>
@@ -148,10 +148,10 @@ export default defineComponent({
             <span class="whitespace-nowrap tabular-nums text-fg-muted">
                 {{ counts.approved }}/{{ nodes.length }}
                 <template v-if="counts.pending > 0">
-                    · <b class="text-warning-600">{{ counts.pending }} pending</b>
+                    · <b class="text-warning-700 dark:text-warning-300">{{ counts.pending }} pending</b>
                 </template>
                 <template v-if="counts.rejected > 0">
-                    · <b class="text-error-600">{{ counts.rejected }} rejected</b>
+                    · <b class="text-error-700 dark:text-error-300">{{ counts.rejected }} rejected</b>
                 </template>
             </span>
         </template>

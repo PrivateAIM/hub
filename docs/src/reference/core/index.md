@@ -177,6 +177,7 @@ through a relation to one of them, for example `analysis.createdAt` on `/analysi
 | `buildStatus`, `distributionStatus`, `executionStatus` | `/analyses` | analyses with this status of the stage |
 | `userId` | `/analyses` | analyses this user created |
 | `analysisNodes.nodeId` | `/analyses` | analyses assigned to this node; with several ids, to at least one of them |
+| `projectNodes.approvalStatus` | `/projects` | projects with a node of this decision; `null` for a node without one |
 | `type` | `/nodes` | nodes of this type (`default` or `aggregator`) |
 | `node.type` | `/project-nodes`, `/analysis-nodes`, `/node-components` | rows whose node has this type |
 
@@ -191,6 +192,17 @@ The `@stats` endpoints of these lists take the same filters. `analysisNodes` can
 by `nodeId`: `include=analysisNodes` is ignored. A negation such as `not(eq(analysisNodes.nodeId,'<node id>'))`
 matches analyses with some other node, also when this node is assigned too. List the nodes of an analysis with
 `GET /analysis-nodes?filter=eq(analysisId,'<analysis id>')`.
+
+`projectNodes` can only be filtered by as well, and only by `approvalStatus` with `eq`, `ne`, `in` and `nin`. Unlike
+above, each condition is decided over all nodes of the project, so a negation matches projects **without** such a
+node, those without any node included. The projects waiting for a decision that nobody rejected:
+
+```
+GET /projects?filter=and(eq(projectNodes.approvalStatus,null),not(eq(projectNodes.approvalStatus,'rejected')))
+```
+
+Only `/projects` and `/projects/@stats` take this filter; reached from another entity (`project.projectNodes…`) it
+answers 400.
 
 ## Analysis Events
 

@@ -7,6 +7,7 @@
 
 import type { Client, Realm, User } from '@authup/core-kit';
 import type { MasterImage } from '../master-image';
+import type { ProjectNode } from '../project-node';
 
 export type Project = {
     id: string;
@@ -29,6 +30,11 @@ export type Project = {
     nodes: number;
 
     analyses: number;
+
+    /**
+     * Assignments of nodes to the project, to filter by `approvalStatus` only: no response contains them.
+     */
+    projectNodes?: ProjectNode[];
 
     // ------------------------------------------------------------------
 

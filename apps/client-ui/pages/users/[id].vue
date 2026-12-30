@@ -52,7 +52,6 @@ export default defineNuxtComponent({
         const tabs: NavigationItem[] = [
             {
                 name: 'General',
-                icon: 'fa6-solid:bars',
                 url: base,
             },
         ];
@@ -76,15 +75,9 @@ export default defineNuxtComponent({
             </h4>
         </div>
 
-        <div class="m-b-20 m-t-10">
-            <div class="card card-panel">
-                <div class="card-body">
-                    <VCNavItems
-                        :data="tabs"
-                        variant="pills"
-                    />
-                </div>
-            </div>
-        </div>
+        <VCNavItems
+            :data="tabs"
+            variant="pills"
+        />
     </div>
 </template>

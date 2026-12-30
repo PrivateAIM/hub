@@ -5,8 +5,15 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
+import type { ProjectApprovalState } from '@privateaim/client-vue';
 import type { ICoreClient } from '@privateaim/core-http-kit';
-import type { Node } from '@privateaim/core-kit';
+import type {
+    AnalysisNodeApprovalStatus,
+    DomainSubType,
+    DomainType,
+    Node,
+    ProjectNodeApprovalStatus,
+} from '@privateaim/core-kit';
 import type { ComputedRef, Ref } from 'vue';
 import type { DashboardAnalysisView, DashboardWindow } from '../components/dashboard/types';
 
@@ -67,8 +74,12 @@ export type ProjectAnalysesContext = ProjectAnalyses & {
 /** What a list tells its slots about its last load. */
 export type ListState = { busy: boolean, meta: { total?: number } };
 
-export type ProjectRequestsOptions = {
-    projectId: string,
+export type ApprovalRequestsOptions<K extends string> = {
+    /** The assignments of nodes the requests are. */
+    type: `${DomainType.ANALYSIS_NODE}` | `${DomainType.PROJECT_NODE}`,
+    /** The subscription for those a realm receives. */
+    inType: `${DomainSubType.ANALYSIS_NODE_IN}` | `${DomainSubType.PROJECT_NODE_IN}`,
+    queries: (realmId: string | null) => Partial<Record<K, EntityCountQuery>>,
     /** The realm whose nodes are asked. */
     realmId: () => string | undefined,
     /** Whether the user may open the requests: else nothing is counted. */
@@ -76,15 +87,45 @@ export type ProjectRequestsOptions = {
     onError?: (error: unknown) => void,
 };
 
-export type ProjectRequestsCountKey = 'pending' | 'approved' | 'rejected';
+export type ApprovalDecision = {
+    id: string,
+    approvalStatus?: `${AnalysisNodeApprovalStatus | ProjectNodeApprovalStatus}` | null,
+};
 
-export type ProjectRequests = {
-    counts: Ref<Partial<Record<ProjectRequestsCountKey, number>>>,
+export type ApprovalRequests<K extends string> = {
+    counts: Ref<Partial<Record<K, number>>>,
     /** Count again at once, e.g. after a decision made on the page. */
     load: () => Promise<void>,
+    /**
+     * Count again after a decision made on the page, whose own live event is
+     * then no news. The caller reloads its list.
+     */
+    settle: (decision: ApprovalDecision) => Promise<void>,
     /** Grows with every live change: a list reloads on it. */
     revision: Ref<number>,
 };
+
+export type ProjectApprovalsOptions = {
+    /** The realm of the projects. */
+    realmId: () => string | undefined,
+    onError?: (error: unknown) => void,
+};
+
+export type ProjectApprovalsCountKey = 'total' | ProjectApprovalState;
+
+export type ProjectApprovals = {
+    counts: Ref<Partial<Record<ProjectApprovalsCountKey, number>>>,
+    /** Count again at once, e.g. after a change made on the page. */
+    load: () => Promise<void>,
+    /** Counts the changes of the nodes: a list filtered by the approval is outdated. */
+    revision: Ref<number>,
+};
+
+export type ProjectRequestsOptions = Omit<ApprovalRequestsOptions<string>, 'type' | 'inType' | 'queries'> & {
+    projectId: string,
+};
+
+export type ProjectRequests = ApprovalRequests<'pending' | 'approved' | 'rejected'>;
 
 /** The values in the URL, by filter of the panel. */
 export type AnalysisFilterValues = Partial<
@@ -202,7 +243,7 @@ export type DashboardRead<T> = {
 };
 
 export type DashboardStatsOptions = {
-    client: Pick<ICoreClient, 'analysis' | 'analysisNode' | 'node' | 'project' | 'projectNode'>,
+    client: Pick<ICoreClient, 'analysis' | 'analysisNode' | 'project' | 'projectNode'>,
     realmId: DashboardReadOptions<unknown>['realmId'],
     window: Readonly<Ref<DashboardWindow>>,
     listView: Readonly<Ref<DashboardAnalysisView>>,

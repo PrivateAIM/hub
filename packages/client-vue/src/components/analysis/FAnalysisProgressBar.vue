@@ -92,10 +92,10 @@ export default defineComponent({
 
         const bgClazz = computed(() => {
             if (entity.value.executionStatus === ProcessStatus.EXECUTED) {
-                return 'bg-success-600';
+                return 'bg-status-success';
             }
 
-            return 'bg-primary-600';
+            return 'bg-status-active';
         });
 
         return {

@@ -8,7 +8,12 @@
 import type { IFilters, IQuery } from '@rapiq/core';
 import type { AnalysisNode } from '@privateaim/core-kit';
 import { DomainType } from '@privateaim/core-kit';
-import { defineSchema, isFilter, isFilters } from '@rapiq/core';
+import {
+    ErrorCode,
+    defineSchema,
+    isFilter,
+    isFilters,
+} from '@rapiq/core';
 import {
     describe,
     expect,
@@ -18,6 +23,7 @@ import { analysisSchema } from '../../../../src/core/entities/analysis/schema.ts
 import { analysisNodeSchema } from '../../../../src/core/entities/analysis-node/schema.ts';
 import { nodeSchema } from '../../../../src/core/entities/node/schema.ts';
 import { nodeComponentSchema } from '../../../../src/core/entities/node-component/schema.ts';
+import { projectSchema } from '../../../../src/core/entities/project/schema.ts';
 import { projectNodeSchema } from '../../../../src/core/entities/project-node/schema.ts';
 import { registryProjectSchema } from '../../../../src/core/entities/registry-project/schema.ts';
 import { decodeQuery } from '../../../../src/core/query/index.ts';
@@ -264,6 +270,36 @@ describe('relation schema resolution', () => {
             const query = await decodeQuery({ filter: { [key]: 'x' } }, { schema });
 
             expect(filterFields(query)).toEqual(isKept ? [key] : []);
+        });
+
+        it.each([
+            [projectSchema.name, 'projectNodes.approvalStatus', true],
+            [projectSchema.name, 'projectNodes.nodeId', false],
+            [projectSchema.name, 'projectNodes.comment', false],
+            [projectSchema.name, 'projectNodes.node.name', false],
+            [projectSchema.name, 'projectNodes.project.name', false],
+        ])('%s: follows projectNodes to the approval status only (%s: %s)', async (schema, key, isKept) => {
+            const query = await decodeQuery({ filter: { [key]: 'x' } }, { schema });
+
+            expect(filterFields(query)).toEqual(isKept ? [key] : []);
+        });
+
+        it.each([
+            [analysisSchema.name, 'project.projectNodes.approvalStatus'],
+            [projectNodeSchema.name, 'project.projectNodes.approvalStatus'],
+            [analysisNodeSchema.name, 'analysis.project.projectNodes.approvalStatus'],
+        ])('%s: refuses the nodes of its project (%s)', async (schema, key) => {
+            await expect(decodeQuery({ filter: { [key]: 'x' } }, { schema })).rejects.toMatchObject({ issues: [{ code: ErrorCode.KEY_INVALID }] });
+        });
+
+        it('never includes or sorts by projectNodes', async () => {
+            const query = await decodeQuery(
+                { sort: 'projectNodes.approvalStatus', include: 'projectNodes' },
+                { schema: projectSchema },
+            );
+
+            expect(sortNames(query)).not.toContain('projectNodes.approvalStatus');
+            expect(relationNames(query)).toEqual([]);
         });
 
         it('never includes or sorts by analysisNodes', async () => {

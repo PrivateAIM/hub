@@ -14,25 +14,25 @@ import {
 } from '../../core';
 
 const SEGMENT_CLASS : Record<string, string> = {
-    approved: 'bg-success-600',
-    pending: 'bg-warning-600',
-    rejected: 'bg-error-600',
-    done: 'bg-success-600',
-    running: 'bg-primary-600',
-    waiting: 'bg-fg-muted/40',
-    stopped: 'bg-warning-600',
-    failed: 'bg-error-600',
+    approved: 'bg-status-success',
+    pending: 'bg-status-waiting',
+    rejected: 'bg-status-error',
+    done: 'bg-status-success',
+    running: 'bg-status-active',
+    waiting: 'bg-status-idle',
+    stopped: 'bg-status-waiting',
+    failed: 'bg-status-error',
 };
 
 const COUNT_CLASS : Record<string, string> = {
-    approved: 'text-success-600',
-    pending: 'text-warning-600',
-    rejected: 'text-error-600',
-    done: 'text-success-600',
-    running: 'text-primary-600',
+    approved: 'text-success-700 dark:text-success-300',
+    pending: 'text-warning-700 dark:text-warning-300',
+    rejected: 'text-error-700 dark:text-error-300',
+    done: 'text-success-700 dark:text-success-300',
+    running: 'text-info-700 dark:text-info-300',
     waiting: 'text-fg',
-    stopped: 'text-warning-600',
-    failed: 'text-error-600',
+    stopped: 'text-warning-700 dark:text-warning-300',
+    failed: 'text-error-700 dark:text-error-300',
 };
 
 export default defineComponent({

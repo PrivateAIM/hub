@@ -15,6 +15,7 @@ export * from './list';
 export * from './entity-manager';
 export * from './entity-socket';
 export * from './form';
+export * from './project-approval-state';
 export * from './query';
 export * from './busy';
 export * from './object';

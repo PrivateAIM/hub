@@ -142,7 +142,7 @@ const emptyText = computed(() => {
 const columns: TableColumn<AnalysisNode>[] = [
     {
         key: 'analysis',
-        label: 'Analysis',
+        label: 'Name',
         headerClass: 'text-left',
         cellClass: 'text-left',
     },
@@ -195,8 +195,13 @@ const searchFields = [
 </script>
 <template>
     <VCFilterLayout placement="right">
-        <div class="flex flex-col gap-3">
-            <ProjectStatsCards :cards="statsCards" />
+        <!-- the gap between the parts of a list page -->
+        <div class="flex flex-col gap-[1.7rem]">
+            <ProjectStatsCards
+                :cards="statsCards"
+                :selected="approvalValue"
+                @select="approvalValue = $event"
+            />
 
             <FAnalysisNodes
                 ref="list"

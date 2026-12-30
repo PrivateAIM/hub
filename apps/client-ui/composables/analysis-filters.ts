@@ -16,6 +16,7 @@ import type { AnalysisFilterContext, AnalysisFilterValues } from './types';
 /** The creator filter's value for the signed-in user. */
 export const ANALYSIS_CREATOR_ME = 'me';
 
+/** Ordered as the boxes above the list, which set the same filter. */
 export const ANALYSIS_STATUS_OPTIONS: {
     value: string, 
     label: string, 
@@ -27,14 +28,14 @@ export const ANALYSIS_STATUS_OPTIONS: {
         state: 'progress',
     },
     {
+        value: 'completed',
+        label: 'Finished',
+        state: 'finished',
+    },
+    {
         value: 'failed',
         label: 'Failed',
         state: 'failed',
-    },
-    {
-        value: 'completed',
-        label: 'Completed',
-        state: 'finished',
     },
 ];
 

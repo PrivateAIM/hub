@@ -87,24 +87,20 @@ export default defineComponent({
             },
             {
                 name: 'Overview',
-                icon: 'fa6-solid:bars',
                 url: base,
             },
             {
                 name: 'Crypto',
-                icon: 'fa6-solid:shield-halved',
                 url: `${base}/crypto`,
             },
             {
                 name: 'Client',
-                icon: 'fa6-solid:ghost',
                 url: entity.clientId && canManageClient.value ?
                     `/admin/clients/${entity.clientId}` :
                     `${base}/client`,
             },
             {
                 name: 'Registry',
-                icon: 'fa6-brands:docker',
                 url: `${base}/registry`,
             },
         ]);
@@ -124,14 +120,10 @@ export default defineComponent({
             <VCIcon name="fa6-solid:server" /> {{ entity.name }} <span class="sub-title">Details</span>
         </h1>
 
-        <div class="m-b-20 m-t-10">
-            <div class="flex-wrap flex-row flex">
-                <VCNavItems
-                    :data="tabs"
-                    variant="pills"
-                />
-            </div>
-        </div>
+        <VCNavItems
+            :data="tabs"
+            variant="pills"
+        />
         <NuxtPage
             :entity="entity"
             @updated="handleUpdated"

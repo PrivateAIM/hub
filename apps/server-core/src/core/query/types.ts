@@ -40,6 +40,8 @@ export type DecodeQueryOptions<RECORD extends ObjectLiteral = ObjectLiteral> = {
  */
 export type QueryDecodeContext = {
     actor?: ActorContext,
+    /** The name of the schema the query is read from, also at a relation hop. */
+    root?: string,
 };
 
 export type RelationReadGate = {

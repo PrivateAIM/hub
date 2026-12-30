@@ -57,7 +57,6 @@ const perState = (condition: ICondition, groups: string[]) => ({
 const byRealm = (realmId: string) => eq('realmId', realmId);
 const byProjectNodeRealm = (realmId: string) => or(eq('projectRealmId', realmId), eq('nodeRealmId', realmId));
 const byAnalysisNodeRealm = (realmId: string) => or(eq('analysisRealmId', realmId), eq('nodeRealmId', realmId));
-const byVisibility = () => eq('hidden', false);
 
 /**
  * The numbers and the analyses of the dashboard. Every one is a read of its
@@ -67,7 +66,6 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
     cards: {
         projects: ComputedRef<DashboardCard<never>>,
         analyses: ComputedRef<DashboardCard<AnalysisState>>,
-        nodes: ComputedRef<DashboardCard<'online' | 'offline'>>,
         projectNodes: ComputedRef<DashboardCard<ApprovalKey>>,
         analysisNodes: ComputedRef<DashboardCard<ApprovalKey>>,
     },
@@ -132,12 +130,6 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
 
             return { total: meta.total };
         }),
-        nodes: useCurrent(async () => {
-            const { data, meta } = await client.node.getStats(perState(byVisibility(), ['online']));
-            const online = sumCounts(data.filter((row) => row.online));
-
-            return { total: meta.total, values: { online, offline: meta.total - online } };
-        }),
         projectNodes: useCurrent(async (realm) => {
             const { data, meta } = await client.projectNode.getStats(perState(byProjectNodeRealm(realm), ['approvalStatus']));
 
@@ -168,9 +160,6 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
     const windowed = {
         projects: useWindowed((realm, condition) => countProjects(and(byRealm(realm), condition))),
         analyses: useWindowed((realm, condition) => countAnalyses(and(byRealm(realm), condition))),
-        nodes: useWindowed((_realm, condition) => client.node.getStats(
-            perState(and(byVisibility(), condition), ['online']),
-        )),
         projectNodes: useWindowed((realm, condition) => client.projectNode.getStats(
             perState(and(byProjectNodeRealm(realm), condition), ['approvalStatus']),
         )),
@@ -240,7 +229,6 @@ export function useDashboardStats(options: DashboardStatsOptions) : {
     const cards = {
         projects: defineCard<never>(current.projects, windowed.projects),
         analyses: defineCard(withStates(current.analyses, states.analyses, countAnalysisStates), windowed.analyses),
-        nodes: defineCard(current.nodes, windowed.nodes),
         projectNodes: defineCard(current.projectNodes, windowed.projectNodes),
         analysisNodes: defineCard(withStates(current.analysisNodes, states.analysisNodes, countApprovals), windowed.analysisNodes),
     };

@@ -7,7 +7,12 @@
 
 import { compileFilters } from '@rapiq/adapter-memory';
 import type { FiltersBuildInput, ICondition } from '@rapiq/core';
-import { and, defineFilters, isCondition } from '@rapiq/core';
+import {
+    and,
+    collectConditionFields,
+    defineFilters,
+    isCondition,
+} from '@rapiq/core';
 import { createMerger } from 'smob';
 
 type FiltersInput = FiltersBuildInput<Record<string, any>, 3> | ICondition;
@@ -57,6 +62,8 @@ export function combineFilters(
  * with. Evaluated with rapiq's memory adapter, so every filter form the HTTP
  * query accepts is honored. A relation filter fails, because event payloads
  * carry no relations; the list then skips the record, which a reload shows.
+ * One such filter rejects the record wherever it stands, also inside an `or`
+ * whose other branch matches.
  * Unparseable filters (e.g. an expression after the SSR JSON round-trip)
  * fail too.
  */
@@ -69,7 +76,14 @@ export function matchesQueryFilters(
     }
 
     try {
-        return compileFilters(defineFilters(filters))(record);
+        const condition = defineFilters(filters);
+
+        // to the memory adapter a missing relation is null, which `eq(…, null)`
+        // and a negation match
+        const isComplete = collectConditionFields(condition)
+            .every((field) => !field.includes('.') || field.split('.')[0]! in record);
+
+        return isComplete && compileFilters(condition)(record);
     } catch {
         return false;
     }

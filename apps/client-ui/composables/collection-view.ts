@@ -23,6 +23,7 @@ import type { Ref } from 'vue';
 import {
     computed,
     onMounted,
+    onScopeDispose,
     provide,
     watch,
 } from 'vue';
@@ -60,10 +61,65 @@ export function useCollectionView(
     return view;
 }
 
-type CollectionViewList = {
+type CollectionList = {
     busy?: boolean,
     load: (input: any) => Promise<void>,
 };
+
+export function isCollectionList(input: object) : input is CollectionList {
+    return 'load' in input && typeof input.load === 'function';
+}
+
+/**
+ * Reads the shown page of a list again, one reload at a time. A failure is
+ * told once and keeps the rows.
+ */
+export function useCollectionReload(
+    view: Pick<EntityCollectionView<string>, 'pagination'>,
+    list: () => CollectionList | null,
+    hold: () => boolean = () => false,
+) : () => Promise<boolean> {
+    const { pagination } = view;
+
+    // it waits for a busy list, which one that is gone may stay forever
+    let disposed = false;
+
+    onScopeDispose(() => {
+        disposed = true;
+    });
+
+    const load = createCollectionReloader(
+        () => (disposed ? null : list()),
+        hold,
+        () => ({ limit: pagination.limit.value, offset: pagination.offset.value }),
+    );
+
+    const toast = useToast();
+
+    // a lasting failure is reported once, not on every reload
+    let reported = false;
+
+    // Vue hands the rejection of a hook or watcher to the error page
+    return async () => {
+        try {
+            const loaded = await load();
+
+            // a superseded reload says nothing about the server
+            if (loaded) {
+                reported = false;
+            }
+
+            return loaded;
+        } catch (e) {
+            if (!reported && !isClientErrorWithStatusCode(e, 403)) {
+                reported = true;
+                toast.show({ variant: 'warning', body: 'The list could not be loaded, so it may show outdated entries.' });
+            }
+
+            return false;
+        }
+    };
+}
 
 /**
  * Loads a list whenever the query or the page of its collection view changes.
@@ -83,37 +139,7 @@ export function useCollectionViewList(
 ) : { loadOnSetup: boolean, reload: () => Promise<boolean> } {
     const { pagination } = view;
 
-    const load = createCollectionReloader(
-        () => list.value as CollectionViewList | null,
-        () => false,
-        () => ({ limit: pagination.limit.value, offset: pagination.offset.value }),
-    );
-
-    const toast = useToast();
-
-    // a lasting failure is reported once, not on every reload
-    let reported = false;
-
-    // Vue hands the rejection of a hook or watcher to the error page
-    const reload = async () => {
-        try {
-            const loaded = await load();
-
-            // a superseded reload says nothing about the server
-            if (loaded) {
-                reported = false;
-            }
-
-            return loaded;
-        } catch (e) {
-            if (!reported && !isClientErrorWithStatusCode(e, 403)) {
-                reported = true;
-                toast.show({ variant: 'warning', body: 'The list could not be loaded, so it may show outdated entries.' });
-            }
-
-            return false;
-        }
-    };
+    const reload = useCollectionReload(view, () => list.value as CollectionList | null);
 
     const loadOnSetup = pagination.page.value <= 1;
 
