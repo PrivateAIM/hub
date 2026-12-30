@@ -9,8 +9,8 @@ import type { FakeHandler, FakeRequest } from '@privateaim/core-http-kit/testing
 import { createFakeClient, fakeResponse } from '@privateaim/core-http-kit/testing';
 import { describe, expect, it } from 'vitest';
 import { effectScope, ref, watch } from 'vue';
-import { createFailureReporter } from '../../composables/dashboard-read';
-import { useNodeHealth } from '../../composables/node-health';
+import { createFailureReporter } from '../../composables/dashboard/read';
+import { useNodeHealth } from '../../composables/entities/node/health';
 
 type Component = {
     nodeId: string, 

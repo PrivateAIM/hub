@@ -15,7 +15,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { defineNuxtComponent, navigateTo } from '#app';
 import { definePageMeta, useToast } from '#imports';
-import { useSectionBreadcrumb } from '../../composables/breadcrumb';
+import { useSectionBreadcrumb } from '../../composables/navigation/breadcrumb';
 import { LayoutKey, LayoutNavigationID } from '~/config/layout';
 
 export default defineNuxtComponent({

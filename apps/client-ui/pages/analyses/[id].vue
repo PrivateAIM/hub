@@ -19,8 +19,8 @@ import {
     useNuxtApp,
     useRoute,
 } from '#app';
-import AnalysisBreadcrumb from '../../components/analysis/AnalysisBreadcrumb.vue';
-import AnalysisContent from '../../components/analysis/AnalysisContent.vue';
+import AnalysisBreadcrumb from '../../components/entities/analysis/AnalysisBreadcrumb.vue';
+import AnalysisContent from '../../components/entities/analysis/AnalysisContent.vue';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
 
 export default defineComponent({

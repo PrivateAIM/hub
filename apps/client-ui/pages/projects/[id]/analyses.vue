@@ -11,8 +11,8 @@ import { VCLink } from '@vuecs/link';
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useToast } from '#imports';
-import { injectProjectAnalyses } from '../../../composables/project-analyses';
-import { provideProjectRequests, useProjectRequests } from '../../../composables/project-requests';
+import { injectProjectAnalyses } from '../../../composables/entities/project/analyses';
+import { provideProjectRequests, useProjectRequests } from '../../../composables/entities/project/requests';
 import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../../config/project';
 
 const props = defineProps<{ entity: Project }>();

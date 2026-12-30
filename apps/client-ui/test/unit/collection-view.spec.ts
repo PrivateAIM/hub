@@ -24,7 +24,7 @@ import {
     shallowRef,
 } from 'vue';
 import CollectionReload from '../../components/collection/CollectionReload.vue';
-import { useCollectionViewList } from '../../composables/collection-view';
+import { useCollectionViewList } from '../../composables/collection/view';
 
 function mountSuite() {
     let status = 200;

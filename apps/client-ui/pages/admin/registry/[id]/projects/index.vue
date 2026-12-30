@@ -33,7 +33,7 @@ import { VCTimeago } from '@vuecs/timeago';
 import type { Ref } from 'vue';
 import { computed, ref } from 'vue';
 import { definePageMeta, useToast } from '#imports';
-import { useCollectionView } from '../../../../../composables/collection-view';
+import { useCollectionView } from '../../../../../composables/collection/view';
 import { LayoutKey, LayoutNavigationID } from '../../../../../config/layout';
 import { buildEnumOptions, buildSearchCondition } from '../../../../../utils';
 

@@ -27,7 +27,7 @@ import {
 } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { useRouter } from 'vue-router';
-import ProjectNodeCommentDialog from '../../components/project/ProjectNodeCommentDialog.vue';
+import ProjectNodeCommentDialog from '../../components/entities/project-node/ProjectNodeCommentDialog.vue';
 import IncomingPage from '../../pages/projects/index/in.vue';
 import { mountProjectPage } from '../utils/project-pages';
 

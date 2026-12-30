@@ -52,12 +52,12 @@ import { VCLink } from '@vuecs/link';
 import { VCTimeago } from '@vuecs/timeago';
 import { defineNuxtComponent } from '#app';
 import { definePageMeta, useToast } from '#imports';
-import ProjectNodeCommentDialog from '../../../components/project/ProjectNodeCommentDialog.vue';
-import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
-import type { ProjectStatsCard } from '../../../components/project/types';
+import ProjectNodeCommentDialog from '../../../components/entities/project-node/ProjectNodeCommentDialog.vue';
+import ProjectStatsCards from '../../../components/entities/project/ProjectStatsCards.vue';
+import type { ProjectStatsCard } from '../../../components/entities/project/types';
 import { useApprovalRequests } from '../../../composables/approval-requests';
-import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
-import type { EntityCountQuery } from '../../../composables/types';
+import { useApprovalFilter, useCollectionView, useCollectionViewList } from '../../../composables/collection/view';
+import type { EntityCountQuery } from '../../../composables/entity-counts';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 // Only keys the project-node endpoint allows (and indexes) are sortable; the

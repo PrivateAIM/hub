@@ -10,7 +10,7 @@ import type { Analysis } from '@privateaim/core-kit';
 import { VCLink } from '@vuecs/link';
 import type { TableColumn } from '@vuecs/table';
 import { computed } from 'vue';
-import ProjectAnalysisTable from '../project/ProjectAnalysisTable.vue';
+import ProjectAnalysisTable from '../entities/project/ProjectAnalysisTable.vue';
 import type { DashboardAnalysisView } from './types';
 
 const props = defineProps<{
@@ -47,7 +47,7 @@ const empty = computed(() => {
         return 'The analyses are not available.';
     }
 
-    return props.view === 'progress' ? 'No analysis is in progress' : 'No analyses yet';
+    return props.view === 'progress' ? 'No analysis is running' : 'No analyses yet';
 });
 </script>
 <template>

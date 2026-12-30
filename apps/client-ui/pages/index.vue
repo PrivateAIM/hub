@@ -16,8 +16,8 @@ import DashboardAnalysisTable from '../components/dashboard/DashboardAnalysisTab
 import DashboardStatsCard from '../components/dashboard/DashboardStatsCard.vue';
 import { DASHBOARD_WINDOWS } from '../components/dashboard/helpers';
 import type { DashboardAnalysisView, DashboardWindow, StatsSegment } from '../components/dashboard/types';
-import { createFailureReporter, useVisibleRefresh } from '../composables/dashboard-read';
-import { useDashboardStats } from '../composables/dashboard-stats';
+import { createFailureReporter, useVisibleRefresh } from '../composables/dashboard/read';
+import { useDashboardStats } from '../composables/dashboard/stats';
 import { useToast } from '../composables/toast';
 import { LayoutKey, LayoutNavigationID } from '../config/layout';
 
@@ -65,7 +65,7 @@ const ANALYSIS_SEGMENTS = [
     },
     {
         key: 'progress',
-        label: 'In progress',
+        label: 'Running',
         color: 'var(--privateaim-status-active)',
     },
     {
@@ -210,7 +210,7 @@ const CARD_CLASS = 'min-w-0 rounded-md border border-border bg-bg-elevated';
                     >
                         <VCFormRadio
                             value="progress"
-                            label-content="In progress"
+                            label-content="Running"
                         />
                         <VCFormRadio
                             value="latest"

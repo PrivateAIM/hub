@@ -27,7 +27,7 @@ import {
     useId,
 } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { useNavigationItems } from '../../composables/navigation-items';
+import { useNavigationItems } from '../../composables/navigation/items';
 
 const KEY = 'flame:navigation:test';
 

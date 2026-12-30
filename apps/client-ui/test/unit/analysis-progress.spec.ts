@@ -11,8 +11,8 @@ import { ANALYSIS_STEP_LABEL, resolveAnalysisStage } from '@privateaim/client-vu
 import { AnalysisNodeApprovalStatus } from '@privateaim/core-kit';
 import { ProcessStatus } from '@privateaim/kit';
 import { describe, expect, it } from 'vitest';
-import { describeAnalysisProgress, describeRequestExecution } from '../../components/project/helpers';
-import type { AnalysisProgressSource, RequestExecutionSource } from '../../components/project/types';
+import { describeAnalysisProgress, describeRequestExecution } from '../../components/entities/project/helpers';
+import type { AnalysisProgressSource, RequestExecutionSource } from '../../components/entities/project/types';
 
 const locked: AnalysisProgressSource = {
     configurationLocked: true,

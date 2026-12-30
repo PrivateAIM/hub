@@ -14,7 +14,7 @@ import { VCBreadcrumb } from '@vuecs/navigation';
 import { VCIcon } from '@vuecs/icon';
 import { definePageMeta, useToast } from '#imports';
 import { defineNuxtComponent, navigateTo } from '#app';
-import { useSectionBreadcrumb } from '../../../composables/breadcrumb';
+import { useSectionBreadcrumb } from '../../../composables/navigation/breadcrumb';
 import { ADMIN_NODES_PERMISSIONS, LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 export default defineNuxtComponent({

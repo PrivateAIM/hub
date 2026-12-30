@@ -27,16 +27,16 @@ import {
     watch,
 } from 'vue';
 import { definePageMeta } from '#imports';
-import ProjectNodeAddDialog from '../../../components/project/ProjectNodeAddDialog.vue';
-import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
-import { useCollectionView, useCollectionViewList } from '../../../composables/collection-view';
-import { useListState } from '../../../composables/list-state';
+import ProjectNodeAddDialog from '../../../components/entities/project-node/ProjectNodeAddDialog.vue';
+import ProjectNodeTable from '../../../components/entities/project-node/ProjectNodeTable.vue';
+import { useCollectionView, useCollectionViewList } from '../../../composables/collection/view';
+import { useListState } from '../../../composables/collection/list-state';
 import {
     PROJECT_NODE_STATUS_OPTIONS,
     PROJECT_NODE_TYPE_OPTIONS,
     buildProjectNodeFilters,
-} from '../../../composables/project-node-filters';
-import { injectProjectNodes } from '../../../composables/project-nodes';
+} from '../../../composables/entities/project-node/filters';
+import { injectProjectNodes } from '../../../composables/entities/project/nodes';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 definePageMeta({

@@ -31,8 +31,8 @@ import {
     resolveNodeHealth,
 } from '../../components/dashboard/helpers';
 import type { DashboardAnalysisView, DashboardWindow } from '../../components/dashboard/types';
-import { createFailureReporter, useVisibleRefresh } from '../../composables/dashboard-read';
-import { useDashboardStats } from '../../composables/dashboard-stats';
+import { createFailureReporter, useVisibleRefresh } from '../../composables/dashboard/read';
+import { useDashboardStats } from '../../composables/dashboard/stats';
 
 const NOW = new Date('2026-12-29T14:35:10.500Z');
 
