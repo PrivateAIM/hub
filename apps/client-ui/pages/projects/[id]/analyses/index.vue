@@ -27,10 +27,10 @@ import ProjectAnalysisNodeFilter from '../../../../components/project/ProjectAna
 import ProjectAnalysisTable from '../../../../components/project/ProjectAnalysisTable.vue';
 import ProjectStatsCards from '../../../../components/project/ProjectStatsCards.vue';
 import { buildAnalysisStatsCards } from '../../../../components/project/helpers';
-import { ANALYSIS_STAGE_OPTIONS, ANALYSIS_STATUS_OPTIONS, buildAnalysisFilters } from '../../../../composables/analysis/filters';
+import { ANALYSIS_STAGE_OPTIONS, ANALYSIS_STATUS_OPTIONS, buildAnalysisFilters } from '../../../../composables/entities/analysis/filters';
 import { useCollectionView, useCollectionViewList } from '../../../../composables/collection/view';
 import { useListState } from '../../../../composables/collection/list-state';
-import { injectProjectAnalyses } from '../../../../composables/project/analyses';
+import { injectProjectAnalyses } from '../../../../composables/entities/project/analyses';
 import { LayoutKey, LayoutNavigationID } from '../../../../config/layout';
 import { PROJECT_ANALYSES_PERMISSIONS } from '../../../../config/project';
 

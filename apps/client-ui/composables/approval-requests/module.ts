@@ -16,7 +16,7 @@ import {
     ref, 
     watch, 
 } from 'vue';
-import { useEntityCounts } from '../entity/counts';
+import { useEntityCounts } from '../entity-counts';
 import type { ApprovalDecision, ApprovalRequests, ApprovalRequestsOptions } from './types';
 
 /**

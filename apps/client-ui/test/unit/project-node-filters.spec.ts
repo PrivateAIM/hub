@@ -8,8 +8,8 @@
 import { and } from '@rapiq/core';
 import { describe, expect, it } from 'vitest';
 import { createFakeClient } from '@privateaim/core-http-kit/testing';
-import { buildProjectNodeFilters } from '../../composables/project/node-filters';
-import type { ProjectNodeFilterValues } from '../../composables/project/types';
+import { buildProjectNodeFilters } from '../../composables/entities/project-node/filters';
+import type { ProjectNodeFilterValues } from '../../composables/entities/project-node/types';
 
 async function describeFilters(values: ProjectNodeFilterValues) {
     const client = createFakeClient();

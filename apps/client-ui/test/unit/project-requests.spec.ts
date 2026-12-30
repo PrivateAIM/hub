@@ -21,7 +21,7 @@ import {
 } from 'vitest';
 import type { Ref } from 'vue';
 import { ref, unref } from 'vue';
-import { useProjectRequests } from '../../composables/project/requests';
+import { useProjectRequests } from '../../composables/entities/project/requests';
 import { mountComposable } from '../utils';
 
 function mountSuite(realmId?: string | Ref<string>, enabled = ref(true), managedRealmId = 'r1') {

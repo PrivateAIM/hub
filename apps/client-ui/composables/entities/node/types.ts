@@ -6,7 +6,7 @@
  */
 
 import type { ICoreClient } from '@privateaim/core-http-kit';
-import type { DashboardReadOptions, FailureReporter } from '../dashboard/types';
+import type { DashboardReadOptions, FailureReporter } from '../../dashboard/types';
 
 export type NodeHealthOptions = {
     client: Pick<ICoreClient, 'node' | 'nodeComponent'>,

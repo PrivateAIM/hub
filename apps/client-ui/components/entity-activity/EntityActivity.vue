@@ -27,8 +27,8 @@ import {
     toRaw,
     watch,
 } from 'vue';
-import { useEntityCounts } from '../../composables/entity/counts';
-import type { EntityCountQuery } from '../../composables/entity/types';
+import { useEntityCounts } from '../../composables/entity-counts';
+import type { EntityCountQuery } from '../../composables/entity-counts';
 import { assertBuckets } from './helpers';
 import type { EntityActivityBox } from './types';
 

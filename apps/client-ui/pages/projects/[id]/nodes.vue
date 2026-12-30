@@ -35,8 +35,8 @@ import {
     PROJECT_NODE_STATUS_OPTIONS,
     PROJECT_NODE_TYPE_OPTIONS,
     buildProjectNodeFilters,
-} from '../../../composables/project/node-filters';
-import { injectProjectNodes } from '../../../composables/project/nodes';
+} from '../../../composables/entities/project-node/filters';
+import { injectProjectNodes } from '../../../composables/entities/project/nodes';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 definePageMeta({

@@ -19,7 +19,7 @@ import {
     watch,
 } from 'vue';
 import { createFailureReporter, useVisibleRefresh } from '../../composables/dashboard/read';
-import { useNodeHealth } from '../../composables/node/health';
+import { useNodeHealth } from '../../composables/entities/node/health';
 import { useToast } from '../../composables/toast';
 import { TONE_CLASS } from '../project/helpers';
 import type { ProjectTone } from '../project/types';

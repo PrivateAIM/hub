@@ -8,7 +8,7 @@
 import { NodeType, ProjectNodeApprovalStatus } from '@privateaim/core-kit';
 import type { ICondition } from '@rapiq/core';
 import { eq } from '@rapiq/core';
-import { buildSearchCondition } from '../../utils';
+import { buildSearchCondition } from '../../../utils';
 import type { ProjectNodeFilterValues } from './types';
 
 export const PROJECT_NODE_STATUS_OPTIONS: {

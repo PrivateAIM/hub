@@ -23,7 +23,7 @@ import {
     ref,
     watch,
 } from 'vue';
-import { useEntityCountDemand, useEntityCounts } from '../entity/counts';
+import { useEntityCountDemand, useEntityCounts } from '../../entity-counts';
 import type { 
     ProjectNodes, 
     ProjectNodesContext, 

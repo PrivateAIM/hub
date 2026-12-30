@@ -10,7 +10,7 @@ import type { AnalysisStageKey, AnalysisState } from '@privateaim/client-vue';
 import { buildAnalysisStageCondition, buildAnalysisStateCondition } from '@privateaim/client-vue';
 import type { ICondition } from '@rapiq/core';
 import { eq } from '@rapiq/core';
-import { buildSearchCondition } from '../../utils';
+import { buildSearchCondition } from '../../../utils';
 import type { AnalysisFilterContext, AnalysisFilterValues } from './types';
 
 /** The creator filter's value for the signed-in user. */

@@ -10,8 +10,8 @@ import { AnalysisNodeApprovalStatus, DomainSubType, DomainType } from '@privatea
 import { and, eq } from '@rapiq/core';
 import type { InjectionKey } from 'vue';
 import { inject, provide } from 'vue';
-import { useApprovalRequests } from './approval-requests';
-import type { EntityCountQuery } from '../entity/types';
+import { useApprovalRequests } from '../../approval-requests';
+import type { EntityCountQuery } from '../../entity-counts';
 import type { ProjectRequests, ProjectRequestsOptions } from './types';
 
 const ProjectRequestsKey: InjectionKey<ProjectRequests> = Symbol('ProjectRequests');

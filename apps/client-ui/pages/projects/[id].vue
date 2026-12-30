@@ -33,9 +33,9 @@ import {
     useRoute,
 } from '#app';
 import ProjectHeader from '../../components/project/ProjectHeader.vue';
-import { provideProjectAnalyses, useProjectAnalyses } from '../../composables/project/analyses';
-import { useProjectNodeAdd } from '../../composables/project/node-add';
-import { provideProjectNodes, useProjectNodes } from '../../composables/project/nodes';
+import { provideProjectAnalyses, useProjectAnalyses } from '../../composables/entities/project/analyses';
+import { useProjectNodeAdd } from '../../composables/entities/project-node/add';
+import { provideProjectNodes, useProjectNodes } from '../../composables/entities/project/nodes';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
 import { PROJECT_ANALYSES_PERMISSIONS, PROJECT_REQUESTS_PERMISSIONS } from '../../config/project';
 

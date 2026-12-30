@@ -15,7 +15,7 @@ import {
     useRoute,
 } from '#app';
 import { LayoutKey, LayoutNavigationID } from '../../config/layout';
-import { useEntityRecord } from '../../composables/entity/record';
+import { useEntityRecord } from '../../composables/entity-record';
 
 export default defineNuxtComponent({
     components: { FDisplayName },

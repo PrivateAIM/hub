@@ -26,8 +26,8 @@ import ProjectNodeTable from '../../../components/project/ProjectNodeTable.vue';
 import ProjectStatsCards from '../../../components/project/ProjectStatsCards.vue';
 import { buildAnalysisStatsCards } from '../../../components/project/helpers';
 import { useListState } from '../../../composables/collection/list-state';
-import { injectProjectAnalyses } from '../../../composables/project/analyses';
-import { injectProjectNodes } from '../../../composables/project/nodes';
+import { injectProjectAnalyses } from '../../../composables/entities/project/analyses';
+import { injectProjectNodes } from '../../../composables/entities/project/nodes';
 import { LayoutKey, LayoutNavigationID } from '../../../config/layout';
 
 definePageMeta({
