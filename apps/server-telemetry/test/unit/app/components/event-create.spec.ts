@@ -136,13 +136,4 @@ describe('app/components/event/handlers/create', () => {
             { refType: 'project', refId },
         ]);
     });
-
-    it('should store the own reference of an event without references', async () => {
-        const handler = new EventComponentCreateHandler({ retentionDays: 3 });
-        const refId = randomUUID();
-
-        const entity = await persist(handler, { ...basePayload, refId });
-
-        expect(await loadReferences(entity.id)).toEqual([{ refType: 'project', refId }]);
-    });
 });

@@ -64,13 +64,11 @@ describe('bucket-file stream endpoint', () => {
 
         const contentDisposition = response.headers.get('content-disposition');
 
-        expect(contentDisposition).toBeDefined();
         expect(contentDisposition).toContain('attachment');
         expect(contentDisposition).toContain('test-data.json');
 
         const contentType = response.headers.get('content-type');
 
-        expect(contentType).toBeDefined();
         expect(contentType).toContain('application/json');
 
         const body = await response.arrayBuffer();
@@ -114,7 +112,7 @@ describe('bucket-file stream endpoint', () => {
 
         const response = await fetch(`${baseURL}/bucket-files/00000000-0000-0000-0000-000000000000/stream`, { headers: { Authorization: authorization } });
 
-        expect(response.status).toBeGreaterThanOrEqual(400);
+        expect(response.status).toBe(404);
     });
 
     it('should stream file via API client', async () => {

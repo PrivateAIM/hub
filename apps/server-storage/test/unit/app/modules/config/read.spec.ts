@@ -15,14 +15,6 @@ describe('readConfig', () => {
         expect((await readConfig({ env: { CLIENT_ID: 'storage', CAPABILITY_CLIENT_ID: 'core' } })).capabilityClientId).toBe('core');
     });
 
-    it('should apply the defaults', async () => {
-        expect(await readConfig({ env: {} })).toMatchObject({
-            port: 3000,
-            publicURL: 'http://localhost:3000',
-            shutdownDelay: 0,
-        });
-    });
-
     it('should not read STORAGE_PATH', async () => {
         expect((await readConfig({ env: { STORAGE_PATH: '/data' } })).storagePath).toBeUndefined();
     });

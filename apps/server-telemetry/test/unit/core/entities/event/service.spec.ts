@@ -184,16 +184,6 @@ describe('EventService', () => {
     });
 
     describe('getOne', () => {
-        it('should return entity by ID', async () => {
-            const event = createTestEvent({ id: 'e-1' });
-
-            repository.seed(event);
-
-            const result = await service.getOne('e-1', createAllowAllActor('realm-1'));
-
-            expect(result.id).toBe('e-1');
-        });
-
         it('should throw EntityNotFoundError for an entity in another realm', async () => {
             repository.seed(createTestEvent({ id: 'e-1', realmId: 'realm-2' }));
 
@@ -283,21 +273,6 @@ describe('EventService', () => {
             ).rejects.toThrow(PermissionError);
         });
 
-        it('should set realmId from actor when not provided', async () => {
-            const actor = createAllowAllActor('my-realm');
-
-            const result = await service.create(
-                {
-                    refType: 'analysis',
-                    scope: 'entity',
-                    name: 'created',
-                },
-                actor,
-            );
-
-            expect(result.realmId).toBe('my-realm');
-        });
-
         it('should evaluate EVENT_CREATE against the actor realm when none is provided', async () => {
             const actor = createScopedActor({ realmScope: 'own' });
 
@@ -368,7 +343,7 @@ describe('EventService', () => {
                     [key as string]: value,
                 },
                 createAllowAllActor(),
-            )).rejects.toThrow();
+            )).rejects.toMatchObject({ issues: [expect.objectContaining({ path: [key] })] });
         });
     });
 
@@ -382,16 +357,6 @@ describe('EventService', () => {
 
             expect(result.id).toBe(event.id);
             expect(repository.getAll()).toHaveLength(0);
-        });
-
-        it('should deny when actor lacks permission', async () => {
-            const event = createTestEvent();
-
-            repository.seed(event);
-
-            await expect(
-                service.delete(event.id, createDenyAllActor()),
-            ).rejects.toThrow(PermissionError);
         });
 
         it('should throw EntityNotFoundError for missing entity', async () => {

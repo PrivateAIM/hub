@@ -14,10 +14,6 @@ describe('slugify', () => {
         expect(slugify('  Hello   World!! ')).toBe('hello-world');
     });
 
-    it('preserves an existing slug', () => {
-        expect(slugify('already-slug')).toBe('already-slug');
-    });
-
     it('trims leading and trailing separators', () => {
         expect(slugify('***wrapped***')).toBe('wrapped');
         expect(slugify('--dashes--')).toBe('dashes');

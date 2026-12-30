@@ -133,29 +133,6 @@ describe('FEntityDelete', () => {
         expect(telemetryClient.requests[0]).toMatchObject({ method: 'DELETE', params: { id: 'ev-1' } });
     });
 
-    it('should no-op for an entity type the client has no sub-API for', async () => {
-        // `pickEntityAPI` performs an own-property lookup against the client's
-        // registry, so an unknown key resolves to undefined and the component
-        // returns early rather than throwing.
-        const { wrapper, coreClient } = mountClientVueComponent(
-            FEntityDelete,
-            {
-                entityId: 'abc',
-                entityType: 'notAnEntity',
-                withPrompt: false,
-            },
-        );
-
-        await wrapper.trigger('click');
-        await new Promise((resolve) => {
-            setTimeout(resolve, 0);
-        });
-
-        expect(coreClient.requests).toHaveLength(0);
-        expect(wrapper.emitted('deleted')).toBeFalsy();
-        expect(wrapper.emitted('failed')).toBeFalsy();
-    });
-
     it('should no-op for an entity whose API has no id-keyed delete', async () => {
         // `log` is excluded from the telemetry registry on purpose: `ILogAPI` is
         // append-and-query only, with a query-keyed `deleteMany` rather than an

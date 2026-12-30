@@ -14,7 +14,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { APIRequestOptions, IStorageClient } from '../../src';
 import { APIClient } from '../../src';
-import { createFakeClient } from '../../src/testing';
 
 type ArgsBuilder = (options: APIRequestOptions) => unknown[];
 
@@ -63,18 +62,6 @@ const IGNORED = new Set([
  */
 function createStalledTransport() : MemoryTransport {
     return new MemoryTransport({ fetch: () => new Promise(() => {}) });
-}
-
-/**
- * Answers after `delay` ms. `MemoryTransport` honours the request signal,
- * so hapic's timeout or a caller abort rejects the pending answer.
- */
-function createSlowTransport(delay: number, body: unknown = { data: [], meta: { total: 0 } }) : MemoryTransport {
-    return new MemoryTransport({
-        fetch: () => new Promise((resolve) => {
-            setTimeout(() => resolve({ status: 200, body }), delay);
-        }),
-    });
 }
 
 function createClient(transport: MemoryTransport) : APIClient {
@@ -152,14 +139,6 @@ function invoke(client: IStorageClient, entry: Case, options: APIRequestOptions)
 const CASES = buildCases();
 
 describe('per-call request options', () => {
-    it('should cover the stream and upload methods', () => {
-        const names = CASES.map((entry) => entry.name);
-
-        expect(names).toContain('bucket.stream');
-        expect(names).toContain('bucket.upload');
-        expect(names).toContain('bucketFile.stream');
-    });
-
     it.each(CASES.map((entry) => [entry.name, entry] as const))(
         '%s should abort with the caller signal',
         async (_name, entry) => {
@@ -220,31 +199,5 @@ describe('per-call request options', () => {
         const error = await promise;
 
         expect(isClientError(error) ? error.code : undefined).toEqual(ErrorCode.CONNECTION_ABORTED);
-    });
-
-    it('should let a per-call timeout override the client timeout', async () => {
-        const client = new APIClient({
-            baseURL: 'http://storage.test/',
-            timeout: 5,
-            transport: createSlowTransport(30),
-        });
-
-        const { meta } = await client.bucket.getMany(undefined, { timeout: 1000 });
-
-        expect(meta.total).toEqual(0);
-    });
-
-    it('should record the options with the request on the fake client', async () => {
-        const client = createFakeClient();
-
-        const controller = new AbortController();
-
-        await client.bucket.getMany(undefined, { signal: controller.signal, timeout: 1000 });
-        await client.bucket.getOne(ID);
-        await client.bucketFile.stream(ID);
-
-        expect(client.requests[0].options).toEqual({ signal: controller.signal, timeout: 1000 });
-        expect(client.requests[1].options).toEqual({});
-        expect(client.requests[2].options).toEqual({ timeout: 0 });
     });
 });

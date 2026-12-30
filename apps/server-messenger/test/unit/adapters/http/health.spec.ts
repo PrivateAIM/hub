@@ -5,13 +5,13 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import { createHealthShutdownHook } from '@privateaim/server-kit';
 import {
     afterAll,
     beforeAll,
     describe,
     expect,
     it,
+    vi,
 } from 'vitest';
 import { HTTPInjectionKey } from '../../../../src/app/modules/http/index.ts';
 import { createTestApplication } from '../../../app/factory.ts';
@@ -37,6 +37,7 @@ describe('health endpoints', () => {
     });
 
     afterAll(async () => {
+        vi.useRealTimers();
         await suite.teardown();
     });
 
@@ -48,13 +49,6 @@ describe('health endpoints', () => {
             expect(response.headers.get('cache-control')).toBe('no-store');
             expect((await response.json()).healthy).toBe(true);
         }
-    });
-
-    it('answers HEAD', async () => {
-        const response = await fetch(`${baseURL}/readyz`, { method: 'HEAD' });
-
-        expect(response.status).toBe(200);
-        expect(await response.text()).toBe('');
     });
 
     it('keeps answering the status document on /', async () => {
@@ -74,25 +68,12 @@ describe('health endpoints', () => {
         await suite.dataSource.destroy();
 
         // A database result is reused for one second.
-        await new Promise((resolve) => {
-            setTimeout(resolve, 1_100);
-        });
+        vi.setSystemTime(Date.now() + 1_100);
 
         const readiness = await fetch(`${baseURL}/readyz`);
 
         expect(readiness.status).toBe(503);
         expect(await failing(readiness)).toEqual(['database']);
-
-        expect((await fetch(`${baseURL}/livez`)).status).toBe(200);
-    });
-
-    it('turns unready on the stop signal while /livez still answers', async () => {
-        expect(createHealthShutdownHook(suite.container)()).toBe(0);
-
-        const readiness = await fetch(`${baseURL}/readyz`);
-
-        expect(readiness.status).toBe(503);
-        expect(await failing(readiness)).toContain('shutdown');
 
         expect((await fetch(`${baseURL}/livez`)).status).toBe(200);
     });

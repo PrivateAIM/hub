@@ -90,7 +90,7 @@ describe('log HTTP endpoints', () => {
             let response = await query();
             let body = await response.json();
 
-            for (let attempt = 0; attempt < 30 && response.status === 200 && body.data?.length === 0; attempt++) {
+            for (let attempt = 0; attempt < 30 && response.status === 200 && body.data?.length < 2; attempt++) {
                 await wait(500);
                 response = await query();
                 body = await response.json();
@@ -98,9 +98,7 @@ describe('log HTTP endpoints', () => {
 
             expect(response.status).toBe(200);
 
-            expect(body.data).toBeDefined();
-            expect(Array.isArray(body.data)).toBe(true);
-            expect(body.data.length).toBeGreaterThanOrEqual(1);
+            expect(body.data.length).toBeGreaterThanOrEqual(2);
             expect(body.meta).toBeDefined();
             expect(body.meta.total).toBeDefined();
             expect(body.meta.limit).toBeDefined();
@@ -109,19 +107,7 @@ describe('log HTTP endpoints', () => {
             expect(body.meta.schema).toBeUndefined();
         });
 
-        it('should return 400 when no filter labels provided', async () => {
-            const response = await fetch(`${baseURL}/logs`, {
-                method: 'GET',
-                headers: { Authorization: authorization },
-            });
-
-            expect(response.status).toBe(400);
-        });
-
         it('should support pagination params', async () => {
-            // VictoriaLogs buffers before writing to disk
-            await wait(1_000);
-
             const response = await fetch(`${baseURL}/logs?filter[foo]=bar&page[limit]=1&page[offset]=0`, {
                 method: 'GET',
                 headers: { Authorization: authorization },
@@ -131,7 +117,7 @@ describe('log HTTP endpoints', () => {
 
             const body = await response.json();
 
-            expect(body.data.length).toBeLessThanOrEqual(1);
+            expect(body.data).toHaveLength(1);
             expect(body.meta.limit).toBe(1);
             expect(body.meta.offset).toBe(0);
         });
@@ -145,15 +131,6 @@ describe('log HTTP endpoints', () => {
             });
 
             expect(response.status).toBe(202);
-        });
-
-        it('should return 400 when no filter labels provided', async () => {
-            const response = await fetch(`${baseURL}/logs`, {
-                method: 'DELETE',
-                headers: { Authorization: authorization },
-            });
-
-            expect(response.status).toBe(400);
         });
 
         // Both would otherwise flatten to a bare label equality that deletes

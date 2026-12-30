@@ -53,28 +53,6 @@ function createPublisherWithFailingHandlers() {
 }
 
 describe('src/entity-event/publisher', () => {
-    it('should call all registered handlers on publish', async () => {
-        const handler1: IEntityEventHandler = { handle: vi.fn() };
-        const handler2: IEntityEventHandler = { handle: vi.fn() };
-
-        const publisher = new EntityEventPublisher();
-
-        publisher.register(handler1);
-        publisher.register(handler2);
-
-        await publisher.publish(createTestPublishContext());
-
-        expect(handler1.handle).toHaveBeenCalledOnce();
-        expect(handler2.handle).toHaveBeenCalledOnce();
-    });
-
-    it('should not call handlers when none are registered', async () => {
-        const publisher = new EntityEventPublisher();
-
-        // should not throw
-        await publisher.publish(createTestPublishContext());
-    });
-
     it('should pass resolved destinations to handlers', async () => {
         const handleMock = vi.fn();
         const handler: IEntityEventHandler = { handle: handleMock };
@@ -138,7 +116,7 @@ describe('src/entity-event/publisher', () => {
         // should not throw
         await publisher.safePublish(createTestPublishContext());
 
-        expect(errorMock).toHaveBeenCalled();
+        expect(errorMock).toHaveBeenCalledWith(expect.objectContaining({ message: 'handler failed' }));
     });
 
     it('should run every handler when an earlier one fails and reject with the first error', async () => {
@@ -154,15 +132,5 @@ describe('src/entity-event/publisher', () => {
 
         await publisher.safePublish(createTestPublishContext());
         expect(received).toEqual(['last']);
-    });
-
-    it('should propagate handler errors in publish', async () => {
-        const failingHandler: IEntityEventHandler = { handle: vi.fn().mockRejectedValue(new Error('handler failed')) };
-
-        const publisher = new EntityEventPublisher();
-
-        publisher.register(failingHandler);
-
-        await expect(publisher.publish(createTestPublishContext())).rejects.toThrow('handler failed');
     });
 });

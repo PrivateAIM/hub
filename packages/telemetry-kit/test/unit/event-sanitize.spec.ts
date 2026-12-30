@@ -7,6 +7,7 @@
 
 import { createUUIDv7 } from '@authup/kit';
 import { randomUUID } from 'node:crypto';
+import { isValidupError } from 'validup';
 import { describe, expect, it } from 'vitest';
 import { EVENT_REFERENCES_MAX, EventScope } from '../../src/domains/event/constants';
 import { EventValidator, sanitizeEventData } from '../../src/domains/event/validator';
@@ -73,7 +74,7 @@ describe('EventValidator client-controlled bounds', () => {
 
     it('still rejects producer-controlled vocabulary', async () => {
         // @ts-expect-error 'model' is outside EventScope on purpose
-        await expect(validator.run({ ...base, scope: 'model' })).rejects.toThrow();
+        await expect(validator.run({ ...base, scope: 'model' })).rejects.toSatisfy(isValidupError);
     });
 });
 

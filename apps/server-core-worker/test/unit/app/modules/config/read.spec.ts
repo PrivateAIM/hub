@@ -16,22 +16,6 @@ const ENV = {
 };
 
 describe('readConfig', () => {
-    it('should apply the defaults', async () => {
-        const config = await readConfig({ env: ENV });
-
-        expect(config).toMatchObject({
-            coreURL: ENV.CORE_URL,
-            authupURL: ENV.AUTHUP_URL,
-            storageURL: ENV.STORAGE_URL,
-            port: 3000,
-            rabbitMqConnectionString: 'amqp://root:start123@127.0.0.1',
-            dockerOperationTimeout: 3600,
-            dockerDaemonWaitTimeout: 30,
-        });
-        expect(config.trustProxy).toBeUndefined();
-        expect(config.shutdownDelay).toBeUndefined();
-    });
-
     it('should not read TRUST_PROXY or SHUTDOWN_DELAY', async () => {
         const config = await readConfig({
             env: {

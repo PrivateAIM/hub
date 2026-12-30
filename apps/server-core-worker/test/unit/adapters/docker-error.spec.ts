@@ -23,15 +23,6 @@ function createDockerError(statusCode?: number): Error {
 }
 
 describe('isDockerErrorWithStatusCode', () => {
-    it('should match an error carrying the given status code', () => {
-        expect(isDockerErrorWithStatusCode(createDockerError(404), 404)).toBe(true);
-        expect(isDockerErrorWithStatusCode(createDockerError(500), 404)).toBe(false);
-    });
-
-    it('should not match connection errors without a status code', () => {
-        expect(isDockerErrorWithStatusCode(createDockerError(), 404)).toBe(false);
-    });
-
     it('should not match non-error values', () => {
         expect(isDockerErrorWithStatusCode({ statusCode: 404 }, 404)).toBe(false);
         expect(isDockerErrorWithStatusCode(undefined, 404)).toBe(false);

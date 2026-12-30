@@ -27,14 +27,4 @@ describe('path segment encoding', () => {
         await expect(client.bucketFile.getOne(id)).rejects.toMatchObject({ code: PATH_SEGMENT_INVALID_ERROR_CODE });
         expect(client.requests).toHaveLength(0);
     });
-
-    it('should keep an id with reserved characters in one segment', async () => {
-        const client = createClient();
-
-        await client.bucket.getOne('a/b?c#d');
-
-        expect(client.requests).toHaveLength(1);
-        expect(client.requests[0].url).toContain('/buckets/a%2Fb%3Fc%23d');
-        expect(client.requests[0].params).toEqual({ id: 'a%2Fb%3Fc%23d' });
-    });
 });

@@ -7,6 +7,7 @@
 
 import { LogLevel } from '@privateaim/telemetry-kit';
 import { randomUUID } from 'node:crypto';
+import { isValidupError } from 'validup';
 import { describe, expect, it } from 'vitest';
 import { AnalysisNodeLogValidator } from '../../src/domains/analysis-node-log/validator';
 
@@ -30,6 +31,6 @@ describe('AnalysisNodeLogValidator ids', () => {
             nodeId: randomUUID(),
             analysisId: randomUUID(),
             [key]: 'foo',
-        })).rejects.toThrow();
+        })).rejects.toSatisfy(isValidupError);
     });
 });

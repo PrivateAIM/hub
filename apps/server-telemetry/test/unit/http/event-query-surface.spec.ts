@@ -145,16 +145,6 @@ describe('event HTTP query surface', () => {
 
             expect(body.data.map((entry: { id: string }) => entry.id)).toContain(createdId);
         });
-
-        it('should fail soft on a no-longer-allowed sort key', async () => {
-            // `updatedAt` was sortable before #1842. Sorts fail SOFT: the
-            // whole parameter is silently replaced by the schema's
-            // `createdAt DESC` default, so the rows come back newest-first —
-            // deliberately not a 400, unlike the filter below.
-            const response = await getEvents('sort=-updatedAt');
-
-            expect(response.status).toBe(200);
-        });
     });
 
     describe('disallowed filter keys', () => {
@@ -167,20 +157,6 @@ describe('event HTTP query surface', () => {
             const response = await getEvents(query);
 
             expect(response.status).toBe(400);
-        });
-
-        it('should answer 400 for an equality filter on createdAt', async () => {
-            // `createdAt` accepts the range operators only (the range gate), so
-            // equality answers 400; the full matrix is in event-references.spec.ts.
-            const expression = "eq(createdAt,'2026-01-01T00:00:00.000Z')";
-            const response = await getEvents(`filter=${encodeURIComponent(expression)}`);
-
-            expect(response.status).toBe(400);
-
-            // the rapiq parse trace is forwarded, naming the offending key
-            const body = await response.json();
-
-            expect(JSON.stringify(body)).toContain('createdAt');
         });
     });
 

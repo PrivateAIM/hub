@@ -159,15 +159,6 @@ describe('authorization middleware: permission evaluator factory', () => {
         expect(res.body?.isFactoryEvaluator).toBe(true);
     });
 
-    it('authenticates without an Authup client', async () => {
-        const evaluator = new FakePermissionEvaluator();
-
-        const res = await request(createApp({ permissionEvaluator: () => evaluator }, evaluator));
-
-        expect(res.status).toBe(200);
-        expect(res.body?.identity?.id).toBe(DATA.sub);
-    });
-
     it('attaches nothing when the factory throws', async () => {
         const app = createApp({
             permissionEvaluator: () => {

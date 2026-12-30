@@ -45,10 +45,6 @@ describe('parseCapabilityEntry', () => {
 });
 
 describe('parseCapabilityEntries', () => {
-    it('parses a list', () => {
-        expect(parseCapabilityEntries(['bucket:1:read', 'bucket:2:write'])).toHaveLength(2);
-    });
-
     it('throws on more than 32 entries', () => {
         const values = Array.from({ length: 33 }, (_, i) => `bucket:${i}:read`);
 

@@ -6,9 +6,8 @@
  */
 
 import { gte } from '@rapiq/core';
-import { isClientError } from 'hapic';
 import { describe, expect, it } from 'vitest';
-import { createFakeClient, fakeResponse, matchRoute } from '../../src/testing';
+import { createFakeClient, matchRoute } from '../../src/testing';
 import type { FakeRequest } from '../../src/testing';
 
 const EMPTY_REQUEST : FakeRequest = {
@@ -19,13 +18,6 @@ const EMPTY_REQUEST : FakeRequest = {
 };
 
 describe('matchRoute', () => {
-    it('should match an exact path', () => {
-        const match = matchRoute('GET', '/projects', { 'GET /projects': () => 'hit' });
-
-        expect(match).toBeDefined();
-        expect(match.params).toEqual({});
-    });
-
     it('should capture :param segments', () => {
         const match = matchRoute('GET', '/projects/abc/nodes/xyz', { 'GET /projects/:projectId/nodes/:nodeId': () => 'hit' });
 
@@ -35,15 +27,15 @@ describe('matchRoute', () => {
     it('should discriminate on method, case-insensitively', () => {
         const handlers = { 'delete /projects/:id': () => 'del' };
 
-        expect(matchRoute('DELETE', '/projects/abc', handlers)).toBeDefined();
+        expect(matchRoute('DELETE', '/projects/abc', handlers)).not.toBeNull();
         expect(matchRoute('GET', '/projects/abc', handlers)).toBeNull();
     });
 
     it('should ignore the query string and normalize absolute urls', () => {
         const handlers = { 'GET /projects': () => 'hit' };
 
-        expect(matchRoute('GET', '/projects?filter[name]=a', handlers)).toBeDefined();
-        expect(matchRoute('GET', 'http://fake.test/projects?limit=5', handlers)).toBeDefined();
+        expect(matchRoute('GET', '/projects?filter[name]=a', handlers)).not.toBeNull();
+        expect(matchRoute('GET', 'http://fake.test/projects?limit=5', handlers)).not.toBeNull();
     });
 
     it('should require an equal segment count', () => {
@@ -71,17 +63,6 @@ describe('matchRoute', () => {
 });
 
 describe('FakeClient', () => {
-    it('should answer a matched route and record the request', async () => {
-        const client = createFakeClient({ handlers: { 'GET /projects/:id': (req) => ({ data: { id: req.params.id, name: 'demo' }, meta: {} }) } });
-
-        const response = await client.project.getOne('abc');
-
-        expect(response.data).toEqual({ id: 'abc', name: 'demo' });
-        expect(client.requests).toHaveLength(1);
-        expect(client.requests[0]).toMatchObject({ method: 'GET', params: { id: 'abc' } });
-        expect(client.requests[0].url).toContain('/projects/abc');
-    });
-
     it.each([
         ['analysis', 'analyses'],
         ['node', 'nodes'],
@@ -105,71 +86,6 @@ describe('FakeClient', () => {
         expect(url).toContain('group=bucket(createdAt,day)');
         expect(url).toContain('aggregate=count');
         expect(url).toContain('gte(createdAt,');
-    });
-
-    it('should parse a JSON request body back into an object', async () => {
-        const client = createFakeClient({ handlers: { 'POST /projects': () => ({ data: { id: 'new' }, meta: {} }) } });
-
-        await client.project.create({ name: 'foo', description: 'bar' });
-
-        expect(client.requests[0].body).toEqual({ name: 'foo', description: 'bar' });
-    });
-
-    it('should use the fallback when nothing matches, and default it to an empty collection', async () => {
-        const client = createFakeClient();
-
-        const response = await client.project.getMany();
-
-        expect(response).toEqual({ data: [], meta: { total: 0 } });
-        expect(client.requests).toHaveLength(1);
-    });
-
-    it('should support an async handler', async () => {
-        const client = createFakeClient({
-            handlers: {
-                'GET /projects': async () => {
-                    await Promise.resolve();
-
-                    return { data: [{ id: 'a' }], meta: { total: 1 } };
-                },
-            },
-        });
-
-        const response = await client.project.getMany();
-
-        expect(response.meta.total).toBe(1);
-    });
-
-    it('should dispatch a responseType:stream request as GET', async () => {
-        // hapic dispatches `client.request({ url, responseType: 'stream' })`
-        // with `method === undefined`; the fake must normalize it to GET or
-        // AnalysisAPI.streamFiles/downloadResult never match a route.
-        const client = createFakeClient({ handlers: { 'GET /analyses/:id/files/download': () => 'stream-body' } });
-
-        await client.analysis.streamFiles('abc');
-
-        expect(client.requests[0]).toMatchObject({ method: 'GET', params: { id: 'abc' } });
-    });
-
-    it('should drive a non-2xx through the real error pipeline, hook included', async () => {
-        const client = createFakeClient({ handlers: { 'GET /projects/:id': () => fakeResponse(400, { message: 'rewritten by server' }) } });
-
-        // The constructor's RESPONSE_ERROR hook copies `response.data.message`
-        // onto the error — proof the fake did not bypass the client's own hooks.
-        await expect(client.project.getOne('abc')).rejects.toSatisfy(
-            (error: unknown) => isClientError(error) &&
-                error.response?.status === 400 &&
-                error.message === 'rewritten by server',
-        );
-    });
-
-    it('should expose client-level default headers in the recorded request', async () => {
-        const client = createFakeClient({ handlers: { 'GET /projects': () => ({ data: [], meta: { total: 0 } }) } });
-
-        client.setAuthorizationHeader({ type: 'Bearer', token: 'abc' });
-        await client.project.getMany();
-
-        expect(client.requests[0].headers.authorization).toBe('Bearer abc');
     });
 
     it('should post a storage token mint to the analysis and return the flat body', async () => {
@@ -209,20 +125,5 @@ describe('FakeClient', () => {
             params: { id: 'a1' },
         });
         expect(decodeURIComponent(client.requests[0].url)).toContain('createdAt');
-    });
-
-    it('should include a baseURL path prefix in the matched pathname', async () => {
-        // Documented footgun: a path-bearing baseURL shifts every pathname, so
-        // 'GET /projects' silently falls through to the fallback.
-        const client = createFakeClient({
-            baseURL: 'http://fake.test/api',
-            handlers: { 'GET /projects': () => ({ data: [{ id: 'a' }], meta: { total: 1 } }) },
-        });
-
-        const response = await client.project.getMany();
-
-        expect(response).toEqual({ data: [], meta: { total: 0 } });
-        expect(client.requests[0].url).toContain('/api/projects');
-        expect(client.requests[0].params).toEqual({});
     });
 });

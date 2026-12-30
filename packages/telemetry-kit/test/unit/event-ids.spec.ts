@@ -7,6 +7,7 @@
 
 import { createUUIDv7 } from '@authup/kit';
 import { randomUUID } from 'node:crypto';
+import { isValidupError } from 'validup';
 import { describe, expect, it } from 'vitest';
 import { EventScope } from '../../src/domains/event/constants';
 import { EventValidator } from '../../src/domains/event/validator';
@@ -29,6 +30,6 @@ describe('EventValidator ids', () => {
     });
 
     it.each(['refId', 'actorId', 'realmId'])('rejects a %s that is no uuid', async (key) => {
-        await expect(validator.run({ ...base, [key]: 'foo' })).rejects.toThrow();
+        await expect(validator.run({ ...base, [key]: 'foo' })).rejects.toSatisfy(isValidupError);
     });
 });

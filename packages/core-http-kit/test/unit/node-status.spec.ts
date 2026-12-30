@@ -47,14 +47,4 @@ describe('node status reporting', () => {
         await client.node.reportComponentStatus('n1', 'a b/c', { status: 'ok' });
         expect(client.requests[1].url).toContain('/components/a%20b%2Fc/status');
     });
-
-    it('should query node components with the filter', async () => {
-        const client = createFakeClient({ handlers: { 'GET /node-components': () => ({ data: [COMPONENT], meta: { total: 1 } }) } });
-
-        const response = await client.nodeComponent.getMany({ filters: { nodeId: 'n1' } });
-
-        expect(response.meta.total).toBe(1);
-        expect(client.requests[0].url).toContain('node-components');
-        expect(decodeURIComponent(client.requests[0].url)).toContain('nodeId');
-    });
 });

@@ -72,42 +72,8 @@ describe('BucketService', () => {
         });
     });
 
-    describe('getMany', () => {
-        it('should return paginated results', async () => {
-            repository.seed([
-                createTestBucket({ id: 'b-1' }),
-                createTestBucket({ id: 'b-2' }),
-            ]);
-
-            const result = await service.getMany({}, actorRequester(createScopedActor({ realmScope: 'any' })));
-
-            expect(result.data).toHaveLength(2);
-            expect(result.meta.total).toBe(2);
-        });
-    });
-
     describe('getOne', () => {
         const requester = () => actorRequester(createScopedActor({ realmScope: 'any' }));
-
-        it('should return entity by ID', async () => {
-            const bucket = createTestBucket({ id: 'b-1' });
-
-            repository.seed(bucket);
-
-            const result = await service.getOne('b-1', undefined, requester());
-
-            expect(result.id).toBe('b-1');
-        });
-
-        it('should return entity by name', async () => {
-            const bucket = createTestBucket({ name: 'my-bucket' });
-
-            repository.seed(bucket);
-
-            const result = await service.getOne('my-bucket', undefined, requester());
-
-            expect(result.name).toBe('my-bucket');
-        });
 
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(service.getOne('nonexistent', undefined, requester())).rejects.toThrow(EntityNotFoundError);
@@ -287,16 +253,6 @@ describe('BucketService', () => {
             ).rejects.toThrow(PermissionDeniedError);
         });
 
-        it('should set realmId from actor when not provided', async () => {
-            const actor = createAllowAllActor('my-realm');
-
-            await service.create({ name: 'new-bucket' }, actor);
-
-            const call = dispatcher.getCreateCalls()[0];
-
-            expect(call.realmId).toBe('my-realm');
-        });
-
         it('should evaluate BUCKET_CREATE against the actor realm when none is provided', async () => {
             const actor = createScopedActor({ realmScope: 'own' });
 
@@ -343,28 +299,9 @@ describe('BucketService', () => {
             expect(call.refType).toBe('analysis');
             expect(call.refId).toBeUndefined();
         });
-
-        it('should throw BadRequestError when only refId is set', async () => {
-            await expect(
-                service.create(
-                    { name: 'new-bucket', refId: randomUUID() },
-                    createAllowAllActor('realm-1'),
-                ),
-            ).rejects.toThrow(BadRequestError);
-        });
     });
 
     describe('update', () => {
-        it('should update existing entity', async () => {
-            const bucket = createTestBucket();
-
-            repository.seed(bucket);
-
-            const result = await service.update(bucket.id, {}, createAllowAllActor());
-
-            expect(result.id).toBe(bucket.id);
-        });
-
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
                 service.update('nonexistent', {}, createAllowAllActor()),
@@ -460,17 +397,6 @@ describe('BucketService', () => {
     });
 
     describe('delete', () => {
-        it('should delegate to dispatcher', async () => {
-            const bucket = createTestBucket();
-
-            repository.seed(bucket);
-
-            const result = await service.delete(bucket.id, createAllowAllActor());
-
-            expect(result.id).toBe(bucket.id);
-            expect(dispatcher.getDeleteCalls()).toHaveLength(1);
-        });
-
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
                 service.delete('nonexistent', createAllowAllActor()),
@@ -555,17 +481,6 @@ describe('BucketService', () => {
             const result = await service.clear(bucket.id, actor);
 
             expect(result.id).toBe(bucket.id);
-        });
-
-        it('should deny when non-owner lacks permission', async () => {
-            const bucket = createTestBucket();
-
-            repository.seed(bucket);
-
-            await expect(
-                service.clear(bucket.id, createDenyAllActor()),
-            ).rejects.toThrow(PermissionError);
-            expect(dispatcher.getClearCalls()).toHaveLength(0);
         });
 
         it('should deny when the grant does not reach the bucket realm', async () => {

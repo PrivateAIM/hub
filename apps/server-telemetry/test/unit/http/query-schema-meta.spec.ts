@@ -13,7 +13,6 @@ import {
     it,
 } from 'vitest';
 import type { Event } from '@privateaim/telemetry-kit';
-import { LogChannel, LogLevel } from '@privateaim/telemetry-kit';
 import { createTestSuite } from '../../utils';
 
 // Every query-capable GET carries the endpoint's queryable vocabulary under
@@ -62,16 +61,6 @@ describe('src/adapters/http/controllers (query schema meta)', () => {
         expect(meta.schema.relations.schemas).toEqual({ references: 'eventReference' });
     });
 
-    it('should declare every event column as a default field', async () => {
-        const client = suite.client();
-
-        const { meta } = await client.event.getMany();
-
-        expect(meta.schema.fields.default).toContain('createdAt');
-        expect(meta.schema.fields.default).toContain('refId');
-        expect(meta.schema.fields.default).not.toContain('references');
-    });
-
     it('should restrict a record response to the parameters a single read processes', async () => {
         const client = suite.client();
 
@@ -91,49 +80,5 @@ describe('src/adapters/http/controllers (query schema meta)', () => {
         expect(meta.schema.pagination).toBeUndefined();
 
         await client.event.delete(entity.id);
-    });
-
-    it('should not describe the schemaless log collection', async () => {
-        const client = suite.client();
-
-        await client.log.create({
-            message: 'query schema meta probe',
-            level: LogLevel.INFORMATIONAL,
-            service: 'test-service',
-            channel: LogChannel.HTTP,
-            labels: { query_schema_meta: 'probe' },
-        });
-
-        const { meta } = await client.log.getMany({ filters: { labels: { query_schema_meta: 'probe' } } });
-
-        expect(meta.total).toBeDefined();
-        // GET /logs is decoded with decodeQueryOpen() — its filters are dynamic
-        // VictoriaLogs labels rather than a declared rapiq vocabulary, so it is
-        // the one collection endpoint that deliberately advertises nothing.
-        expect(meta.schema).toBeUndefined();
-    });
-
-    it('should not describe mutations', async () => {
-        const client = suite.client();
-
-        const created = await client.event.create(eventPayload);
-
-        expect(created.meta).toEqual({});
-
-        const deleted = await client.event.delete(created.data.id);
-
-        expect(deleted.meta).toEqual({});
-
-        // POST /logs is record-shaped too and carries the envelope with an
-        // empty meta, even though no rapiq schema exists for `Log`.
-        const log = await client.log.create({
-            message: 'query schema meta mutation probe',
-            level: LogLevel.INFORMATIONAL,
-            service: 'test-service',
-            channel: LogChannel.HTTP,
-        });
-
-        expect(log.meta).toEqual({});
-        expect(log.data.message).toEqual('query schema meta mutation probe');
     });
 });

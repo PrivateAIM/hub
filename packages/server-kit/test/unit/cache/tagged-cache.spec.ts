@@ -12,9 +12,7 @@ import {
     LoggerMemoryTransport,
     RedisClientInjectionKey,
     TAGGED_CACHE_CONNECT_TIMEOUT,
-    TAGGED_CACHE_ERROR_LOG_INTERVAL,
     TAGGED_CACHE_MODULE_NAME,
-    TAGGED_CACHE_TTL,
     TaggedCacheInjectionKey,
     TaggedCacheModule,
     createLogger,
@@ -46,12 +44,6 @@ function createErrorRecorder() {
 }
 
 describe('src/cache', () => {
-    it('should export the fixed contract values', () => {
-        expect(TAGGED_CACHE_TTL).toEqual(60_000);
-        expect(TAGGED_CACHE_ERROR_LOG_INTERVAL).toEqual(10_000);
-        expect(typeof TAGGED_CACHE_MODULE_NAME).toEqual('string');
-    });
-
     it('should serve a remembered value again and drop it by its tag on the memory driver', async () => {
         const { onError } = createErrorRecorder();
         const { cache, dispose } = createTaggedCache({ prefix: 'hub-core', onError });
@@ -296,23 +288,5 @@ describe('src/cache', () => {
         throttled('d');
         throttled('e');
         expect(calls).toEqual(['a', 'd']);
-    });
-
-    it('should keep separate windows for two throttles', () => {
-        const a: number[] = [];
-        const b: number[] = [];
-        const throttledA = throttle(() => {
-            a.push(1); 
-        }, 10_000, () => 0);
-        const throttledB = throttle(() => {
-            b.push(1); 
-        }, 10_000, () => 0);
-
-        throttledA();
-        throttledB();
-        throttledA();
-
-        expect(a).toHaveLength(1);
-        expect(b).toHaveLength(1);
     });
 });

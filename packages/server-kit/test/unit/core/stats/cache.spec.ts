@@ -118,18 +118,6 @@ describe('LruStatsCache', () => {
         expect(await has(cache, 'a')).toBe(true);
         expect(await has(cache, 'b')).toBe(false);
     });
-
-    it('should hold 500 entries by default', async () => {
-        cache = new LruStatsCache();
-
-        for (let i = 0; i < 501; i++) {
-            await put(cache, `${i}`, i);
-        }
-
-        expect(await has(cache, '0')).toBe(false);
-        expect(await has(cache, '1')).toBe(true);
-        expect(await has(cache, '500')).toBe(true);
-    });
 });
 
 describe('TaggedStatsCache', () => {

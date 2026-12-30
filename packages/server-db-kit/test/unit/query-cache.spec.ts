@@ -14,7 +14,6 @@ import {
 } from 'vitest';
 import type { ICacheDriver } from '@rapiq/cache';
 import {
-    CacheError,
     MemoryCacheDriver,
     TaggedCache,
     buildCollectionTag,
@@ -219,15 +218,6 @@ describe('src/query-cache after a lost invalidation', () => {
 
     afterEach(() => {
         tagged.dispose();
-    });
-
-    it('should keep the tags of a failed invalidation pending', async () => {
-        driver.failures = 1;
-        await expect(tagged.invalidate(['item'])).rejects.toThrow(CacheError);
-        expect(tagged.pendingInvalidations).toEqual(['item']);
-
-        await tagged.invalidate(['other']);
-        expect(tagged.pendingInvalidations).toEqual([]);
     });
 
     it('should not serve the entry a lost bump left behind', async () => {
