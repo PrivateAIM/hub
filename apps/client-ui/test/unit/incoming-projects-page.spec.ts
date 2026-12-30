@@ -222,7 +222,7 @@ describe('the incoming projects', () => {
             router, 
         } = await mountSuite({
             path: '/projects/in?status=any&page=2',
-            rows: Array.from({ length: 150 }, (_el, index) => createRow(`n${index}`, 'r1', 'approved')),
+            rows: Array.from({ length: 51 }, (_el, index) => createRow(`n${index}`, 'r1', 'approved')),
         });
 
         await clickCard('Approved');
