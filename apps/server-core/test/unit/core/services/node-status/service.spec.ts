@@ -176,30 +176,6 @@ describe('NodeStatusService', () => {
         expect(nodeComponentRepository.getAll().map((row) => row.name)).toEqual(['messenger']);
     });
 
-    it('accepts probe fields on a component report and stores them', async () => {
-        const {
-            service,
-            node,
-            actor,
-            nodeComponentRepository,
-        } = await setup();
-
-        await service.reportComponentStatus(node.id, 'storage', {
-            status: 'ok',
-            latency: 5,
-            checksTotal: 10,
-            checksSuccessful: 9,
-        }, actor);
-
-        expect(nodeComponentRepository.getAll()).toHaveLength(1);
-        expect(nodeComponentRepository.getAll()[0]).toMatchObject({
-            name: 'storage',
-            latency: 5,
-            checksTotal: 10,
-            checksSuccessful: 9,
-        });
-    });
-
     it('rejects an invalid component name and writes nothing', async () => {
         const {
             service,

@@ -128,6 +128,9 @@ describe('node status reporting', () => {
         const response = await request('PUT', `/nodes/${node.id}/components/storage/status`, nodeToken, {
             status: 'ok',
             version: '0.5.1',
+            latency: 12,
+            checksTotal: 4,
+            checksSuccessful: 3,
         });
 
         expect(response.status).toBe(200);
@@ -140,25 +143,9 @@ describe('node status reporting', () => {
             name: 'storage',
             status: 'ok',
             version: '0.5.1',
-        });
-    });
-
-    it('accepts probe fields on a component report', async () => {
-        const response = await request('PUT', `/nodes/${node.id}/components/storage/status`, nodeToken, {
-            status: 'ok',
             latency: 12,
             checksTotal: 4,
             checksSuccessful: 3,
-        });
-
-        expect(response.status).toBe(200);
-
-        const body = await response.json();
-
-        expect(body.data).toMatchObject({
-            name: 'storage', 
-            latency: 12, 
-            checksTotal: 4, 
         });
     });
 
@@ -185,14 +172,8 @@ describe('node status reporting', () => {
         expect(response.status).toBe(404);
     });
 
-    it('rejects an invalid component name', async () => {
-        const response = await request('PUT', `/nodes/${node.id}/components/Bad%20Name/status`, nodeToken, { status: 'ok' });
-
-        expect(response.status).toBe(400);
-    });
-
-    it('rejects a component name outside the known set', async () => {
-        const response = await request('PUT', `/nodes/${node.id}/components/unknown/status`, nodeToken, { status: 'ok' });
+    it.each(['Bad%20Name', 'unknown'])('rejects the component name %s', async (name) => {
+        const response = await request('PUT', `/nodes/${node.id}/components/${name}/status`, nodeToken, { status: 'ok' });
 
         expect(response.status).toBe(400);
     });

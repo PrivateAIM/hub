@@ -49,26 +49,10 @@ describe('mergeNodeComponent', () => {
         });
     });
 
-    it('keeps the stored version for a null report value', () => {
-        const result = mergeNodeComponent(makeStored({ version: '0.5.1' }), {
-            name: 'api', 
-            status: 'ok', 
-            version: null, 
-        }, reportedAt);
-
-        expect(result.version).toBe('0.5.1');
-    });
-
     it('keeps the stored version for an omitted report value', () => {
         const result = mergeNodeComponent(makeStored({ version: '0.5.1' }), { name: 'api', status: 'ok' }, reportedAt);
 
         expect(result.version).toBe('0.5.1');
-    });
-
-    it('keeps the stored checksTotal for an omitted report value', () => {
-        const result = mergeNodeComponent(makeStored({ checksTotal: 1310 }), { name: 'api', status: 'ok' }, reportedAt);
-
-        expect(result.checksTotal).toBe(1310);
     });
 
     it('replaces a stored value the report carries and keeps one it nulls', () => {
@@ -95,6 +79,7 @@ describe('mergeNodeComponent', () => {
         }), { name: 'api', status: 'ok' }, reportedAt);
 
         expect(result.message).toBeNull();
+        expect(result.reportedAt).toBe(reportedAt);
     });
 
     it('takes the reported message', () => {
@@ -105,12 +90,6 @@ describe('mergeNodeComponent', () => {
         }, reportedAt);
 
         expect(result.message).toBe('x');
-    });
-
-    it('stamps the passed reportedAt', () => {
-        const result = mergeNodeComponent(makeStored(), { name: 'api', status: 'ok' }, reportedAt);
-
-        expect(result.reportedAt).toBe(reportedAt);
     });
 
     it('rejects a total below the stored successful count', () => {

@@ -98,6 +98,14 @@ function createMockUpdateEvent(overrides: Record<string, any> = {}) {
 }
 
 describe('NodeSubscriber', () => {
+    it('should do nothing without a client service', async () => {
+        const subscriber = new NodeSubscriber();
+
+        await subscriber.afterInsert(createMockInsertEvent() as any);
+        await subscriber.afterUpdate(createMockUpdateEvent() as any);
+        await subscriber.afterRemove(createMockRemoveEvent() as any);
+    });
+
     describe('afterRemove', () => {
         it('should call nodeClientService.dismiss when service is set', async () => {
             const nodeClientService = new FakeNodeClientService();
@@ -110,29 +118,9 @@ describe('NodeSubscriber', () => {
             expect(nodeClientService.getDismissCalls()).toHaveLength(1);
             expect(nodeClientService.getDismissCalls()[0].entity).toBe(event.entity);
         });
-
-        it('should not throw when nodeClientService is not set', async () => {
-            const subscriber = new NodeSubscriber();
-
-            const event = createMockRemoveEvent();
-
-            await subscriber.afterRemove(event as any);
-            // no error — graceful no-op
-        });
     });
 
     describe('afterInsert', () => {
-        it('should call nodeClientService.assign when service is set', async () => {
-            const nodeClientService = new FakeNodeClientService();
-            const subscriber = new NodeSubscriber({ nodeClientService: nodeClientService as unknown as NodeClientService });
-
-            const event = createMockInsertEvent();
-
-            await subscriber.afterInsert(event as any);
-
-            expect(nodeClientService.getAssignCalls()).toHaveLength(1);
-        });
-
         it('should call nodeClientService.assignPermissions after assign', async () => {
             const nodeClientService = new FakeNodeClientService();
             const subscriber = new NodeSubscriber({ nodeClientService: nodeClientService as unknown as NodeClientService });
@@ -141,16 +129,9 @@ describe('NodeSubscriber', () => {
 
             await subscriber.afterInsert(event as any);
 
+            expect(nodeClientService.getAssignCalls()).toHaveLength(1);
             expect(nodeClientService.getAssignPermissionsCalls()).toHaveLength(1);
             expect(nodeClientService.getAssignPermissionsCalls()[0].clientId).toBe('client-1');
-        });
-
-        it('should not throw when nodeClientService is not set', async () => {
-            const subscriber = new NodeSubscriber();
-
-            const event = createMockInsertEvent();
-
-            await subscriber.afterInsert(event as any);
         });
     });
 
@@ -159,23 +140,13 @@ describe('NodeSubscriber', () => {
             const nodeClientService = new FakeNodeClientService();
             const subscriber = new NodeSubscriber({ nodeClientService: nodeClientService as unknown as NodeClientService });
 
-            const event = createMockUpdateEvent();
+            const event = createMockUpdateEvent({ databaseEntity: { name: 'stored' } });
 
             await subscriber.afterUpdate(event as any);
 
             expect(nodeClientService.getAssignCalls()).toHaveLength(1);
-        });
-
-        it('should call nodeClientService.assignPermissions after assign', async () => {
-            const nodeClientService = new FakeNodeClientService();
-            const subscriber = new NodeSubscriber({ nodeClientService: nodeClientService as unknown as NodeClientService });
-
-            const event = createMockUpdateEvent();
-
-            await subscriber.afterUpdate(event as any);
-
-            expect(nodeClientService.getAssignPermissionsCalls()).toHaveLength(1);
-            expect(nodeClientService.getAssignPermissionsCalls()[0].clientId).toBe('client-1');
+            expect(nodeClientService.getAssignCalls()[0].entity).toMatchObject({ id: event.entity.id, name: 'stored' });
+            expect(nodeClientService.getAssignPermissionsCalls().map((call) => call.clientId)).toEqual(['client-1']);
         });
 
         it('should save entity when clientId changes', async () => {
@@ -232,14 +203,6 @@ describe('NodeSubscriber', () => {
 
             expect(saveCalled).toBe(false);
             expect(nodeClientService.getAssignPermissionsCalls()).toHaveLength(1);
-        });
-
-        it('should not throw when nodeClientService is not set', async () => {
-            const subscriber = new NodeSubscriber();
-
-            const event = createMockUpdateEvent();
-
-            await subscriber.afterUpdate(event as any);
         });
     });
 });

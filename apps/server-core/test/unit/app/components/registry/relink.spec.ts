@@ -189,9 +189,9 @@ describe('RegistryProjectRelinkHandler', () => {
     });
 
     it.each([
-        { registryId: 'other' },
-        { externalName: 'stale-source' },
-    ])('rejects stale bindings before provisioning', async (change) => {
+        [{ registryId: 'other' }, 'binding changed before relink'],
+        [{ externalName: 'stale-source' }, 'no longer matches the registry project'],
+    ])('rejects stale bindings before provisioning (%o)', async (change, message) => {
         const {
             handler, 
             store, 
@@ -199,7 +199,7 @@ describe('RegistryProjectRelinkHandler', () => {
         } = setup();
 
         Object.assign(store.source!.project, change);
-        await expect(handler.handle(command)).rejects.toThrow();
+        await expect(handler.handle(command)).rejects.toThrow(message);
         expect(migration.calls).toEqual([]);
     });
 
@@ -213,7 +213,7 @@ describe('RegistryProjectRelinkHandler', () => {
         store.busy = true;
         await expect(handler.handle(command)).rejects.toThrow('active distribution');
         store.source = null;
-        await expect(handler.handle(command)).rejects.toThrow();
+        await expect(handler.handle(command)).rejects.toThrow('binding changed before relink');
         expect(migration.calls).toEqual([]);
     });
 
@@ -225,14 +225,14 @@ describe('RegistryProjectRelinkHandler', () => {
             externalName: command.externalName, 
         };
 
-        await expect(handler.handle(oldCommand as RegistryProjectRelinkPayload)).rejects.toThrow();
+        await expect(handler.handle(oldCommand as RegistryProjectRelinkPayload)).rejects.toThrow('explicit, distinct target');
         expect(store.calls).toEqual([]);
     });
 
     it.each(['', 'source', '../target', 'TARGET', 'a'.repeat(65)])('rejects invalid/identical target %j', async (targetExternalName) => {
         const { handler, store } = setup();
 
-        await expect(handler.handle({ ...command, targetExternalName })).rejects.toThrow();
+        await expect(handler.handle({ ...command, targetExternalName })).rejects.toThrow('explicit, distinct target');
         expect(store.calls).toEqual([]);
     });
 

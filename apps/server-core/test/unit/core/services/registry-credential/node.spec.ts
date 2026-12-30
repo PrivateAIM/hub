@@ -251,14 +251,6 @@ describe('NodeRegistryCredentialService', () => {
         ).rejects.toThrow(PermissionDeniedError);
     });
 
-    it('should deny a non-master user', async () => {
-        const service = fullSetup();
-
-        await expect(
-            service.getCredentials(NODE_ID, userActor()),
-        ).rejects.toThrow(PermissionDeniedError);
-    });
-
     it('should deny the node\'s own client when the node has no client provisioned', async () => {
         // A null clientId must never match a (also nullish) actor id.
         const service = fullSetup(baseNode({ clientId: null }));

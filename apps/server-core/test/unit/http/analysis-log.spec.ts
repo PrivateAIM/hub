@@ -92,6 +92,7 @@ describe('src/controllers/core/analysis-log', () => {
         expect(data).toHaveLength(1);
         expect(data[0].message).toBe('hello from the analysis');
         expect(meta.total).toBe(1);
+        expect(meta.schema.name).toBe('analysisLog');
 
         // The controller must translate `analysisId` into the telemetry
         // LABELS the log store actually indexes.
@@ -107,15 +108,7 @@ describe('src/controllers/core/analysis-log', () => {
     it('should reject a collection read without an analysisId filter', async () => {
         const { client } = suite;
 
-        await expect(client.analysisLog.getMany()).rejects.toThrow();
-    });
-
-    it('should attach the queryable vocabulary at meta.schema', async () => {
-        const { client } = suite;
-
-        const { meta } = await client.analysisLog.getMany({ filters: { analysisId: ANALYSIS_ID } });
-
-        expect(meta.schema).toBeDefined();
+        await expect(client.analysisLog.getMany()).rejects.toMatchObject({ statusCode: 400 });
     });
 
     it('should delete through the telemetry store', async () => {
@@ -133,7 +126,7 @@ describe('src/controllers/core/analysis-log', () => {
     it('should reject a delete without an analysisId filter', async () => {
         const { client } = suite;
 
-        await expect(client.analysisLog.delete({})).rejects.toThrow();
+        await expect(client.analysisLog.delete({})).rejects.toMatchObject({ statusCode: 400 });
     });
 
     // Regressions: the proxy forwards with server-core's OWN service

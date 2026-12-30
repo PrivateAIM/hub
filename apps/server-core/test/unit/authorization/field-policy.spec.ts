@@ -176,7 +176,7 @@ describe('an attribute-names policy against a real Authup', () => {
         expect(result.data.map((row) => row.id)).toEqual(['own']);
         // Settled before the read, so the total counts the reached rows only.
         expect(result.meta.total).toEqual(1);
-        await expect(service.getOne('foreign', actor)).rejects.toThrow();
+        await expect(service.getOne('foreign', actor)).rejects.toThrow('The registry-project was not found.');
     }, 60_000);
 
     it('reaches a row carrying the withheld field', async () => {

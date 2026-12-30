@@ -64,10 +64,11 @@ describe('AnalysisBuilder', () => {
 
             repository.seed(analysis);
 
-            const result = await builder.start(analysis);
+            const result = await builder.start('analysis-1');
 
             expect(result.buildStatus).toBe(ProcessStatus.STARTING);
             expect(result.buildProgress).toBeNull();
+            expect((await repository.findOneById('analysis-1'))?.buildStatus).toBe(ProcessStatus.STARTING);
             expect(dispatcher.getCallsFor('dispatchExecute')).toHaveLength(1);
             expect(dispatcher.getCallsFor('dispatchExecute')[0].data.id).toBe('analysis-1');
         });
@@ -83,30 +84,6 @@ describe('AnalysisBuilder', () => {
             // once before the check, once after the approval reset
             expect(nodeRecalculator.getCallCount()).toBe(2);
             expect(fileRecalculator.getCallCount()).toBe(1);
-        });
-
-        it('should resolve entity by string ID', async () => {
-            const analysis = createFullAnalysis({ configurationLocked: true });
-
-            repository.seed(analysis);
-
-            const result = await builder.start('analysis-1');
-
-            expect(result.buildStatus).toBe(ProcessStatus.STARTING);
-            expect(dispatcher.getCallCount()).toBe(1);
-        });
-
-        it('should save entity to repository', async () => {
-            const analysis = createFullAnalysis({ configurationLocked: true });
-
-            repository.seed(analysis);
-
-            await builder.start(analysis);
-
-            const saved = await repository.findOneById('analysis-1');
-
-            expect(saved).toBeDefined();
-            expect(saved!.buildStatus).toBe(ProcessStatus.STARTING);
         });
 
         it('should throw when config not locked', async () => {
@@ -188,16 +165,6 @@ describe('AnalysisBuilder', () => {
                 .toBe(AnalysisNodeApprovalStatus.APPROVED);
         });
 
-        it('should allow retry when build FAILED', async () => {
-            const analysis = createFullAnalysis({ configurationLocked: true, buildStatus: ProcessStatus.FAILED });
-
-            repository.seed(analysis);
-
-            const result = await builder.start(analysis);
-
-            expect(result.buildStatus).toBe(ProcessStatus.STARTING);
-        });
-
         it('should re-check canStart on the locked row, so a concurrent start does not dispatch twice', async () => {
             const analysis = createFullAnalysis({ configurationLocked: true });
 
@@ -210,14 +177,6 @@ describe('AnalysisBuilder', () => {
 
             await expect(builder.start(analysis)).rejects.toThrow(AnalysisError);
             expect(dispatcher.getCallsFor('dispatchExecute')).toHaveLength(0);
-        });
-
-        it('should throw when build already in progress', async () => {
-            const analysis = createFullAnalysis({ configurationLocked: true, buildStatus: ProcessStatus.STARTING });
-
-            repository.seed(analysis);
-
-            await expect(builder.start(analysis)).rejects.toThrow(AnalysisError);
         });
     });
 
@@ -232,16 +191,6 @@ describe('AnalysisBuilder', () => {
             expect(result.id).toBe('analysis-1');
             expect(dispatcher.getCallsFor('dispatchCheck')).toHaveLength(1);
             expect(dispatcher.getCallsFor('dispatchCheck')[0].data.id).toBe('analysis-1');
-        });
-
-        it('should resolve entity by string ID', async () => {
-            const analysis = createFullAnalysis({ configurationLocked: true, buildStatus: ProcessStatus.STARTED });
-
-            repository.seed(analysis);
-
-            const result = await builder.check('analysis-1');
-
-            expect(result.id).toBe('analysis-1');
         });
 
         it('should throw EntityNotFoundError for missing entity', async () => {
@@ -269,7 +218,7 @@ describe('AnalysisBuilder', () => {
 
             repository.seed(analysis);
 
-            const result = await builder.check(analysis);
+            const result = await builder.check('analysis-1');
 
             expect(result.id).toBe('analysis-1');
             expect(dispatcher.getCallsFor('dispatchCheck')).toHaveLength(1);

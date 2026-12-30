@@ -32,9 +32,7 @@ describe('DI module wiring', () => {
         await suite.teardown();
     });
 
-    // --- Database module registers all repositories ---
-
-    it('should resolve all 12 repository injection keys', () => {
+    it('should resolve every repository, recalculator and the registry manager', () => {
         const keys = [
             DatabaseInjectionKey.NodeRepository,
             DatabaseInjectionKey.RegistryRepository,
@@ -47,71 +45,27 @@ describe('DI module wiring', () => {
             DatabaseInjectionKey.AnalysisBucketFileRepository,
             DatabaseInjectionKey.ProjectNodeRepository,
             DatabaseInjectionKey.AnalysisNodeRepository,
+            DatabaseInjectionKey.RegistryManager,
+            AnalysisInjectionKey.AnalysisRecalculator,
+            AnalysisInjectionKey.NodeRecalculator,
+            AnalysisInjectionKey.FileRecalculator,
         ];
 
         for (const key of keys) {
-            const result = suite.container.tryResolve(key);
+            const result = suite.container.tryResolve<unknown>(key);
 
             expect(result.success, `Failed to resolve ${String(key.id)}`).toBe(true);
         }
     });
 
-    // --- Analysis module registers all 4 pipeline services ---
-
-    it('should resolve AnalysisBuilder', () => {
-        const builder = suite.container.resolve(AnalysisInjectionKey.Builder);
-
-        expect(builder).toBeInstanceOf(AnalysisBuilder);
+    it('should resolve the analysis pipeline services', () => {
+        expect(suite.container.resolve(AnalysisInjectionKey.Builder)).toBeInstanceOf(AnalysisBuilder);
+        expect(suite.container.resolve(AnalysisInjectionKey.Configurator)).toBeInstanceOf(AnalysisConfigurator);
+        expect(suite.container.resolve(AnalysisInjectionKey.Distributor)).toBeInstanceOf(AnalysisDistributor);
+        expect(suite.container.resolve(AnalysisInjectionKey.StorageManager)).toBeInstanceOf(AnalysisStorageManager);
     });
 
-    it('should resolve AnalysisConfigurator', () => {
-        const configurator = suite.container.resolve(AnalysisInjectionKey.Configurator);
-
-        expect(configurator).toBeInstanceOf(AnalysisConfigurator);
-    });
-
-    it('should resolve AnalysisDistributor', () => {
-        const distributor = suite.container.resolve(AnalysisInjectionKey.Distributor);
-
-        expect(distributor).toBeInstanceOf(AnalysisDistributor);
-    });
-
-    it('should resolve AnalysisStorageManager', () => {
-        const storageManager = suite.container.resolve(AnalysisInjectionKey.StorageManager);
-
-        expect(storageManager).toBeInstanceOf(AnalysisStorageManager);
-    });
-
-    // --- Recalculators are registered ---
-
-    it('should resolve AnalysisRecalculator', () => {
-        const recalculator = suite.container.resolve(AnalysisInjectionKey.AnalysisRecalculator);
-
-        expect(recalculator).toBeDefined();
-    });
-
-    it('should resolve NodeRecalculator', () => {
-        const recalculator = suite.container.resolve(AnalysisInjectionKey.NodeRecalculator);
-
-        expect(recalculator).toBeDefined();
-    });
-
-    it('should resolve FileRecalculator', () => {
-        const recalculator = suite.container.resolve(AnalysisInjectionKey.FileRecalculator);
-
-        expect(recalculator).toBeDefined();
-    });
-
-    // --- RegistryManager is wired ---
-
-    it('should resolve RegistryManager', () => {
-        const result = suite.container.tryResolve(DatabaseInjectionKey.RegistryManager);
-
-        expect(result.success).toBe(true);
-    });
-
-    // --- NodeStatusService is one shared instance (report routes + offline sweep) ---
-
+    // one shared instance: report routes + offline sweep
     it('should resolve NodeStatusService', () => {
         const service = suite.container.resolve(DatabaseInjectionKey.NodeStatusService);
 

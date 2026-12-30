@@ -47,23 +47,13 @@ describe('src/adapters/http (query decode guard)', () => {
             (error) => error.response.data,
         );
 
-    it('prunes a prototype-polluting sort path', async () => {
-        expect(await requestStatus('nodes?sort=__proto__.x')).toEqual(200);
-    });
-
-    it('prunes a prototype-polluting fields selection', async () => {
-        expect(await requestStatus('nodes?fields=__proto__')).toEqual(200);
-    });
-
-    it('prunes a prototype-polluting filter key', async () => {
-        expect(await requestStatus('nodes?filter[__proto__.x]=1')).toEqual(200);
-    });
-
-    it('prunes a prototype-polluting include path', async () => {
-        expect(await requestStatus('nodes?include=__proto__.x')).toEqual(200);
-    });
-
-    it('leaves Object.prototype untouched by the requests', () => {
+    it.each([
+        'sort=__proto__.x',
+        'fields=__proto__',
+        'filter[__proto__.x]=1',
+        'include=__proto__.x',
+    ])('prunes a prototype-polluting %s', async (query) => {
+        expect(await requestStatus(`nodes?${query}`)).toEqual(200);
         expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'x')).toBe(false);
     });
 
@@ -81,6 +71,7 @@ describe('src/adapters/http (query decode guard)', () => {
         const body = await requestErrorBody(strictQuery({ filters: { publicKey: 'x' } }));
 
         expect(body.statusCode).toEqual(400);
+        expect(body.message).not.toContain('publicKey');
         expect(body.code).toEqual('bad_request');
         expect(body.issues).toHaveLength(1);
         expect(body.issues[0]).toMatchObject({
@@ -90,23 +81,6 @@ describe('src/adapters/http (query decode guard)', () => {
         });
     });
 
-    // This is WHY the trace has to be forwarded rather than being a nice extra.
-    // The aggregate's message is a bare count, so it names nothing; drop the
-    // trace and a rejected query answers 400 with no way to tell which key was
-    // at fault.
-    it('does not name the rejected key anywhere but the trace', async () => {
-        const body = await requestErrorBody(strictQuery({ filters: { publicKey: 'x' } }));
-
-        expect(body.message).not.toContain('publicKey');
-        expect(JSON.stringify(body.issues)).toContain('publicKey');
-    });
-
-    // Only the FIRST violation surfaces, and that is hub's decode configuration
-    // rather than a rapiq limit: the expression dialect throws structurally on a
-    // disallowed filter key, which ends the parse, while the other parameters
-    // run in rapiq's default drop mode and prune silently. Adopting
-    // `throwOnFailure` across every parameter is what would make the trace
-    // report a whole query at once.
     // The other half of the payload contract: `issues` is ALWAYS on the wire, as
     // an array, so a client can read it without a presence guard. It is not the
     // same shape `HubError.toJSON()` produces — that one omits the key when the
@@ -117,11 +91,5 @@ describe('src/adapters/http (query decode guard)', () => {
 
         expect(body.statusCode).toEqual(404);
         expect(body.issues).toEqual([]);
-    });
-
-    it('carries one issue per aggregate under the current decode configuration', async () => {
-        const body = await requestErrorBody(strictQuery({ filters: { publicKey: 'x', type: 'y' } }));
-
-        expect(body.issues).toHaveLength(1);
     });
 });

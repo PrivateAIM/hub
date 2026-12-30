@@ -98,6 +98,14 @@ function createMockUpdateEvent(overrides: Record<string, any> = {}) {
 }
 
 describe('AnalysisSubscriber', () => {
+    it('should do nothing without a client service', async () => {
+        const subscriber = new AnalysisSubscriber();
+
+        await subscriber.afterInsert(createMockInsertEvent() as any);
+        await subscriber.afterUpdate(createMockUpdateEvent() as any);
+        await subscriber.afterRemove(createMockRemoveEvent() as any);
+    });
+
     describe('afterRemove', () => {
         it('should call analysisClientService.dismiss when service is set', async () => {
             const analysisClientService = new FakeAnalysisClientService();
@@ -110,29 +118,9 @@ describe('AnalysisSubscriber', () => {
             expect(analysisClientService.getDismissCalls()).toHaveLength(1);
             expect(analysisClientService.getDismissCalls()[0].entity).toBe(event.entity);
         });
-
-        it('should not throw when analysisClientService is not set', async () => {
-            const subscriber = new AnalysisSubscriber();
-
-            const event = createMockRemoveEvent();
-
-            await subscriber.afterRemove(event as any);
-            // no error — graceful no-op
-        });
     });
 
     describe('afterInsert', () => {
-        it('should call analysisClientService.assign when service is set', async () => {
-            const analysisClientService = new FakeAnalysisClientService();
-            const subscriber = new AnalysisSubscriber({ analysisClientService: analysisClientService as unknown as AnalysisClientService });
-
-            const event = createMockInsertEvent();
-
-            await subscriber.afterInsert(event as any);
-
-            expect(analysisClientService.getAssignCalls()).toHaveLength(1);
-        });
-
         it('should assign the default permissions after assign', async () => {
             const analysisClientService = new FakeAnalysisClientService();
             const subscriber = new AnalysisSubscriber({ analysisClientService: analysisClientService as unknown as AnalysisClientService });
@@ -141,16 +129,9 @@ describe('AnalysisSubscriber', () => {
 
             await subscriber.afterInsert(event as any);
 
+            expect(analysisClientService.getAssignCalls()).toHaveLength(1);
             expect(analysisClientService.getAssignDefaultPermissionsCalls()).toHaveLength(1);
             expect(analysisClientService.getAssignDefaultPermissionsCalls()[0].client.id).toBe('client-1');
-        });
-
-        it('should not throw when analysisClientService is not set', async () => {
-            const subscriber = new AnalysisSubscriber();
-
-            const event = createMockInsertEvent();
-
-            await subscriber.afterInsert(event as any);
         });
     });
 
@@ -204,21 +185,12 @@ describe('AnalysisSubscriber', () => {
             const analysisClientService = new FakeAnalysisClientService();
             const subscriber = new AnalysisSubscriber({ analysisClientService: analysisClientService as unknown as AnalysisClientService });
 
-            const event = createMockUpdateEvent();
+            const event = createMockUpdateEvent({ databaseEntity: { name: 'stored' } });
 
             await subscriber.afterUpdate(event as any);
 
             expect(analysisClientService.getAssignCalls()).toHaveLength(1);
-        });
-
-        it('should NOT re-assign the default permissions on update', async () => {
-            const analysisClientService = new FakeAnalysisClientService();
-            const subscriber = new AnalysisSubscriber({ analysisClientService: analysisClientService as unknown as AnalysisClientService });
-
-            const event = createMockUpdateEvent();
-
-            await subscriber.afterUpdate(event as any);
-
+            expect(analysisClientService.getAssignCalls()[0].entity).toMatchObject({ id: event.entity.id, name: 'stored' });
             // The key divergence from the node client: updating an analysis must
             // never re-sync permissions, so admin-configured capabilities survive.
             expect(analysisClientService.getAssignDefaultPermissionsCalls()).toHaveLength(0);
@@ -277,14 +249,6 @@ describe('AnalysisSubscriber', () => {
             await subscriber.afterUpdate(event as any);
 
             expect(saveCalled).toBe(false);
-        });
-
-        it('should not throw when analysisClientService is not set', async () => {
-            const subscriber = new AnalysisSubscriber();
-
-            const event = createMockUpdateEvent();
-
-            await subscriber.afterUpdate(event as any);
         });
     });
 });

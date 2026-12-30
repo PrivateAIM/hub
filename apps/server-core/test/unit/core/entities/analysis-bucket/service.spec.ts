@@ -88,22 +88,6 @@ describe('AnalysisBucketService', () => {
     });
 
     describe('getMany', () => {
-        it('should return paginated results', async () => {
-            repository.seed([
-                createTestAnalysisBucket({ id: 'ab-1' }),
-                createTestAnalysisBucket({ id: 'ab-2' }),
-            ]);
-
-            const actor = createAllowAllActor();
-
-            actor.permissionEvaluator.setCompileResult({ verdict: 'allow' });
-
-            const result = await service.getMany({}, actor);
-
-            expect(result.data).toHaveLength(2);
-            expect(result.meta.total).toBe(2);
-        });
-
         it('should show a pending node\'s realm the CODE bucket only, an approved one every bucket', async () => {
             repository.seed([
                 createTestAnalysisBucket({
@@ -231,32 +215,6 @@ describe('AnalysisBucketService', () => {
             expect(repository.getAll()).toHaveLength(1);
         });
 
-        it('should set realmId from analysis', async () => {
-            const result = await service.create(
-                {
-                    analysisId: randomUUID(),
-                    bucketId: randomUUID(),
-                    type: AnalysisBucketType.RESULT,
-                },
-                createAllowAllActor(),
-            );
-
-            expect(result.realmId).toBe('realm-1');
-        });
-
-        it('should let the owner realm create', async () => {
-            const result = await service.create(
-                {
-                    analysisId: randomUUID(),
-                    bucketId: randomUUID(),
-                    type: AnalysisBucketType.CODE,
-                },
-                createAllowAllActor('realm-1'),
-            );
-
-            expect(result.realmId).toBe('realm-1');
-        });
-
         it('should deny a foreign realm', async () => {
             await expect(service.create(
                 {
@@ -313,16 +271,6 @@ describe('AnalysisBucketService', () => {
     });
 
     describe('update', () => {
-        it('should update existing entity', async () => {
-            const bucket = createTestAnalysisBucket();
-
-            repository.seed(bucket);
-
-            const result = await service.update(bucket.id, {}, createAllowAllActor());
-
-            expect(result.id).toBe(bucket.id);
-        });
-
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
                 service.update('nonexistent', {}, createAllowAllActor()),
@@ -374,17 +322,6 @@ describe('AnalysisBucketService', () => {
     });
 
     describe('delete', () => {
-        it('should delete existing entity', async () => {
-            const bucket = createTestAnalysisBucket();
-
-            repository.seed(bucket);
-
-            const result = await service.delete(bucket.id, createAllowAllActor());
-
-            expect(result.id).toBe(bucket.id);
-            expect(repository.getAll()).toHaveLength(0);
-        });
-
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
                 service.delete('nonexistent', createAllowAllActor()),

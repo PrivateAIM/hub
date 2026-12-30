@@ -170,7 +170,7 @@ describe('RegistryCleanupHandler', () => {
     });
 
     it.each(['/api/v2.0/robots', '/api/v2.0/projects'])('refuses all unlinks when Harbor %s fails', async (failEndpoint) => {
-        await expect(cleanup(createHandler({ failEndpoint }))).rejects.toThrow();
+        await expect(cleanup(createHandler({ failEndpoint }))).rejects.toMatchObject({ response: { status: 503 } });
 
         expect(requests).toContain(failEndpoint);
         expect(unlinks).toEqual([]);

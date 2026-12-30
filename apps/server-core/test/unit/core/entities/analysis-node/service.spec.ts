@@ -173,7 +173,9 @@ describe('AnalysisNodeService', () => {
         });
 
         it('should still include the node itself', async () => {
-            await expect(service.getMany({ include: 'node', fields: 'node.name' }, createAllowAllActor())).resolves.toBeDefined();
+            await service.getMany({ include: 'node', fields: 'node.name' }, createAllowAllActor());
+
+            expect(repository.findManyCalls[0].relations.value.map((e) => e.name)).toEqual(['node']);
         });
 
         it('should return every row of a reachable analysis, other nodes\' rows included', async () => {
@@ -332,14 +334,6 @@ describe('AnalysisNodeService', () => {
             expect(result.analysisId).toBe(analysisId);
             expect(recalculator.getCallCount()).toBe(1);
             expect(recalculator.getCalls()[0]).toBe(analysisId);
-        });
-
-        it('should not use debounced recalc on create', async () => {
-            await service.create(
-                { analysisId, nodeId },
-                createAllowAllActor(),
-            );
-
             expect(recalculator.getDebouncedCallCount()).toBe(0);
         });
 
@@ -395,23 +389,6 @@ describe('AnalysisNodeService', () => {
 
             expect(recalculator.getDebouncedCallCount()).toBe(1);
             expect(recalculator.getDebouncedCalls()[0]).toBe(analysisId);
-        });
-
-        it('should not use immediate recalc on update', async () => {
-            const node = createTestAnalysisNode({
-                analysisId,
-                analysisRealmId: 'realm-1',
-                nodeRealmId: 'realm-1',
-            });
-
-            repository.seed(node);
-
-            await service.update(
-                node.id,
-                { executionProgress: 50 },
-                createAllowAllActor(),
-            );
-
             expect(recalculator.getCallCount()).toBe(0);
         });
 
@@ -435,7 +412,10 @@ describe('AnalysisNodeService', () => {
             )).rejects.toThrow(PermissionDeniedError);
         });
 
-        it('should deny an approval from the analysis realm alone', async () => {
+        it.each([
+            { approvalStatus: AnalysisNodeApprovalStatus.APPROVED },
+            { executionStatus: ProcessStatus.EXECUTING },
+        ])('should deny %o from the analysis realm alone', async (data) => {
             const node = createTestAnalysisNode({
                 analysisId,
                 analysisRealmId: 'realm-1',
@@ -446,23 +426,7 @@ describe('AnalysisNodeService', () => {
 
             await expect(service.update(
                 node.id,
-                { approvalStatus: AnalysisNodeApprovalStatus.APPROVED },
-                createScopedActor({ realmId: 'realm-1', realmScope: 'own' }),
-            )).rejects.toThrow(PermissionDeniedError);
-        });
-
-        it('should deny an execution status from the analysis realm alone', async () => {
-            const node = createTestAnalysisNode({
-                analysisId,
-                analysisRealmId: 'realm-1',
-                nodeRealmId: 'realm-2',
-            });
-
-            repository.seed(node);
-
-            await expect(service.update(
-                node.id,
-                { executionStatus: ProcessStatus.EXECUTING },
+                data,
                 createScopedActor({ realmId: 'realm-1', realmScope: 'own' }),
             )).rejects.toThrow(PermissionDeniedError);
         });
@@ -722,19 +686,6 @@ describe('AnalysisNodeService', () => {
 
             expect(recalculator.getCallCount()).toBe(1);
             expect(recalculator.getCalls()[0]).toBe(analysisId);
-        });
-
-        it('should not use debounced recalc on delete', async () => {
-            const node = createTestAnalysisNode({
-                analysisId,
-                analysisRealmId: 'realm-1',
-                nodeRealmId: 'realm-1',
-            });
-
-            repository.seed(node);
-
-            await service.delete(node.id, createAllowAllActor());
-
             expect(recalculator.getDebouncedCallCount()).toBe(0);
         });
 

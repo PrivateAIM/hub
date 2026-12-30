@@ -269,7 +269,7 @@ describe('RegistryProjectMigration (real Harbor APIs, memory transport)', () => 
         const { migration, fail } = createHarbor();
 
         fail('POST robots');
-        await expect(migration.prepare(source, 'target')).rejects.toThrow();
+        await expect(migration.prepare(source, 'target')).rejects.toMatchObject({ response: { status: 403 } });
         fail('');
         await expect(migration.prepare(source, 'target')).rejects.toThrow('not verifiably owned');
     });
@@ -298,7 +298,7 @@ describe('RegistryProjectMigration (real Harbor APIs, memory transport)', () => 
         const target = await migration.prepare(source, 'target');
 
         denyPull();
-        await expect(migration.copy(source, target)).rejects.toThrow();
+        await expect(migration.copy(source, target)).rejects.toMatchObject({ response: { status: 403 } });
     });
 
     it('requires webhook write success rather than swallowing Harbor errors', async () => {
@@ -310,7 +310,7 @@ describe('RegistryProjectMigration (real Harbor APIs, memory transport)', () => 
         const target = await migration.prepare(source, 'target');
 
         fail('POST projects/target/webhook/policies');
-        await expect(migration.configureWebhook(source, target)).rejects.toThrow();
+        await expect(migration.configureWebhook(source, target)).rejects.toMatchObject({ response: { status: 403 } });
         expect(requests.some((request) => request.method === 'DELETE')).toBe(false);
     });
 

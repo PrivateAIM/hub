@@ -91,7 +91,7 @@ describe('src/controllers/core/analysis', () => {
         const { client } = suite;
         const { data: response } = await client.analysis.delete(details.id);
 
-        expect(response).toBeDefined();
+        expect(response.id).toEqual(details.id);
     });
 
     it('should not create resource with invalid project', async () => {

@@ -74,18 +74,10 @@ describe('ProjectService', () => {
     });
 
     describe('create', () => {
-        it('should auto-generate a url-friendly name when none is provided', async () => {
-            const result = await service.create({}, createAllowAllActor());
+        it.each([{}, { name: '' }])('should generate a url-friendly name for %o', async (data) => {
+            const result = await service.create(data, createAllowAllActor());
 
-            expect(result.name).toBeTruthy();
             expect(result.name.length).toBeGreaterThanOrEqual(3);
-            expect(result.name).toMatch(/^[a-z0-9-_.]+$/);
-        });
-
-        it('should generate a name when an empty name is provided', async () => {
-            const result = await service.create({ name: '' }, createAllowAllActor());
-
-            expect(result.name).toBeTruthy();
             expect(result.name).toMatch(/^[a-z0-9-_.]+$/);
         });
 
@@ -145,15 +137,12 @@ describe('ProjectService', () => {
     });
 
     describe('delete', () => {
-        it('should delete project with no analyses', async () => {
-            const project = createTestProject();
+        it('should delete a project without analyses in any realm with an any-scoped grant', async () => {
+            repository.seed(createTestProject({ realmId: randomUUID(), analyses: 0 }));
 
-            project.analyses = 0;
-            repository.seed(project);
+            await service.delete('project-1', createScopedActor({ realmScope: 'any' }));
 
-            const result = await service.delete('project-1', createAllowAllActor());
-
-            expect(result.id).toBe('project-1');
+            expect(repository.getAll()).toHaveLength(0);
         });
 
         it('should throw BadRequestError when project still has analyses', async () => {
@@ -188,14 +177,6 @@ describe('ProjectService', () => {
                 service.delete('project-1', createScopedActor({ realmScope: 'own' })),
             ).rejects.toThrow(PermissionError);
             expect(repository.getAll()).toHaveLength(1);
-        });
-
-        it('should delete a project in any realm with an any-scoped grant', async () => {
-            repository.seed(createTestProject({ realmId: randomUUID() }));
-
-            const result = await service.delete('project-1', createScopedActor({ realmScope: 'any' }));
-
-            expect(result.id).toBe('project-1');
         });
     });
 });

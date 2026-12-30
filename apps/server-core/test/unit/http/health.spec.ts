@@ -12,6 +12,7 @@ import {
     describe,
     expect,
     it,
+    vi,
 } from 'vitest';
 import { HTTPInjectionKey } from '../../../src/app/modules/http/index.ts';
 import { createTestApplication } from '../../app';
@@ -68,11 +69,9 @@ describe('health endpoints', () => {
         await suite.dataSource.destroy();
 
         // A database result is reused for one second.
-        await new Promise((resolve) => {
-            setTimeout(resolve, 1_100);
-        });
+        vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1_100 });
 
-        const readiness = await fetch(`${baseURL}/readyz`);
+        const readiness = await fetch(`${baseURL}/readyz`).finally(() => vi.useRealTimers());
 
         expect(readiness.status).toBe(503);
         expect(await failing(readiness)).toEqual(['database']);

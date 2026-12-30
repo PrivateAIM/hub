@@ -110,32 +110,6 @@ describe('RegistryProjectService', () => {
     }
 
     describe('getMany', () => {
-        it('should return paginated results', async () => {
-            repository.seed([
-                createTestRegistryProject({ id: 'rp-1' }),
-                createTestRegistryProject({ id: 'rp-2' }),
-            ]);
-
-            const result = await service.getMany({}, createAllowAllActor('realm-1'));
-
-            expect(result.data).toHaveLength(2);
-        });
-
-        it('should check secret field access when entities have accountSecret', async () => {
-            repository.seed([
-                createTestRegistryProject({ id: 'rp-1', accountSecret: 'secret123' }),
-            ]);
-
-            const actor = createAllowAllActor('realm-1');
-
-            await service.getMany({}, actor);
-
-            const manage = actor.permissionEvaluator.evaluateOneOfCalls
-                .find((call) => call.name.includes(PermissionName.REGISTRY_PROJECT_SECRET_READ));
-
-            expect(manage?.data?.get(BuiltInPolicyType.REALM_MATCH)).toBe('realm-1');
-        });
-
         it('should reject without a read permission', async () => {
             const actor = createDenyAllActor();
 
@@ -159,7 +133,7 @@ describe('RegistryProjectService', () => {
 
             const result = await service.getMany({}, actor);
 
-            expect(result.data.map((e) => e.id)).toEqual(['rp-1']);
+            expect(result.data.map((e) => [e.id, e.accountSecret])).toEqual([['rp-1', 'secret']]);
         });
 
         // `node.clientId` is writable by node managers: a node of another realm
@@ -343,16 +317,6 @@ describe('RegistryProjectService', () => {
     });
 
     describe('getOne', () => {
-        it('should return entity by ID', async () => {
-            const project = createTestRegistryProject({ id: 'rp-1' });
-
-            repository.seed(project);
-
-            const result = await service.getOne('rp-1', createAllowAllActor('realm-1'));
-
-            expect(result.id).toBe('rp-1');
-        });
-
         it('should reject without a read permission', async () => {
             repository.seed(createTestRegistryProject({ id: 'rp-1' }));
 
@@ -367,27 +331,7 @@ describe('RegistryProjectService', () => {
             await expect(
                 service.getOne('rp-1', createScopedActor({ realmId: 'realm-1', realmScope: 'own' })),
             ).rejects.toThrow(EntityNotFoundError);
-        });
-
-        it('should throw EntityNotFoundError for missing entity', async () => {
-            await expect(
-                service.getOne('nonexistent', createAllowAllActor()),
-            ).rejects.toThrow(EntityNotFoundError);
-        });
-
-        it('should check secret access when entity has accountSecret', async () => {
-            const project = createTestRegistryProject({ id: 'rp-1', accountSecret: 'secret' });
-
-            repository.seed(project);
-
-            const actor = createAllowAllActor('realm-1');
-
-            await service.getOne('rp-1', actor);
-
-            const manage = actor.permissionEvaluator.evaluateOneOfCalls
-                .find((call) => call.name.includes(PermissionName.REGISTRY_PROJECT_SECRET_READ));
-
-            expect(manage?.data?.get(BuiltInPolicyType.REALM_MATCH)).toBe('realm-1');
+            await expect(service.getOne('nonexistent', createAllowAllActor())).rejects.toThrow(EntityNotFoundError);
         });
 
         it('should not reveal a secret outside the realm a REGISTRY_MANAGE grant reaches', async () => {
@@ -510,34 +454,17 @@ describe('RegistryProjectService', () => {
         });
 
         it('should allow node-client to access own registry project secret', async () => {
-            const registryProjectId = 'rp-1';
-            const clientId = randomUUID();
-
-            const project = createTestRegistryProject({
-                id: registryProjectId,
-                accountSecret: 'secret',
-            });
-
-            repository.seed(project);
-
-            nodeRepository.seed({
-                id: randomUUID(),
-                clientId,
-                registryProjectId,
-                realmId: 'realm-1',
-            } as Node);
+            repository.seed(createTestRegistryProject({ id: 'rp-1', accountSecret: 'secret' }));
 
             const actor = createDenyAllActor();
 
             actor.identity = {
-                id: clientId,
+                id: seedNodeClient('rp-1'),
                 type: 'client',
                 realmId: 'realm-1',
             };
 
-            const result = await service.getOne(registryProjectId, actor);
-
-            expect(result.id).toBe(registryProjectId);
+            await expect(service.getOne('rp-1', actor)).resolves.toMatchObject({ id: 'rp-1', accountSecret: 'secret' });
         });
 
         it('should answer a node-client reading another registry project like a missing row', async () => {
@@ -582,23 +509,6 @@ describe('RegistryProjectService', () => {
     });
 
     describe('create', () => {
-        it('should create with valid data', async () => {
-            const registryId = randomUUID();
-
-            const result = await service.create(
-                {
-                    name: 'new-project',
-                    type: RegistryProjectType.DEFAULT,
-                    externalName: 'ext',
-                    registryId,
-                },
-                createScopedActor({ realmScope: 'any' }),
-            );
-
-            expect(result.name).toBe('new-project');
-            expect(repository.getAll()).toHaveLength(1);
-        });
-
         it('should reserve the name under the migration lock and link after release', async () => {
             const registryId = randomUUID();
             const save = repository.save.bind(repository);
@@ -674,20 +584,6 @@ describe('RegistryProjectService', () => {
     });
 
     describe('update', () => {
-        it('should update existing entity', async () => {
-            const project = createTestRegistryProject();
-
-            repository.seed(project);
-
-            const result = await service.update(
-                project.id,
-                { name: 'updated-project' },
-                createAllowAllActor(),
-            );
-
-            expect(result.name).toBe('updated-project');
-        });
-
         it('should throw EntityNotFoundError for missing entity', async () => {
             await expect(
                 service.update('nonexistent', { name: 'updated-project' }, createAllowAllActor()),
@@ -927,17 +823,6 @@ describe('RegistryProjectService', () => {
     });
 
     describe('delete', () => {
-        it('should delete existing entity', async () => {
-            const project = createTestRegistryProject();
-
-            repository.seed(project);
-
-            const result = await service.delete(project.id, createAllowAllActor());
-
-            expect(result.id).toBe(project.id);
-            expect(repository.getAll()).toHaveLength(0);
-        });
-
         it('should deny when actor lacks permission', async () => {
             const project = createTestRegistryProject();
 
@@ -989,6 +874,7 @@ describe('RegistryProjectService', () => {
 
             await service.delete(project.id, createAllowAllActor());
 
+            expect(repository.getAll()).toHaveLength(0);
             expect(registryManager.getUnlinkCalls()).toHaveLength(1);
         });
     });

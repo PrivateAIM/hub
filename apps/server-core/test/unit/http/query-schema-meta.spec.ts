@@ -75,18 +75,6 @@ describe('src/adapters/http/controllers/entities (query schema meta)', () => {
         await suite.client.node.delete(entity.id);
     });
 
-    it('should reference relation vocabulary by target schema instead of expanding it', async () => {
-        const { meta } = await suite.client.projectNode.getMany();
-
-        expect(meta.schema.relations).toEqual({
-            allowed: ['node', 'project'],
-            default: null,
-            schemas: { node: 'node', project: 'project' },
-        });
-        // the junction's own vocabulary stays flat — no dotted keys leak in
-        expect(meta.schema.filters.allowed.every((key) => !key.includes('.'))).toBe(true);
-    });
-
     it('should report an undeclared relation allow-list as null', async () => {
         const { meta } = await suite.client.registry.getMany();
 

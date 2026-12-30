@@ -89,10 +89,10 @@ describe('NodeService', () => {
     });
 
     describe('getMany', () => {
-        it('should return paginated results', async () => {
+        it('should list the nodes of every realm', async () => {
             repository.seed([
-                createTestNode({ id: 'n-1' }),
-                createTestNode({ id: 'n-2' }),
+                createTestNode({ id: 'n-1', realmId: 'realm-1' }),
+                createTestNode({ id: 'n-2', realmId: 'realm-2' }),
             ]);
 
             const actor = createAllowAllActor();
@@ -102,17 +102,6 @@ describe('NodeService', () => {
             expect(result.meta.total).toBe(2);
             expect(actor.permissionEvaluator.preEvaluateOneOfCalls[0]).toEqual({ name: READ_PERMISSIONS });
             expect(actor.permissionEvaluator.compileCalls).toHaveLength(0);
-        });
-
-        it('should list nodes from every realm, not just the actor realm', async () => {
-            repository.seed([
-                createTestNode({ id: 'n-1', realmId: 'realm-1' }),
-                createTestNode({ id: 'n-2', realmId: 'realm-2' }),
-            ]);
-
-            const result = await service.getMany({}, createAllowAllActor());
-
-            expect(result.data).toHaveLength(2);
         });
 
         it('should reject without a read permission', async () => {
@@ -275,17 +264,6 @@ describe('NodeService', () => {
             ).rejects.toThrow(PermissionError);
         });
 
-        it('should set realmId from actor when not provided', async () => {
-            const actor = createAllowAllActor('actor-realm-id');
-
-            const result = await service.create(
-                { name: 'new-node' },
-                actor,
-            );
-
-            expect(result.realmId).toBe('actor-realm-id');
-        });
-
         it('should deny creating a node in a realm the grant does not reach', async () => {
             const actor = createScopedActor({ realmId: randomUUID(), realmScope: 'own' });
 
@@ -324,18 +302,6 @@ describe('NodeService', () => {
             ).rejects.toThrow(PermissionError);
         });
 
-        it('should link registry project when registryManager is available', async () => {
-            registryManager.setDefaultRegistryId('registry-1');
-
-            await service.create(
-                { name: 'new-node' },
-                createAllowAllActor(),
-            );
-
-            expect(registryManager.getLinkCalls()).toHaveLength(1);
-            expect(registryManager.getProjects()).toHaveLength(1);
-        });
-
         it('should record the registry assignment when it falls back to the default registry', async () => {
             registryManager.setDefaultRegistryId('registry-1');
 
@@ -344,6 +310,8 @@ describe('NodeService', () => {
                 createAllowAllActor(),
             );
 
+            expect(registryManager.getLinkCalls()).toHaveLength(1);
+            expect(registryManager.getProjects()).toHaveLength(1);
             // A node owning a project but with a null `registryId` reads as
             // "not connected" everywhere the column is the source of truth.
             expect(result.registryId).toBe('registry-1');
@@ -375,20 +343,6 @@ describe('NodeService', () => {
             expect(result.publicKey).toBe('68656c6c6f');
         });
 
-        it('should update existing entity', async () => {
-            const node = createTestNode({ realmId: 'realm-1' });
-
-            repository.seed(node);
-
-            const result = await service.update(
-                node.id,
-                { name: 'updated-node' },
-                createAllowAllActor(),
-            );
-
-            expect(result.name).toBe('updated-node');
-        });
-
         // The node's client is server-assigned (NodeClientService): a caller
         // could otherwise bind the node to another client, whose permissions
         // the node-client sync would then rewrite.
@@ -403,6 +357,7 @@ describe('NodeService', () => {
                 createAllowAllActor(),
             );
 
+            expect(result.name).toBe('updated-node');
             expect(result.clientId).toBeNull();
         });
 
@@ -469,6 +424,12 @@ describe('NodeService', () => {
 
             repository.seed(node);
 
+            let persistedAtRemoval: Node | undefined;
+
+            registryManager.observeRemoveProject(() => {
+                persistedAtRemoval = repository.getAll().find((item) => item.id === node.id);
+            });
+
             const result = await service.update(
                 node.id,
                 { registryId: nextRegistryId },
@@ -490,6 +451,10 @@ describe('NodeService', () => {
             // new registry's host, not the old one).
             expect(result.registryProjectId).toBe(projects[0].id);
             expect(registryManager.getLinkCalls()).toContain(projects[0].id);
+
+            // The stored node pointed at it before the stale one was removed.
+            expect(registryManager.getRemoveCalls().map((project) => project.id)).toEqual([registryProject.id]);
+            expect(persistedAtRemoval?.registryProjectId).toBe(projects[0].id);
         });
 
         it('should retain the active source while dispatching a rename and saving realm changes', async () => {
@@ -630,12 +595,14 @@ describe('NodeService', () => {
             registryManager.seedProject(registryProject);
             repository.seed(node);
 
-            await service.update(node.id, { name: 'updated-node' }, createAllowAllActor());
+            const result = await service.update(node.id, { name: 'updated-node' }, createAllowAllActor());
 
             expect(registryManager.getProjects()[0]).toMatchObject({
                 externalName: 'same-name',
                 realmId: 'realm-2',
             });
+            expect(result.registryProjectId).toBe(registryProject.id);
+            expect(registryManager.getUnlinkCalls()).toHaveLength(0);
             expect(registryManager.getRelinkCalls()).toHaveLength(0);
         });
 
@@ -657,36 +624,6 @@ describe('NodeService', () => {
             expect(registryManager.getRelinkCalls()).toHaveLength(0);
         });
 
-        it('should keep the existing registry project when the registry is unchanged', async () => {
-            const registryId = randomUUID();
-
-            const registryProject = createTestRegistryProject({
-                registryId,
-                externalName: 'extname',
-            });
-
-            registryManager.seedProject(registryProject);
-
-            const node = createTestNode({
-                realmId: 'realm-1',
-                registryId,
-                registryProjectId: registryProject.id,
-                externalName: 'extname',
-            });
-
-            repository.seed(node);
-
-            const result = await service.update(
-                node.id,
-                { name: 'renamed-node' },
-                createAllowAllActor(),
-            );
-
-            expect(registryManager.getUnlinkCalls()).toHaveLength(0);
-            expect(registryManager.getProjects()).toHaveLength(1);
-            expect(result.registryProjectId).toBe(registryProject.id);
-        });
-
         it('should tear down the registry project when the registry is cleared', async () => {
             const registryId = randomUUID();
 
@@ -706,6 +643,15 @@ describe('NodeService', () => {
 
             repository.seed(node);
 
+            // `nodes.registryProjectId` is an `ON DELETE CASCADE` FK, so removing
+            // the project while the stored node still points at it would delete the
+            // node row. Capture what the repository holds at removal time.
+            let persistedAtRemoval: Node | undefined;
+
+            registryManager.observeRemoveProject(() => {
+                persistedAtRemoval = repository.getAll().find((item) => item.id === node.id);
+            });
+
             const result = await service.update(
                 node.id,
                 { registryId: null },
@@ -715,6 +661,8 @@ describe('NodeService', () => {
             expect(registryManager.getUnlinkCalls()).toHaveLength(1);
             expect(registryManager.getUnlinkCalls()[0].id).toBe(registryProject.id);
             expect(registryManager.getProjects()).toHaveLength(0);
+            expect(registryManager.getRemoveCalls()).toHaveLength(1);
+            expect(persistedAtRemoval).toMatchObject({ registryProjectId: null });
 
             // No dangling reference: the node must not keep resolving credentials
             // from a registry it is no longer assigned to.
@@ -750,92 +698,9 @@ describe('NodeService', () => {
             expect(registryManager.getProjects()).toHaveLength(1);
             expect(result.registryProjectId).toBe(registryProject.id);
         });
-
-        it('should detach and persist the node before removing its registry project', async () => {
-            const registryId = randomUUID();
-
-            const registryProject = createTestRegistryProject({
-                registryId,
-                externalName: 'extname',
-            });
-
-            registryManager.seedProject(registryProject);
-
-            const node = createTestNode({
-                realmId: 'realm-1',
-                registryId,
-                registryProjectId: registryProject.id,
-                externalName: 'extname',
-            });
-
-            repository.seed(node);
-
-            // `nodes.registryProjectId` is an `ON DELETE CASCADE` FK, so removing
-            // the project while the stored node still points at it would delete the
-            // node row. Capture what the repository holds at removal time.
-            let persistedAtRemoval: Node | null = null;
-
-            registryManager.observeRemoveProject(() => {
-                persistedAtRemoval = repository.getAll()
-                    .find((item) => item.id === node.id) ?? null;
-            });
-
-            await service.update(node.id, { registryId: null }, createAllowAllActor());
-
-            expect(registryManager.getRemoveCalls()).toHaveLength(1);
-            expect(persistedAtRemoval).not.toBeNull();
-            expect(persistedAtRemoval!.registryProjectId).toBeNull();
-        });
-
-        it('should detach and persist the node before removing the stale project on re-assignment', async () => {
-            const registryId = randomUUID();
-            const nextRegistryId = randomUUID();
-
-            const registryProject = createTestRegistryProject({
-                registryId,
-                externalName: 'extname',
-            });
-
-            registryManager.seedProject(registryProject);
-
-            const node = createTestNode({
-                realmId: 'realm-1',
-                registryId,
-                registryProjectId: registryProject.id,
-                externalName: 'extname',
-            });
-
-            repository.seed(node);
-
-            let referencedAtRemoval: string | null | undefined;
-
-            registryManager.observeRemoveProject(() => {
-                referencedAtRemoval = repository.getAll()
-                    .find((item) => item.id === node.id)?.registryProjectId;
-            });
-
-            await service.update(node.id, { registryId: nextRegistryId }, createAllowAllActor());
-
-            // The node already points at the freshly provisioned project — never at
-            // the one being removed.
-            expect(registryManager.getRemoveCalls()).toHaveLength(1);
-            expect(registryManager.getRemoveCalls()[0].id).toBe(registryProject.id);
-            expect(referencedAtRemoval).not.toBe(registryProject.id);
-        });
     });
 
     describe('delete', () => {
-        it('should delete existing entity', async () => {
-            const node = createTestNode();
-
-            repository.seed(node);
-
-            const result = await service.delete(node.id, createAllowAllActor());
-
-            expect(result.id).toBe(node.id);
-            expect(repository.getAll()).toHaveLength(0);
-        });
-
         it('should deny when actor lacks permission', async () => {
             const node = createTestNode();
 

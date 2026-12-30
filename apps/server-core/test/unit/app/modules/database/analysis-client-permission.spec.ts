@@ -191,7 +191,7 @@ describe('AnalysisClientPermissionService', () => {
 
             await expect(
                 service.create(analysis.id!, { permissionId: STORAGE_PERMISSION.id }, createDenyAllActor()),
-            ).rejects.toThrow();
+            ).rejects.toThrow(PermissionError);
             expect(authup.requests.filter((request) => request.method === 'POST')).toHaveLength(0);
         });
 

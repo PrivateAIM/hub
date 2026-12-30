@@ -141,7 +141,7 @@ describe('NodeClientCredentialService', () => {
 
         await expect(
             service.getCredentials(NODE_ID, createDenyAllActor()),
-        ).rejects.toThrow();
+        ).rejects.toThrow(PermissionDeniedError);
     });
 
     it('should surface a failing permission check instead of denying', async () => {
@@ -238,7 +238,7 @@ describe('NodeClientCredentialService', () => {
 
             await expect(
                 service.setCredentials(NODE_ID, {}, createDenyAllActor()),
-            ).rejects.toThrow();
+            ).rejects.toThrow(PermissionDeniedError);
             expect(reader.writes).toHaveLength(0);
         });
 

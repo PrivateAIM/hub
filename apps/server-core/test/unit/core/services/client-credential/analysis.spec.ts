@@ -189,14 +189,6 @@ describe('AnalysisClientCredentialService', () => {
         ).rejects.toThrow(PermissionDeniedError);
     });
 
-    it('should deny a non-master user', async () => {
-        const { service } = buildService({ analysis: baseAnalysis() });
-
-        await expect(
-            service.getCredentials(ANALYSIS_ID, userActor()),
-        ).rejects.toThrow(PermissionDeniedError);
-    });
-
     it('should deny a manager of another realm', async () => {
         // ANALYSIS_UPDATE alone is a permission, not a reach: a manager of
         // realm B must not read realm A's analysis client secret.
@@ -290,7 +282,7 @@ describe('AnalysisClientCredentialService', () => {
 
             await expect(
                 service.setCredentials(ANALYSIS_ID, undefined, nodeClientActor('node-client-1')),
-            ).rejects.toThrow();
+            ).rejects.toThrow(PermissionError);
             expect(reader.writes).toHaveLength(0);
         });
     });

@@ -71,8 +71,6 @@ describe('core/query analysis include=masterImage', () => {
         const { data } = await repository.findMany(query);
 
         expect(data.length).toBe(1);
-        expect(data[0].masterImageId).toBeDefined();
-        expect(data[0].masterImage, 'masterImage relation should hydrate').toBeDefined();
         expect(data[0].masterImage.name).toEqual('base');
         expect(data[0].masterImage.command).toEqual('python main.py');
         // json column on the included relation — hydrated as a full subtree (rapiq beta.8)
