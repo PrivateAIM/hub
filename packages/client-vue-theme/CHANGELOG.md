@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.27.2](https://github.com/PrivateAIM/hub/compare/v0.27.1...v0.27.2) (2026-12-31)
+
+
+### Features
+
+* adopt authup beta.83 with field-level read policies ([#2209](https://github.com/PrivateAIM/hub/issues/2209)) ([02afcc2](https://github.com/PrivateAIM/hub/commit/02afcc2e1315ec6d4d9d8e2029b22f0b69d0b666))
+* **client-ui:** add a dashboard and redesign the project pages ([#2230](https://github.com/PrivateAIM/hub/issues/2230)) ([4c34fab](https://github.com/PrivateAIM/hub/commit/4c34fab5b51c6c1fcec2c0220262824caa5c41ee))
+* count projects by approval and complete the status colours and tabs ([#2231](https://github.com/PrivateAIM/hub/issues/2231)) ([5e03d7c](https://github.com/PrivateAIM/hub/commit/5e03d7cea57d9358caa42b8defbe2ba5ee5b1403))
+
 ## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
 
 ## [0.27.0](https://github.com/PrivateAIM/hub/compare/v0.24.3...v0.27.0) (2026-12-21)

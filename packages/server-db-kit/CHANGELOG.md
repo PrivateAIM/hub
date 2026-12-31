@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.27.2](https://github.com/PrivateAIM/hub/compare/v0.27.1...v0.27.2) (2026-12-31)
+
+
+### Features
+
+* adopt authup beta.83 with field-level read policies ([#2209](https://github.com/PrivateAIM/hub/issues/2209)) ([02afcc2](https://github.com/PrivateAIM/hub/commit/02afcc2e1315ec6d4d9d8e2029b22f0b69d0b666))
+* separate the registry project secret from managing registries ([#2216](https://github.com/PrivateAIM/hub/issues/2216)) ([a3880aa](https://github.com/PrivateAIM/hub/commit/a3880aad9f4ac8ee5b432a08a625d66c4bca3817))
+* statistics of analyses, projects and nodes ([#2217](https://github.com/PrivateAIM/hub/issues/2217)) ([99be1e4](https://github.com/PrivateAIM/hub/commit/99be1e4a268ebe4a631b610d33bf20a257702c49))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/kit bumped from ^0.27.1 to ^0.28.0
+    * @privateaim/server-kit bumped from ^0.27.1 to ^0.27.2
+
 ## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
 
 

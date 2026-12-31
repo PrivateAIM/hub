@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.27.2](https://github.com/PrivateAIM/hub/compare/v0.27.1...v0.27.2) (2026-12-31)
+
+
+### Features
+
+* adopt authup beta.83 with field-level read policies ([#2209](https://github.com/PrivateAIM/hub/issues/2209)) ([02afcc2](https://github.com/PrivateAIM/hub/commit/02afcc2e1315ec6d4d9d8e2029b22f0b69d0b666))
+
+
+### Bug Fixes
+
+* **deps:** bump the minorandpatch group with 2 updates ([#2239](https://github.com/PrivateAIM/hub/issues/2239)) ([d716672](https://github.com/PrivateAIM/hub/commit/d7166724732b0da1d5bffc626685ce8bc2defde6))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/errors bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/kit bumped from ^0.27.1 to ^0.28.0
+    * @privateaim/messenger-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-db-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-http-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-telemetry-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/telemetry-kit bumped from ^0.27.1 to ^0.27.2
+  * devDependencies
+    * @privateaim/messenger-http-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-test-kit bumped from ^0.27.1 to ^0.27.2
+
 ## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
 
 
