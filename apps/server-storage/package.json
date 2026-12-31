@@ -40,7 +40,7 @@
         "@rapiq/core": "^2.12.0",
         "@routup/basic": "^3.3.2",
         "@routup/decorators": "^5.7.1",
-        "@validup/zod": "^3.0.1",
+        "@validup/zod": "^3.1.0",
         "busboy": "^1.6.0",
         "citty": "^0.2.2",
         "confinity": "^3.2.0",
@@ -61,7 +61,7 @@
         "tar-stream": "^3.3.0",
         "typeorm": "^1.1.4",
         "typeorm-extension": "^4.10.0",
-        "validup": "^3.1.0",
+        "validup": "^3.2.0",
         "zod": "^4.6.7"
     },
     "devDependencies": {

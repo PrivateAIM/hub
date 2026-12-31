@@ -26,8 +26,8 @@
         "url": "https://github.com/tada5hi"
     },
     "dependencies": {
-        "@validup/zod": "^3.0.1",
-        "validup": "^3.1.0",
+        "@validup/zod": "^3.1.0",
+        "validup": "^3.2.0",
         "zod": "^4.6.7"
     },
     "devDependencies": {
