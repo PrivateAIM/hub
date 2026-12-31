@@ -40,7 +40,7 @@ export default defineNuxtComponent({
         // a selected entry navigates; the drawer must not cover the page it opened
         watch(() => route.fullPath, () => emit('update:open', false));
 
-        const topItems = useTopNavigation(LayoutDrawerNavigationRegistryId);
+        const topNavigation = useTopNavigation();
         const { isDark } = useColorMode();
 
         const labels = useTranslationsForNamespace(TranslatorTranslationNamespace.APP, [
@@ -56,7 +56,7 @@ export default defineNuxtComponent({
             labels,
             registryId: LayoutDrawerNavigationRegistryId,
             setOpen: (value: boolean) => emit('update:open', value),
-            topItems,
+            topNavigation,
         };
     },
 });
@@ -81,7 +81,8 @@ export default defineNuxtComponent({
                     </div>
                     <VCNavItems
                         class="flex flex-col list-none"
-                        :data="topItems"
+                        :data="topNavigation.data"
+                        :watch="topNavigation.watch"
                         registry
                         :registry-id="registryId"
                     />

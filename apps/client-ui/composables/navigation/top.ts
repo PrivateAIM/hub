@@ -7,25 +7,25 @@
 
 import { injectStore } from '@authup/client-web-kit';
 import { Navigation } from '../../config/layout';
-import { useNavigationItems } from './items';
 
 /**
  * The top navigation the header renders on wide screens and the navigation
- * drawer on small ones, filtered by the session's permissions. `registryId`
- * is the id its `<VCNavItems registry>` publishes under.
+ * drawer on small ones, filtered by the session's permissions: the `:data`
+ * and `:watch` of its `<VCNavItems>`.
  */
-export function useTopNavigation(registryId: string) {
+export function useTopNavigation() {
     const store = injectStore();
     const navigation = new Navigation(store);
 
-    return useNavigationItems({
-        key: `flame:navigation:${registryId}`,
-        resolve: () => navigation.getTopItems(),
+    return {
+        data: () => navigation.getTopItems(),
+        // the resolver reads the session after its first `await`, where
+        // `<VCNavItems>` tracks nothing
         watch: [
             () => store.status,
             () => store.userId,
             () => store.realmManagement,
             () => store.permissionRevision,
         ],
-    });
+    };
 }

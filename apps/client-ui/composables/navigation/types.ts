@@ -5,9 +5,6 @@
  * view the LICENSE file that was distributed with this source code.
  */
 
-import type { NavigationItem } from '@vuecs/navigation';
-import type { WatchSource } from 'vue';
-
 export type BreadcrumbCrumb = {
     label: string,
     url: string,
@@ -32,12 +29,4 @@ export type SectionBreadcrumbContext = {
         label: string, 
         icon?: string 
     }[]
-};
-
-export type NavigationItemsContext = {
-    /** Identity of the navigation in the hydration payload. */
-    key: string,
-    resolve: () => Promise<NavigationItem[]>,
-    /** Sources that change what `resolve` answers. */
-    watch: WatchSource[],
 };

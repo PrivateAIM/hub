@@ -18,7 +18,6 @@ import {
     Navigation,
     isAdminPath,
 } from '../../config/layout';
-import { useNavigationItems } from '../../composables/navigation/items';
 import PageRealmSwitcher from './realm-switcher.vue';
 import PageSessionRow from './session-row.vue';
 
@@ -76,17 +75,17 @@ export default defineNuxtComponent({
 
         // Permission-filtered, and different per section.
         const navigation = new Navigation(store);
-        const sideItems = useNavigationItems({
-            key: `flame:navigation:side:${registryId}`,
-            resolve: () => navigation.getSideItems(isAdminSection.value),
+        const sideNavigation = {
+            data: () => navigation.getSideItems(isAdminSection.value),
+            // the resolver reads the session after its first `await`, where
+            // `<VCNavItems>` tracks nothing
             watch: [
-                isAdminSection,
                 () => store.status,
                 () => store.userId,
                 () => store.realmManagement,
                 () => store.permissionRevision,
             ],
-        });
+        };
 
         // Only the admin pages read the managed realm; projects and analyses
         // always use the session's own.
@@ -95,7 +94,7 @@ export default defineNuxtComponent({
         return {
             authenticated,
             managesRealm,
-            sideItems,
+            sideNavigation,
             tokenExpiresIn,
         };
     },
@@ -115,7 +114,8 @@ export default defineNuxtComponent({
 
                 <VCNavItems
                     class="sidebar-menu flex flex-col list-none"
-                    :data="sideItems"
+                    :data="sideNavigation.data"
+                    :watch="sideNavigation.watch"
                 />
 
                 <div
