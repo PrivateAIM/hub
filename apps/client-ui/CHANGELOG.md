@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.27.2](https://github.com/PrivateAIM/hub/compare/v0.27.1...v0.27.2) (2026-12-31)
+
+
+### Features
+
+* adopt authup account choice, client names and upstream errors ([#2212](https://github.com/PrivateAIM/hub/issues/2212)) ([ddb00c2](https://github.com/PrivateAIM/hub/commit/ddb00c2eaabe12dae49fff9529edef4a1f23beb8))
+* adopt authup beta.83 with field-level read policies ([#2209](https://github.com/PrivateAIM/hub/issues/2209)) ([02afcc2](https://github.com/PrivateAIM/hub/commit/02afcc2e1315ec6d4d9d8e2029b22f0b69d0b666))
+* **client-ui:** add a dashboard and redesign the project pages ([#2230](https://github.com/PrivateAIM/hub/issues/2230)) ([4c34fab](https://github.com/PrivateAIM/hub/commit/4c34fab5b51c6c1fcec2c0220262824caa5c41ee))
+* count projects by approval and complete the status colours and tabs ([#2231](https://github.com/PrivateAIM/hub/issues/2231)) ([5e03d7c](https://github.com/PrivateAIM/hub/commit/5e03d7cea57d9358caa42b8defbe2ba5ee5b1403))
+
+
+### Bug Fixes
+
+* **client-ui:** let registry project managers use the registry pages ([#2213](https://github.com/PrivateAIM/hub/issues/2213)) ([7e4e342](https://github.com/PrivateAIM/hub/commit/7e4e34207b42b3dc798f611f9608422b4ec6ca95)), refs [#2193](https://github.com/PrivateAIM/hub/issues/2193)
+* **client-ui:** render the navigation on the server ([#2220](https://github.com/PrivateAIM/hub/issues/2220)) ([c5938b7](https://github.com/PrivateAIM/hub/commit/c5938b7a23f0174de1fce219762b098bb1c9a5c0))
+* **client-ui:** show analysis edit controls to editors of the own realm ([#2218](https://github.com/PrivateAIM/hub/issues/2218)) ([4839396](https://github.com/PrivateAIM/hub/commit/483939648b8844d4f4a02c971f3b8381bde81dcb))
+* **deps:** bump the minorandpatch group with 2 updates ([#2239](https://github.com/PrivateAIM/hub/issues/2239)) ([d716672](https://github.com/PrivateAIM/hub/commit/d7166724732b0da1d5bffc626685ce8bc2defde6))
+* require a grant reaching every realm to manage registries and master images ([#2191](https://github.com/PrivateAIM/hub/issues/2191)) ([91def77](https://github.com/PrivateAIM/hub/commit/91def779dd9a845a917353ac625649efd5372a65))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @privateaim/client-vue bumped from ^0.27.1 to ^0.28.0
+    * @privateaim/client-vue-theme bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/core-http-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/core-kit bumped from ^0.27.1 to ^0.28.0
+    * @privateaim/kit bumped from ^0.27.1 to ^0.28.0
+    * @privateaim/storage-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/telemetry-kit bumped from ^0.27.1 to ^0.27.2
+
 ## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
 
 

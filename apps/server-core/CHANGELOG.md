@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.28.0](https://github.com/PrivateAIM/hub/compare/v0.27.1...v0.28.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server-core:** fix the analysis execution status and add filters ([#2229](https://github.com/PrivateAIM/hub/issues/2229))
+
+### Features
+
+* adopt authup beta.83 with field-level read policies ([#2209](https://github.com/PrivateAIM/hub/issues/2209)) ([02afcc2](https://github.com/PrivateAIM/hub/commit/02afcc2e1315ec6d4d9d8e2029b22f0b69d0b666))
+* count projects by approval and complete the status colours and tabs ([#2231](https://github.com/PrivateAIM/hub/issues/2231)) ([5e03d7c](https://github.com/PrivateAIM/hub/commit/5e03d7cea57d9358caa42b8defbe2ba5ee5b1403))
+* separate the registry project secret from managing registries ([#2216](https://github.com/PrivateAIM/hub/issues/2216)) ([a3880aa](https://github.com/PrivateAIM/hub/commit/a3880aad9f4ac8ee5b432a08a625d66c4bca3817))
+* **server-core:** fix the analysis execution status and add filters ([#2229](https://github.com/PrivateAIM/hub/issues/2229)) ([1b1ba24](https://github.com/PrivateAIM/hub/commit/1b1ba24c7a0aa7835f7b0430826499cb67f9dcbd))
+* statistics of analyses, projects and nodes ([#2217](https://github.com/PrivateAIM/hub/issues/2217)) ([99be1e4](https://github.com/PrivateAIM/hub/commit/99be1e4a268ebe4a631b610d33bf20a257702c49))
+
+
+### Bug Fixes
+
+* **deps:** bump the minorandpatch group with 2 updates ([#2239](https://github.com/PrivateAIM/hub/issues/2239)) ([d716672](https://github.com/PrivateAIM/hub/commit/d7166724732b0da1d5bffc626685ce8bc2defde6))
+* require a grant reaching every realm to manage registries and master images ([#2191](https://github.com/PrivateAIM/hub/issues/2191)) ([91def77](https://github.com/PrivateAIM/hub/commit/91def779dd9a845a917353ac625649efd5372a65))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @privateaim/core-kit bumped from ^0.27.1 to ^0.28.0
+    * @privateaim/core-realtime-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/errors bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/kit bumped from ^0.27.1 to ^0.28.0
+    * @privateaim/server-core-worker-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-db-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-http-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-realtime-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-storage-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-telemetry bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-telemetry-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/storage-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/telemetry-kit bumped from ^0.27.1 to ^0.27.2
+  * devDependencies
+    * @privateaim/core-http-kit bumped from ^0.27.1 to ^0.27.2
+    * @privateaim/server-test-kit bumped from ^0.27.1 to ^0.27.2
+
 ## [0.27.1](https://github.com/PrivateAIM/hub/compare/v0.27.0...v0.27.1) (2026-12-21)
 
 
