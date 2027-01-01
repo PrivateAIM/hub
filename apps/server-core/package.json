@@ -73,7 +73,7 @@
         "@hubwire/test": "^0.1.4",
         "@privateaim/core-http-kit": "^0.27.1",
         "@privateaim/server-test-kit": "^0.27.1",
-        "@trapi/cli": "^2.3.1",
+        "@trapi/cli": "^3.0.0",
         "@types/busboy": "^1.5.5",
         "better-sqlite3": "^13.2.0",
         "cross-env": "^10.1.0",
